@@ -142,7 +142,7 @@ function onFormError(message: string): void {
     :is-empty="components.length === 0"
     :error-title="t('gears.components.error.title')"
     :error-description="t('gears.components.error.description')"
-    :retry-label="t('gears.error.retry')"
+    :retry-label="t('app.error.retry')"
     @retry="() => componentsQuery.refetch()"
   >
     <template #header>
@@ -226,8 +226,8 @@ function onFormError(message: string): void {
     :title="t('gears.components.delete.title')"
     :description="t('gears.components.delete.body', { name: componentToDeleteName })"
     :confirm-label="t('gears.components.delete.confirm')"
-    :cancel-label="t('gears.components.delete.cancel')"
-    :close-label="t('gears.components.delete.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :pending="deleteComponentMutation.isPending.value"
     @confirm="confirmDeleteComponent"
   />

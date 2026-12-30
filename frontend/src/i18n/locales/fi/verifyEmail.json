@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Sähköpostin vahvistus ei ole käytössä tällä palvelimella.",
   "errorNotFound": "Tälle linkille ei löytynyt tiliä.",
   "errorGeneral": "Sähköpostiasi ei voitu vahvistaa. Yritä uudelleen.",
-  "retry": "Yritä uudelleen",
   "backToLogin": "Takaisin kirjautumiseen",
   "resendTitle": "Tarvitsetko uuden linkin?",
   "resendBody": "Anna osoite, jolla rekisteröidyit, niin lähetämme uuden vahvistussähköpostin, jos se odottaa vielä vahvistusta.",

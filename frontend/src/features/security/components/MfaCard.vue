@@ -173,7 +173,7 @@ function confirmRegenerate(input: StepUpInput): void {
     <ErrorState
       v-else-if="statusQuery.isError.value"
       :title="t('settings.security.mfa.loadError')"
-      :retry-label="t('settings.security.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="statusQuery.refetch()"
     />
 

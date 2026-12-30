@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Nepavyko įkelti profilio",
-    "description": "Įkeliant šį profilį kažkas nepavyko.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant šį profilį kažkas nepavyko."
   },
   "editProfile": "Redaguoti profilį",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Nepavyko įkelti veiklų",
-    "description": "Įkeliant veiklas kažkas nepavyko.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant veiklas kažkas nepavyko."
   },
   "listError": {
     "title": "Nepavyko įkelti sąrašo",
-    "description": "Kažkas nepavyko. Bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "description": "Kažkas nepavyko. Bandykite dar kartą."
   },
   "follow": {
     "follow": "Sekti",
@@ -41,8 +38,6 @@
     "following": "Sekama",
     "withdraw": "Atšaukti užklausą",
     "unfollow": "Nustoti sekti",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "followError": "Nepavyko išsiųsti sekimo užklausos.",
     "unfollowError": "Nepavyko atnaujinti sekimo užklausos.",
     "confirmCancelTitle": "Atšaukti užklausą",
@@ -55,8 +50,6 @@
     "decline": "Atmesti",
     "remove": "Pašalinti",
     "unfollow": "Nustoti sekti",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "accepted": "Priimta",
     "pending": "Laukiama",
     "acceptError": "Nepavyko priimti užklausos.",

@@ -71,8 +71,7 @@
     "labelNoData": "Žádná data",
     "measured": "Změřeno {when}",
     "errorTitle": "Nepodařilo se načíst vaše zdravotní data",
-    "errorDescription": "Při načítání vašich denních zdravotních statistik se něco pokazilo. Zkuste to prosím znovu.",
-    "retry": "Zkusit znovu"
+    "errorDescription": "Při načítání vašich denních zdravotních statistik se něco pokazilo. Zkuste to prosím znovu."
   },
   "weight": {
     "title": "Hmotnost",
@@ -110,8 +109,6 @@
       "muscleMass": "Svalová hmota",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Hmotnost zaznamenána.",
       "updateSuccess": "Záznam hmotnosti aktualizován.",
       "saveError": "Nepodařilo se uložit záznam hmotnosti. Zkuste to prosím znovu."
@@ -122,8 +119,6 @@
       "weight": "Cílová hmotnost",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl hmotnosti aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl hmotnosti. Zkuste to prosím znovu."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vaší hmotnosti",
-      "description": "Při načítání vašich záznamů hmotnosti se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů hmotnosti se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam hmotnosti",
       "body": "Tento záznam hmotnosti bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam hmotnosti smazán.",
       "error": "Nepodařilo se smazat záznam hmotnosti. Zkuste to prosím znovu."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Zadejte počet kroků větší než nula.",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Kroky zaznamenány.",
       "updateSuccess": "Záznam kroků aktualizován.",
       "saveError": "Nepodařilo se uložit záznam kroků. Zkuste to prosím znovu."
@@ -181,8 +171,6 @@
       "steps": "Cílový denní počet kroků",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl kroků aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl kroků. Zkuste to prosím znovu."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašich kroků",
-      "description": "Při načítání vašich záznamů kroků se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů kroků se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam kroků",
       "body": "Tento záznam kroků bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam kroků smazán.",
       "error": "Nepodařilo se smazat záznam kroků. Zkuste to prosím znovu."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vaší klidové tepové frekvence",
-      "description": "Při načítání dat o vaší klidové tepové frekvenci se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání dat o vaší klidové tepové frekvenci se něco pokazilo. Zkuste to prosím znovu."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vaší HRV",
-      "description": "Při načítání dat o vaší HRV se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání dat o vaší HRV se něco pokazilo. Zkuste to prosím znovu."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Doba trvání",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Spánek zaznamenán.",
       "updateSuccess": "Záznam spánku aktualizován.",
       "saveError": "Nepodařilo se uložit záznam spánku. Zkuste to prosím znovu.",
@@ -375,8 +356,6 @@
       "minutes": "Minuty",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl spánku aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl spánku. Zkuste to prosím znovu."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašeho spánku",
-      "description": "Při načítání vašich záznamů spánku se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů spánku se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam spánku",
       "body": "Tento záznam spánku bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam spánku smazán.",
       "error": "Nepodařilo se smazat záznam spánku. Zkuste to prosím znovu."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Zadejte množství větší než nula.",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Voda zaznamenána.",
       "updateSuccess": "Záznam vody aktualizován.",
       "saveError": "Nepodařilo se uložit záznam vody. Zkuste to prosím znovu."
@@ -434,8 +408,6 @@
       "amount": "Denní cíl",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl vody aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl vody. Zkuste to prosím znovu."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašeho příjmu vody",
-      "description": "Při načítání vašich záznamů vody se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů vody se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam vody",
       "body": "Tento záznam vody bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam vody smazán.",
       "error": "Nepodařilo se smazat záznam vody. Zkuste to prosím znovu."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Stolice zaznamenána.",
       "updateSuccess": "Stolice aktualizována.",
       "saveError": "Nepodařilo se uložit váš záznam. Zkuste to prosím znovu."
@@ -517,8 +484,6 @@
       "count": "Cíl za den",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl stolice aktualizován.",
       "saveError": "Nepodařilo se aktualizovat váš cíl. Zkuste to prosím znovu."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst vaši historii",
-      "description": "Při načítání vašich záznamů se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam",
       "body": "Tento záznam bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam smazán.",
       "error": "Nepodařilo se smazat záznam. Zkuste to prosím znovu."
     }
@@ -601,8 +563,6 @@
       "notes": "Poznámky",
       "create": "Začít",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Půst zahájen.",
       "updateSuccess": "Relace půstu aktualizována.",
       "saveError": "Nepodařilo se uložit relaci půstu. Zkuste to prosím znovu.",
@@ -616,8 +576,6 @@
       "minutes": "Minuty",
       "hint": "Ponechte obě pole prázdná pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl půstu aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl půstu. Zkuste to prosím znovu."
     },
@@ -636,8 +594,7 @@
         "body": "Půst nyní skončí a uloží se jako zrušený. Tuto akci nelze vrátit zpět.",
         "confirm": "Zrušit půst"
       },
-      "cancel": "Pokračovat v půstu",
-      "close": "Zavřít"
+      "cancel": "Pokračovat v půstu"
     },
     "empty": {
       "title": "Zatím žádné půsty",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašich půstů",
-      "description": "Při načítání vašich relací půstu se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich relací půstu se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat relaci půstu",
       "body": "Tato relace půstu bude trvale smazána. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Relace půstu smazána.",
       "error": "Nepodařilo se smazat relaci půstu. Zkuste to prosím znovu."
     }
@@ -666,8 +620,6 @@
     "noKey": "Bez klíče",
     "count": "{count} zdroj | {count} zdroje | {count} zdrojů",
     "save": "Uložit",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "saveError": "Změnu se nepodařilo uložit. Zkuste to prosím znovu.",
     "dateTaken": "Pro tento den už záznam máte. Upravte místo toho daný záznam.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Nepodařilo se načíst vaše zdroje dat",
-      "description": "Při načítání vašich zdrojů dat se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich zdrojů dat se něco pokazilo. Zkuste to prosím znovu."
     }
   }
 }

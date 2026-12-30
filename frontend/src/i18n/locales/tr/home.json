@@ -30,8 +30,7 @@
     "following": "Takip edilenler",
     "error": {
       "title": "Etkinlikler yüklenemedi",
-      "description": "Akış yüklenirken bir şeyler ters gitti.",
-      "retry": "Tekrar dene"
+      "description": "Akış yüklenirken bir şeyler ters gitti."
     },
     "empty": {
       "mine": {

@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profil yüklenemedi",
-    "description": "Bu profil yüklenirken bir şeyler ters gitti.",
-    "retry": "Tekrar dene"
+    "description": "Bu profil yüklenirken bir şeyler ters gitti."
   },
   "editProfile": "Profili düzenle",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Etkinlikler yüklenemedi",
-    "description": "Etkinlikler yüklenirken bir şeyler ters gitti.",
-    "retry": "Tekrar dene"
+    "description": "Etkinlikler yüklenirken bir şeyler ters gitti."
   },
   "listError": {
     "title": "Liste yüklenemedi",
-    "description": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
-    "retry": "Tekrar dene"
+    "description": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
   },
   "follow": {
     "follow": "Takip et",
@@ -41,8 +38,6 @@
     "following": "Takip ediliyor",
     "withdraw": "İsteği geri çek",
     "unfollow": "Takibi bırak",
-    "cancel": "İptal",
-    "close": "Kapat",
     "followError": "Takip isteği gönderilemedi.",
     "unfollowError": "Takip isteği güncellenemedi.",
     "confirmCancelTitle": "İsteği geri çek",
@@ -55,8 +50,6 @@
     "decline": "Reddet",
     "remove": "Kaldır",
     "unfollow": "Takibi bırak",
-    "cancel": "İptal",
-    "close": "Kapat",
     "accepted": "Kabul edildi",
     "pending": "Beklemede",
     "acceptError": "İstek kabul edilemedi.",

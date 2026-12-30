@@ -184,7 +184,7 @@ function confirmRevokeOthers(stepUp: StepUpInput): void {
     <ErrorState
       v-else-if="isError"
       :title="t('settings.users.sessions.error')"
-      :retry-label="t('settings.users.sessions.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetch()"
     />
 

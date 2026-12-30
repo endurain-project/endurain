@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Kunde inte ladda sammanfattning",
-    "description": "Något gick fel när din statistik laddades. Kontrollera din anslutning och försök igen.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när din statistik laddades. Kontrollera din anslutning och försök igen."
   }
 }

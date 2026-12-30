@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Wyszukiwanie nie powiodło się",
-    "description": "Nie udało się wykonać wyszukiwania. Sprawdź połączenie i spróbuj ponownie.",
-    "retry": "Spróbuj ponownie"
+    "description": "Nie udało się wykonać wyszukiwania. Sprawdź połączenie i spróbuj ponownie."
   }
 }

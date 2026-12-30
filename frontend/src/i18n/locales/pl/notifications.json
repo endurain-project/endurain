@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Nie udało się wczytać powiadomień",
-    "description": "Coś poszło nie tak podczas wczytywania powiadomień.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak podczas wczytywania powiadomień."
   },
   "types": {
     "newActivity": {

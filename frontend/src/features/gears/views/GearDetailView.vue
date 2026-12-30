@@ -161,7 +161,7 @@ function confirmDelete(): void {
       <ErrorState
         :title="t('gears.error.title')"
         :description="t('gears.error.description')"
-        :retry-label="t('gears.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="refetch()"
       />
     </Card>

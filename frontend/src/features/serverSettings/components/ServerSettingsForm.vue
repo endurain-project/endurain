@@ -264,7 +264,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnloa
       :description="t('settings.server.leave.description')"
       :confirm-label="t('settings.server.leave.confirm')"
       :cancel-label="t('settings.server.leave.stay')"
-      :close-label="t('settings.server.leave.close')"
+      :close-label="t('app.close')"
       @confirm="confirmLeave"
     />
   </div>

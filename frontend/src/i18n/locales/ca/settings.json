@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "No s'han pogut carregar els usuaris",
-      "description": "S'ha produït un error en carregar els usuaris. Pots tornar-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar els usuaris. Pots tornar-ho a intentar."
     },
     "empty": {
       "title": "Encara no hi ha usuaris",
@@ -165,8 +164,6 @@
       "requiredField": "Camp obligatori",
       "create": "Afegeix usuari",
       "save": "Desa els canvis",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Usuari afegit",
       "updateSuccess": "Usuari actualitzat",
       "conflict": "Aquest nom d'usuari o correu ja està en ús",
@@ -182,8 +179,6 @@
       "title": "Elimina l'usuari",
       "body": "Segur que vols eliminar \"{name}\"? Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Usuari eliminat",
       "error": "No s'ha pogut eliminar l'usuari. Torna-ho a intentar.",
       "failed": "No s'ha pogut suprimir l'usuari. El compte continua desactivat; suprimeix-lo de nou per tornar-ho a provar."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "La teva contrasenya i l'autenticació de dos factors es canvien a la configuració de Seguretat.",
       "error": {
         "title": "No s'ha pogut carregar l'usuari",
-        "description": "S'ha produït un error en carregar aquest usuari. Pots tornar-ho a intentar.",
-        "retry": "Torna-ho a intentar"
+        "description": "S'ha produït un error en carregar aquest usuari. Pots tornar-ho a intentar."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Confirma la nova contrasenya",
       "required": "La contrasenya és obligatòria",
       "submit": "Restableix la contrasenya",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Contrasenya actualitzada",
       "error": "No s'ha pogut actualitzar la contrasenya. Torna-ho a intentar."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Dispositius actualment connectats a aquest compte",
       "empty": "Sense sessions actives",
       "error": "No s'han pogut carregar les sessions",
-      "retry": "Torna-ho a intentar",
       "lastActive": "Darrer accés {date}",
       "viaApp": "Sessió iniciada mitjançant l'aplicació: {address}",
       "unknownApp": "Aplicació desconeguda",
@@ -261,7 +252,6 @@
       "subtitle": "Comentaris que aquest usuari ha deixat a les activitats",
       "empty": "Aquest usuari no té cap comentari",
       "error": "No s'han pogut carregar els comentaris",
-      "retry": "Torna-ho a provar",
       "viewActivity": "Veure l'activitat",
       "delete": "Elimina el comentari",
       "deleteTitle": "Elimina el comentari",
@@ -274,7 +264,6 @@
       "title": "Claus API",
       "subtitle": "Claus d'API que aquest usuari ha creat per a scripts i eines de tercers",
       "error": "No s'han pogut carregar les claus d'API",
-      "retry": "Torna-ho a intentar",
       "empty": "Aquest usuari no té cap clau d'API",
       "revoke": "Revoca",
       "revokeTitle": "Vols revocar aquesta clau d'API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Elimina la foto",
       "removeBody": "Eliminar la foto de perfil de {username}? Aquesta acció no es pot desfer.",
       "removeConfirm": "Elimina la foto",
-      "removeCancel": "Cancel·la",
-      "removeClose": "Tanca",
       "invalid": "Tria una imatge de menys de 10 MB",
       "uploadSuccess": "Foto actualitzada",
       "uploadError": "No s'ha pogut pujar la foto. Torna-ho a intentar.",
@@ -316,24 +303,19 @@
       "rejectError": "No s'ha pogut rebutjar el registre. Torna-ho a intentar.",
       "rejectTitle": "Rebutja el registre",
       "rejectBody": "Rebutjar i eliminar el compte pendent de {username}? Aquesta acció no es pot desfer.",
-      "rejectConfirm": "Rebutja el registre",
-      "rejectCancel": "Cancel·la",
-      "rejectClose": "Tanca"
+      "rejectConfirm": "Rebutja el registre"
     },
     "identityProviders": {
       "title": "Proveïdors d'identitat",
       "subtitle": "Comptes d'inici de sessió únic vinculats a aquest usuari",
       "empty": "Sense proveïdors d'identitat vinculats",
       "error": "No s'han pogut carregar els proveïdors d'identitat",
-      "retry": "Torna-ho a intentar",
       "linkedAt": "Vinculat el {date}",
       "unknownProvider": "Proveïdor d'identitat",
       "unlink": "Desvincula el proveïdor",
       "unlinkTitle": "Desvincula el proveïdor",
       "unlinkBody": "Desvinculeu {provider} d'aquest compte? Ja no podran iniciar sessió amb ell.",
       "unlinkConfirm": "Desvincula",
-      "unlinkCancel": "Cancel·la",
-      "unlinkClose": "Tanca",
       "unlinkSuccess": "Proveïdor d'identitat desvinculat",
       "unlinkError": "No s'ha pogut desvinculat el proveïdor. Torna-ho a intentar.",
       "unlinkLastError": "Aquest és l'únic mètode d'inici de sessió de l'usuari. Estableix una contrasenya primer i després desvincula."
@@ -369,13 +351,11 @@
       "title": "Sortir sense desar?",
       "description": "Tens canvis sense desar. Si surts d'aquesta pàgina es perdran.",
       "confirm": "Surt sense desar",
-      "stay": "Queda't a la pàgina",
-      "close": "Tanca"
+      "stay": "Queda't a la pàgina"
     },
     "loadError": {
       "title": "No s'ha pogut carregar la configuració del servidor",
-      "description": "S'ha produït un error en carregar la configuració del servidor. Pots tornar-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar la configuració del servidor. Pots tornar-ho a intentar."
     },
     "general": {
       "title": "General",
@@ -538,9 +518,7 @@
       "deleteTitle": "Elimina la foto d'inici de sessió",
       "deleteConfirm": "Eliminar la foto d'inici de sessió personalitzada? S'usarà la imatge predeterminada.",
       "deleteSuccess": "Foto d'inici de sessió eliminada",
-      "deleteError": "No s'ha pogut eliminar la foto d'inici de sessió. Torna-ho a intentar.",
-      "cancel": "Cancel·la",
-      "close": "Tanca"
+      "deleteError": "No s'ha pogut eliminar la foto d'inici de sessió. Torna-ho a intentar."
     },
     "logs": {
       "title": "Registres del servidor",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "No s'han pogut carregar els proveïdors d'identitat",
-      "description": "S'ha produït un error en carregar els proveïdors. Pots tornar-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar els proveïdors. Pots tornar-ho a intentar."
     },
     "empty": {
       "title": "Encara no hi ha proveïdors d'identitat",
@@ -638,8 +615,6 @@
       "description": "Configura un proveïdor extern per a l'inici de sessió únic",
       "create": "Afegeix proveïdor",
       "save": "Desa els canvis",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "template": "Comença amb una configuració predefinida",
       "templateCustom": "Personalitzat (sense configuració predefinida)",
       "name": "Nom",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "No s'han pogut carregar els objectius",
-      "description": "S'ha produït un error en carregar els teus objectius. Pots tornar-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar els teus objectius. Pots tornar-ho a intentar."
     },
     "empty": {
       "title": "Encara no hi ha objectius",
@@ -758,8 +732,6 @@
       "title": "Elimina l'objectiu",
       "body": "Segur que vols eliminar aquest objectiu? Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Objectiu eliminat",
       "error": "No s'ha pogut eliminar l'objectiu. Torna-ho a intentar."
     },
@@ -770,8 +742,6 @@
       "description": "Estableix un target per a una activitat durant un període recurrent",
       "create": "Afegeix objectiu",
       "save": "Desa els canvis",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "interval": "Interval",
       "activityType": "Tipus d'activitat",
       "metric": "Tipus d'objectiu",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Seguretat",
     "subtitle": "Gestiona la teva contrasenya, l'autenticació de dos factors i les sessions actives",
-    "retry": "Torna-ho a intentar",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "showPassword": "Mostra la contrasenya",
     "hidePassword": "Amaga la contrasenya",
     "mfaCode": "Codi d'autenticació",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integracions",
     "subtitle": "Connecta Strava i Garmin Connect per importar les teves activitats i equipament",
-    "retry": "Torna-ho a intentar",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "connect": "Connecta",
     "connected": "Connectat",
     "options": "Opcions",
@@ -1299,7 +1263,6 @@
       "subtitle": "Mira què ha afegit cada importació i desfés-la.",
       "empty": "Encara no hi ha importacions",
       "error": "No s'han pogut carregar les teves importacions.",
-      "retry": "Torna-ho a intentar",
       "running": "En curs",
       "failed": "Ha fallat",
       "filesFailed": "{count} amb error",
@@ -1338,8 +1301,6 @@
       "keeps": "Es conservarà – activitats: {activities}, equipament: {gear}, components: {components}, registres de salut: {health_records}.",
       "final": "Aquesta acció no es pot revertir.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "progress": "S'està desfent la importació… Activitats suprimides: {activities}.",
       "done": "S'ha desfet la importació. Suprimit – activitats: {activities}, equipament: {gear}, components: {components}, registres de salut: {health_records}.",
       "failed": "El procés s'ha aturat abans d'acabar. Pots tornar-ho a intentar.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "El teu nom d'usuari es canvia a la configuració de Seguretat.",
     "error": {
       "title": "No s'ha pogut carregar el teu perfil",
-      "description": "S'ha produït un error en carregar el teu perfil. Pots tornar-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar el teu perfil. Pots tornar-ho a intentar."
     },
     "edit": {
       "button": "Edita el perfil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Elimina la foto",
       "deleteConfirm": "Eliminar la teva foto de perfil? S'usarà l'avatar predeterminat.",
       "deleteSuccess": "Foto eliminada",
-      "deleteError": "No s'ha pogut eliminar la foto. Torna-ho a intentar.",
-      "cancel": "Cancel·la",
-      "close": "Tanca"
+      "deleteError": "No s'ha pogut eliminar la foto. Torna-ho a intentar."
     },
     "privacy": {
       "title": "Privadesa",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Canviar la visibilitat de les activitats existents?",
       "bulkVisibilityConfirmBody": "Això actualitza totes les activitats existents del teu compte a la visibilitat seleccionada.",
       "bulkVisibilityConfirm": "Canvia la visibilitat",
-      "bulkVisibilityCancel": "Cancel·la",
-      "bulkVisibilityClose": "Tanca",
       "bulkVisibilitySuccess": "Visibilitat de les activitats existents actualitzada",
       "bulkVisibilityError": "No s'ha pogut actualitzar la visibilitat de les activitats existents. Torna-ho a intentar.",
       "hideTitle": "Amaga a les activitats compartides",
@@ -1432,8 +1388,7 @@
       "saveError": "No s'ha pogut actualitzar l'equipament predeterminat. Torna-ho a intentar.",
       "error": {
         "title": "No s'ha pogut carregar l'equipament predeterminat",
-        "description": "S'ha produït un error en carregar el teu equipament. Pots tornar-ho a intentar.",
-        "retry": "Torna-ho a intentar"
+        "description": "S'ha produït un error en carregar el teu equipament. Pots tornar-ho a intentar."
       },
       "shoeActivities": "Activitats amb sabatilles",
       "bikeActivities": "Activitats amb bicicleta",
@@ -1496,8 +1451,7 @@
       "empty": "No has bloquejat ningú.",
       "unblock": "Desbloqueja",
       "unblockError": "No s'ha pogut desbloquejar aquest usuari. Torna-ho a intentar.",
-      "loadError": "No s'han pogut carregar els teus usuaris blocats.",
-      "retry": "Torna-ho a intentar"
+      "loadError": "No s'han pogut carregar els teus usuaris blocats."
     },
     "tabs": {
       "label": "Seccions del perfil",

@@ -48,7 +48,7 @@ function sourceLabel(job: ActivityIngestionJob): string {
     <ErrorState
       v-else-if="query.isError.value"
       :title="t('settings.import.history.error')"
-      :retry-label="t('settings.import.history.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="query.refetch()"
     />
 

@@ -30,8 +30,7 @@
     "following": "Urmăriți",
     "error": {
       "title": "Nu am putut încărca activitățile",
-      "description": "Ceva nu a mers bine la încărcarea fluxului.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea fluxului."
     },
     "empty": {
       "mine": {

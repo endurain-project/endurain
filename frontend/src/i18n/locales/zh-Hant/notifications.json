@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "無法載入通知",
-    "description": "載入通知時發生問題。",
-    "retry": "重試"
+    "description": "載入通知時發生問題。"
   },
   "types": {
     "newActivity": {

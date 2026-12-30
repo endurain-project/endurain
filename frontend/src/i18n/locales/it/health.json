@@ -71,8 +71,7 @@
     "labelNoData": "Nessun dato",
     "measured": "Misurato {when}",
     "errorTitle": "Impossibile caricare i dati sulla salute",
-    "errorDescription": "Si è verificato un errore durante il caricamento delle statistiche di salute quotidiane. Riprova.",
-    "retry": "Riprova"
+    "errorDescription": "Si è verificato un errore durante il caricamento delle statistiche di salute quotidiane. Riprova."
   },
   "weight": {
     "title": "Peso",
@@ -110,8 +109,6 @@
       "muscleMass": "Massa muscolare",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Peso registrato.",
       "updateSuccess": "Voce peso aggiornata.",
       "saveError": "Impossibile salvare la voce peso. Riprova."
@@ -122,8 +119,6 @@
       "weight": "Peso obiettivo",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo peso aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo peso. Riprova."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia del peso",
-      "description": "Si è verificato un errore durante il caricamento delle voci peso. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci peso. Riprova."
     },
     "delete": {
       "title": "Elimina voce peso",
       "body": "Questa voce peso verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce peso eliminata.",
       "error": "Impossibile eliminare la voce peso. Riprova."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Inserisci un conteggio maggiore di zero.",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Passi registrati.",
       "updateSuccess": "Voce passi aggiornata.",
       "saveError": "Impossibile salvare la voce passi. Riprova."
@@ -181,8 +171,6 @@
       "steps": "Passi giornalieri obiettivo",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo passi aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo passi. Riprova."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia dei passi",
-      "description": "Si è verificato un errore durante il caricamento delle voci passi. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci passi. Riprova."
     },
     "delete": {
       "title": "Elimina voce passi",
       "body": "Questa voce passi verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce passi eliminata.",
       "error": "Impossibile eliminare la voce passi. Riprova."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia della FC a riposo",
-      "description": "Si è verificato un errore durante il caricamento dei dati sulla FC a riposo. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento dei dati sulla FC a riposo. Riprova."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia della HRV",
-      "description": "Si è verificato un errore durante il caricamento dei dati sulla HRV. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento dei dati sulla HRV. Riprova."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Durata",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Sonno registrato.",
       "updateSuccess": "Voce sonno aggiornata.",
       "saveError": "Impossibile salvare la voce sonno. Riprova.",
@@ -375,8 +356,6 @@
       "minutes": "Minuti",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo sonno aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo sonno. Riprova."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia del sonno",
-      "description": "Si è verificato un errore durante il caricamento delle voci sonno. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci sonno. Riprova."
     },
     "delete": {
       "title": "Elimina voce sonno",
       "body": "Questa voce sonno verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce sonno eliminata.",
       "error": "Impossibile eliminare la voce sonno. Riprova."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Inserisci una quantità maggiore di zero.",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Acqua registrata.",
       "updateSuccess": "Voce acqua aggiornata.",
       "saveError": "Impossibile salvare la voce acqua. Riprova."
@@ -434,8 +408,6 @@
       "amount": "Obiettivo giornaliero",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo idratazione aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo idratazione. Riprova."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia dell'idratazione",
-      "description": "Si è verificato un errore durante il caricamento delle voci acqua. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci acqua. Riprova."
     },
     "delete": {
       "title": "Elimina voce acqua",
       "body": "Questa voce acqua verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce acqua eliminata.",
       "error": "Impossibile eliminare la voce acqua. Riprova."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Movimento intestinale registrato.",
       "updateSuccess": "Movimento intestinale aggiornato.",
       "saveError": "Impossibile salvare la voce. Riprova."
@@ -517,8 +484,6 @@
       "count": "Obiettivo per giorno",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo movimenti intestinali aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo. Riprova."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia",
-      "description": "Si è verificato un errore durante il caricamento delle voci. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci. Riprova."
     },
     "delete": {
       "title": "Elimina voce",
       "body": "Questa voce verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce eliminata.",
       "error": "Impossibile eliminare la voce. Riprova."
     }
@@ -601,8 +563,6 @@
       "notes": "Note",
       "create": "Inizia",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Digiuno avviato.",
       "updateSuccess": "Sessione di digiuno aggiornata.",
       "saveError": "Impossibile salvare la sessione di digiuno. Riprova.",
@@ -616,8 +576,6 @@
       "minutes": "Minuti",
       "hint": "Lascia entrambi vuoti per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo digiuno aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo digiuno. Riprova."
     },
@@ -636,8 +594,7 @@
         "body": "Il digiuno termina ora e viene salvato come annullato. L'operazione non può essere annullata.",
         "confirm": "Annulla digiuno"
       },
-      "cancel": "Continua il digiuno",
-      "close": "Chiudi"
+      "cancel": "Continua il digiuno"
     },
     "empty": {
       "title": "Ancora nessun digiuno",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia del digiuno",
-      "description": "Si è verificato un errore durante il caricamento delle sessioni di digiuno. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle sessioni di digiuno. Riprova."
     },
     "delete": {
       "title": "Elimina sessione di digiuno",
       "body": "Questa sessione di digiuno verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Sessione di digiuno eliminata.",
       "error": "Impossibile eliminare la sessione di digiuno. Riprova."
     }
@@ -666,8 +620,6 @@
     "noKey": "Nessuna chiave",
     "count": "{count} fonte | {count} fonti",
     "save": "Salva",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "saveError": "Impossibile salvare la modifica. Riprova.",
     "dateTaken": "Hai già una voce per questo giorno. Modifica quella voce.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Impossibile caricare le tue fonti dei dati",
-      "description": "Si è verificato un errore durante il caricamento delle tue fonti dei dati. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle tue fonti dei dati. Riprova."
     }
   }
 }

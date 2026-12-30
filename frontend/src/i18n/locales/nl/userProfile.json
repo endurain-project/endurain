@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profiel kon niet worden geladen",
-    "description": "Er is iets misgegaan bij het laden van dit profiel.",
-    "retry": "Opnieuw proberen"
+    "description": "Er is iets misgegaan bij het laden van dit profiel."
   },
   "editProfile": "Profiel bewerken",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Activiteiten konden niet worden geladen",
-    "description": "Er is iets misgegaan bij het laden van activiteiten.",
-    "retry": "Opnieuw proberen"
+    "description": "Er is iets misgegaan bij het laden van activiteiten."
   },
   "listError": {
     "title": "De lijst kon niet worden geladen",
-    "description": "Er is iets misgegaan. Probeer het opnieuw.",
-    "retry": "Opnieuw proberen"
+    "description": "Er is iets misgegaan. Probeer het opnieuw."
   },
   "follow": {
     "follow": "Volgen",
@@ -41,8 +38,6 @@
     "following": "Volgend",
     "withdraw": "Verzoek intrekken",
     "unfollow": "Ontvolgen",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "followError": "Volgverzoek kon niet worden verzonden.",
     "unfollowError": "Volgverzoek kon niet worden bijgewerkt.",
     "confirmCancelTitle": "Verzoek intrekken",
@@ -55,8 +50,6 @@
     "decline": "Weigeren",
     "remove": "Verwijderen",
     "unfollow": "Ontvolgen",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "accepted": "Geaccepteerd",
     "pending": "In behandeling",
     "acceptError": "Het verzoek kon niet worden geaccepteerd.",

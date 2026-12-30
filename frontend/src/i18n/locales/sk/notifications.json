@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Upozornenia sa nepodarilo načítať",
-    "description": "Pri načítavaní upozornení sa niečo pokazilo.",
-    "retry": "Skúsiť znova"
+    "description": "Pri načítavaní upozornení sa niečo pokazilo."
   },
   "types": {
     "newActivity": {

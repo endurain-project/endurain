@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Iskanje ni uspelo",
-    "description": "Iskanja nismo mogli izvesti. Preveri svojo povezavo in poskusi znova.",
-    "retry": "Poskusi znova"
+    "description": "Iskanja nismo mogli izvesti. Preveri svojo povezavo in poskusi znova."
   }
 }

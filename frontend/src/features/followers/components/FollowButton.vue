@@ -93,8 +93,8 @@ const confirmLabel = computed(() =>
       :title="confirmTitle"
       :description="confirmBody"
       :confirm-label="confirmLabel"
-      :cancel-label="t('userProfile.follow.cancel')"
-      :close-label="t('userProfile.follow.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="unfollowMutation.isPending.value"
       @confirm="confirmUnfollow"
     />

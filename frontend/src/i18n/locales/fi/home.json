@@ -30,8 +30,7 @@
     "following": "Seuratut",
     "error": {
       "title": "Aktiviteetteja ei voitu ladata",
-      "description": "Syötteen lataamisessa tapahtui virhe.",
-      "retry": "Yritä uudelleen"
+      "description": "Syötteen lataamisessa tapahtui virhe."
     },
     "empty": {
       "mine": {

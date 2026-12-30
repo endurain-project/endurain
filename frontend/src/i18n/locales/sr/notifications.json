@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Nije moguće učitati obaveštenja",
-    "description": "Nešto je pošlo naopako prilikom učitavanja vaših obaveštenja.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nešto je pošlo naopako prilikom učitavanja vaših obaveštenja."
   },
   "types": {
     "newActivity": {

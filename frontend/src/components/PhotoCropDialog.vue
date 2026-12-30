@@ -263,7 +263,7 @@ async function save(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent :close-label="t('app.photoCrop.close')">
+    <DialogContent :close-label="t('app.close')">
       <DialogHeader>
         <DialogTitle>{{ t('app.photoCrop.title') }}</DialogTitle>
         <DialogDescription>
@@ -331,7 +331,7 @@ async function save(): Promise<void> {
 
       <DialogFooter class="mt-1">
         <Button type="button" variant="ghost" :disabled="pending" @click="open = false">
-          {{ t('app.photoCrop.cancel') }}
+          {{ t('app.cancel') }}
         </Button>
         <Button type="button" :disabled="!loaded || tooSmall || pending || isDrawing" @click="save">
           <LoaderCircle v-if="pending" class="size-4 animate-spin" aria-hidden="true" />

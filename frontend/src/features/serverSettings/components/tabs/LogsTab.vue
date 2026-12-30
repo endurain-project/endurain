@@ -184,7 +184,7 @@ function handleClear(stepUp: StepUpInput): void {
     <ErrorState
       v-else-if="logsQuery.isError.value"
       :title="t('settings.server.logs.loadError')"
-      :retry-label="t('settings.server.loadError.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="logsQuery.refetch()"
     />
     <EmptyState

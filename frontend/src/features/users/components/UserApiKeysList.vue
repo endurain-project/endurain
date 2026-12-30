@@ -172,7 +172,7 @@ function confirmRevokeAll(stepUp: StepUpInput): void {
     <ErrorState
       v-else-if="isError"
       :title="t('settings.users.apiKeys.error')"
-      :retry-label="t('settings.users.apiKeys.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetch()"
     />
 

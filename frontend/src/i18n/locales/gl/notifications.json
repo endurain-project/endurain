@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Non se puideron cargar as notificacións",
-    "description": "Produciuse un erro ao cargar as túas notificacións.",
-    "retry": "Tentar de novo"
+    "description": "Produciuse un erro ao cargar as túas notificacións."
   },
   "types": {
     "newActivity": {

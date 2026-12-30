@@ -155,7 +155,7 @@ function weekClass(week: StreakWeek): string {
       v-else
       class="py-4"
       :title="t('home.streak.loadError')"
-      :retry-label="t('home.feed.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="emit('retry')"
     />
   </Card>

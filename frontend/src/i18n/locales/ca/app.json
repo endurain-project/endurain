@@ -12,6 +12,8 @@
     "toast": "Alguna cosa ha anat malament. Torna-ho a intentar."
   },
   "loadMore": "Carrega més",
+  "cancel": "Cancel·la",
+  "close": "Tanca",
   "configError": {
     "title": "Error de configuració",
     "message": "L'aplicació no s'ha pogut connectar al backend d'Endurain. Això sol ser causat per una variable d'entorn ENDURAIN_HOST absent o mal configurada, o perquè el backend no s'està executant.",
@@ -85,8 +87,6 @@
     "area": "Àrea de retall de la foto. Fes servir les fletxes per moure la foto i + o - per fer zoom.",
     "zoom": "Zoom",
     "save": "Desa la foto",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "loadError": "No s'ha pogut obrir aquesta imatge. Tria una imatge JPEG, PNG o WebP.",
     "exportError": "No s'ha pogut preparar la foto. Torna-ho a provar.",
     "tooSmall": "Aquesta foto és massa petita. Tria'n una d'almenys {size} × {size} píxels."

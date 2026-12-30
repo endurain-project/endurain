@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a felhasználókat",
-      "description": "Valami hiba történt a felhasználók betöltése közben. Megpróbálhatod újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a felhasználók betöltése közben. Megpróbálhatod újra."
     },
     "empty": {
       "title": "Még nincsenek felhasználók",
@@ -165,8 +164,6 @@
       "requiredField": "Kötelező mező",
       "create": "Felhasználó hozzáadása",
       "save": "Módosítások mentése",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Felhasználó hozzáadva",
       "updateSuccess": "Felhasználó frissítve",
       "conflict": "Ez a felhasználónév vagy e-mail-cím már használatban van",
@@ -182,8 +179,6 @@
       "title": "Felhasználó törlése",
       "body": "Biztosan törölni szeretnéd a(z) „{name}” felhasználót? Ezt nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Felhasználó törölve",
       "error": "Nem sikerült törölni a felhasználót. Kérjük, próbáld újra.",
       "failed": "A felhasználó törlése nem sikerült. A fiók inaktív marad; az újrapróbálkozáshoz töröld újra."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "A jelszavadat és a kétfaktoros hitelesítést a Biztonság beállításokban módosíthatod.",
       "error": {
         "title": "Nem sikerült betölteni a felhasználót",
-        "description": "Valami hiba történt ennek a felhasználónak a betöltése közben. Megpróbálhatod újra.",
-        "retry": "Próbáld újra"
+        "description": "Valami hiba történt ennek a felhasználónak a betöltése közben. Megpróbálhatod újra."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Új jelszó megerősítése",
       "required": "A jelszó megadása kötelező",
       "submit": "Jelszó visszaállítása",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Jelszó frissítve",
       "error": "Nem sikerült frissíteni a jelszót. Kérjük, próbáld újra."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Ehhez a fiókhoz jelenleg bejelentkezett eszközök",
       "empty": "Nincs aktív munkamenet",
       "error": "Nem sikerült betölteni a munkameneteket",
-      "retry": "Próbáld újra",
       "lastActive": "Utoljára aktív: {date}",
       "viaApp": "Az alkalmazáson keresztül bejelentkezve: {address}",
       "unknownApp": "Ismeretlen alkalmazás",
@@ -261,7 +252,6 @@
       "subtitle": "Hozzászólások, amelyeket ez a felhasználó tevékenységekhez írt",
       "empty": "Ennek a felhasználónak nincsenek hozzászólásai",
       "error": "A hozzászólások betöltése sikertelen",
-      "retry": "Újra",
       "viewActivity": "Tevékenység megtekintése",
       "delete": "Hozzászólás törlése",
       "deleteTitle": "Hozzászólás törlése",
@@ -274,7 +264,6 @@
       "title": "API-kulcsok",
       "subtitle": "API-kulcsok, amelyeket ez a felhasználó szkriptekhez és külső eszközökhöz hozott létre",
       "error": "Nem sikerült betölteni az API-kulcsokat",
-      "retry": "Próbáld újra",
       "empty": "Ennek a felhasználónak nincsenek API-kulcsai",
       "revoke": "Visszavonás",
       "revokeTitle": "Visszavonod ezt az API-kulcsot?",
@@ -296,8 +285,6 @@
       "removeTitle": "Fénykép eltávolítása",
       "removeBody": "Eltávolítod a(z) {username} profilfényképét? Ezt nem lehet visszavonni.",
       "removeConfirm": "Fénykép eltávolítása",
-      "removeCancel": "Mégse",
-      "removeClose": "Bezárás",
       "invalid": "Válassz egy 10 MB-nál kisebb képet",
       "uploadSuccess": "Fénykép frissítve",
       "uploadError": "Nem sikerült feltölteni a fényképet. Kérjük, próbáld újra.",
@@ -316,24 +303,19 @@
       "rejectError": "Nem sikerült elutasítani a regisztrációt. Kérjük, próbáld újra.",
       "rejectTitle": "Regisztráció elutasítása",
       "rejectBody": "Elutasítod és törlöd a(z) {username} függőben lévő fiókját? Ezt nem lehet visszavonni.",
-      "rejectConfirm": "Regisztráció elutasítása",
-      "rejectCancel": "Mégse",
-      "rejectClose": "Bezárás"
+      "rejectConfirm": "Regisztráció elutasítása"
     },
     "identityProviders": {
       "title": "Identitásszolgáltatók",
       "subtitle": "Ehhez a felhasználóhoz kapcsolt egyszeri bejelentkezési fiókok",
       "empty": "Nincs kapcsolt identitásszolgáltató",
       "error": "Nem sikerült betölteni az identitásszolgáltatókat",
-      "retry": "Próbáld újra",
       "linkedAt": "Kapcsolva: {date}",
       "unknownProvider": "Identitásszolgáltató",
       "unlink": "Szolgáltató leválasztása",
       "unlinkTitle": "Szolgáltató leválasztása",
       "unlinkBody": "Leválasztod a(z) {provider} szolgáltatót erről a fiókról? Többé nem fog tudni vele bejelentkezni.",
       "unlinkConfirm": "Leválasztás",
-      "unlinkCancel": "Mégse",
-      "unlinkClose": "Bezárás",
       "unlinkSuccess": "Identitásszolgáltató leválasztva",
       "unlinkError": "Nem sikerült leválasztani a szolgáltatót. Kérjük, próbáld újra.",
       "unlinkLastError": "Ez a felhasználó egyetlen bejelentkezési módja. Először állíts be jelszót, majd válaszd le."
@@ -369,13 +351,11 @@
       "title": "Mentés nélkül elhagyod az oldalt?",
       "description": "Nem mentett módosításaid vannak. Ha elhagyod az oldalt, elvesznek.",
       "confirm": "Elhagyás mentés nélkül",
-      "stay": "Maradok az oldalon",
-      "close": "Bezárás"
+      "stay": "Maradok az oldalon"
     },
     "loadError": {
       "title": "Nem sikerült betölteni a kiszolgálóbeállításokat",
-      "description": "Valami hiba történt a kiszolgálóbeállítások betöltése közben. Megpróbálhatod újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a kiszolgálóbeállítások betöltése közben. Megpróbálhatod újra."
     },
     "general": {
       "title": "Általános",
@@ -538,9 +518,7 @@
       "deleteTitle": "Bejelentkezési fénykép eltávolítása",
       "deleteConfirm": "Eltávolítod az egyéni bejelentkezési fényképet? Az alapértelmezett kép lesz használva.",
       "deleteSuccess": "Bejelentkezési fénykép eltávolítva",
-      "deleteError": "Nem sikerült eltávolítani a bejelentkezési fényképet. Kérjük, próbáld újra.",
-      "cancel": "Mégse",
-      "close": "Bezárás"
+      "deleteError": "Nem sikerült eltávolítani a bejelentkezési fényképet. Kérjük, próbáld újra."
     },
     "logs": {
       "title": "Szerver naplói",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni az identitásszolgáltatókat",
-      "description": "Valami hiba történt a szolgáltatók betöltése közben. Megpróbálhatod újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a szolgáltatók betöltése közben. Megpróbálhatod újra."
     },
     "empty": {
       "title": "Még nincsenek identitásszolgáltatók",
@@ -638,8 +615,6 @@
       "description": "Konfigurálj egy külső szolgáltatót az egyszeri bejelentkezéshez",
       "create": "Szolgáltató hozzáadása",
       "save": "Módosítások mentése",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "template": "Indulás előbeállításból",
       "templateCustom": "Egyéni (nincs előbeállítás)",
       "name": "Név",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a célokat",
-      "description": "Valami hiba történt a céljaid betöltése közben. Megpróbálhatod újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a céljaid betöltése közben. Megpróbálhatod újra."
     },
     "empty": {
       "title": "Még nincsenek célok",
@@ -758,8 +732,6 @@
       "title": "Cél törlése",
       "body": "Biztosan törölni szeretnéd ezt a célt? Ezt nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Cél törölve",
       "error": "Nem sikerült törölni a célt. Kérjük, próbáld újra."
     },
@@ -770,8 +742,6 @@
       "description": "Állíts be egy célt egy tevékenységhez egy ismétlődő időszakon belül",
       "create": "Cél hozzáadása",
       "save": "Módosítások mentése",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "interval": "Időköz",
       "activityType": "Tevékenységtípus",
       "metric": "Céltípus",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Biztonság",
     "subtitle": "Kezeld a jelszavadat, a kétfaktoros hitelesítést és az aktív munkameneteket",
-    "retry": "Próbáld újra",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "showPassword": "Jelszó megjelenítése",
     "hidePassword": "Jelszó elrejtése",
     "mfaCode": "Hitelesítési kód",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrációk",
     "subtitle": "Csatlakoztasd a Strava és a Garmin Connect szolgáltatást a tevékenységeid és felszerelésed importálásához",
-    "retry": "Próbáld újra",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "connect": "Csatlakozás",
     "connected": "Csatlakoztatva",
     "options": "Beállítások",
@@ -1299,7 +1263,6 @@
       "subtitle": "Nézd meg, mit adott hozzá az egyes importálás, és vond vissza.",
       "empty": "Még nincs importálás",
       "error": "Nem sikerült betölteni az importálásaidat.",
-      "retry": "Próbáld újra",
       "running": "Folyamatban",
       "failed": "Sikertelen",
       "filesFailed": "{count} sikertelen",
@@ -1338,8 +1301,6 @@
       "keeps": "Megmarad – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
       "final": "Ez a művelet nem fordítható vissza.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "progress": "Importálás visszavonása… Törölt tevékenységek: {activities}.",
       "done": "Importálás visszavonva. Törölve – tevékenységek: {activities}, felszerelés: {gear}, alkatrészek: {components}, egészségügyi bejegyzések: {health_records}.",
       "failed": "A visszavonás a befejezés előtt leállt. Újra megpróbálhatod.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "A felhasználónevedet a Biztonság beállításokban módosíthatod.",
     "error": {
       "title": "Nem sikerült betölteni a profilodat",
-      "description": "Valami hiba történt a profilod betöltése közben. Megpróbálhatod újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a profilod betöltése közben. Megpróbálhatod újra."
     },
     "edit": {
       "button": "Profil szerkesztése",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Fénykép eltávolítása",
       "deleteConfirm": "Eltávolítod a profilfényképedet? Az alapértelmezett avatár lesz használva.",
       "deleteSuccess": "Fénykép eltávolítva",
-      "deleteError": "Nem sikerült eltávolítani a fényképet. Kérjük, próbáld újra.",
-      "cancel": "Mégse",
-      "close": "Bezárás"
+      "deleteError": "Nem sikerült eltávolítani a fényképet. Kérjük, próbáld újra."
     },
     "privacy": {
       "title": "Adatvédelem",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Módosítod a meglévő tevékenységek láthatóságát?",
       "bulkVisibilityConfirmBody": "Ez a fiókodban lévő minden meglévő tevékenységet a kiválasztott láthatóságra frissít.",
       "bulkVisibilityConfirm": "Láthatóság módosítása",
-      "bulkVisibilityCancel": "Mégse",
-      "bulkVisibilityClose": "Bezárás",
       "bulkVisibilitySuccess": "Meglévő tevékenységek láthatósága frissítve",
       "bulkVisibilityError": "Nem sikerült frissíteni a meglévő tevékenységek láthatóságát. Kérjük, próbáld újra.",
       "hideTitle": "Elrejtés a megosztott tevékenységekről",
@@ -1432,8 +1388,7 @@
       "saveError": "Nem sikerült frissíteni az alapértelmezett felszerelést. Kérjük, próbáld újra.",
       "error": {
         "title": "Nem sikerült betölteni az alapértelmezett felszerelést",
-        "description": "Valami hiba történt a felszerelésed betöltése közben. Megpróbálhatod újra.",
-        "retry": "Próbáld újra"
+        "description": "Valami hiba történt a felszerelésed betöltése közben. Megpróbálhatod újra."
       },
       "shoeActivities": "Cipős tevékenységek",
       "bikeActivities": "Kerékpáros tevékenységek",
@@ -1496,8 +1451,7 @@
       "empty": "Nem tiltottál le senkit.",
       "unblock": "Letiltás feloldása",
       "unblockError": "Nem sikerült feloldani a felhasználó letiltását. Próbáld újra.",
-      "loadError": "Nem sikerült betölteni a letiltott felhasználókat.",
-      "retry": "Próbáld újra"
+      "loadError": "Nem sikerült betölteni a letiltott felhasználókat."
     },
     "tabs": {
       "label": "Profil szakaszai",

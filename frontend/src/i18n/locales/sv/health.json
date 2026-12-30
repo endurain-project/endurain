@@ -71,8 +71,7 @@
     "labelNoData": "Ingen data",
     "measured": "Mätt {when}",
     "errorTitle": "Kunde inte ladda din hälsodata",
-    "errorDescription": "Något gick fel när din dagliga hälsostatistik laddades. Försök igen.",
-    "retry": "Försök igen"
+    "errorDescription": "Något gick fel när din dagliga hälsostatistik laddades. Försök igen."
   },
   "weight": {
     "title": "Vikt",
@@ -110,8 +109,6 @@
       "muscleMass": "Muskelmassa",
       "create": "Logga",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Vikt loggad.",
       "updateSuccess": "Viktpost uppdaterad.",
       "saveError": "Kunde inte spara din viktpost. Försök igen."
@@ -122,8 +119,6 @@
       "weight": "Målvikt",
       "hint": "Lämna tomt för att ta bort ditt mål.",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "saveSuccess": "Viktmål uppdaterat.",
       "saveError": "Kunde inte uppdatera ditt viktmål. Försök igen."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Kunde inte ladda din vikthistorik",
-      "description": "Något gick fel när dina viktposter laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina viktposter laddades. Försök igen."
     },
     "delete": {
       "title": "Ta bort viktpost",
       "body": "Den här viktposten raderas permanent. Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Viktpost borttagen.",
       "error": "Kunde inte ta bort viktposten. Försök igen."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Ange ett stegantal större än noll.",
       "create": "Logga",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Steg loggade.",
       "updateSuccess": "Stegpost uppdaterad.",
       "saveError": "Kunde inte spara din stegpost. Försök igen."
@@ -181,8 +171,6 @@
       "steps": "Dagligt stegmål",
       "hint": "Lämna tomt för att ta bort ditt mål.",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "saveSuccess": "Stegmål uppdaterat.",
       "saveError": "Kunde inte uppdatera ditt stegmål. Försök igen."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Kunde inte ladda din steghistorik",
-      "description": "Något gick fel när dina stegposter laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina stegposter laddades. Försök igen."
     },
     "delete": {
       "title": "Ta bort stegpost",
       "body": "Den här stegposten raderas permanent. Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Stegpost borttagen.",
       "error": "Kunde inte ta bort stegposten. Försök igen."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Kunde inte ladda din vilopulshistorik",
-      "description": "Något gick fel när din vilopulsdata laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när din vilopulsdata laddades. Försök igen."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Kunde inte ladda din HRV-historik",
-      "description": "Något gick fel när dina HRV-data laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina HRV-data laddades. Försök igen."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Varaktighet",
       "create": "Logga",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Sömn loggad.",
       "updateSuccess": "Sömnpost uppdaterad.",
       "saveError": "Kunde inte spara din sömnpost. Försök igen.",
@@ -375,8 +356,6 @@
       "minutes": "Minuter",
       "hint": "Lämna tomt för att ta bort ditt mål.",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "saveSuccess": "Sömnmål uppdaterat.",
       "saveError": "Kunde inte uppdatera ditt sömnmål. Försök igen."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Kunde inte ladda din sömnhistorik",
-      "description": "Något gick fel när dina sömnposter laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina sömnposter laddades. Försök igen."
     },
     "delete": {
       "title": "Ta bort sömnpost",
       "body": "Den här sömnposten raderas permanent. Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Sömnpost borttagen.",
       "error": "Kunde inte ta bort sömnposten. Försök igen."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Ange en mängd större än noll.",
       "create": "Logga",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Vatten loggat.",
       "updateSuccess": "Vattenpost uppdaterad.",
       "saveError": "Kunde inte spara din vattenpost. Försök igen."
@@ -434,8 +408,6 @@
       "amount": "Dagligt mål",
       "hint": "Lämna tomt för att ta bort ditt mål.",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "saveSuccess": "Vattenmål uppdaterat.",
       "saveError": "Kunde inte uppdatera ditt vattenmål. Försök igen."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Kunde inte ladda din vattenhistorik",
-      "description": "Något gick fel när dina vattenposter laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina vattenposter laddades. Försök igen."
     },
     "delete": {
       "title": "Ta bort vattenpost",
       "body": "Den här vattenposten raderas permanent. Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Vattenpost borttagen.",
       "error": "Kunde inte ta bort vattenposten. Försök igen."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Logga",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Tarmrörelse loggad.",
       "updateSuccess": "Tarmrörelse uppdaterad.",
       "saveError": "Kunde inte spara din post. Försök igen."
@@ -517,8 +484,6 @@
       "count": "Mål per dag",
       "hint": "Lämna tomt för att ta bort ditt mål.",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "saveSuccess": "Tarmrörelsemål uppdaterat.",
       "saveError": "Kunde inte uppdatera ditt mål. Försök igen."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Kunde inte ladda din historik",
-      "description": "Något gick fel när dina poster laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina poster laddades. Försök igen."
     },
     "delete": {
       "title": "Ta bort post",
       "body": "Den här posten raderas permanent. Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Post borttagen.",
       "error": "Kunde inte ta bort posten. Försök igen."
     }
@@ -601,8 +563,6 @@
       "notes": "Anteckningar",
       "create": "Starta",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Fasta startad.",
       "updateSuccess": "Fastsession uppdaterad.",
       "saveError": "Kunde inte spara din fastsession. Försök igen.",
@@ -616,8 +576,6 @@
       "minutes": "Minuter",
       "hint": "Lämna båda tomma för att ta bort ditt mål.",
       "save": "Spara",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "saveSuccess": "Fastemål uppdaterat.",
       "saveError": "Kunde inte uppdatera ditt fastemål. Försök igen."
     },
@@ -636,8 +594,7 @@
         "body": "Fastan avslutas nu och sparas som avbruten. Det går inte att ångra.",
         "confirm": "Avbryt fastan"
       },
-      "cancel": "Fortsätt fasta",
-      "close": "Stäng"
+      "cancel": "Fortsätt fasta"
     },
     "empty": {
       "title": "Inga fastor än",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Kunde inte ladda din fastehistorik",
-      "description": "Något gick fel när dina fastsessioner laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina fastsessioner laddades. Försök igen."
     },
     "delete": {
       "title": "Ta bort fastsession",
       "body": "Den här fastsessionen raderas permanent. Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Fastsession borttagen.",
       "error": "Kunde inte ta bort fastsessionen. Försök igen."
     }
@@ -666,8 +620,6 @@
     "noKey": "Ingen nyckel",
     "count": "{count} källa | {count} källor",
     "save": "Spara",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "saveError": "Kunde inte spara din ändring. Försök igen.",
     "dateTaken": "Du har redan en post för den här dagen. Redigera den posten i stället.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Kunde inte läsa in dina datakällor",
-      "description": "Något gick fel när dina datakällor lästes in. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina datakällor lästes in. Försök igen."
     }
   }
 }

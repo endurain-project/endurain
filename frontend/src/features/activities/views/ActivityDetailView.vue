@@ -558,7 +558,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
       <ErrorState
         :title="t('activities.error.title')"
         :description="t('activities.error.description')"
-        :retry-label="t('activities.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="refetch()"
       />
     </Card>
@@ -667,7 +667,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           v-else-if="legsQuery.isError.value"
           :title="t('activities.multisport.error')"
           class="py-4"
-          :retry-label="t('activities.error.retry')"
+          :retry-label="t('app.error.retry')"
           @retry="legsQuery.refetch()"
         />
         <ActivityLegsTable v-else :legs="legs" :units="units" :current-user-id="currentUserId" />

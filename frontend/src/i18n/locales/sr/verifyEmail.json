@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Potvrda e-pošte nije uključena na ovom serveru.",
   "errorNotFound": "Nismo mogli da pronađemo nalog za ovaj link.",
   "errorGeneral": "Nismo mogli da verifikujemo vaš email. Pokušajte ponovo.",
-  "retry": "Pokušaj ponovo",
   "backToLogin": "Nazad na prijavu",
   "resendTitle": "Treba vam novi link?",
   "resendBody": "Unesite adresu sa kojom ste se registrovali i poslaćemo novu e-poruku za potvrdu ako još čeka.",

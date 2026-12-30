@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "No s'ha pogut carregar el perfil",
-    "description": "S'ha produït un error en carregar aquest perfil.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error en carregar aquest perfil."
   },
   "editProfile": "Edita el perfil",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "No s'han pogut carregar les activitats",
-    "description": "S'ha produït un error en carregar les activitats.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error en carregar les activitats."
   },
   "listError": {
     "title": "No s'ha pogut carregar la llista",
-    "description": "S'ha produït un error. Torna-ho a intentar.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error. Torna-ho a intentar."
   },
   "follow": {
     "follow": "Segueix",
@@ -41,8 +38,6 @@
     "following": "Seguint",
     "withdraw": "Retira la sol·licitud",
     "unfollow": "Deixa de seguir",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "followError": "No s'ha pogut enviar la sol·licitud de seguiment.",
     "unfollowError": "No s'ha pogut actualitzar la sol·licitud de seguiment.",
     "confirmCancelTitle": "Retira la sol·licitud",
@@ -55,8 +50,6 @@
     "decline": "Rebutja",
     "remove": "Elimina",
     "unfollow": "Deixa de seguir",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "accepted": "Acceptat",
     "pending": "Pendent",
     "acceptError": "No s'ha pogut acceptar la sol·licitud.",

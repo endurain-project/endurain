@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "A verificación do correo electrónico non está activada neste servidor.",
   "errorNotFound": "Non puidemos atopar unha conta para este enlace.",
   "errorGeneral": "Non puidemos verificar o teu correo electrónico. Por favor, téntao de novo.",
-  "retry": "Tentar de novo",
   "backToLogin": "Volver ao inicio de sesión",
   "resendTitle": "Necesitas unha ligazón nova?",
   "resendBody": "Introduce o enderezo co que te rexistraches e enviaremos un novo correo de verificación se aínda está pendente.",

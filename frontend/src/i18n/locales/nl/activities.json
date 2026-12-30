@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Activiteiten konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je activiteiten. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je activiteiten. Probeer het opnieuw."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Kan de heatmap niet laden",
-      "description": "Controleer je verbinding en probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Controleer je verbinding en probeer het opnieuw."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Uitrusting wijzigen",
     "noGears": "Geen compatibele uitrusting gevonden. Voeg eerst uitrusting toe op de uitrustingspagina.",
     "optionsError": "Je uitrusting kon niet worden geladen.",
-    "retry": "Opnieuw proberen",
     "unfitDropped": "Opslaan verwijdert de uitrusting die dit activiteitstype niet gebruikt.",
     "save": "Opslaan",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "saveSuccess": "Uitrusting bijgewerkt",
     "saveError": "Uitrusting kon niet worden bijgewerkt",
     "removeTitle": "Uitrusting verwijderen",
@@ -362,8 +357,6 @@
     "edit": "Activiteit bewerken",
     "deleteTitle": "Activiteit verwijderen",
     "deleteBody": "\"{name}\" verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "deleteSuccess": "Activiteit verwijderd",
     "deleteError": "Activiteit kon niet worden verwijderd",
     "deleteMultisportBody": "\"{name}\" en alle onderdelen verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
@@ -388,8 +381,6 @@
     "delete": "Verwijderen",
     "deleteTitle": "Foto verwijderen",
     "deleteBody": "Deze foto verwijderen? Dit kan niet ongedaan worden gemaakt.",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "deleteSuccess": "Foto verwijderd",
     "deleteError": "Foto kon niet worden verwijderd",
     "expand": "Op volledige grootte bekijken",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Likes en reacties op deze activiteit.",
       "likesTab": "Likes ({count})",
-      "commentsTab": "Reacties ({count})",
-      "close": "Sluiten"
+      "commentsTab": "Reacties ({count})"
     },
     "comments": {
       "loadError": "De reacties konden niet worden geladen",
@@ -434,8 +424,6 @@
       "deleteTitle": "Reactie verwijderen",
       "deleteBody": "Deze reactie verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "deleteConfirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "deleted": "Reactie verwijderd",
       "deleteError": "De reactie kon niet worden verwijderd"
     }
@@ -445,8 +433,6 @@
     "loading": "Activiteit wordt geladen",
     "loadError": "Activiteit kon niet worden geladen",
     "save": "Wijzigingen opslaan",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "name": "Naam",
     "nameRequired": "Voer een naam in voor de activiteit",
     "type": "Activiteitstype",
@@ -483,8 +469,6 @@
     "title": "Een activiteit handmatig toevoegen",
     "loading": "Het formulier wordt voorbereid",
     "submit": "Activiteit toevoegen",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "success": "Activiteit toegevoegd",
     "error": "De activiteit kon niet worden toegevoegd",
     "invalid": "De server heeft een van de waarden geweigerd. Controleer ze en probeer het opnieuw.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Deze activiteit kon niet worden geladen",
-    "description": "Er is iets misgegaan bij het laden van de activiteit. Probeer het opnieuw.",
-    "retry": "Opnieuw proberen"
+    "description": "Er is iets misgegaan bij het laden van de activiteit. Probeer het opnieuw."
   },
   "notFound": {
     "title": "Activiteit niet beschikbaar",

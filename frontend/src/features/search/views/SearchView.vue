@@ -149,7 +149,7 @@ const scopeModel = computed<string>({
       :show-header="scope === 'activities' && isSearching"
       :error-title="t('search.error.title')"
       :error-description="t('search.error.description')"
-      :retry-label="t('search.error.retry')"
+      :retry-label="t('app.error.retry')"
       :paginated="scope === 'activities'"
       :total-pages="activityTotalPages"
       @retry="refetchActive"

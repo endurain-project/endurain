@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Impossibile caricare il profilo",
-    "description": "Si è verificato un errore durante il caricamento del profilo.",
-    "retry": "Riprova"
+    "description": "Si è verificato un errore durante il caricamento del profilo."
   },
   "editProfile": "Modifica profilo",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Impossibile caricare le attività",
-    "description": "Si è verificato un errore durante il caricamento delle attività.",
-    "retry": "Riprova"
+    "description": "Si è verificato un errore durante il caricamento delle attività."
   },
   "listError": {
     "title": "Impossibile caricare l'elenco",
-    "description": "Si è verificato un errore. Riprova.",
-    "retry": "Riprova"
+    "description": "Si è verificato un errore. Riprova."
   },
   "follow": {
     "follow": "Segui",
@@ -41,8 +38,6 @@
     "following": "Stai seguendo",
     "withdraw": "Ritira richiesta",
     "unfollow": "Smetti di seguire",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "followError": "Impossibile inviare la richiesta di follow.",
     "unfollowError": "Impossibile aggiornare la richiesta di follow.",
     "confirmCancelTitle": "Ritira richiesta",
@@ -55,8 +50,6 @@
     "decline": "Rifiuta",
     "remove": "Rimuovi",
     "unfollow": "Smetti di seguire",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "accepted": "Accettata",
     "pending": "In attesa",
     "acceptError": "Impossibile accettare la richiesta.",

@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "No se pudieron cargar las notificaciones",
-    "description": "Algo salió mal al cargar tus notificaciones.",
-    "retry": "Intentar de nuevo"
+    "description": "Algo salió mal al cargar tus notificaciones."
   },
   "types": {
     "newActivity": {

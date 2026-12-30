@@ -30,8 +30,7 @@
     "following": "Jälgitavad",
     "error": {
       "title": "Tegevusi ei õnnestunud laadida",
-      "description": "Voo laadimisel läks midagi valesti.",
-      "retry": "Proovi uuesti"
+      "description": "Voo laadimisel läks midagi valesti."
     },
     "empty": {
       "mine": {

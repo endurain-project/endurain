@@ -12,6 +12,8 @@
     "toast": "Nešto je pošlo po zlu. Pokušajte ponovno."
   },
   "loadMore": "Učitaj više",
+  "cancel": "Odustani",
+  "close": "Zatvori",
   "configError": {
     "title": "Greška u konfiguraciji",
     "message": "Aplikacija nije mogla doći do Endurain pozadinskog sustava. To je obično uzrokovano nedostajućom ili pogrešno konfiguriranom ENDURAIN_HOST varijablom okruženja ili pozadinskim sustavom koji nije pokrenut.",
@@ -85,8 +87,6 @@
     "area": "Područje obrezivanja fotografije. Strelicama pomičite fotografiju, a tipkama + i - zumirajte.",
     "zoom": "Zumiranje",
     "save": "Spremi fotografiju",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "loadError": "Ovu sliku nije moguće otvoriti. Odaberite sliku u formatu JPEG, PNG ili WebP.",
     "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovno.",
     "tooSmall": "Ova je fotografija premala. Odaberite fotografiju od najmanje {size} × {size} piksela."

@@ -107,7 +107,7 @@ function confirmReset(): void {
       <ErrorState
         :title="t('training.zones.error.title')"
         :description="t('training.zones.error.description')"
-        :retry-label="t('training.zones.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="zoneSetsQuery.refetch()"
       />
     </Card>
@@ -148,8 +148,8 @@ function confirmReset(): void {
       :title="t('training.zones.reset.title')"
       :description="resetBody"
       :confirm-label="t('training.zones.reset.confirm')"
-      :cancel-label="t('training.zones.reset.cancel')"
-      :close-label="t('training.zones.reset.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteZoneSetMutation.isPending.value"
       @confirm="confirmReset"
     />

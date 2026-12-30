@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Kunne ikke laste brukere",
-      "description": "Noe gikk galt under lasting av brukerne. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av brukerne. Du kan prøve igjen."
     },
     "empty": {
       "title": "Ingen brukere ennå",
@@ -165,8 +164,6 @@
       "requiredField": "Obligatorisk felt",
       "create": "Legg til bruker",
       "save": "Lagre endringer",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Bruker lagt til",
       "updateSuccess": "Bruker oppdatert",
       "conflict": "Det brukernavnet eller den e-posten er allerede i bruk",
@@ -182,8 +179,6 @@
       "title": "Slett bruker",
       "body": "Er du sikker på at du vil slette «{name}»? Dette kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Bruker slettet",
       "error": "Kunne ikke slette brukeren. Vennligst prøv igjen.",
       "failed": "Sletting av brukeren mislyktes. Kontoen forblir deaktivert; slett den på nytt for å prøve igjen."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Passordet ditt og tofaktorautentiseringen endres i sikkerhetsinnstillingene.",
       "error": {
         "title": "Kunne ikke laste bruker",
-        "description": "Noe gikk galt under lasting av denne brukeren. Du kan prøve igjen.",
-        "retry": "Prøv igjen"
+        "description": "Noe gikk galt under lasting av denne brukeren. Du kan prøve igjen."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Bekreft nytt passord",
       "required": "Passord er obligatorisk",
       "submit": "Tilbakestill passord",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Passord oppdatert",
       "error": "Kunne ikke oppdatere passordet. Vennligst prøv igjen."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Enheter som er innlogget på denne kontoen nå",
       "empty": "Ingen aktive økter",
       "error": "Kunne ikke laste økter",
-      "retry": "Prøv igjen",
       "lastActive": "Sist aktiv {date}",
       "viaApp": "Logget inn via appen: {address}",
       "unknownApp": "Ukjent app",
@@ -261,7 +252,6 @@
       "subtitle": "Kommentarer denne brukeren har lagt igjen på aktiviteter",
       "empty": "Denne brukeren har ingen kommentarer",
       "error": "Kunne ikke laste kommentarene",
-      "retry": "Prøv igjen",
       "viewActivity": "Se aktivitet",
       "delete": "Slett kommentar",
       "deleteTitle": "Slett kommentar",
@@ -274,7 +264,6 @@
       "title": "API-nøkler",
       "subtitle": "API-nøkler denne brukeren har opprettet for skript og tredjepartsverktøy",
       "error": "Kunne ikke laste API-nøklene",
-      "retry": "Prøv igjen",
       "empty": "Denne brukeren har ingen API-nøkler",
       "revoke": "Tilbakekall",
       "revokeTitle": "Tilbakekalle denne API-nøkkelen?",
@@ -296,8 +285,6 @@
       "removeTitle": "Fjern bilde",
       "removeBody": "Fjerne profilbildet for {username}? Dette kan ikke angres.",
       "removeConfirm": "Fjern bilde",
-      "removeCancel": "Avbryt",
-      "removeClose": "Lukk",
       "invalid": "Velg et bilde under 10 MB",
       "uploadSuccess": "Bilde oppdatert",
       "uploadError": "Kunne ikke laste opp bildet. Vennligst prøv igjen.",
@@ -316,24 +303,19 @@
       "rejectError": "Kunne ikke avvise registreringen. Vennligst prøv igjen.",
       "rejectTitle": "Avvis registrering",
       "rejectBody": "Avvise og slette den ventende kontoen for {username}? Dette kan ikke angres.",
-      "rejectConfirm": "Avvis registrering",
-      "rejectCancel": "Avbryt",
-      "rejectClose": "Lukk"
+      "rejectConfirm": "Avvis registrering"
     },
     "identityProviders": {
       "title": "Identitetsleverandører",
       "subtitle": "Kontoer for enkel pålogging som er koblet til denne brukeren",
       "empty": "Ingen koblede identitetsleverandører",
       "error": "Kunne ikke laste identitetsleverandører",
-      "retry": "Prøv igjen",
       "linkedAt": "Koblet {date}",
       "unknownProvider": "Identitetsleverandør",
       "unlink": "Koble fra leverandør",
       "unlinkTitle": "Koble fra leverandør",
       "unlinkBody": "Koble {provider} fra denne kontoen? De vil ikke lenger kunne logge inn med den.",
       "unlinkConfirm": "Koble fra",
-      "unlinkCancel": "Avbryt",
-      "unlinkClose": "Lukk",
       "unlinkSuccess": "Identitetsleverandør koblet fra",
       "unlinkError": "Kunne ikke koble fra leverandøren. Vennligst prøv igjen.",
       "unlinkLastError": "Dette er brukerens eneste innloggingsmetode. Sett et passord først, og koble deretter fra."
@@ -369,13 +351,11 @@
       "title": "Forlate uten å lagre?",
       "description": "Du har ulagrede endringer. Hvis du forlater siden, går de tapt.",
       "confirm": "Forlat uten å lagre",
-      "stay": "Bli på siden",
-      "close": "Lukk"
+      "stay": "Bli på siden"
     },
     "loadError": {
       "title": "Kunne ikke laste serverinnstillinger",
-      "description": "Noe gikk galt under lasting av serverinnstillingene. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av serverinnstillingene. Du kan prøve igjen."
     },
     "general": {
       "title": "Generelt",
@@ -538,9 +518,7 @@
       "deleteTitle": "Fjern innloggingsbilde",
       "deleteConfirm": "Fjerne det egendefinerte innloggingsbildet? Standardbildet vil bli brukt.",
       "deleteSuccess": "Innloggingsbilde fjernet",
-      "deleteError": "Kunne ikke fjerne innloggingsbildet. Vennligst prøv igjen.",
-      "cancel": "Avbryt",
-      "close": "Lukk"
+      "deleteError": "Kunne ikke fjerne innloggingsbildet. Vennligst prøv igjen."
     },
     "logs": {
       "title": "Serverlogger",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Kunne ikke laste identitetsleverandører",
-      "description": "Noe gikk galt under lasting av leverandørene. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av leverandørene. Du kan prøve igjen."
     },
     "empty": {
       "title": "Ingen identitetsleverandører ennå",
@@ -638,8 +615,6 @@
       "description": "Konfigurer en ekstern leverandør for enkel pålogging",
       "create": "Legg til leverandør",
       "save": "Lagre endringer",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "template": "Start fra en forhåndsinnstilling",
       "templateCustom": "Egendefinert (ingen forhåndsinnstilling)",
       "name": "Navn",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Kunne ikke laste mål",
-      "description": "Noe gikk galt under lasting av målene dine. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av målene dine. Du kan prøve igjen."
     },
     "empty": {
       "title": "Ingen mål ennå",
@@ -758,8 +732,6 @@
       "title": "Slett mål",
       "body": "Er du sikker på at du vil slette dette målet? Dette kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Mål slettet",
       "error": "Kunne ikke slette målet. Vennligst prøv igjen."
     },
@@ -770,8 +742,6 @@
       "description": "Sett et mål for en aktivitet over en gjentakende periode",
       "create": "Legg til mål",
       "save": "Lagre endringer",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "interval": "Intervall",
       "activityType": "Aktivitetstype",
       "metric": "Måltype",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Sikkerhet",
     "subtitle": "Administrer passordet ditt, tofaktorautentisering og aktive økter",
-    "retry": "Prøv igjen",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "showPassword": "Vis passord",
     "hidePassword": "Skjul passord",
     "mfaCode": "Autentiseringskode",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrasjoner",
     "subtitle": "Koble til Strava og Garmin Connect for å importere aktivitetene og utstyret ditt",
-    "retry": "Prøv igjen",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "connect": "Koble til",
     "connected": "Tilkoblet",
     "options": "Alternativer",
@@ -1299,7 +1263,6 @@
       "subtitle": "Se hva hver import la til, og angre den.",
       "empty": "Ingen importer ennå",
       "error": "Kunne ikke laste inn importene dine.",
-      "retry": "Prøv igjen",
       "running": "Pågår",
       "failed": "Mislyktes",
       "filesFailed": "{count} mislyktes",
@@ -1338,8 +1301,6 @@
       "keeps": "Beholdes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
       "final": "Dette kan ikke reverseres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "progress": "Angrer importen… Slettede aktiviteter: {activities}.",
       "done": "Importen er angret. Slettet – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
       "failed": "Angringen stoppet før den var ferdig. Du kan prøve igjen.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Brukernavnet ditt endres i sikkerhetsinnstillingene.",
     "error": {
       "title": "Kunne ikke laste profilen din",
-      "description": "Noe gikk galt under lasting av profilen din. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av profilen din. Du kan prøve igjen."
     },
     "edit": {
       "button": "Rediger profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Fjern bilde",
       "deleteConfirm": "Fjerne profilbildet ditt? Standardavataren vil bli brukt.",
       "deleteSuccess": "Bilde fjernet",
-      "deleteError": "Kunne ikke fjerne bildet. Vennligst prøv igjen.",
-      "cancel": "Avbryt",
-      "close": "Lukk"
+      "deleteError": "Kunne ikke fjerne bildet. Vennligst prøv igjen."
     },
     "privacy": {
       "title": "Personvern",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Endre synligheten for eksisterende aktiviteter?",
       "bulkVisibilityConfirmBody": "Dette oppdaterer alle eksisterende aktiviteter på kontoen din til den valgte synligheten.",
       "bulkVisibilityConfirm": "Endre synlighet",
-      "bulkVisibilityCancel": "Avbryt",
-      "bulkVisibilityClose": "Lukk",
       "bulkVisibilitySuccess": "Synlighet for eksisterende aktiviteter oppdatert",
       "bulkVisibilityError": "Kunne ikke oppdatere synligheten for eksisterende aktiviteter. Vennligst prøv igjen.",
       "hideTitle": "Skjul fra delte aktiviteter",
@@ -1432,8 +1388,7 @@
       "saveError": "Kunne ikke oppdatere standardutstyr. Vennligst prøv igjen.",
       "error": {
         "title": "Kunne ikke laste standardutstyr",
-        "description": "Noe gikk galt under lasting av utstyret ditt. Du kan prøve igjen.",
-        "retry": "Prøv igjen"
+        "description": "Noe gikk galt under lasting av utstyret ditt. Du kan prøve igjen."
       },
       "shoeActivities": "Skoaktiviteter",
       "bikeActivities": "Sykkelaktiviteter",
@@ -1496,8 +1451,7 @@
       "empty": "Du har ikke blokkert noen.",
       "unblock": "Opphev blokkering",
       "unblockError": "Kunne ikke oppheve blokkeringen av denne brukeren. Prøv igjen.",
-      "loadError": "Kunne ikke laste inn de blokkerte brukerne dine.",
-      "retry": "Prøv igjen"
+      "loadError": "Kunne ikke laste inn de blokkerte brukerne dine."
     },
     "tabs": {
       "label": "Profilseksjoner",

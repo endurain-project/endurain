@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Nepodařilo se načíst aktivity",
-      "description": "Při načítání vašich aktivit se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich aktivit se něco pokazilo. Zkuste to prosím znovu."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Teplotní mapu se nepodařilo načíst",
-      "description": "Zkontrolujte připojení a zkuste to znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Zkontrolujte připojení a zkuste to znovu."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Změnit vybavení",
     "noGears": "Nebylo nalezeno žádné kompatibilní vybavení. Nejprve přidejte vybavení na stránce vybavení.",
     "optionsError": "Vybavení se nepodařilo načíst.",
-    "retry": "Zkusit znovu",
     "unfitDropped": "Uložením se odebere vybavení, které tento typ aktivity nepoužívá.",
     "save": "Uložit",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "saveSuccess": "Vybavení aktualizováno",
     "saveError": "Nepodařilo se aktualizovat vybavení",
     "removeTitle": "Odebrat vybavení",
@@ -362,8 +357,6 @@
     "edit": "Upravit aktivitu",
     "deleteTitle": "Smazat aktivitu",
     "deleteBody": "Smazat „{name}“? Tuto akci nelze vrátit zpět.",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "deleteSuccess": "Aktivita smazána",
     "deleteError": "Nepodařilo se smazat aktivitu",
     "deleteMultisportBody": "Smazat \"{name}\" i všechny její úseky? Tuto akci nelze vrátit zpět.",
@@ -388,8 +381,6 @@
     "delete": "Smazat",
     "deleteTitle": "Smazat fotografii",
     "deleteBody": "Smazat tuto fotografii? Tuto akci nelze vrátit zpět.",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "deleteSuccess": "Fotografie smazána",
     "deleteError": "Nepodařilo se smazat fotografii",
     "expand": "Zobrazit v plné velikosti",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Lajky a komentáře k této aktivitě.",
       "likesTab": "Lajky ({count})",
-      "commentsTab": "Komentáře ({count})",
-      "close": "Zavřít"
+      "commentsTab": "Komentáře ({count})"
     },
     "comments": {
       "loadError": "Komentáře se nepodařilo načíst",
@@ -434,8 +424,6 @@
       "deleteTitle": "Smazat komentář",
       "deleteBody": "Smazat tento komentář? Tuto akci nelze vrátit zpět.",
       "deleteConfirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "deleted": "Komentář byl smazán",
       "deleteError": "Komentář se nepodařilo smazat"
     }
@@ -445,8 +433,6 @@
     "loading": "Načítání aktivity",
     "loadError": "Aktivitu se nepodařilo načíst",
     "save": "Uložit změny",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "name": "Název",
     "nameRequired": "Zadejte název aktivity",
     "type": "Typ aktivity",
@@ -483,8 +469,6 @@
     "title": "Přidat aktivitu ručně",
     "loading": "Připravuje se formulář",
     "submit": "Přidat aktivitu",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "success": "Aktivita přidána",
     "error": "Aktivitu se nepodařilo přidat",
     "invalid": "Server odmítl jednu z hodnot. Zkontrolujte je a zkuste to znovu.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Nepodařilo se načíst tuto aktivitu",
-    "description": "Při načítání aktivity se něco pokazilo. Zkuste to prosím znovu.",
-    "retry": "Zkusit znovu"
+    "description": "Při načítání aktivity se něco pokazilo. Zkuste to prosím znovu."
   },
   "notFound": {
     "title": "Aktivita není dostupná",

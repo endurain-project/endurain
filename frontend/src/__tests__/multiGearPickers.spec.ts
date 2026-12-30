@@ -263,7 +263,7 @@ describe('ActivityGearCard', () => {
     expect(wrapper.text()).toContain(i18n.global.t('activities.gear.optionsError'))
     const retry = wrapper
       .findAll('button')
-      .find((button) => button.text() === i18n.global.t('activities.gear.retry'))
+      .find((button) => button.text() === i18n.global.t('app.error.retry'))
     await retry?.trigger('click')
     expect(refetch).toHaveBeenCalled()
   })

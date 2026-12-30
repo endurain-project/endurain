@@ -65,7 +65,7 @@ function openKey(source: HealthDataSource): void {
       <ErrorState
         :title="t('health.sources.error.title')"
         :description="t('health.sources.error.description')"
-        :retry-label="t('health.sources.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="retry"
       />
     </Card>

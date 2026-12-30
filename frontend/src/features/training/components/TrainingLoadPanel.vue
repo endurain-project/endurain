@@ -52,7 +52,7 @@ const updating = computed(() => loadQuery.data.value?.updating ?? false)
     <ErrorState
       :title="t('training.load.error.title')"
       :description="t('training.load.error.description')"
-      :retry-label="t('training.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="loadQuery.refetch()"
     />
   </Card>

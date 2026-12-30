@@ -30,8 +30,7 @@
     "following": "Sledované",
     "error": {
       "title": "Aktivity sa nepodarilo načítať",
-      "description": "Pri načítavaní kanála sa niečo pokazilo.",
-      "retry": "Skúsiť znova"
+      "description": "Pri načítavaní kanála sa niečo pokazilo."
     },
     "empty": {
       "mine": {

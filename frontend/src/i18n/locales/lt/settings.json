@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti naudotojų",
-      "description": "Įkeliant naudotojus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant naudotojus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "empty": {
       "title": "Naudotojų dar nėra",
@@ -165,8 +164,6 @@
       "requiredField": "Privalomas laukas",
       "create": "Pridėti naudotoją",
       "save": "Išsaugoti pakeitimus",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Naudotojas pridėtas",
       "updateSuccess": "Naudotojas atnaujintas",
       "conflict": "Šis naudotojo vardas arba el. paštas jau naudojamas",
@@ -182,8 +179,6 @@
       "title": "Ištrinti naudotoją",
       "body": "Ar tikrai norite ištrinti „{name}“? Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Naudotojas ištrintas",
       "error": "Nepavyko ištrinti naudotojo. Bandykite dar kartą.",
       "failed": "Nepavyko ištrinti naudotojo. Paskyra lieka išjungta; norėdami bandyti dar kartą, ištrinkite ją iš naujo."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Jūsų slaptažodis ir dviejų veiksnių autentifikavimas keičiami saugumo nustatymuose.",
       "error": {
         "title": "Nepavyko įkelti naudotojo",
-        "description": "Įkeliant šį naudotoją kažkas nepavyko. Galite bandyti dar kartą.",
-        "retry": "Bandyti dar kartą"
+        "description": "Įkeliant šį naudotoją kažkas nepavyko. Galite bandyti dar kartą."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Patvirtinti naują slaptažodį",
       "required": "Slaptažodis yra privalomas",
       "submit": "Atstatyti slaptažodį",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Slaptažodis atnaujintas",
       "error": "Nepavyko atnaujinti slaptažodžio. Bandykite dar kartą."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Įrenginiai, šiuo metu prisijungę prie šios paskyros",
       "empty": "Aktyvių sesijų nėra",
       "error": "Nepavyko įkelti sesijų",
-      "retry": "Bandyti dar kartą",
       "lastActive": "Paskutinį kartą aktyvus {date}",
       "viaApp": "Prisijungta per programėlę: {address}",
       "unknownApp": "Nežinoma programėlė",
@@ -261,7 +252,6 @@
       "subtitle": "Komentarai, kuriuos šis naudotojas paliko veikloms",
       "empty": "Šis naudotojas neturi komentarų",
       "error": "Nepavyko įkelti komentarų",
-      "retry": "Bandyti dar kartą",
       "viewActivity": "Peržiūrėti veiklą",
       "delete": "Ištrinti komentarą",
       "deleteTitle": "Ištrinti komentarą",
@@ -274,7 +264,6 @@
       "title": "API raktai",
       "subtitle": "API raktai, kuriuos šis naudotojas sukūrė scenarijams ir trečiųjų šalių įrankiams",
       "error": "Nepavyko įkelti API raktų",
-      "retry": "Bandyti dar kartą",
       "empty": "Šis naudotojas neturi API raktų",
       "revoke": "Atšaukti",
       "revokeTitle": "Atšaukti šį API raktą?",
@@ -296,8 +285,6 @@
       "removeTitle": "Pašalinti nuotrauką",
       "removeBody": "Pašalinti naudotojo {username} profilio nuotrauką? Šio veiksmo atšaukti negalima.",
       "removeConfirm": "Pašalinti nuotrauką",
-      "removeCancel": "Atšaukti",
-      "removeClose": "Uždaryti",
       "invalid": "Pasirinkite mažesnį nei 10 MB paveikslėlį",
       "uploadSuccess": "Nuotrauka atnaujinta",
       "uploadError": "Nepavyko įkelti nuotraukos. Bandykite dar kartą.",
@@ -316,24 +303,19 @@
       "rejectError": "Nepavyko atmesti registracijos. Bandykite dar kartą.",
       "rejectTitle": "Atmesti registraciją",
       "rejectBody": "Atmesti ir ištrinti naudotojo {username} laukiančią paskyrą? Šio veiksmo atšaukti negalima.",
-      "rejectConfirm": "Atmesti registraciją",
-      "rejectCancel": "Atšaukti",
-      "rejectClose": "Uždaryti"
+      "rejectConfirm": "Atmesti registraciją"
     },
     "identityProviders": {
       "title": "Tapatybės teikėjai",
       "subtitle": "Su šiuo naudotoju susietos vieningo prisijungimo paskyros",
       "empty": "Nėra susietų tapatybės teikėjų",
       "error": "Nepavyko įkelti tapatybės teikėjų",
-      "retry": "Bandyti dar kartą",
       "linkedAt": "Susieta {date}",
       "unknownProvider": "Tapatybės teikėjas",
       "unlink": "Atsieti teikėją",
       "unlinkTitle": "Atsieti teikėją",
       "unlinkBody": "Atsieti {provider} nuo šios paskyros? Su juo nebebus galima prisijungti.",
       "unlinkConfirm": "Atsieti",
-      "unlinkCancel": "Atšaukti",
-      "unlinkClose": "Uždaryti",
       "unlinkSuccess": "Tapatybės teikėjas atsietas",
       "unlinkError": "Nepavyko atsieti teikėjo. Bandykite dar kartą.",
       "unlinkLastError": "Tai vienintelis naudotojo prisijungimo būdas. Pirmiausia nustatykite slaptažodį, tada atsiekite."
@@ -369,13 +351,11 @@
       "title": "Išeiti neišsaugojus?",
       "description": "Turite neišsaugotų pakeitimų. Išėjus iš šio puslapio jie bus prarasti.",
       "confirm": "Išeiti neišsaugojus",
-      "stay": "Likti puslapyje",
-      "close": "Uždaryti"
+      "stay": "Likti puslapyje"
     },
     "loadError": {
       "title": "Nepavyko įkelti serverio nustatymų",
-      "description": "Įkeliant serverio nustatymus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant serverio nustatymus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "general": {
       "title": "Bendri",
@@ -538,9 +518,7 @@
       "deleteTitle": "Pašalinti prisijungimo nuotrauką",
       "deleteConfirm": "Pašalinti pasirinktinę prisijungimo nuotrauką? Bus naudojamas numatytasis paveikslėlis.",
       "deleteSuccess": "Prisijungimo nuotrauka pašalinta",
-      "deleteError": "Nepavyko pašalinti prisijungimo nuotraukos. Bandykite dar kartą.",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti"
+      "deleteError": "Nepavyko pašalinti prisijungimo nuotraukos. Bandykite dar kartą."
     },
     "logs": {
       "title": "Serverio žurnalai",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti tapatybės teikėjų",
-      "description": "Įkeliant teikėjus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant teikėjus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "empty": {
       "title": "Tapatybės teikėjų dar nėra",
@@ -638,8 +615,6 @@
       "description": "Konfigūruokite išorinį teikėją vieningam prisijungimui",
       "create": "Pridėti teikėją",
       "save": "Išsaugoti pakeitimus",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "template": "Pradėti nuo šablono",
       "templateCustom": "Pasirinktinis (be šablono)",
       "name": "Pavadinimas",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti tikslų",
-      "description": "Įkeliant jūsų tikslus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų tikslus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "empty": {
       "title": "Tikslų dar nėra",
@@ -758,8 +732,6 @@
       "title": "Ištrinti tikslą",
       "body": "Ar tikrai norite ištrinti šį tikslą? Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Tikslas ištrintas",
       "error": "Nepavyko ištrinti tikslo. Bandykite dar kartą."
     },
@@ -770,8 +742,6 @@
       "description": "Nustatykite veiklos tikslą pasikartojančiam laikotarpiui",
       "create": "Pridėti tikslą",
       "save": "Išsaugoti pakeitimus",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "interval": "Intervalas",
       "activityType": "Veiklos tipas",
       "metric": "Tikslo tipas",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Saugumas",
     "subtitle": "Tvarkykite savo slaptažodį, dviejų veiksnių autentifikavimą ir aktyvias sesijas",
-    "retry": "Bandyti dar kartą",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "showPassword": "Rodyti slaptažodį",
     "hidePassword": "Slėpti slaptažodį",
     "mfaCode": "Autentifikavimo kodas",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integracijos",
     "subtitle": "Prijunkite Strava ir Garmin Connect, kad importuotumėte savo veiklas ir įrangą",
-    "retry": "Bandyti dar kartą",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "connect": "Prijungti",
     "connected": "Prijungta",
     "options": "Parinktys",
@@ -1299,7 +1263,6 @@
       "subtitle": "Peržiūrėkite, ką pridėjo kiekvienas importavimas, ir jį anuliuokite.",
       "empty": "Importavimų dar nėra",
       "error": "Nepavyko įkelti jūsų importavimų.",
-      "retry": "Bandyti dar kartą",
       "running": "Vykdoma",
       "failed": "Nepavyko",
       "filesFailed": "Nepavyko: {count}",
@@ -1338,8 +1301,6 @@
       "keeps": "Bus palikta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
       "final": "Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "progress": "Importavimas anuliuojamas… Ištrinta veiklų: {activities}.",
       "done": "Importavimas anuliuotas. Ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
       "failed": "Anuliavimas sustojo nebaigtas. Galite bandyti dar kartą.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Jūsų naudotojo vardas keičiamas saugumo nustatymuose.",
     "error": {
       "title": "Nepavyko įkelti jūsų profilio",
-      "description": "Įkeliant jūsų profilį kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų profilį kažkas nepavyko. Galite bandyti dar kartą."
     },
     "edit": {
       "button": "Redaguoti profilį",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Pašalinti nuotrauką",
       "deleteConfirm": "Pašalinti jūsų profilio nuotrauką? Bus naudojamas numatytasis avataras.",
       "deleteSuccess": "Nuotrauka pašalinta",
-      "deleteError": "Nepavyko pašalinti nuotraukos. Bandykite dar kartą.",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti"
+      "deleteError": "Nepavyko pašalinti nuotraukos. Bandykite dar kartą."
     },
     "privacy": {
       "title": "Privatumas",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Keisti esamų veiklų matomumą?",
       "bulkVisibilityConfirmBody": "Tai atnaujina kiekvienos jūsų paskyroje esamos veiklos matomumą į pasirinktą.",
       "bulkVisibilityConfirm": "Keisti matomumą",
-      "bulkVisibilityCancel": "Atšaukti",
-      "bulkVisibilityClose": "Uždaryti",
       "bulkVisibilitySuccess": "Esamų veiklų matomumas atnaujintas",
       "bulkVisibilityError": "Nepavyko atnaujinti esamų veiklų matomumo. Bandykite dar kartą.",
       "hideTitle": "Slėpti nuo bendrinamų veiklų",
@@ -1432,8 +1388,7 @@
       "saveError": "Nepavyko atnaujinti numatytosios įrangos. Bandykite dar kartą.",
       "error": {
         "title": "Nepavyko įkelti numatytosios įrangos",
-        "description": "Įkeliant jūsų įrangą kažkas nepavyko. Galite bandyti dar kartą.",
-        "retry": "Bandyti dar kartą"
+        "description": "Įkeliant jūsų įrangą kažkas nepavyko. Galite bandyti dar kartą."
       },
       "shoeActivities": "Batų veiklos",
       "bikeActivities": "Dviračių veiklos",
@@ -1496,8 +1451,7 @@
       "empty": "Nieko neužblokavai.",
       "unblock": "Atblokuoti",
       "unblockError": "Nepavyko atblokuoti šio naudotojo. Bandyk dar kartą.",
-      "loadError": "Nepavyko įkelti užblokuotų naudotojų.",
-      "retry": "Bandyti dar kartą"
+      "loadError": "Nepavyko įkelti užblokuotų naudotojų."
     },
     "tabs": {
       "label": "Profilio skiltys",

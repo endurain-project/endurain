@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Nepavyko įkelti pranešimų",
-    "description": "Įkeliant jūsų pranešimus kažkas nepavyko.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant jūsų pranešimus kažkas nepavyko."
   },
   "types": {
     "newActivity": {

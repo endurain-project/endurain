@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "无法加载用户",
-      "description": "加载用户时出现错误，请重试。",
-      "retry": "重试"
+      "description": "加载用户时出现错误，请重试。"
     },
     "empty": {
       "title": "暂无用户",
@@ -165,8 +164,6 @@
       "requiredField": "必填项",
       "create": "添加用户",
       "save": "保存更改",
-      "cancel": "取消",
-      "close": "关闭",
       "createSuccess": "用户已添加",
       "updateSuccess": "用户已更新",
       "conflict": "该用户名或邮箱已被使用",
@@ -182,8 +179,6 @@
       "title": "删除用户",
       "body": "确定要删除\"{name}\"吗？此操作无法撤销。",
       "confirm": "删除",
-      "cancel": "取消",
-      "close": "关闭",
       "success": "用户已删除",
       "error": "无法删除用户，请重试。",
       "failed": "删除用户失败。该账户保持停用状态；请再次删除以重试。"
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "您的密码和双重验证需在安全设置中更改。",
       "error": {
         "title": "无法加载用户",
-        "description": "加载此用户时出现错误，请重试。",
-        "retry": "重试"
+        "description": "加载此用户时出现错误，请重试。"
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "确认新密码",
       "required": "密码为必填项",
       "submit": "重置密码",
-      "cancel": "取消",
-      "close": "关闭",
       "success": "密码已更新",
       "error": "无法更新密码，请重试。"
     },
@@ -238,7 +230,6 @@
       "subtitle": "当前登录此账户的设备",
       "empty": "无活跃会话",
       "error": "无法加载会话",
-      "retry": "重试",
       "lastActive": "最后活跃于 {date}",
       "viaApp": "通过应用登录：{address}",
       "unknownApp": "未知应用",
@@ -261,7 +252,6 @@
       "subtitle": "该用户在活动下发表的评论",
       "empty": "该用户没有评论",
       "error": "无法加载评论",
-      "retry": "重试",
       "viewActivity": "查看活动",
       "delete": "删除评论",
       "deleteTitle": "删除评论",
@@ -274,7 +264,6 @@
       "title": "API 密钥",
       "subtitle": "此用户为脚本和第三方工具创建的 API 密钥",
       "error": "无法加载 API 密钥",
-      "retry": "重试",
       "empty": "此用户没有 API 密钥",
       "revoke": "撤销",
       "revokeTitle": "撤销此 API 密钥？",
@@ -296,8 +285,6 @@
       "removeTitle": "移除照片",
       "removeBody": "移除 {username} 的个人照片？此操作无法撤销。",
       "removeConfirm": "移除照片",
-      "removeCancel": "取消",
-      "removeClose": "关闭",
       "invalid": "请选择 10 MB 以内的图片",
       "uploadSuccess": "照片已更新",
       "uploadError": "无法上传照片，请重试。",
@@ -316,24 +303,19 @@
       "rejectError": "无法拒绝注册，请重试。",
       "rejectTitle": "拒绝注册",
       "rejectBody": "拒绝并删除 {username} 的待审核账户？此操作无法撤销。",
-      "rejectConfirm": "拒绝注册",
-      "rejectCancel": "取消",
-      "rejectClose": "关闭"
+      "rejectConfirm": "拒绝注册"
     },
     "identityProviders": {
       "title": "身份提供者",
       "subtitle": "链接到此用户的单点登录账户",
       "empty": "无关联的身份提供者",
       "error": "无法加载身份提供者",
-      "retry": "重试",
       "linkedAt": "关联于 {date}",
       "unknownProvider": "身份提供者",
       "unlink": "取消关联提供者",
       "unlinkTitle": "取消关联提供者",
       "unlinkBody": "从此账户取消关联 {provider}？将无法再通过该提供者登录。",
       "unlinkConfirm": "取消关联",
-      "unlinkCancel": "取消",
-      "unlinkClose": "关闭",
       "unlinkSuccess": "身份提供者已取消关联",
       "unlinkError": "无法取消关联提供者，请重试。",
       "unlinkLastError": "这是该用户唯一的登录方式。请先设置密码，再取消关联。"
@@ -369,13 +351,11 @@
       "title": "不保存就离开？",
       "description": "你有未保存的更改。离开此页面后这些更改将丢失。",
       "confirm": "不保存并离开",
-      "stay": "留在此页面",
-      "close": "关闭"
+      "stay": "留在此页面"
     },
     "loadError": {
       "title": "无法加载服务器设置",
-      "description": "加载服务器设置时出现错误，请重试。",
-      "retry": "重试"
+      "description": "加载服务器设置时出现错误，请重试。"
     },
     "general": {
       "title": "通用",
@@ -538,9 +518,7 @@
       "deleteTitle": "移除登录页图片",
       "deleteConfirm": "移除自定义登录页图片？将使用默认图片。",
       "deleteSuccess": "登录页图片已移除",
-      "deleteError": "无法移除登录页图片，请重试。",
-      "cancel": "取消",
-      "close": "关闭"
+      "deleteError": "无法移除登录页图片，请重试。"
     },
     "logs": {
       "title": "服务器日志",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "无法加载身份提供者",
-      "description": "加载提供者时出现错误，请重试。",
-      "retry": "重试"
+      "description": "加载提供者时出现错误，请重试。"
     },
     "empty": {
       "title": "暂无身份提供者",
@@ -638,8 +615,6 @@
       "description": "配置用于单点登录的外部提供者",
       "create": "添加提供者",
       "save": "保存更改",
-      "cancel": "取消",
-      "close": "关闭",
       "template": "从预设开始",
       "templateCustom": "自定义（无预设）",
       "name": "名称",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "无法加载目标",
-      "description": "加载目标时出现错误，请重试。",
-      "retry": "重试"
+      "description": "加载目标时出现错误，请重试。"
     },
     "empty": {
       "title": "暂无目标",
@@ -758,8 +732,6 @@
       "title": "删除目标",
       "body": "确定要删除此目标吗？此操作无法撤销。",
       "confirm": "删除",
-      "cancel": "取消",
-      "close": "关闭",
       "success": "目标已删除",
       "error": "无法删除目标，请重试。"
     },
@@ -770,8 +742,6 @@
       "description": "为周期性活动设置目标",
       "create": "添加目标",
       "save": "保存更改",
-      "cancel": "取消",
-      "close": "关闭",
       "interval": "周期",
       "activityType": "活动类型",
       "metric": "目标类型",
@@ -809,9 +779,6 @@
   "security": {
     "title": "安全",
     "subtitle": "管理您的密码、双因素认证和活跃会话",
-    "retry": "重试",
-    "cancel": "取消",
-    "close": "关闭",
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "mfaCode": "认证码",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "集成",
     "subtitle": "连接 Strava 和 Garmin Connect 以导入您的活动和装备",
-    "retry": "重试",
-    "cancel": "取消",
-    "close": "关闭",
     "connect": "连接",
     "connected": "已连接",
     "options": "选项",
@@ -1299,7 +1263,6 @@
       "subtitle": "查看每次导入添加的内容，并可将其撤销。",
       "empty": "还没有导入记录",
       "error": "无法加载你的导入记录。",
-      "retry": "重试",
       "running": "进行中",
       "failed": "失败",
       "filesFailed": "{count} 个失败",
@@ -1338,8 +1301,6 @@
       "keeps": "将保留：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "final": "此操作无法恢复。",
       "confirm": "删除",
-      "cancel": "取消",
-      "close": "关闭",
       "progress": "正在撤销导入… 已删除活动：{activities}。",
       "done": "导入已撤销。已删除：活动 {activities}，装备 {gear}，零件 {components}，健康记录 {health_records}。",
       "failed": "撤销在完成前停止了，你可以重试。",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "您的用户名需在安全设置中更改。",
     "error": {
       "title": "无法加载您的个人资料",
-      "description": "加载个人资料时出现错误，请重试。",
-      "retry": "重试"
+      "description": "加载个人资料时出现错误，请重试。"
     },
     "edit": {
       "button": "编辑个人资料",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "移除照片",
       "deleteConfirm": "移除您的个人照片？将使用默认头像。",
       "deleteSuccess": "照片已移除",
-      "deleteError": "无法移除照片，请重试。",
-      "cancel": "取消",
-      "close": "关闭"
+      "deleteError": "无法移除照片，请重试。"
     },
     "privacy": {
       "title": "隐私",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "更改现有活动可见性？",
       "bulkVisibilityConfirmBody": "这将把您账户中所有现有活动更新为所选可见性。",
       "bulkVisibilityConfirm": "更改可见性",
-      "bulkVisibilityCancel": "取消",
-      "bulkVisibilityClose": "关闭",
       "bulkVisibilitySuccess": "现有活动可见性已更新",
       "bulkVisibilityError": "无法更新现有活动可见性，请重试。",
       "hideTitle": "在分享的活动中隐藏",
@@ -1432,8 +1388,7 @@
       "saveError": "无法更新默认装备，请重试。",
       "error": {
         "title": "无法加载默认装备",
-        "description": "加载装备时出现错误，请重试。",
-        "retry": "重试"
+        "description": "加载装备时出现错误，请重试。"
       },
       "shoeActivities": "跑步鞋活动",
       "bikeActivities": "骑行活动",
@@ -1496,8 +1451,7 @@
       "empty": "你还没有屏蔽任何人。",
       "unblock": "取消屏蔽",
       "unblockError": "无法取消屏蔽该用户，请重试。",
-      "loadError": "无法加载已屏蔽的用户。",
-      "retry": "重试"
+      "loadError": "无法加载已屏蔽的用户。"
     },
     "tabs": {
       "label": "个人资料分区",

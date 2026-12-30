@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Kasutajaid ei õnnestunud laadida",
-      "description": "Kasutajate laadimisel läks midagi valesti. Võid uuesti proovida.",
-      "retry": "Proovi uuesti"
+      "description": "Kasutajate laadimisel läks midagi valesti. Võid uuesti proovida."
     },
     "empty": {
       "title": "Veel pole ühtegi kasutajat",
@@ -165,8 +164,6 @@
       "requiredField": "Kohustuslik väli",
       "create": "Lisa kasutaja",
       "save": "Salvesta muudatused",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Kasutaja lisatud",
       "updateSuccess": "Kasutaja uuendatud",
       "conflict": "See kasutajanimi või e-post on juba kasutusel",
@@ -182,8 +179,6 @@
       "title": "Kustuta kasutaja",
       "body": "Kas oled kindel, et soovid kustutada „{name}“? Seda ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Kasutaja kustutatud",
       "error": "Kasutajat ei õnnestunud kustutada. Palun proovi uuesti.",
       "failed": "Kasutaja kustutamine ebaõnnestus. Konto jääb deaktiveerituks; proovimiseks kustuta see uuesti."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Sinu parooli ja kaheastmelist autentimist muudetakse turvaseadetes.",
       "error": {
         "title": "Kasutajat ei õnnestunud laadida",
-        "description": "Selle kasutaja laadimisel läks midagi valesti. Võid uuesti proovida.",
-        "retry": "Proovi uuesti"
+        "description": "Selle kasutaja laadimisel läks midagi valesti. Võid uuesti proovida."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Kinnita uus parool",
       "required": "Parool on kohustuslik",
       "submit": "Lähtesta parool",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Parool uuendatud",
       "error": "Parooli ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Seadmed, mis on praegu sellesse kontosse sisse logitud",
       "empty": "Aktiivseid seansse pole",
       "error": "Seansse ei õnnestunud laadida",
-      "retry": "Proovi uuesti",
       "lastActive": "Viimati aktiivne {date}",
       "viaApp": "Sisse logitud rakenduse kaudu: {address}",
       "unknownApp": "Tundmatu rakendus",
@@ -261,7 +252,6 @@
       "subtitle": "Kommentaarid, mille see kasutaja on tegevustele jätnud",
       "empty": "Sellel kasutajal pole kommentaare",
       "error": "Kommentaaride laadimine ebaõnnestus",
-      "retry": "Proovi uuesti",
       "viewActivity": "Vaata tegevust",
       "delete": "Kustuta kommentaar",
       "deleteTitle": "Kustuta kommentaar",
@@ -274,7 +264,6 @@
       "title": "API-võtmed",
       "subtitle": "API võtmed, mille see kasutaja on loonud skriptide ja kolmandate osapoolte tööriistade jaoks",
       "error": "API võtmeid ei õnnestunud laadida",
-      "retry": "Proovi uuesti",
       "empty": "Sellel kasutajal pole API võtmeid",
       "revoke": "Tühista",
       "revokeTitle": "Kas tühistada see API võti?",
@@ -296,8 +285,6 @@
       "removeTitle": "Eemalda foto",
       "removeBody": "Kas eemaldada kasutaja {username} profiilifoto? Seda ei saa tagasi võtta.",
       "removeConfirm": "Eemalda foto",
-      "removeCancel": "Tühista",
-      "removeClose": "Sulge",
       "invalid": "Vali pilt, mis on alla 10 MB",
       "uploadSuccess": "Foto uuendatud",
       "uploadError": "Fotot ei õnnestunud üles laadida. Palun proovi uuesti.",
@@ -316,24 +303,19 @@
       "rejectError": "Registreerumist ei õnnestunud tagasi lükata. Palun proovi uuesti.",
       "rejectTitle": "Lükka registreerumine tagasi",
       "rejectBody": "Kas lükata tagasi ja kustutada kasutaja {username} ootel konto? Seda ei saa tagasi võtta.",
-      "rejectConfirm": "Lükka registreerumine tagasi",
-      "rejectCancel": "Tühista",
-      "rejectClose": "Sulge"
+      "rejectConfirm": "Lükka registreerumine tagasi"
     },
     "identityProviders": {
       "title": "Identiteedipakkujad",
       "subtitle": "Selle kasutajaga seotud ühekordse sisselogimise kontod",
       "empty": "Seotud identiteedipakkujaid pole",
       "error": "Identiteedipakkujaid ei õnnestunud laadida",
-      "retry": "Proovi uuesti",
       "linkedAt": "Seotud {date}",
       "unknownProvider": "Identiteedipakkuja",
       "unlink": "Eemalda seos",
       "unlinkTitle": "Eemalda pakkuja seos",
       "unlinkBody": "Kas eemaldada {provider} seos selle kontoga? Sellega ei saa enam sisse logida.",
       "unlinkConfirm": "Eemalda seos",
-      "unlinkCancel": "Tühista",
-      "unlinkClose": "Sulge",
       "unlinkSuccess": "Identiteedipakkuja seos eemaldatud",
       "unlinkError": "Pakkuja seost ei õnnestunud eemaldada. Palun proovi uuesti.",
       "unlinkLastError": "See on kasutaja ainus sisselogimismeetod. Sea esmalt parool ja seejärel eemalda seos."
@@ -369,13 +351,11 @@
       "title": "Lahkuda salvestamata?",
       "description": "Sul on salvestamata muudatusi. Kui lahkud lehelt, lähevad need kaotsi.",
       "confirm": "Lahku salvestamata",
-      "stay": "Jää lehele",
-      "close": "Sulge"
+      "stay": "Jää lehele"
     },
     "loadError": {
       "title": "Serveri seadeid ei õnnestunud laadida",
-      "description": "Serveri seadete laadimisel läks midagi valesti. Võid uuesti proovida.",
-      "retry": "Proovi uuesti"
+      "description": "Serveri seadete laadimisel läks midagi valesti. Võid uuesti proovida."
     },
     "general": {
       "title": "Üldine",
@@ -538,9 +518,7 @@
       "deleteTitle": "Eemalda sisselogimise foto",
       "deleteConfirm": "Kas eemaldada kohandatud sisselogimise foto? Kasutatakse vaikepilti.",
       "deleteSuccess": "Sisselogimise foto eemaldatud",
-      "deleteError": "Sisselogimise fotot ei õnnestunud eemaldada. Palun proovi uuesti.",
-      "cancel": "Tühista",
-      "close": "Sulge"
+      "deleteError": "Sisselogimise fotot ei õnnestunud eemaldada. Palun proovi uuesti."
     },
     "logs": {
       "title": "Serveri logid",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Identiteedipakkujaid ei õnnestunud laadida",
-      "description": "Pakkujate laadimisel läks midagi valesti. Võid uuesti proovida.",
-      "retry": "Proovi uuesti"
+      "description": "Pakkujate laadimisel läks midagi valesti. Võid uuesti proovida."
     },
     "empty": {
       "title": "Veel pole ühtegi identiteedipakkujat",
@@ -638,8 +615,6 @@
       "description": "Seadista väline pakkuja ühekordseks sisselogimiseks",
       "create": "Lisa pakkuja",
       "save": "Salvesta muudatused",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "template": "Alusta eelseadistusest",
       "templateCustom": "Kohandatud (eelseadistuseta)",
       "name": "Nimi",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Eesmärke ei õnnestunud laadida",
-      "description": "Sinu eesmärkide laadimisel läks midagi valesti. Võid uuesti proovida.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu eesmärkide laadimisel läks midagi valesti. Võid uuesti proovida."
     },
     "empty": {
       "title": "Veel pole ühtegi eesmärki",
@@ -758,8 +732,6 @@
       "title": "Kustuta eesmärk",
       "body": "Kas oled kindel, et soovid selle eesmärgi kustutada? Seda ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Eesmärk kustutatud",
       "error": "Eesmärki ei õnnestunud kustutada. Palun proovi uuesti."
     },
@@ -770,8 +742,6 @@
       "description": "Sea tegevusele siht korduva perioodi jooksul",
       "create": "Lisa eesmärk",
       "save": "Salvesta muudatused",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "interval": "Intervall",
       "activityType": "Tegevuse tüüp",
       "metric": "Eesmärgi tüüp",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Turvalisus",
     "subtitle": "Halda oma parooli, kaheastmelist autentimist ja aktiivseid seansse",
-    "retry": "Proovi uuesti",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "showPassword": "Näita parooli",
     "hidePassword": "Peida parool",
     "mfaCode": "Autentimiskood",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integratsioonid",
     "subtitle": "Ühenda Strava ja Garmin Connect, et importida oma tegevusi ja varustust",
-    "retry": "Proovi uuesti",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "connect": "Ühenda",
     "connected": "Ühendatud",
     "options": "Valikud",
@@ -1299,7 +1263,6 @@
       "subtitle": "Vaata, mida iga import lisas, ja võta see tagasi.",
       "empty": "Importe veel pole",
       "error": "Importe ei õnnestunud laadida.",
-      "retry": "Proovi uuesti",
       "running": "Käimas",
       "failed": "Ebaõnnestus",
       "filesFailed": "{count} ebaõnnestus",
@@ -1338,8 +1301,6 @@
       "keeps": "Jääb alles – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "final": "Seda ei saa tagasi pöörata.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "progress": "Importi võetakse tagasi… Kustutatud tegevusi: {activities}.",
       "done": "Import on tagasi võetud. Kustutatud – tegevused: {activities}, varustus: {gear}, komponendid: {components}, tervisekirjed: {health_records}.",
       "failed": "Tagasivõtmine peatus enne lõppu. Võid uuesti proovida.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Sinu kasutajanime muudetakse turvaseadetes.",
     "error": {
       "title": "Sinu profiili ei õnnestunud laadida",
-      "description": "Sinu profiili laadimisel läks midagi valesti. Võid uuesti proovida.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu profiili laadimisel läks midagi valesti. Võid uuesti proovida."
     },
     "edit": {
       "button": "Muuda profiili",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Eemalda foto",
       "deleteConfirm": "Kas eemaldada oma profiilifoto? Kasutatakse vaikeavatari.",
       "deleteSuccess": "Foto eemaldatud",
-      "deleteError": "Fotot ei õnnestunud eemaldada. Palun proovi uuesti.",
-      "cancel": "Tühista",
-      "close": "Sulge"
+      "deleteError": "Fotot ei õnnestunud eemaldada. Palun proovi uuesti."
     },
     "privacy": {
       "title": "Privaatsus",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Kas muuta olemasolevate tegevuste nähtavust?",
       "bulkVisibilityConfirmBody": "See uuendab iga sinu kontol oleva tegevuse valitud nähtavusele.",
       "bulkVisibilityConfirm": "Muuda nähtavust",
-      "bulkVisibilityCancel": "Tühista",
-      "bulkVisibilityClose": "Sulge",
       "bulkVisibilitySuccess": "Olemasolevate tegevuste nähtavus uuendatud",
       "bulkVisibilityError": "Olemasolevate tegevuste nähtavust ei õnnestunud uuendada. Palun proovi uuesti.",
       "hideTitle": "Peida jagatud tegevustest",
@@ -1432,8 +1388,7 @@
       "saveError": "Vaikevarustust ei õnnestunud uuendada. Palun proovi uuesti.",
       "error": {
         "title": "Vaikevarustust ei õnnestunud laadida",
-        "description": "Sinu varustuse laadimisel läks midagi valesti. Võid uuesti proovida.",
-        "retry": "Proovi uuesti"
+        "description": "Sinu varustuse laadimisel läks midagi valesti. Võid uuesti proovida."
       },
       "shoeActivities": "Jalanõude tegevused",
       "bikeActivities": "Rattategevused",
@@ -1496,8 +1451,7 @@
       "empty": "Sa ei ole kedagi blokeerinud.",
       "unblock": "Eemalda blokeering",
       "unblockError": "Selle kasutaja blokeeringut ei õnnestunud eemaldada. Proovi uuesti.",
-      "loadError": "Sinu blokeeritud kasutajaid ei õnnestunud laadida.",
-      "retry": "Proovi uuesti"
+      "loadError": "Sinu blokeeritud kasutajaid ei õnnestunud laadida."
     },
     "tabs": {
       "label": "Profiili jaotised",

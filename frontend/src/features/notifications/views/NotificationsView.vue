@@ -88,7 +88,7 @@ function onMarkAllRead(): void {
       :is-empty="isEmpty"
       :error-title="t('notifications.error.title')"
       :error-description="t('notifications.error.description')"
-      :retry-label="t('notifications.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetchList"
     >
       <!-- Skeleton rows mirroring the item layout. -->

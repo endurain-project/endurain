@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "A busca fallou",
-    "description": "Non puidemos executar a túa busca. Comproba a túa conexión e téntao de novo.",
-    "retry": "Tentar de novo"
+    "description": "Non puidemos executar a túa busca. Comproba a túa conexión e téntao de novo."
   }
 }

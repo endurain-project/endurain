@@ -60,7 +60,7 @@ function formatActivityDate(activity: GearActivity): string {
     :is-empty="activities.length === 0"
     :error-title="t('gears.activities.error.title')"
     :error-description="t('gears.activities.error.description')"
-    :retry-label="t('gears.error.retry')"
+    :retry-label="t('app.error.retry')"
     paginated
     :total-pages="activitiesTotalPages"
     @retry="() => activitiesQuery.refetch()"

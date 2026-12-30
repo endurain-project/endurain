@@ -12,6 +12,8 @@
     "toast": "Une erreur s'est produite. Veuillez réessayer."
   },
   "loadMore": "Charger plus",
+  "cancel": "Annuler",
+  "close": "Fermer",
   "configError": {
     "title": "Erreur de configuration",
     "message": "L'application n'a pas pu joindre le backend Endurain. Cela est généralement dû à une variable d'environnement ENDURAIN_HOST manquante ou mal configurée, ou au fait que le backend n'est pas en cours d'exécution.",
@@ -85,8 +87,6 @@
     "area": "Zone de recadrage de la photo. Utilisez les flèches pour déplacer la photo et + ou - pour zoomer.",
     "zoom": "Zoom",
     "save": "Enregistrer la photo",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "loadError": "Impossible d'ouvrir cette image. Choisissez une image JPEG, PNG ou WebP.",
     "exportError": "Impossible de préparer la photo. Veuillez réessayer.",
     "tooSmall": "Cette photo est trop petite. Choisissez-en une d'au moins {size} × {size} pixels."

@@ -12,6 +12,8 @@
     "toast": "Valami hiba történt. Kérjük, próbáld újra."
   },
   "loadMore": "Több betöltése",
+  "cancel": "Mégse",
+  "close": "Bezárás",
   "configError": {
     "title": "Konfigurációs hiba",
     "message": "Az alkalmazás nem érte el az Endurain háttérrendszert. Ezt általában a hiányzó vagy hibásan beállított ENDURAIN_HOST környezeti változó okozza, vagy az, hogy a háttérrendszer nem fut.",
@@ -85,8 +87,6 @@
     "area": "A fénykép körbevágási területe. A nyílbillentyűkkel mozgathatod a fényképet, a + és - billentyűkkel nagyíthatsz vagy kicsinyíthetsz.",
     "zoom": "Nagyítás",
     "save": "Fénykép mentése",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "loadError": "Ezt a képet nem sikerült megnyitni. Válassz JPEG, PNG vagy WebP formátumú képet.",
     "exportError": "Nem sikerült előkészíteni a fényképet. Próbáld újra.",
     "tooSmall": "Ez a fénykép túl kicsi. Válassz legalább {size} × {size} képpontos fényképet."

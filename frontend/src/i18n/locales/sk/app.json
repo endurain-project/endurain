@@ -12,6 +12,8 @@
     "toast": "Niečo sa pokazilo. Skúste to znova."
   },
   "loadMore": "Načítať ďalšie",
+  "cancel": "Zrušiť",
+  "close": "Zavrieť",
   "configError": {
     "title": "Chyba konfigurácie",
     "message": "Aplikácia sa nedokázala spojiť s backendom Endurain. Zvyčajne to spôsobuje chýbajúca alebo nesprávne nakonfigurovaná premenná prostredia ENDURAIN_HOST alebo nespustený backend.",
@@ -85,8 +87,6 @@
     "area": "Oblasť orezania fotky. Šípkami fotku posuniete, klávesmi + a - ju priblížite alebo oddialite.",
     "zoom": "Priblíženie",
     "save": "Uložiť fotku",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "loadError": "Tento obrázok sa nepodarilo otvoriť. Vyberte obrázok JPEG, PNG alebo WebP.",
     "exportError": "Fotku sa nepodarilo pripraviť. Skúste to znova.",
     "tooSmall": "Táto fotka je príliš malá. Vyberte fotku s veľkosťou aspoň {size} × {size} pixelov."

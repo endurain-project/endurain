@@ -124,7 +124,7 @@ function confirmDelete(stepUp: StepUpInput): void {
     <ErrorState
       v-else-if="comments.isError.value"
       :title="t('settings.users.comments.error')"
-      :retry-label="t('settings.users.comments.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="comments.refetch()"
     />
 

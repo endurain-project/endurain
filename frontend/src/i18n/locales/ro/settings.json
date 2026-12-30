@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Nu am putut încărca utilizatorii",
-      "description": "Ceva nu a mers bine la încărcarea utilizatorilor. Poți încerca din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea utilizatorilor. Poți încerca din nou."
     },
     "empty": {
       "title": "Încă niciun utilizator",
@@ -165,8 +164,6 @@
       "requiredField": "Câmp obligatoriu",
       "create": "Adaugă utilizator",
       "save": "Salvează modificările",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Utilizator adăugat",
       "updateSuccess": "Utilizator actualizat",
       "conflict": "Acel nume de utilizator sau e-mail este deja folosit",
@@ -182,8 +179,6 @@
       "title": "Șterge utilizatorul",
       "body": "Sigur dorești să ștergi „{name}”? Acțiunea nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Utilizator șters",
       "error": "Nu am putut șterge utilizatorul. Te rugăm să încerci din nou.",
       "failed": "Ștergerea utilizatorului a eșuat. Contul rămâne dezactivat; șterge-l din nou pentru a reîncerca."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Parola și autentificarea în doi pași se schimbă din setările de Securitate.",
       "error": {
         "title": "Nu am putut încărca utilizatorul",
-        "description": "Ceva nu a mers bine la încărcarea acestui utilizator. Poți încerca din nou.",
-        "retry": "Încearcă din nou"
+        "description": "Ceva nu a mers bine la încărcarea acestui utilizator. Poți încerca din nou."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Confirmă parola nouă",
       "required": "Parola este obligatorie",
       "submit": "Resetează parola",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Parolă actualizată",
       "error": "Nu am putut actualiza parola. Te rugăm să încerci din nou."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Dispozitive autentificate momentan în acest cont",
       "empty": "Nicio sesiune activă",
       "error": "Nu am putut încărca sesiunile",
-      "retry": "Încearcă din nou",
       "lastActive": "Activ ultima dată {date}",
       "viaApp": "Autentificat prin aplicație: {address}",
       "unknownApp": "Aplicație necunoscută",
@@ -261,7 +252,6 @@
       "subtitle": "Comentariile lăsate de acest utilizator la activități",
       "empty": "Acest utilizator nu are comentarii",
       "error": "Comentariile nu au putut fi încărcate",
-      "retry": "Încearcă din nou",
       "viewActivity": "Vezi activitatea",
       "delete": "Șterge comentariul",
       "deleteTitle": "Șterge comentariul",
@@ -274,7 +264,6 @@
       "title": "Chei API",
       "subtitle": "Chei API create de acest utilizator pentru scripturi și instrumente terțe",
       "error": "Nu s-au putut încărca cheile API",
-      "retry": "Încearcă din nou",
       "empty": "Acest utilizator nu are chei API",
       "revoke": "Revocă",
       "revokeTitle": "Revoci această cheie API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Elimină fotografia",
       "removeBody": "Elimini fotografia de profil pentru {username}? Acțiunea nu poate fi anulată.",
       "removeConfirm": "Elimină fotografia",
-      "removeCancel": "Anulează",
-      "removeClose": "Închide",
       "invalid": "Alege o imagine sub 10 MB",
       "uploadSuccess": "Fotografie actualizată",
       "uploadError": "Nu am putut încărca fotografia. Te rugăm să încerci din nou.",
@@ -316,24 +303,19 @@
       "rejectError": "Nu am putut respinge înscrierea. Te rugăm să încerci din nou.",
       "rejectTitle": "Respinge înscrierea",
       "rejectBody": "Respingi și ștergi contul în așteptare pentru {username}? Acțiunea nu poate fi anulată.",
-      "rejectConfirm": "Respinge înscrierea",
-      "rejectCancel": "Anulează",
-      "rejectClose": "Închide"
+      "rejectConfirm": "Respinge înscrierea"
     },
     "identityProviders": {
       "title": "Furnizori de identitate",
       "subtitle": "Conturi de autentificare unică asociate acestui utilizator",
       "empty": "Niciun furnizor de identitate asociat",
       "error": "Nu am putut încărca furnizorii de identitate",
-      "retry": "Încearcă din nou",
       "linkedAt": "Asociat {date}",
       "unknownProvider": "Furnizor de identitate",
       "unlink": "Dezasociază furnizorul",
       "unlinkTitle": "Dezasociază furnizorul",
       "unlinkBody": "Dezasociezi {provider} de acest cont? Nu se va mai putea autentifica cu el.",
       "unlinkConfirm": "Dezasociază",
-      "unlinkCancel": "Anulează",
-      "unlinkClose": "Închide",
       "unlinkSuccess": "Furnizor de identitate dezasociat",
       "unlinkError": "Nu am putut dezasocia furnizorul. Te rugăm să încerci din nou.",
       "unlinkLastError": "Aceasta este singura metodă de autentificare a utilizatorului. Setează mai întâi o parolă, apoi dezasociază."
@@ -369,13 +351,11 @@
       "title": "Părăsești pagina fără salvare?",
       "description": "Ai modificări nesalvate. Dacă părăsești această pagină, vor fi pierdute.",
       "confirm": "Părăsește fără salvare",
-      "stay": "Rămâi pe pagină",
-      "close": "Închide"
+      "stay": "Rămâi pe pagină"
     },
     "loadError": {
       "title": "Nu am putut încărca setările serverului",
-      "description": "Ceva nu a mers bine la încărcarea setărilor serverului. Poți încerca din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea setărilor serverului. Poți încerca din nou."
     },
     "general": {
       "title": "General",
@@ -538,9 +518,7 @@
       "deleteTitle": "Elimină fotografia de autentificare",
       "deleteConfirm": "Elimini fotografia de autentificare personalizată? Va fi folosită imaginea implicită.",
       "deleteSuccess": "Fotografie de autentificare eliminată",
-      "deleteError": "Nu am putut elimina fotografia de autentificare. Te rugăm să încerci din nou.",
-      "cancel": "Anulează",
-      "close": "Închide"
+      "deleteError": "Nu am putut elimina fotografia de autentificare. Te rugăm să încerci din nou."
     },
     "logs": {
       "title": "Jurnalele serverului",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Nu am putut încărca furnizorii de identitate",
-      "description": "Ceva nu a mers bine la încărcarea furnizorilor. Poți încerca din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea furnizorilor. Poți încerca din nou."
     },
     "empty": {
       "title": "Încă niciun furnizor de identitate",
@@ -638,8 +615,6 @@
       "description": "Configurează un furnizor extern pentru autentificarea unică",
       "create": "Adaugă furnizor",
       "save": "Salvează modificările",
-      "cancel": "Anulează",
-      "close": "Închide",
       "template": "Pornește de la o presetare",
       "templateCustom": "Personalizat (fără presetare)",
       "name": "Nume",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Nu am putut încărca obiectivele",
-      "description": "Ceva nu a mers bine la încărcarea obiectivelor tale. Poți încerca din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea obiectivelor tale. Poți încerca din nou."
     },
     "empty": {
       "title": "Încă niciun obiectiv",
@@ -758,8 +732,6 @@
       "title": "Șterge obiectivul",
       "body": "Sigur dorești să ștergi acest obiectiv? Acțiunea nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Obiectiv șters",
       "error": "Nu am putut șterge obiectivul. Te rugăm să încerci din nou."
     },
@@ -770,8 +742,6 @@
       "description": "Setează o țintă pentru o activitate pe o perioadă recurentă",
       "create": "Adaugă obiectiv",
       "save": "Salvează modificările",
-      "cancel": "Anulează",
-      "close": "Închide",
       "interval": "Interval",
       "activityType": "Tipul activității",
       "metric": "Tipul obiectivului",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Securitate",
     "subtitle": "Gestionează-ți parola, autentificarea în doi pași și sesiunile active",
-    "retry": "Încearcă din nou",
-    "cancel": "Anulează",
-    "close": "Închide",
     "showPassword": "Arată parola",
     "hidePassword": "Ascunde parola",
     "mfaCode": "Cod de autentificare",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrări",
     "subtitle": "Conectează Strava și Garmin Connect pentru a-ți importa activitățile și echipamentul",
-    "retry": "Încearcă din nou",
-    "cancel": "Anulează",
-    "close": "Închide",
     "connect": "Conectează",
     "connected": "Conectat",
     "options": "Opțiuni",
@@ -1299,7 +1263,6 @@
       "subtitle": "Vezi ce a adăugat fiecare import și anulează-l.",
       "empty": "Niciun import încă",
       "error": "Nu am putut încărca importurile tale.",
-      "retry": "Încearcă din nou",
       "running": "În curs",
       "failed": "Eșuat",
       "filesFailed": "{count} eșuate",
@@ -1338,8 +1301,6 @@
       "keeps": "Se vor păstra – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
       "final": "Această acțiune este ireversibilă.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "progress": "Se anulează importul… Activități șterse: {activities}.",
       "done": "Import anulat. Șterse – activități: {activities}, echipament: {gear}, componente: {components}, înregistrări de sănătate: {health_records}.",
       "failed": "Anularea s-a oprit înainte de final. Poți încerca din nou.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Numele de utilizator se schimbă din setările de Securitate.",
     "error": {
       "title": "Nu am putut încărca profilul tău",
-      "description": "Ceva nu a mers bine la încărcarea profilului tău. Poți încerca din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea profilului tău. Poți încerca din nou."
     },
     "edit": {
       "button": "Editează profilul",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Elimină fotografia",
       "deleteConfirm": "Elimini fotografia ta de profil? Va fi folosit avatarul implicit.",
       "deleteSuccess": "Fotografie eliminată",
-      "deleteError": "Nu am putut elimina fotografia. Te rugăm să încerci din nou.",
-      "cancel": "Anulează",
-      "close": "Închide"
+      "deleteError": "Nu am putut elimina fotografia. Te rugăm să încerci din nou."
     },
     "privacy": {
       "title": "Confidențialitate",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Schimbi vizibilitatea activităților existente?",
       "bulkVisibilityConfirmBody": "Aceasta actualizează fiecare activitate existentă din contul tău la vizibilitatea selectată.",
       "bulkVisibilityConfirm": "Schimbă vizibilitatea",
-      "bulkVisibilityCancel": "Anulează",
-      "bulkVisibilityClose": "Închide",
       "bulkVisibilitySuccess": "Vizibilitatea activităților existente a fost actualizată",
       "bulkVisibilityError": "Nu am putut actualiza vizibilitatea activităților existente. Te rugăm să încerci din nou.",
       "hideTitle": "Ascunde de activitățile partajate",
@@ -1432,8 +1388,7 @@
       "saveError": "Nu am putut actualiza echipamentul implicit. Te rugăm să încerci din nou.",
       "error": {
         "title": "Nu am putut încărca echipamentul implicit",
-        "description": "Ceva nu a mers bine la încărcarea echipamentului tău. Poți încerca din nou.",
-        "retry": "Încearcă din nou"
+        "description": "Ceva nu a mers bine la încărcarea echipamentului tău. Poți încerca din nou."
       },
       "shoeActivities": "Activități cu încălțăminte",
       "bikeActivities": "Activități cu bicicleta",
@@ -1496,8 +1451,7 @@
       "empty": "Nu ai blocat pe nimeni.",
       "unblock": "Deblochează",
       "unblockError": "Nu s-a putut debloca acest utilizator. Încearcă din nou.",
-      "loadError": "Nu s-au putut încărca utilizatorii blocați.",
-      "retry": "Încearcă din nou"
+      "loadError": "Nu s-au putut încărca utilizatorii blocați."
     },
     "tabs": {
       "label": "Secțiunile profilului",

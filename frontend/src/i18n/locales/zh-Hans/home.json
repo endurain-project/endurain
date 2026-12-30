@@ -30,8 +30,7 @@
     "following": "关注",
     "error": {
       "title": "无法加载活动",
-      "description": "加载动态时出现问题。",
-      "retry": "重试"
+      "description": "加载动态时出现问题。"
     },
     "empty": {
       "mine": {

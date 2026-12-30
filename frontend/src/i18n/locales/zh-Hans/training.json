@@ -88,15 +88,12 @@
   },
   "error": {
     "title": "无法加载阈值",
-    "description": "加载训练阈值时出错。您可以重试。",
-    "retry": "重试"
+    "description": "加载训练阈值时出错。您可以重试。"
   },
   "delete": {
     "title": "删除数值",
     "body": "确定要删除此数值吗？此操作无法撤销。",
     "confirm": "删除",
-    "cancel": "取消",
-    "close": "关闭",
     "success": "数值已删除",
     "error": "无法删除数值。请重试。"
   },
@@ -106,8 +103,6 @@
     "description": "数值自其日期起生效，直到被更新的数值取代。",
     "create": "添加数值",
     "save": "保存更改",
-    "cancel": "取消",
-    "close": "关闭",
     "metric": "阈值",
     "sport": "运动",
     "value": "数值",
@@ -206,16 +201,13 @@
     },
     "error": {
       "title": "Couldn't load your zones",
-      "description": "Something went wrong while loading your training zones. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your training zones. You can try again."
     },
     "reset": {
       "title": "Reset zones",
       "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
       "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
       "confirm": "Reset",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Zones reset",
       "error": "Couldn't reset the zones. Please try again."
     },
@@ -240,8 +232,6 @@
       "preview": "Preview",
       "create": "Save zones",
       "save": "Save zones",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Zones saved",
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",

@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Nije moguće učitati korisnike",
-      "description": "Nešto je pošlo naopako prilikom učitavanja korisnika. Možete pokušati ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja korisnika. Možete pokušati ponovo."
     },
     "empty": {
       "title": "Još nema korisnika",
@@ -165,8 +164,6 @@
       "requiredField": "Obavezno polje",
       "create": "Dodaj korisnika",
       "save": "Sačuvaj izmene",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Korisnik je dodat",
       "updateSuccess": "Korisnik je ažuriran",
       "conflict": "To korisničko ime ili email su već u upotrebi",
@@ -182,8 +179,6 @@
       "title": "Obriši korisnika",
       "body": "Da li ste sigurni da želite da obrišete \"{name}\"? Ovo se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Korisnik je obrisan",
       "error": "Nije moguće obrisati korisnika. Pokušajte ponovo.",
       "failed": "Brisanje korisnika nije uspelo. Nalog ostaje deaktiviran; obrišite ga ponovo da biste pokušali opet."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Vaša lozinka i dvofaktorska autentifikacija se menjaju u bezbednosnim podešavanjima.",
       "error": {
         "title": "Nije moguće učitati korisnika",
-        "description": "Nešto je pošlo naopako prilikom učitavanja ovog korisnika. Možete pokušati ponovo.",
-        "retry": "Pokušaj ponovo"
+        "description": "Nešto je pošlo naopako prilikom učitavanja ovog korisnika. Možete pokušati ponovo."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Potvrdi novu lozinku",
       "required": "Lozinka je obavezna",
       "submit": "Resetuj lozinku",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Lozinka je ažurirana",
       "error": "Nije moguće ažurirati lozinku. Pokušajte ponovo."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Uređaji trenutno prijavljeni na ovaj nalog",
       "empty": "Nema aktivnih sesija",
       "error": "Nije moguće učitati sesije",
-      "retry": "Pokušaj ponovo",
       "lastActive": "Poslednja aktivnost {date}",
       "viaApp": "Prijavljeno preko aplikacije: {address}",
       "unknownApp": "Nepoznata aplikacija",
@@ -261,7 +252,6 @@
       "subtitle": "Komentari koje je ovaj korisnik ostavio na aktivnostima",
       "empty": "Ovaj korisnik nema komentara",
       "error": "Komentare nije moguće učitati",
-      "retry": "Pokušaj ponovo",
       "viewActivity": "Prikaži aktivnost",
       "delete": "Obriši komentar",
       "deleteTitle": "Obriši komentar",
@@ -274,7 +264,6 @@
       "title": "API ključevi",
       "subtitle": "API ključevi koje je ovaj korisnik napravio za skripte i alate trećih strana",
       "error": "Nije moguće učitati API ključeve",
-      "retry": "Pokušaj ponovo",
       "empty": "Ovaj korisnik nema API ključeva",
       "revoke": "Opozovi",
       "revokeTitle": "Opozvati ovaj API ključ?",
@@ -296,8 +285,6 @@
       "removeTitle": "Ukloni fotografiju",
       "removeBody": "Ukloniti profilnu fotografiju za {username}? Ovo se ne može poništiti.",
       "removeConfirm": "Ukloni fotografiju",
-      "removeCancel": "Otkaži",
-      "removeClose": "Zatvori",
       "invalid": "Izaberite sliku manju od 10 MB",
       "uploadSuccess": "Fotografija je ažurirana",
       "uploadError": "Nije moguće otpremiti fotografiju. Pokušajte ponovo.",
@@ -316,24 +303,19 @@
       "rejectError": "Nije moguće odbiti registraciju. Pokušajte ponovo.",
       "rejectTitle": "Odbij registraciju",
       "rejectBody": "Odbiti i obrisati nalog na čekanju za {username}? Ovo se ne može poništiti.",
-      "rejectConfirm": "Odbij registraciju",
-      "rejectCancel": "Otkaži",
-      "rejectClose": "Zatvori"
+      "rejectConfirm": "Odbij registraciju"
     },
     "identityProviders": {
       "title": "Provajderi identiteta",
       "subtitle": "Nalozi jedinstvene prijave povezani sa ovim korisnikom",
       "empty": "Nema povezanih provajdera identiteta",
       "error": "Nije moguće učitati provajdere identiteta",
-      "retry": "Pokušaj ponovo",
       "linkedAt": "Povezano {date}",
       "unknownProvider": "Provajder identiteta",
       "unlink": "Prekini vezu sa provajderom",
       "unlinkTitle": "Prekini vezu sa provajderom",
       "unlinkBody": "Prekinuti vezu {provider} sa ovim nalogom? Više neće moći da se prijavi pomoću njega.",
       "unlinkConfirm": "Prekini vezu",
-      "unlinkCancel": "Otkaži",
-      "unlinkClose": "Zatvori",
       "unlinkSuccess": "Veza sa provajderom identiteta je prekinuta",
       "unlinkError": "Nije moguće prekinuti vezu sa provajderom. Pokušajte ponovo.",
       "unlinkLastError": "Ovo je jedini način prijave korisnika. Prvo postavite lozinku, zatim prekinite vezu."
@@ -369,13 +351,11 @@
       "title": "Napustiti stranicu bez čuvanja?",
       "description": "Imate nesačuvane izmene. Ako napustite ovu stranicu, biće izgubljene.",
       "confirm": "Napusti bez čuvanja",
-      "stay": "Ostani na stranici",
-      "close": "Zatvori"
+      "stay": "Ostani na stranici"
     },
     "loadError": {
       "title": "Nije moguće učitati podešavanja servera",
-      "description": "Nešto je pošlo naopako prilikom učitavanja podešavanja servera. Možete pokušati ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja podešavanja servera. Možete pokušati ponovo."
     },
     "general": {
       "title": "Opšte",
@@ -538,9 +518,7 @@
       "deleteTitle": "Ukloni fotografiju za prijavu",
       "deleteConfirm": "Ukloniti prilagođenu fotografiju za prijavu? Koristiće se podrazumevana slika.",
       "deleteSuccess": "Fotografija za prijavu je uklonjena",
-      "deleteError": "Nije moguće ukloniti fotografiju za prijavu. Pokušajte ponovo.",
-      "cancel": "Otkaži",
-      "close": "Zatvori"
+      "deleteError": "Nije moguće ukloniti fotografiju za prijavu. Pokušajte ponovo."
     },
     "logs": {
       "title": "Logovi servera",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Nije moguće učitati provajdere identiteta",
-      "description": "Nešto je pošlo naopako prilikom učitavanja provajdera. Možete pokušati ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja provajdera. Možete pokušati ponovo."
     },
     "empty": {
       "title": "Još nema provajdera identiteta",
@@ -638,8 +615,6 @@
       "description": "Konfigurišite eksternog provajdera za jedinstvenu prijavu",
       "create": "Dodaj provajdera",
       "save": "Sačuvaj izmene",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "template": "Počni od postavke",
       "templateCustom": "Prilagođeno (bez postavke)",
       "name": "Naziv",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Nije moguće učitati ciljeve",
-      "description": "Nešto je pošlo naopako prilikom učitavanja vaših ciljeva. Možete pokušati ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja vaših ciljeva. Možete pokušati ponovo."
     },
     "empty": {
       "title": "Još nema ciljeva",
@@ -758,8 +732,6 @@
       "title": "Obriši cilj",
       "body": "Da li ste sigurni da želite da obrišete ovaj cilj? Ovo se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Cilj je obrisan",
       "error": "Nije moguće obrisati cilj. Pokušajte ponovo."
     },
@@ -770,8 +742,6 @@
       "description": "Postavite cilj za aktivnost tokom ponavljajućeg perioda",
       "create": "Dodaj cilj",
       "save": "Sačuvaj izmene",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "interval": "Interval",
       "activityType": "Tip aktivnosti",
       "metric": "Tip cilja",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Bezbednost",
     "subtitle": "Upravljajte svojom lozinkom, dvofaktorskom autentifikacijom i aktivnim sesijama",
-    "retry": "Pokušaj ponovo",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "showPassword": "Prikaži lozinku",
     "hidePassword": "Sakrij lozinku",
     "mfaCode": "Kod za autentifikaciju",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integracije",
     "subtitle": "Povežite Strava i Garmin Connect da biste uvezli svoje aktivnosti i opremu",
-    "retry": "Pokušaj ponovo",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "connect": "Poveži",
     "connected": "Povezano",
     "options": "Opcije",
@@ -1299,7 +1263,6 @@
       "subtitle": "Pogledajte šta je svaki uvoz dodao i poništite ga.",
       "empty": "Još nema uvoza",
       "error": "Nije moguće učitati vaše uvoze.",
-      "retry": "Pokušaj ponovo",
       "running": "U toku",
       "failed": "Neuspešno",
       "filesFailed": "{count} neuspešno",
@@ -1338,8 +1301,6 @@
       "keeps": "Biće zadržano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
       "final": "Ova radnja se ne može vratiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "progress": "Poništavanje uvoza… Obrisane aktivnosti: {activities}.",
       "done": "Uvoz je poništen. Obrisano – aktivnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
       "failed": "Poništavanje je stalo pre završetka. Možete pokušati ponovo.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Vaše korisničko ime se menja u bezbednosnim podešavanjima.",
     "error": {
       "title": "Nije moguće učitati vaš profil",
-      "description": "Nešto je pošlo naopako prilikom učitavanja vašeg profila. Možete pokušati ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja vašeg profila. Možete pokušati ponovo."
     },
     "edit": {
       "button": "Izmeni profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Ukloni fotografiju",
       "deleteConfirm": "Ukloniti svoju profilnu fotografiju? Koristiće se podrazumevani avatar.",
       "deleteSuccess": "Fotografija je uklonjena",
-      "deleteError": "Nije moguće ukloniti fotografiju. Pokušajte ponovo.",
-      "cancel": "Otkaži",
-      "close": "Zatvori"
+      "deleteError": "Nije moguće ukloniti fotografiju. Pokušajte ponovo."
     },
     "privacy": {
       "title": "Privatnost",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Promeniti vidljivost postojećih aktivnosti?",
       "bulkVisibilityConfirmBody": "Ovo ažurira svaku postojeću aktivnost u vašem nalogu na izabranu vidljivost.",
       "bulkVisibilityConfirm": "Promeni vidljivost",
-      "bulkVisibilityCancel": "Otkaži",
-      "bulkVisibilityClose": "Zatvori",
       "bulkVisibilitySuccess": "Vidljivost postojećih aktivnosti je ažurirana",
       "bulkVisibilityError": "Nije moguće ažurirati vidljivost postojećih aktivnosti. Pokušajte ponovo.",
       "hideTitle": "Sakrij sa deljenih aktivnosti",
@@ -1432,8 +1388,7 @@
       "saveError": "Nije moguće ažurirati podrazumevanu opremu. Pokušajte ponovo.",
       "error": {
         "title": "Nije moguće učitati podrazumevanu opremu",
-        "description": "Nešto je pošlo naopako prilikom učitavanja vaše opreme. Možete pokušati ponovo.",
-        "retry": "Pokušaj ponovo"
+        "description": "Nešto je pošlo naopako prilikom učitavanja vaše opreme. Možete pokušati ponovo."
       },
       "shoeActivities": "Aktivnosti sa patikama",
       "bikeActivities": "Aktivnosti sa biciklom",
@@ -1496,8 +1451,7 @@
       "empty": "Niste blokirali nikoga.",
       "unblock": "Odblokiraj",
       "unblockError": "Nije moguće odblokirati ovog korisnika. Pokušajte ponovo.",
-      "loadError": "Nije moguće učitati blokirane korisnike.",
-      "retry": "Pokušaj ponovo"
+      "loadError": "Nije moguće učitati blokirane korisnike."
     },
     "tabs": {
       "label": "Odeljci profila",

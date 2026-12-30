@@ -26,7 +26,7 @@ const settingsQuery = useStreakSettingsQuery()
     <ErrorState
       v-else-if="settingsQuery.isError.value"
       :title="t('settings.goals.streak.loadError')"
-      :retry-label="t('settings.goals.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="settingsQuery.refetch()"
     />
     <Skeleton v-else class="h-32 rounded-input" aria-busy="true" />

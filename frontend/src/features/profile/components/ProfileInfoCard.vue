@@ -248,8 +248,8 @@ function confirmDeletePhoto(): void {
       :title="t('settings.profile.photo.deleteTitle')"
       :description="t('settings.profile.photo.deleteConfirm')"
       :confirm-label="t('settings.profile.photo.delete')"
-      :cancel-label="t('settings.profile.photo.cancel')"
-      :close-label="t('settings.profile.photo.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDeletePhoto"
     />

@@ -30,8 +30,7 @@
     "following": "Seguint",
     "error": {
       "title": "No s'han pogut carregar les activitats",
-      "description": "S'ha produït un error en carregar el fil.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar el fil."
     },
     "empty": {
       "mine": {

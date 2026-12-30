@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "No s'han pogut carregar les activitats",
-      "description": "S'ha produït un error en carregar les teves activitats. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves activitats. Torna-ho a intentar."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el mapa de calor",
-      "description": "Comprova la connexió i torna-ho a provar.",
-      "retry": "Torna-ho a intentar"
+      "description": "Comprova la connexió i torna-ho a provar."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Canvia l'equipament",
     "noGears": "No s'ha trobat equipament compatible. Afegeix equipament des de la pàgina d'equipament.",
     "optionsError": "No s'ha pogut carregar l'equipament.",
-    "retry": "Torna-ho a provar",
     "unfitDropped": "En desar s'elimina l'equipament que aquest tipus d'activitat no admet.",
     "save": "Desa",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "saveSuccess": "Equipament actualitzat",
     "saveError": "No s'ha pogut actualitzar l'equipament",
     "removeTitle": "Elimina l'equipament",
@@ -362,8 +357,6 @@
     "edit": "Edita l'activitat",
     "deleteTitle": "Elimina l'activitat",
     "deleteBody": "Eliminar \"{name}\"? Aquesta acció no es pot desfer.",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "deleteSuccess": "Activitat eliminada",
     "deleteError": "No s'ha pogut eliminar l'activitat",
     "deleteMultisportBody": "Vols eliminar \"{name}\" i tots els seus trams? Aquesta acció no es pot desfer.",
@@ -388,8 +381,6 @@
     "delete": "Elimina",
     "deleteTitle": "Elimina la foto",
     "deleteBody": "Eliminar aquesta foto? Aquesta acció no es pot desfer.",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "deleteSuccess": "Foto eliminada",
     "deleteError": "No s'ha pogut eliminar la foto",
     "expand": "Veure a mida completa",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "M'agrada i comentaris d'aquesta activitat.",
       "likesTab": "M'agrada ({count})",
-      "commentsTab": "Comentaris ({count})",
-      "close": "Tanca"
+      "commentsTab": "Comentaris ({count})"
     },
     "comments": {
       "loadError": "No s'han pogut carregar els comentaris",
@@ -434,8 +424,6 @@
       "deleteTitle": "Suprimeix el comentari",
       "deleteBody": "Vols suprimir aquest comentari? Aquesta acció no es pot desfer.",
       "deleteConfirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "deleted": "Comentari suprimit",
       "deleteError": "No s'ha pogut suprimir el comentari"
     }
@@ -445,8 +433,6 @@
     "loading": "Carregant l'activitat",
     "loadError": "No s'ha pogut carregar l'activitat",
     "save": "Desa els canvis",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "name": "Nom",
     "nameRequired": "Introdueix un nom per a l'activitat",
     "type": "Tipus d'activitat",
@@ -483,8 +469,6 @@
     "title": "Afegeix una activitat a mà",
     "loading": "Preparant el formulari",
     "submit": "Afegeix activitat",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "success": "Activitat afegida",
     "error": "No s'ha pogut afegir l'activitat",
     "invalid": "El servidor ha rebutjat un dels valors. Comprova'ls i torna-ho a provar.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "No s'ha pogut carregar aquesta activitat",
-    "description": "S'ha produït un error en carregar l'activitat. Torna-ho a intentar.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error en carregar l'activitat. Torna-ho a intentar."
   },
   "notFound": {
     "title": "Activitat no disponible",

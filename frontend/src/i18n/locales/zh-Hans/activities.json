@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "无法加载活动",
-      "description": "加载活动时出现错误，请重试。",
-      "retry": "重试"
+      "description": "加载活动时出现错误，请重试。"
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "无法加载热力图",
-      "description": "请检查网络连接后重试。",
-      "retry": "重试"
+      "description": "请检查网络连接后重试。"
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "更换装备",
     "noGears": "未找到兼容装备，请先在装备页面添加。",
     "optionsError": "无法加载你的装备。",
-    "retry": "重试",
     "unfitDropped": "保存后会移除此活动类型不使用的装备。",
     "save": "保存",
-    "cancel": "取消",
-    "close": "关闭",
     "saveSuccess": "装备已更新",
     "saveError": "无法更新装备",
     "removeTitle": "移除装备",
@@ -362,8 +357,6 @@
     "edit": "编辑活动",
     "deleteTitle": "删除活动",
     "deleteBody": "删除「{name}」？此操作无法撤销。",
-    "cancel": "取消",
-    "close": "关闭",
     "deleteSuccess": "活动已删除",
     "deleteError": "无法删除活动",
     "deleteMultisportBody": "要删除“{name}”及其所有分段吗？此操作无法撤销。",
@@ -388,8 +381,6 @@
     "delete": "删除",
     "deleteTitle": "删除照片",
     "deleteBody": "删除此照片？此操作无法撤销。",
-    "cancel": "取消",
-    "close": "关闭",
     "deleteSuccess": "照片已删除",
     "deleteError": "无法删除照片",
     "expand": "查看原图",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "此活动的点赞和评论。",
       "likesTab": "点赞 ({count})",
-      "commentsTab": "评论 ({count})",
-      "close": "关闭"
+      "commentsTab": "评论 ({count})"
     },
     "comments": {
       "loadError": "无法加载评论",
@@ -434,8 +424,6 @@
       "deleteTitle": "删除评论",
       "deleteBody": "要删除此评论吗？此操作无法撤销。",
       "deleteConfirm": "删除",
-      "cancel": "取消",
-      "close": "关闭",
       "deleted": "评论已删除",
       "deleteError": "无法删除评论"
     }
@@ -445,8 +433,6 @@
     "loading": "正在加载活动",
     "loadError": "无法加载活动",
     "save": "保存更改",
-    "cancel": "取消",
-    "close": "关闭",
     "name": "名称",
     "nameRequired": "请输入活动名称",
     "type": "活动类型",
@@ -483,8 +469,6 @@
     "title": "手动添加活动",
     "loading": "正在准备表单",
     "submit": "添加活动",
-    "cancel": "取消",
-    "close": "关闭",
     "success": "活动已添加",
     "error": "无法添加活动",
     "invalid": "服务器拒绝了其中一个值。请检查后重试。",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "无法加载此活动",
-    "description": "加载活动时出现错误，请重试。",
-    "retry": "重试"
+    "description": "加载活动时出现错误，请重试。"
   },
   "notFound": {
     "title": "活动不可用",

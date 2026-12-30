@@ -30,8 +30,7 @@
     "following": "Siguiendo",
     "error": {
       "title": "No se pudieron cargar las actividades",
-      "description": "Algo salió mal al cargar el feed.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar el feed."
     },
     "empty": {
       "mine": {

@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Weryfikacja adresu e-mail nie jest włączona na tym serwerze.",
   "errorNotFound": "Nie udało się znaleźć konta dla tego linku.",
   "errorGeneral": "Nie udało się zweryfikować Twojego e-maila. Spróbuj ponownie.",
-  "retry": "Spróbuj ponownie",
   "backToLogin": "Powrót do logowania",
   "resendTitle": "Potrzebujesz nowego linku?",
   "resendBody": "Wpisz adres, którego użyłeś przy rejestracji, a wyślemy nowy e-mail weryfikacyjny, jeśli nadal oczekuje na weryfikację.",

@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Kunne ikke laste profil",
-    "description": "Noe gikk galt under lasting av denne profilen.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt under lasting av denne profilen."
   },
   "editProfile": "Rediger profil",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Kunne ikke laste aktiviteter",
-    "description": "Noe gikk galt under lasting av aktiviteter.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt under lasting av aktiviteter."
   },
   "listError": {
     "title": "Kunne ikke laste listen",
-    "description": "Noe gikk galt. Vennligst prøv igjen.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt. Vennligst prøv igjen."
   },
   "follow": {
     "follow": "Følg",
@@ -41,8 +38,6 @@
     "following": "Følger",
     "withdraw": "Trekk tilbake forespørsel",
     "unfollow": "Slutt å følge",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "followError": "Kunne ikke sende følgerforespørselen.",
     "unfollowError": "Kunne ikke oppdatere følgerforespørselen.",
     "confirmCancelTitle": "Trekk tilbake forespørsel",
@@ -55,8 +50,6 @@
     "decline": "Avslå",
     "remove": "Fjern",
     "unfollow": "Slutt å følge",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "accepted": "Godtatt",
     "pending": "Venter",
     "acceptError": "Kunne ikke godta forespørselen.",

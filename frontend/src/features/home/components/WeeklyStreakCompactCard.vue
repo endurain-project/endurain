@@ -60,7 +60,7 @@ const { weekText, atRiskText } = useStreakStatus(() => props.streak)
   >
     <p class="min-w-0 flex-1 text-hint" role="alert">{{ t('home.streak.loadError') }}</p>
     <Button variant="outline" size="sm" @click="emit('retry')">
-      {{ t('home.feed.error.retry') }}
+      {{ t('app.error.retry') }}
     </Button>
   </Card>
 </template>

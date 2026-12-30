@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Kunne ikke indlæse notifikationer",
-    "description": "Noget gik galt under indlæsningen af dine notifikationer.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsningen af dine notifikationer."
   },
   "types": {
     "newActivity": {

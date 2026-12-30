@@ -71,8 +71,7 @@
     "labelNoData": "Aucune donnée",
     "measured": "Mesuré {when}",
     "errorTitle": "Impossible de charger vos données de santé",
-    "errorDescription": "Une erreur s'est produite lors du chargement de vos statistiques de santé quotidiennes. Veuillez réessayer.",
-    "retry": "Réessayer"
+    "errorDescription": "Une erreur s'est produite lors du chargement de vos statistiques de santé quotidiennes. Veuillez réessayer."
   },
   "weight": {
     "title": "Poids",
@@ -110,8 +109,6 @@
       "muscleMass": "Masse musculaire",
       "create": "Enregistrer",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Poids enregistré.",
       "updateSuccess": "Entrée de poids mise à jour.",
       "saveError": "Impossible d'enregistrer votre poids. Veuillez réessayer."
@@ -122,8 +119,6 @@
       "weight": "Poids cible",
       "hint": "Laissez vide pour supprimer votre objectif.",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "saveSuccess": "Objectif de poids mis à jour.",
       "saveError": "Impossible de mettre à jour votre objectif de poids. Veuillez réessayer."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Impossible de charger votre historique de poids",
-      "description": "Une erreur s'est produite lors du chargement de vos entrées de poids. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos entrées de poids. Veuillez réessayer."
     },
     "delete": {
       "title": "Supprimer l'entrée de poids",
       "body": "Cette entrée de poids sera définitivement supprimée. Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Entrée de poids supprimée.",
       "error": "Impossible de supprimer l'entrée de poids. Veuillez réessayer."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Entrez un nombre de pas supérieur à zéro.",
       "create": "Enregistrer",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Pas enregistrés.",
       "updateSuccess": "Entrée de pas mise à jour.",
       "saveError": "Impossible d'enregistrer vos pas. Veuillez réessayer."
@@ -181,8 +171,6 @@
       "steps": "Objectif de pas quotidien",
       "hint": "Laissez vide pour supprimer votre objectif.",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "saveSuccess": "Objectif de pas mis à jour.",
       "saveError": "Impossible de mettre à jour votre objectif de pas. Veuillez réessayer."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Impossible de charger votre historique de pas",
-      "description": "Une erreur s'est produite lors du chargement de vos entrées de pas. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos entrées de pas. Veuillez réessayer."
     },
     "delete": {
       "title": "Supprimer l'entrée de pas",
       "body": "Cette entrée de pas sera définitivement supprimée. Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Entrée de pas supprimée.",
       "error": "Impossible de supprimer l'entrée de pas. Veuillez réessayer."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Impossible de charger votre historique de FC au repos",
-      "description": "Une erreur s'est produite lors du chargement de vos données de FC au repos. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos données de FC au repos. Veuillez réessayer."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Impossible de charger votre historique de HRV",
-      "description": "Une erreur s'est produite lors du chargement de vos données de HRV. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos données de HRV. Veuillez réessayer."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Durée",
       "create": "Enregistrer",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Sommeil enregistré.",
       "updateSuccess": "Entrée de sommeil mise à jour.",
       "saveError": "Impossible d'enregistrer votre sommeil. Veuillez réessayer.",
@@ -375,8 +356,6 @@
       "minutes": "Minutes",
       "hint": "Laissez vide pour supprimer votre objectif.",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "saveSuccess": "Objectif de sommeil mis à jour.",
       "saveError": "Impossible de mettre à jour votre objectif de sommeil. Veuillez réessayer."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Impossible de charger votre historique de sommeil",
-      "description": "Une erreur s'est produite lors du chargement de vos entrées de sommeil. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos entrées de sommeil. Veuillez réessayer."
     },
     "delete": {
       "title": "Supprimer l'entrée de sommeil",
       "body": "Cette entrée de sommeil sera définitivement supprimée. Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Entrée de sommeil supprimée.",
       "error": "Impossible de supprimer l'entrée de sommeil. Veuillez réessayer."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Entrez une quantité supérieure à zéro.",
       "create": "Enregistrer",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Eau enregistrée.",
       "updateSuccess": "Entrée d'eau mise à jour.",
       "saveError": "Impossible d'enregistrer votre consommation d'eau. Veuillez réessayer."
@@ -434,8 +408,6 @@
       "amount": "Objectif quotidien",
       "hint": "Laissez vide pour supprimer votre objectif.",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "saveSuccess": "Objectif d'hydratation mis à jour.",
       "saveError": "Impossible de mettre à jour votre objectif d'hydratation. Veuillez réessayer."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Impossible de charger votre historique d'hydratation",
-      "description": "Une erreur s'est produite lors du chargement de vos entrées d'eau. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos entrées d'eau. Veuillez réessayer."
     },
     "delete": {
       "title": "Supprimer l'entrée d'eau",
       "body": "Cette entrée d'eau sera définitivement supprimée. Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Entrée d'eau supprimée.",
       "error": "Impossible de supprimer l'entrée d'eau. Veuillez réessayer."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Enregistrer",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Mouvement intestinal enregistré.",
       "updateSuccess": "Mouvement intestinal mis à jour.",
       "saveError": "Impossible d'enregistrer votre entrée. Veuillez réessayer."
@@ -517,8 +484,6 @@
       "count": "Objectif par jour",
       "hint": "Laissez vide pour supprimer votre objectif.",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "saveSuccess": "Objectif de transit mis à jour.",
       "saveError": "Impossible de mettre à jour votre objectif. Veuillez réessayer."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Impossible de charger votre historique",
-      "description": "Une erreur s'est produite lors du chargement de vos entrées. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos entrées. Veuillez réessayer."
     },
     "delete": {
       "title": "Supprimer l'entrée",
       "body": "Cette entrée sera définitivement supprimée. Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Entrée supprimée.",
       "error": "Impossible de supprimer l'entrée. Veuillez réessayer."
     }
@@ -601,8 +563,6 @@
       "notes": "Notes",
       "create": "Démarrer",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Jeûne démarré.",
       "updateSuccess": "Session de jeûne mise à jour.",
       "saveError": "Impossible d'enregistrer votre session de jeûne. Veuillez réessayer.",
@@ -616,8 +576,6 @@
       "minutes": "Minutes",
       "hint": "Laissez les deux champs vides pour supprimer votre objectif.",
       "save": "Enregistrer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "saveSuccess": "Objectif de jeûne mis à jour.",
       "saveError": "Impossible de mettre à jour votre objectif de jeûne. Veuillez réessayer."
     },
@@ -636,8 +594,7 @@
         "body": "Le jeûne se termine maintenant et est enregistré comme annulé. Cette action est irréversible.",
         "confirm": "Annuler le jeûne"
       },
-      "cancel": "Continuer le jeûne",
-      "close": "Fermer"
+      "cancel": "Continuer le jeûne"
     },
     "empty": {
       "title": "Aucun jeûne pour l'instant",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Impossible de charger votre historique de jeûne",
-      "description": "Une erreur s'est produite lors du chargement de vos sessions de jeûne. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos sessions de jeûne. Veuillez réessayer."
     },
     "delete": {
       "title": "Supprimer la session de jeûne",
       "body": "Cette session de jeûne sera définitivement supprimée. Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Session de jeûne supprimée.",
       "error": "Impossible de supprimer la session de jeûne. Veuillez réessayer."
     }
@@ -666,8 +620,6 @@
     "noKey": "Aucune clé",
     "count": "{count} source | {count} sources",
     "save": "Enregistrer",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "saveError": "Impossible d'enregistrer votre modification. Veuillez réessayer.",
     "dateTaken": "Vous avez déjà une entrée pour ce jour. Modifiez plutôt cette entrée.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Impossible de charger vos sources de données",
-      "description": "Une erreur s'est produite lors du chargement de vos sources de données. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos sources de données. Veuillez réessayer."
     }
   }
 }

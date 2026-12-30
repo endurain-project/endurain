@@ -12,6 +12,8 @@
     "toast": "Something went wrong. Please try again."
   },
   "loadMore": "Load more",
+  "cancel": "Cancel",
+  "close": "Close",
   "configError": {
     "title": "Configuration error",
     "message": "The app couldn't reach the Endurain backend. This is usually caused by a missing or misconfigured ENDURAIN_HOST environment variable, or by the backend not running.",
@@ -85,8 +87,6 @@
     "area": "Photo crop area. Use the arrow keys to move the photo and + or - to zoom.",
     "zoom": "Zoom",
     "save": "Save photo",
-    "cancel": "Cancel",
-    "close": "Close",
     "loadError": "This image couldn't be opened. Choose a JPEG, PNG or WebP image.",
     "exportError": "Couldn't prepare the photo. Please try again.",
     "tooSmall": "This photo is too small. Choose one at least {size} × {size} pixels."

@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Kunde inte ladda aviseringar",
-    "description": "Något gick fel när dina aviseringar laddades.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när dina aviseringar laddades."
   },
   "types": {
     "newActivity": {

@@ -88,15 +88,12 @@
   },
   "error": {
     "title": "Impossible de charger vos seuils",
-    "description": "Une erreur s'est produite lors du chargement de vos seuils d'entraînement. Vous pouvez réessayer.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite lors du chargement de vos seuils d'entraînement. Vous pouvez réessayer."
   },
   "delete": {
     "title": "Supprimer la valeur",
     "body": "Voulez-vous vraiment supprimer cette valeur ? Cette action est irréversible.",
     "confirm": "Supprimer",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "success": "Valeur supprimée",
     "error": "Impossible de supprimer la valeur. Veuillez réessayer."
   },
@@ -106,8 +103,6 @@
     "description": "Une valeur s'applique à partir de sa date jusqu'à ce qu'une valeur plus récente la remplace.",
     "create": "Ajouter la valeur",
     "save": "Enregistrer les modifications",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "metric": "Seuil",
     "sport": "Sport",
     "value": "Valeur",
@@ -206,16 +201,13 @@
     },
     "error": {
       "title": "Couldn't load your zones",
-      "description": "Something went wrong while loading your training zones. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your training zones. You can try again."
     },
     "reset": {
       "title": "Reset zones",
       "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
       "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
       "confirm": "Reset",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Zones reset",
       "error": "Couldn't reset the zones. Please try again."
     },
@@ -240,8 +232,6 @@
       "preview": "Preview",
       "create": "Save zones",
       "save": "Save zones",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Zones saved",
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",

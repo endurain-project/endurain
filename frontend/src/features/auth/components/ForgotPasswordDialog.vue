@@ -104,7 +104,7 @@ watch(open, (isOpen) => {
 
         <DialogFooter class="mt-4">
           <Button type="button" variant="ghost" :disabled="isSubmitting" @click="open = false">
-            {{ t('login.cancel') }}
+            {{ t('app.cancel') }}
           </Button>
           <Button type="submit" :disabled="isSubmitting || !isValid">
             <LoaderCircle v-if="isSubmitting" class="size-4 animate-spin" aria-hidden="true" />

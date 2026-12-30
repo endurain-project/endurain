@@ -123,7 +123,7 @@ function confirmSignOutEverywhere(): void {
     <ErrorState
       v-else-if="isError"
       :title="t('settings.security.sessions.error')"
-      :retry-label="t('settings.security.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetch()"
     />
 
@@ -183,8 +183,8 @@ function confirmSignOutEverywhere(): void {
       :title="t('settings.security.sessions.revokeTitle')"
       :description="t('settings.security.sessions.revokeBody')"
       :confirm-label="t('settings.security.sessions.revokeConfirm')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="revokeMutation.isPending.value"
       @confirm="confirmRevoke"
     />
@@ -194,8 +194,8 @@ function confirmSignOutEverywhere(): void {
       :title="t('settings.security.sessions.revokeOthersTitle')"
       :description="t('settings.security.sessions.revokeOthersBody')"
       :confirm-label="t('settings.security.sessions.revokeOthersConfirm')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="revokeOthersMutation.isPending.value"
       @confirm="confirmRevokeOthers"
     />
@@ -205,8 +205,8 @@ function confirmSignOutEverywhere(): void {
       :title="t('settings.security.sessions.signOutEverywhereTitle')"
       :description="t('settings.security.sessions.signOutEverywhereBody')"
       :confirm-label="t('settings.security.sessions.signOutEverywhereConfirm')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="signOutEverywhereMutation.isPending.value"
       @confirm="confirmSignOutEverywhere"
     />

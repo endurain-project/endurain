@@ -30,8 +30,7 @@
     "following": "Abonnements",
     "error": {
       "title": "Impossible de charger les activités",
-      "description": "Une erreur s'est produite lors du chargement du fil d'actualité.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement du fil d'actualité."
     },
     "empty": {
       "mine": {

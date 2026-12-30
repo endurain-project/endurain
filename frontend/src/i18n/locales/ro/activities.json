@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Nu am putut încărca activitățile",
-      "description": "Ceva nu a mers bine la încărcarea activităților tale. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea activităților tale. Te rugăm să încerci din nou."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Harta termică nu a putut fi încărcată",
-      "description": "Verifică conexiunea și încearcă din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Verifică conexiunea și încearcă din nou."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Schimbă echipamentul",
     "noGears": "Niciun echipament compatibil găsit. Adaugă mai întâi echipament din pagina de echipament.",
     "optionsError": "Echipamentul nu a putut fi încărcat.",
-    "retry": "Încearcă din nou",
     "unfitDropped": "Salvarea elimină echipamentul pe care acest tip de activitate nu îl folosește.",
     "save": "Salvează",
-    "cancel": "Anulează",
-    "close": "Închide",
     "saveSuccess": "Echipament actualizat",
     "saveError": "Nu am putut actualiza echipamentul",
     "removeTitle": "Elimină echipamentul",
@@ -362,8 +357,6 @@
     "edit": "Editează activitatea",
     "deleteTitle": "Șterge activitatea",
     "deleteBody": "Ștergi „{name}”? Această acțiune nu poate fi anulată.",
-    "cancel": "Anulează",
-    "close": "Închide",
     "deleteSuccess": "Activitate ștearsă",
     "deleteError": "Nu am putut șterge activitatea",
     "deleteMultisportBody": "Ștergi \"{name}\" și toate etapele sale? Această acțiune nu poate fi anulată.",
@@ -388,8 +381,6 @@
     "delete": "Șterge",
     "deleteTitle": "Șterge fotografia",
     "deleteBody": "Ștergi această fotografie? Acțiunea nu poate fi anulată.",
-    "cancel": "Anulează",
-    "close": "Închide",
     "deleteSuccess": "Fotografie ștearsă",
     "deleteError": "Nu am putut șterge fotografia",
     "expand": "Vezi la dimensiune completă",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Aprecieri și comentarii pentru această activitate.",
       "likesTab": "Aprecieri ({count})",
-      "commentsTab": "Comentarii ({count})",
-      "close": "Închide"
+      "commentsTab": "Comentarii ({count})"
     },
     "comments": {
       "loadError": "Comentariile nu au putut fi încărcate",
@@ -434,8 +424,6 @@
       "deleteTitle": "Ștergere comentariu",
       "deleteBody": "Ștergi acest comentariu? Acțiunea nu poate fi anulată.",
       "deleteConfirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "deleted": "Comentariu șters",
       "deleteError": "Comentariul nu a putut fi șters"
     }
@@ -445,8 +433,6 @@
     "loading": "Se încarcă activitatea",
     "loadError": "Nu am putut încărca activitatea",
     "save": "Salvează modificările",
-    "cancel": "Anulează",
-    "close": "Închide",
     "name": "Nume",
     "nameRequired": "Introdu un nume pentru activitate",
     "type": "Tipul activității",
@@ -483,8 +469,6 @@
     "title": "Adaugă o activitate manual",
     "loading": "Se pregătește formularul",
     "submit": "Adaugă activitate",
-    "cancel": "Anulează",
-    "close": "Închide",
     "success": "Activitate adăugată",
     "error": "Nu s-a putut adăuga activitatea",
     "invalid": "Serverul a refuzat una dintre valori. Verifică-le și încearcă din nou.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Nu am putut încărca această activitate",
-    "description": "Ceva nu a mers bine la încărcarea activității. Te rugăm să încerci din nou.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea activității. Te rugăm să încerci din nou."
   },
   "notFound": {
     "title": "Activitate indisponibilă",

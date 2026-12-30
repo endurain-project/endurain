@@ -30,8 +30,7 @@
     "following": "Obserwowani",
     "error": {
       "title": "Nie udało się wczytać aktywności",
-      "description": "Coś poszło nie tak podczas wczytywania kanału.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania kanału."
     },
     "empty": {
       "mine": {

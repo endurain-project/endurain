@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Arama başarısız oldu",
-    "description": "Aramanızı çalıştıramadık. Bağlantınızı kontrol edip tekrar deneyin.",
-    "retry": "Tekrar dene"
+    "description": "Aramanızı çalıştıramadık. Bağlantınızı kontrol edip tekrar deneyin."
   }
 }

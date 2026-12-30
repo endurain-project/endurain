@@ -213,7 +213,7 @@ describe('TrainingLoadSettingsCard', () => {
     const { wrapper } = await mountCard()
 
     expect(wrapper.text()).toContain(i18n.global.t('training.load.settings.loadError'))
-    expect(wrapper.find('button').text()).toBe(i18n.global.t('training.error.retry'))
+    expect(wrapper.find('button').text()).toBe(i18n.global.t('app.error.retry'))
   })
 
   it('reads the settings again when retry is pressed', async () => {

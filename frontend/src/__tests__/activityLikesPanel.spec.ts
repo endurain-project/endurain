@@ -105,6 +105,6 @@ describe('ActivityLikesPanel', () => {
     mountDialog()
     await vi.waitFor(() => expect(dialogText()).toContain(t('activities.social.likes.loadError')))
 
-    expect(dialogText()).toContain(t('activities.error.retry'))
+    expect(dialogText()).toContain(t('app.error.retry'))
   })
 })

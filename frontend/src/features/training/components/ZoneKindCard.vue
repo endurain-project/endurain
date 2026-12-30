@@ -166,7 +166,7 @@ function edit(): void {
         v-else-if="effectiveQuery.isError.value"
         :title="t('training.zones.error.title')"
         :description="t('training.zones.error.description')"
-        :retry-label="t('training.zones.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="effectiveQuery.refetch()"
       />
 

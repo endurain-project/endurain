@@ -71,8 +71,7 @@
     "labelNoData": "Geen gegevens",
     "measured": "Gemeten {when}",
     "errorTitle": "Gezondheidsgegevens konden niet worden geladen",
-    "errorDescription": "Er is iets misgegaan bij het laden van je dagelijkse gezondheidsstatistieken. Probeer het opnieuw.",
-    "retry": "Opnieuw proberen"
+    "errorDescription": "Er is iets misgegaan bij het laden van je dagelijkse gezondheidsstatistieken. Probeer het opnieuw."
   },
   "weight": {
     "title": "Gewicht",
@@ -110,8 +109,6 @@
       "muscleMass": "Spiermassa",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Gewicht geregistreerd.",
       "updateSuccess": "Gewichtsvermelding bijgewerkt.",
       "saveError": "Gewichtsvermelding kon niet worden opgeslagen. Probeer het opnieuw."
@@ -122,8 +119,6 @@
       "weight": "Doelgewicht",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Gewichtstarget bijgewerkt.",
       "saveError": "Gewichtstarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Gewichtsgeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je gewichtsvermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je gewichtsvermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Gewichtsvermelding verwijderen",
       "body": "Deze gewichtsvermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Gewichtsvermelding verwijderd.",
       "error": "Gewichtsvermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Voer een stappentelling groter dan nul in.",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Stappen geregistreerd.",
       "updateSuccess": "Stappenvermelding bijgewerkt.",
       "saveError": "Stappenvermelding kon niet worden opgeslagen. Probeer het opnieuw."
@@ -181,8 +171,6 @@
       "steps": "Dagelijks stappendoel",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Stappentarget bijgewerkt.",
       "saveError": "Stappentarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Stappengeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je stappenvermelding. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je stappenvermelding. Probeer het opnieuw."
     },
     "delete": {
       "title": "Stappenvermelding verwijderen",
       "body": "Deze stappenvermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Stappenvermelding verwijderd.",
       "error": "Stappenvermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Rusthartslag-geschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je rusthartslag-gegevens. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je rusthartslag-gegevens. Probeer het opnieuw."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "HRV-geschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je HRV-gegevens. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je HRV-gegevens. Probeer het opnieuw."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Duur",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Slaap geregistreerd.",
       "updateSuccess": "Slaapvermelding bijgewerkt.",
       "saveError": "Slaapvermelding kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -375,8 +356,6 @@
       "minutes": "Minuten",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Slaaptarget bijgewerkt.",
       "saveError": "Slaaptarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Slaapgeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je slaapvermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je slaapvermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Slaapvermelding verwijderen",
       "body": "Deze slaapvermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Slaapvermelding verwijderd.",
       "error": "Slaapvermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Voer een hoeveelheid groter dan nul in.",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Water geregistreerd.",
       "updateSuccess": "Watervermelding bijgewerkt.",
       "saveError": "Watervermelding kon niet worden opgeslagen. Probeer het opnieuw."
@@ -434,8 +408,6 @@
       "amount": "Dagelijks target",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Waterinname-target bijgewerkt.",
       "saveError": "Waterinname-target kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Waterinname-geschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je watervermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je watervermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Watervermelding verwijderen",
       "body": "Deze watervermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Watervermelding verwijderd.",
       "error": "Watervermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Stoelgang geregistreerd.",
       "updateSuccess": "Stoelgang bijgewerkt.",
       "saveError": "Vermelding kon niet worden opgeslagen. Probeer het opnieuw."
@@ -517,8 +484,6 @@
       "count": "Target per dag",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Stoelgangtarget bijgewerkt.",
       "saveError": "Target kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Stoelganggeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je vermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je vermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Vermelding verwijderen",
       "body": "Deze vermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Vermelding verwijderd.",
       "error": "Vermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -601,8 +563,6 @@
       "notes": "Notities",
       "create": "Starten",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Vasten gestart.",
       "updateSuccess": "Vastensessie bijgewerkt.",
       "saveError": "Vastensessie kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -616,8 +576,6 @@
       "minutes": "Minuten",
       "hint": "Laat beide leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Vastentarget bijgewerkt.",
       "saveError": "Vastentarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -636,8 +594,7 @@
         "body": "Het vasten eindigt nu en wordt opgeslagen als geannuleerd. Dit kan niet ongedaan worden gemaakt.",
         "confirm": "Vasten annuleren"
       },
-      "cancel": "Doorgaan met vasten",
-      "close": "Sluiten"
+      "cancel": "Doorgaan met vasten"
     },
     "empty": {
       "title": "Nog geen vastens",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Vastengeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je vastensessies. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je vastensessies. Probeer het opnieuw."
     },
     "delete": {
       "title": "Vastensessie verwijderen",
       "body": "Deze vastensessie wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Vastensessie verwijderd.",
       "error": "Vastensessie kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -666,8 +620,6 @@
     "noKey": "Geen sleutel",
     "count": "{count} bron | {count} bronnen",
     "save": "Opslaan",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "saveError": "Je wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
     "dateTaken": "Je hebt al een vermelding voor deze dag. Bewerk die vermelding.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Je gegevensbronnen konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je gegevensbronnen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je gegevensbronnen. Probeer het opnieuw."
     }
   }
 }

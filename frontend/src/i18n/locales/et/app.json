@@ -12,6 +12,8 @@
     "toast": "Midagi läks valesti. Palun proovi uuesti."
   },
   "loadMore": "Laadi rohkem",
+  "cancel": "Tühista",
+  "close": "Sulge",
   "configError": {
     "title": "Seadistusviga",
     "message": "Rakendus ei saanud Enduraini backendiga ühendust. Tavaliselt põhjustab seda puuduv või valesti seadistatud keskkonnamuutuja ENDURAIN_HOST või see, et backend ei tööta.",
@@ -85,8 +87,6 @@
     "area": "Foto kärpimisala. Liiguta fotot nooleklahvidega ja suumi klahvidega + või -.",
     "zoom": "Suum",
     "save": "Salvesta foto",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "loadError": "Seda pilti ei õnnestunud avada. Vali JPEG-, PNG- või WebP-pilt.",
     "exportError": "Fotot ei õnnestunud ette valmistada. Proovi uuesti.",
     "tooSmall": "See foto on liiga väike. Vali vähemalt {size} × {size} piksli suurune foto."

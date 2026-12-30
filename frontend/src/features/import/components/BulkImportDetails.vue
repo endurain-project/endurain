@@ -112,7 +112,7 @@ function confirmUndo(): void {
 
     <ErrorState v-if="isError" :title="t('settings.import.history.error')" @retry="retry">
       <template #action="{ retry: again }">
-        <Button variant="outline" @click="again">{{ t('settings.import.history.retry') }}</Button>
+        <Button variant="outline" @click="again">{{ t('app.error.retry') }}</Button>
       </template>
     </ErrorState>
     <div v-else-if="!summary || itemsQuery.isPending.value" class="space-y-2" aria-busy="true">
@@ -179,8 +179,8 @@ function confirmUndo(): void {
       :title="t('settings.import.undo.title')"
       :description="confirmation"
       :confirm-label="t('settings.import.undo.confirm')"
-      :cancel-label="t('settings.import.undo.cancel')"
-      :close-label="t('settings.import.undo.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="start.isPending.value"
       @confirm="confirmUndo"
     />

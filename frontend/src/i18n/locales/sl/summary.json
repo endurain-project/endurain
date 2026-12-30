@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Povzetka ni bilo mogoče naložiti",
-    "description": "Med nalaganjem tvojih statistik je prišlo do napake. Preveri svojo povezavo in poskusi znova.",
-    "retry": "Poskusi znova"
+    "description": "Med nalaganjem tvojih statistik je prišlo do napake. Preveri svojo povezavo in poskusi znova."
   }
 }

@@ -81,7 +81,7 @@ function toggleSport(sport: TrainingSport, isOn: boolean): void {
     <ErrorState
       v-else-if="settingsQuery.isError.value"
       :title="t('training.load.settings.loadError')"
-      :retry-label="t('training.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="settingsQuery.refetch()"
     />
     <Skeleton v-else class="h-12 rounded-input" aria-busy="true" />

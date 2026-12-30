@@ -259,7 +259,7 @@ useRouteQueryReplacement(activitiesQueryState)
         :is-empty="isEmpty"
         :error-title="t('activities.list.error.title')"
         :error-description="t('activities.list.error.description')"
-        :retry-label="t('activities.list.error.retry')"
+        :retry-label="t('app.error.retry')"
         paginated
         :total-pages="totalPages"
         @retry="refetch"

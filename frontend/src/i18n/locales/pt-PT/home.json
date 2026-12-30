@@ -30,8 +30,7 @@
     "following": "A seguir",
     "error": {
       "title": "Não foi possível carregar as atividades",
-      "description": "Ocorreu um erro ao carregar o feed.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar o feed."
     },
     "empty": {
       "mine": {

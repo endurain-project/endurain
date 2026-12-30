@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Kunne ikke indlæse aktiviteter",
-      "description": "Noget gik galt under indlæsningen af dine aktiviteter. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine aktiviteter. Prøv venligst igen."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Heatmap kunne ikke indlæses",
-      "description": "Tjek din forbindelse, og prøv igen.",
-      "retry": "Prøv igen"
+      "description": "Tjek din forbindelse, og prøv igen."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Skift udstyr",
     "noGears": "Intet kompatibelt udstyr fundet. Tilføj udstyr fra udstyrssiden først.",
     "optionsError": "Dit udstyr kunne ikke indlæses.",
-    "retry": "Prøv igen",
     "unfitDropped": "Når du gemmer, fjernes det udstyr, som denne aktivitetstype ikke bruger.",
     "save": "Gem",
-    "cancel": "Annullér",
-    "close": "Luk",
     "saveSuccess": "Udstyr opdateret",
     "saveError": "Kunne ikke opdatere udstyret",
     "removeTitle": "Fjern udstyr",
@@ -362,8 +357,6 @@
     "edit": "Redigér aktivitet",
     "deleteTitle": "Slet aktivitet",
     "deleteBody": "Slet \"{name}\"? Denne handling kan ikke fortrydes.",
-    "cancel": "Annullér",
-    "close": "Luk",
     "deleteSuccess": "Aktivitet slettet",
     "deleteError": "Kunne ikke slette aktiviteten",
     "deleteMultisportBody": "Slet \"{name}\" og alle dens etaper? Denne handling kan ikke fortrydes.",
@@ -388,8 +381,6 @@
     "delete": "Slet",
     "deleteTitle": "Slet billede",
     "deleteBody": "Slet dette billede? Dette kan ikke fortrydes.",
-    "cancel": "Annullér",
-    "close": "Luk",
     "deleteSuccess": "Billede slettet",
     "deleteError": "Kunne ikke slette billedet",
     "expand": "Vis fuld størrelse",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Likes og kommentarer til denne aktivitet.",
       "likesTab": "Likes ({count})",
-      "commentsTab": "Kommentarer ({count})",
-      "close": "Luk"
+      "commentsTab": "Kommentarer ({count})"
     },
     "comments": {
       "loadError": "Kommentarerne kunne ikke indlæses",
@@ -434,8 +424,6 @@
       "deleteTitle": "Slet kommentar",
       "deleteBody": "Vil du slette denne kommentar? Det kan ikke fortrydes.",
       "deleteConfirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "deleted": "Kommentar slettet",
       "deleteError": "Kommentaren kunne ikke slettes"
     }
@@ -445,8 +433,6 @@
     "loading": "Indlæser aktiviteten",
     "loadError": "Kunne ikke indlæse aktiviteten",
     "save": "Gem ændringer",
-    "cancel": "Annullér",
-    "close": "Luk",
     "name": "Navn",
     "nameRequired": "Indtast et navn til aktiviteten",
     "type": "Aktivitetstype",
@@ -483,8 +469,6 @@
     "title": "Tilføj en aktivitet manuelt",
     "loading": "Forbereder formularen",
     "submit": "Tilføj aktivitet",
-    "cancel": "Annullér",
-    "close": "Luk",
     "success": "Aktivitet tilføjet",
     "error": "Kunne ikke tilføje aktiviteten",
     "invalid": "Serveren afviste en af værdierne. Tjek dem, og prøv igen.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Kunne ikke indlæse denne aktivitet",
-    "description": "Noget gik galt under indlæsningen af aktiviteten. Prøv venligst igen.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsningen af aktiviteten. Prøv venligst igen."
   },
   "notFound": {
     "title": "Aktivitet ikke tilgængelig",

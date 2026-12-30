@@ -50,8 +50,6 @@
     "totalCost": "Koszt całkowity",
     "create": "Dodaj sprzęt",
     "save": "Zapisz zmiany",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "createSuccess": "Dodano sprzęt",
     "updateSuccess": "Zaktualizowano sprzęt",
     "saveError": "Nie udało się zapisać sprzętu. Spróbuj ponownie."
@@ -62,8 +60,6 @@
     "activities": "{count} aktywność używa tego sprzętu; zostanie zachowana i odłączona. | {count} aktywności używają tego sprzętu; zostaną zachowane i odłączone. | {count} aktywności używa tego sprzętu; zostaną zachowane i odłączone.",
     "components": "Jego {count} komponent zostanie usunięty. | Jego {count} komponenty zostaną usunięte. | Jego {count} komponentów zostanie usuniętych.",
     "confirm": "Usuń",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "success": "Usunięto sprzęt",
     "deleting": "Usuwanie…",
     "inProgress": "Ten sprzęt jest już usuwany.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Nie udało się wczytać sprzętu",
-    "description": "Coś poszło nie tak podczas wczytywania sprzętu.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak podczas wczytywania sprzętu."
   },
   "empty": {
     "title": "Brak sprzętu",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "Data wycofania musi być późniejsza niż data zakupu.",
       "create": "Dodaj komponent",
       "save": "Zapisz zmiany",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Dodano komponent",
       "updateSuccess": "Zaktualizowano komponent",
       "saveError": "Nie udało się zapisać komponentu. Spróbuj ponownie."
@@ -136,8 +129,6 @@
       "title": "Usuń komponent",
       "body": "Czy na pewno chcesz usunąć \"{name}\"? Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto komponent",
       "error": "Nie udało się usunąć komponentu. Spróbuj ponownie."
     },

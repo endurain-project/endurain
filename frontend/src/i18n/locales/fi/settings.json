@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Käyttäjiä ei voitu ladata",
-      "description": "Käyttäjien lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Käyttäjien lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "empty": {
       "title": "Ei vielä käyttäjiä",
@@ -165,8 +164,6 @@
       "requiredField": "Pakollinen kenttä",
       "create": "Lisää käyttäjä",
       "save": "Tallenna muutokset",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Käyttäjä lisätty",
       "updateSuccess": "Käyttäjä päivitetty",
       "conflict": "Tämä käyttäjänimi tai sähköposti on jo käytössä",
@@ -182,8 +179,6 @@
       "title": "Poista käyttäjä",
       "body": "Haluatko varmasti poistaa käyttäjän \"{name}\"? Tätä ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Käyttäjä poistettu",
       "error": "Käyttäjää ei voitu poistaa. Yritä uudelleen.",
       "failed": "Käyttäjän poistaminen epäonnistui. Tili pysyy poissa käytöstä; yritä uudelleen poistamalla se uudestaan."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Salasanasi ja kaksivaiheinen todennus vaihdetaan turvallisuusasetuksissa.",
       "error": {
         "title": "Käyttäjää ei voitu ladata",
-        "description": "Tämän käyttäjän lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-        "retry": "Yritä uudelleen"
+        "description": "Tämän käyttäjän lataamisessa tapahtui virhe. Voit yrittää uudelleen."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Vahvista uusi salasana",
       "required": "Salasana on pakollinen",
       "submit": "Nollaa salasana",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Salasana päivitetty",
       "error": "Salasanaa ei voitu päivittää. Yritä uudelleen."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Tällä tilillä parhaillaan kirjautuneena olevat laitteet",
       "empty": "Ei aktiivisia istuntoja",
       "error": "Istuntoja ei voitu ladata",
-      "retry": "Yritä uudelleen",
       "lastActive": "Viimeksi aktiivinen {date}",
       "viaApp": "Kirjauduttu sovelluksen kautta: {address}",
       "unknownApp": "Tuntematon sovellus",
@@ -261,7 +252,6 @@
       "subtitle": "Tämän käyttäjän aktiviteetteihin jättämät kommentit",
       "empty": "Tällä käyttäjällä ei ole kommentteja",
       "error": "Kommenttien lataus epäonnistui",
-      "retry": "Yritä uudelleen",
       "viewActivity": "Näytä aktiviteetti",
       "delete": "Poista kommentti",
       "deleteTitle": "Poista kommentti",
@@ -274,7 +264,6 @@
       "title": "API-avaimet",
       "subtitle": "API-avaimet, jotka tämä käyttäjä on luonut skripteille ja kolmansien osapuolten työkaluille",
       "error": "API-avainten lataaminen epäonnistui",
-      "retry": "Yritä uudelleen",
       "empty": "Tällä käyttäjällä ei ole API-avaimia",
       "revoke": "Peruuta",
       "revokeTitle": "Perutaanko tämä API-avain?",
@@ -296,8 +285,6 @@
       "removeTitle": "Poista valokuva",
       "removeBody": "Poistetaanko käyttäjän {username} profiilikuva? Tätä ei voi kumota.",
       "removeConfirm": "Poista valokuva",
-      "removeCancel": "Peruuta",
-      "removeClose": "Sulje",
       "invalid": "Valitse alle 10 Mt:n kuva",
       "uploadSuccess": "Valokuva päivitetty",
       "uploadError": "Valokuvaa ei voitu ladata. Yritä uudelleen.",
@@ -316,24 +303,19 @@
       "rejectError": "Rekisteröitymistä ei voitu hylätä. Yritä uudelleen.",
       "rejectTitle": "Hylkää rekisteröityminen",
       "rejectBody": "Hylätäänkö ja poistetaanko käyttäjän {username} odottava tili? Tätä ei voi kumota.",
-      "rejectConfirm": "Hylkää rekisteröityminen",
-      "rejectCancel": "Peruuta",
-      "rejectClose": "Sulje"
+      "rejectConfirm": "Hylkää rekisteröityminen"
     },
     "identityProviders": {
       "title": "Identiteetintarjoajat",
       "subtitle": "Tähän käyttäjään linkitetyt kertakirjautumistilit",
       "empty": "Ei linkitettyjä identiteetintarjoajia",
       "error": "Identiteetintarjoajia ei voitu ladata",
-      "retry": "Yritä uudelleen",
       "linkedAt": "Linkitetty {date}",
       "unknownProvider": "Identiteetintarjoaja",
       "unlink": "Poista linkitys",
       "unlinkTitle": "Poista linkitys",
       "unlinkBody": "Poistetaanko {provider} tämän tilin linkityksestä? He eivät enää voi kirjautua sisään sillä.",
       "unlinkConfirm": "Poista linkitys",
-      "unlinkCancel": "Peruuta",
-      "unlinkClose": "Sulje",
       "unlinkSuccess": "Identiteetintarjoajan linkitys poistettu",
       "unlinkError": "Tarjoajan linkitystä ei voitu poistaa. Yritä uudelleen.",
       "unlinkLastError": "Tämä on käyttäjän ainoa kirjautumistapa. Aseta ensin salasana ja poista sitten linkitys."
@@ -369,13 +351,11 @@
       "title": "Poistutaanko tallentamatta?",
       "description": "Sinulla on tallentamattomia muutoksia. Ne menetetään, jos poistut sivulta.",
       "confirm": "Poistu tallentamatta",
-      "stay": "Pysy sivulla",
-      "close": "Sulje"
+      "stay": "Pysy sivulla"
     },
     "loadError": {
       "title": "Palvelimen asetuksia ei voitu ladata",
-      "description": "Palvelimen asetusten lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Palvelimen asetusten lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "general": {
       "title": "Yleiset",
@@ -538,9 +518,7 @@
       "deleteTitle": "Poista kirjautumiskuva",
       "deleteConfirm": "Poistetaanko mukautettu kirjautumiskuva? Käytetään oletuskuvaa.",
       "deleteSuccess": "Kirjautumiskuva poistettu",
-      "deleteError": "Kirjautumiskuvaa ei voitu poistaa. Yritä uudelleen.",
-      "cancel": "Peruuta",
-      "close": "Sulje"
+      "deleteError": "Kirjautumiskuvaa ei voitu poistaa. Yritä uudelleen."
     },
     "logs": {
       "title": "Palvelimen lokit",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Identiteetintarjoajia ei voitu ladata",
-      "description": "Tarjoajien lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Tarjoajien lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "empty": {
       "title": "Ei vielä identiteetintarjoajia",
@@ -638,8 +615,6 @@
       "description": "Määritä ulkoinen tarjoaja kertakirjautumista varten",
       "create": "Lisää tarjoaja",
       "save": "Tallenna muutokset",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "template": "Aloita esiasetuksesta",
       "templateCustom": "Mukautettu (ei esiasetusta)",
       "name": "Nimi",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Tavoitteita ei voitu ladata",
-      "description": "Tavoitteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Tavoitteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "empty": {
       "title": "Ei vielä tavoitteita",
@@ -758,8 +732,6 @@
       "title": "Poista tavoite",
       "body": "Haluatko varmasti poistaa tämän tavoitteen? Tätä ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Tavoite poistettu",
       "error": "Tavoitetta ei voitu poistaa. Yritä uudelleen."
     },
@@ -770,8 +742,6 @@
       "description": "Aseta tavoite aktiviteetille toistuvalle jaksolle",
       "create": "Lisää tavoite",
       "save": "Tallenna muutokset",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "interval": "Aikaväli",
       "activityType": "Aktiviteettityyppi",
       "metric": "Tavoitetyyppi",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Tietoturva",
     "subtitle": "Hallitse salasanaasi, kaksivaiheista todennusta ja aktiivisia istuntoja",
-    "retry": "Yritä uudelleen",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "showPassword": "Näytä salasana",
     "hidePassword": "Piilota salasana",
     "mfaCode": "Todennuskoodi",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integraatiot",
     "subtitle": "Yhdistä Strava ja Garmin Connect tuodaksesi aktiviteettisi ja varusteesi",
-    "retry": "Yritä uudelleen",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "connect": "Yhdistä",
     "connected": "Yhdistetty",
     "options": "Asetukset",
@@ -1299,7 +1263,6 @@
       "subtitle": "Katso, mitä kukin tuonti lisäsi, ja kumoa se.",
       "empty": "Ei vielä tuonteja",
       "error": "Tuontejasi ei voitu ladata.",
-      "retry": "Yritä uudelleen",
       "running": "Käynnissä",
       "failed": "Epäonnistui",
       "filesFailed": "{count} epäonnistui",
@@ -1338,8 +1301,6 @@
       "keeps": "Säilytetään – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
       "final": "Tätä ei voi perua.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "progress": "Kumotaan tuontia… Poistettuja suorituksia: {activities}.",
       "done": "Tuonti kumottu. Poistettu – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
       "failed": "Kumoaminen pysähtyi ennen valmistumista. Voit yrittää uudelleen.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Käyttäjänimesi vaihdetaan turvallisuusasetuksissa.",
     "error": {
       "title": "Profiiliasi ei voitu ladata",
-      "description": "Profiilisi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Profiilisi lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "edit": {
       "button": "Muokkaa profiilia",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Poista kuva",
       "deleteConfirm": "Poistetaanko profiilikuvasi? Käytetään oletusavataria.",
       "deleteSuccess": "Kuva poistettu",
-      "deleteError": "Kuvaa ei voitu poistaa. Yritä uudelleen.",
-      "cancel": "Peruuta",
-      "close": "Sulje"
+      "deleteError": "Kuvaa ei voitu poistaa. Yritä uudelleen."
     },
     "privacy": {
       "title": "Yksityisyys",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Muutetaanko olemassa olevien aktiviteettien näkyvyyttä?",
       "bulkVisibilityConfirmBody": "Tämä päivittää jokaisen tililläsi olemassa olevan aktiviteetin valittuun näkyvyyteen.",
       "bulkVisibilityConfirm": "Muuta näkyvyyttä",
-      "bulkVisibilityCancel": "Peruuta",
-      "bulkVisibilityClose": "Sulje",
       "bulkVisibilitySuccess": "Olemassa olevien aktiviteettien näkyvyys päivitetty",
       "bulkVisibilityError": "Olemassa olevien aktiviteettien näkyvyyttä ei voitu päivittää. Yritä uudelleen.",
       "hideTitle": "Piilota jaetuista aktiviteeteista",
@@ -1432,8 +1388,7 @@
       "saveError": "Oletusvarustetta ei voitu päivittää. Yritä uudelleen.",
       "error": {
         "title": "Oletusvarustetta ei voitu ladata",
-        "description": "Varusteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-        "retry": "Yritä uudelleen"
+        "description": "Varusteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen."
       },
       "shoeActivities": "Kenkäaktiviteetit",
       "bikeActivities": "Pyöräaktiviteetit",
@@ -1496,8 +1451,7 @@
       "empty": "Et ole estänyt ketään.",
       "unblock": "Poista esto",
       "unblockError": "Käyttäjän eston poistaminen epäonnistui. Yritä uudelleen.",
-      "loadError": "Estettyjen käyttäjien lataaminen epäonnistui.",
-      "retry": "Yritä uudelleen"
+      "loadError": "Estettyjen käyttäjien lataaminen epäonnistui."
     },
     "tabs": {
       "label": "Profiilin osiot",

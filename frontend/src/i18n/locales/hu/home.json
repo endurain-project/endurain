@@ -30,8 +30,7 @@
     "following": "Követett",
     "error": {
       "title": "Nem sikerült betölteni a tevékenységeket",
-      "description": "Valami hiba történt a hírfolyam betöltése közben.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a hírfolyam betöltése közben."
     },
     "empty": {
       "mine": {

@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Impossible de charger les notifications",
-    "description": "Une erreur s'est produite lors du chargement de vos notifications.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite lors du chargement de vos notifications."
   },
   "types": {
     "newActivity": {

@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Couldn't load activities",
-      "description": "Something went wrong while loading your activities. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your activities. Please try again."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Couldn't load the heatmap",
-      "description": "Check your connection and try again.",
-      "retry": "Try again"
+      "description": "Check your connection and try again."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Change gear",
     "noGears": "No compatible gear found. Add gear from the gear page first.",
     "optionsError": "Couldn't load your gear.",
-    "retry": "Try again",
     "unfitDropped": "Saving removes the gear this activity type doesn't take.",
     "save": "Save",
-    "cancel": "Cancel",
-    "close": "Close",
     "saveSuccess": "Gear updated",
     "saveError": "Couldn't update the gear",
     "removeTitle": "Remove gear",
@@ -362,8 +357,6 @@
     "edit": "Edit activity",
     "deleteTitle": "Delete activity",
     "deleteBody": "Delete \"{name}\"? This action can't be undone.",
-    "cancel": "Cancel",
-    "close": "Close",
     "deleteSuccess": "Activity deleted",
     "deleteError": "Couldn't delete the activity",
     "deleteMultisportBody": "Delete \"{name}\" and all of its legs? This action can't be undone.",
@@ -388,8 +381,6 @@
     "delete": "Delete",
     "deleteTitle": "Delete photo",
     "deleteBody": "Delete this photo? This can't be undone.",
-    "cancel": "Cancel",
-    "close": "Close",
     "deleteSuccess": "Photo deleted",
     "deleteError": "Couldn't delete the photo",
     "expand": "View full size",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Likes and comments on this activity.",
       "likesTab": "Likes ({count})",
-      "commentsTab": "Comments ({count})",
-      "close": "Close"
+      "commentsTab": "Comments ({count})"
     },
     "comments": {
       "loadError": "Couldn't load the comments",
@@ -434,8 +424,6 @@
       "deleteTitle": "Delete comment",
       "deleteBody": "Delete this comment? This can't be undone.",
       "deleteConfirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "deleted": "Comment deleted",
       "deleteError": "Couldn't delete the comment"
     }
@@ -445,8 +433,6 @@
     "loading": "Loading the activity",
     "loadError": "Couldn't load the activity",
     "save": "Save changes",
-    "cancel": "Cancel",
-    "close": "Close",
     "name": "Name",
     "nameRequired": "Enter a name for the activity",
     "type": "Activity type",
@@ -483,8 +469,6 @@
     "title": "Add an activity by hand",
     "loading": "Preparing the form",
     "submit": "Add activity",
-    "cancel": "Cancel",
-    "close": "Close",
     "success": "Activity added",
     "error": "Couldn't add the activity",
     "invalid": "The server refused one of the values. Check them and try again.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Couldn't load this activity",
-    "description": "Something went wrong while loading the activity. Please try again.",
-    "retry": "Try again"
+    "description": "Something went wrong while loading the activity. Please try again."
   },
   "notFound": {
     "title": "Activity not available",

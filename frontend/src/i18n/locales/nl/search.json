@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Zoeken mislukt",
-    "description": "Je zoekopdracht kon niet worden uitgevoerd. Controleer je verbinding en probeer het opnieuw.",
-    "retry": "Opnieuw proberen"
+    "description": "Je zoekopdracht kon niet worden uitgevoerd. Controleer je verbinding en probeer het opnieuw."
   }
 }

@@ -90,7 +90,7 @@ describe('ConfirmEmailChangeView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain(i18n.global.t('verifyEmail.errorInvalidToken'))
-    expect(wrapper.text()).not.toContain(i18n.global.t('verifyEmail.retry'))
+    expect(wrapper.text()).not.toContain(i18n.global.t('app.error.retry'))
     expect(sessionStorage.length).toBe(0)
   })
 
@@ -112,7 +112,7 @@ describe('ConfirmEmailChangeView', () => {
     await wrapper.get('button').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain(i18n.global.t('verifyEmail.retry'))
+    expect(wrapper.text()).toContain(i18n.global.t('app.error.retry'))
     await wrapper.get('button').trigger('click')
     await flushPromises()
 

@@ -71,8 +71,7 @@
     "labelNoData": "No data",
     "measured": "Measured {when}",
     "errorTitle": "Couldn't load your health data",
-    "errorDescription": "Something went wrong loading your daily health stats. Please try again.",
-    "retry": "Try again"
+    "errorDescription": "Something went wrong loading your daily health stats. Please try again."
   },
   "weight": {
     "title": "Weight",
@@ -110,8 +109,6 @@
       "muscleMass": "Muscle mass",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Weight logged.",
       "updateSuccess": "Weight entry updated.",
       "saveError": "Couldn't save your weight entry. Please try again."
@@ -122,8 +119,6 @@
       "weight": "Target weight",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Weight target updated.",
       "saveError": "Couldn't update your weight target. Please try again."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Couldn't load your weight history",
-      "description": "Something went wrong loading your weight entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your weight entries. Please try again."
     },
     "delete": {
       "title": "Delete weight entry",
       "body": "This weight entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Weight entry deleted.",
       "error": "Couldn't delete the weight entry. Please try again."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Enter a step count greater than zero.",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Steps logged.",
       "updateSuccess": "Steps entry updated.",
       "saveError": "Couldn't save your steps entry. Please try again."
@@ -181,8 +171,6 @@
       "steps": "Target daily steps",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Steps target updated.",
       "saveError": "Couldn't update your steps target. Please try again."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Couldn't load your steps history",
-      "description": "Something went wrong loading your steps entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your steps entries. Please try again."
     },
     "delete": {
       "title": "Delete steps entry",
       "body": "This steps entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Steps entry deleted.",
       "error": "Couldn't delete the steps entry. Please try again."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Couldn't load your resting heart rate history",
-      "description": "Something went wrong loading your resting heart rate data. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your resting heart rate data. Please try again."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Couldn't load your HRV history",
-      "description": "Something went wrong loading your HRV data. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your HRV data. Please try again."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Duration",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Sleep logged.",
       "updateSuccess": "Sleep entry updated.",
       "saveError": "Couldn't save your sleep entry. Please try again.",
@@ -375,8 +356,6 @@
       "minutes": "Minutes",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Sleep target updated.",
       "saveError": "Couldn't update your sleep target. Please try again."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Couldn't load your sleep history",
-      "description": "Something went wrong loading your sleep entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your sleep entries. Please try again."
     },
     "delete": {
       "title": "Delete sleep entry",
       "body": "This sleep entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Sleep entry deleted.",
       "error": "Couldn't delete the sleep entry. Please try again."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Enter an amount greater than zero.",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Water logged.",
       "updateSuccess": "Water entry updated.",
       "saveError": "Couldn't save your water entry. Please try again."
@@ -434,8 +408,6 @@
       "amount": "Daily target",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Water target updated.",
       "saveError": "Couldn't update your water target. Please try again."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Couldn't load your water history",
-      "description": "Something went wrong loading your water entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your water entries. Please try again."
     },
     "delete": {
       "title": "Delete water entry",
       "body": "This water entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Water entry deleted.",
       "error": "Couldn't delete the water entry. Please try again."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Bowel movement logged.",
       "updateSuccess": "Bowel movement updated.",
       "saveError": "Couldn't save your entry. Please try again."
@@ -517,8 +484,6 @@
       "count": "Target per day",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Bowel movement target updated.",
       "saveError": "Couldn't update your target. Please try again."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Couldn't load your history",
-      "description": "Something went wrong loading your entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your entries. Please try again."
     },
     "delete": {
       "title": "Delete entry",
       "body": "This entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Entry deleted.",
       "error": "Couldn't delete the entry. Please try again."
     }
@@ -601,8 +563,6 @@
       "notes": "Notes",
       "create": "Start",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Fast started.",
       "updateSuccess": "Fasting session updated.",
       "saveError": "Couldn't save your fasting session. Please try again.",
@@ -616,8 +576,6 @@
       "minutes": "Minutes",
       "hint": "Leave both empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Fasting target updated.",
       "saveError": "Couldn't update your fasting target. Please try again."
     },
@@ -636,8 +594,7 @@
         "body": "The fast ends now and is saved as cancelled. This cannot be undone.",
         "confirm": "Cancel fast"
       },
-      "cancel": "Keep fasting",
-      "close": "Close"
+      "cancel": "Keep fasting"
     },
     "empty": {
       "title": "No fasts yet",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Couldn't load your fasting history",
-      "description": "Something went wrong loading your fasting sessions. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your fasting sessions. Please try again."
     },
     "delete": {
       "title": "Delete fasting session",
       "body": "This fasting session will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Fasting session deleted.",
       "error": "Couldn't delete the fasting session. Please try again."
     }
@@ -666,8 +620,6 @@
     "noKey": "No key",
     "count": "{count} source | {count} sources",
     "save": "Save",
-    "cancel": "Cancel",
-    "close": "Close",
     "saveError": "Couldn't save your change. Please try again.",
     "dateTaken": "You already have an entry for this day. Edit that entry instead.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Couldn't load your data sources",
-      "description": "Something went wrong loading your data sources. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your data sources. Please try again."
     }
   }
 }

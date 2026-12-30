@@ -50,8 +50,6 @@
     "totalCost": "Gesamtkosten",
     "create": "Ausrüstung hinzufügen",
     "save": "Änderungen speichern",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "createSuccess": "Ausrüstung hinzugefügt",
     "updateSuccess": "Ausrüstung aktualisiert",
     "saveError": "Ausrüstung konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -62,8 +60,6 @@
     "activities": "{count} Aktivität verwendet diese Ausrüstung; sie bleibt erhalten und wird nicht mehr zugeordnet. | {count} Aktivitäten verwenden diese Ausrüstung; sie bleiben erhalten und werden nicht mehr zugeordnet.",
     "components": "Die zugehörige Komponente ({count}) wird gelöscht. | Die zugehörigen {count} Komponenten werden gelöscht.",
     "confirm": "Löschen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "success": "Ausrüstung gelöscht",
     "deleting": "Wird gelöscht…",
     "inProgress": "Diese Ausrüstung wird bereits gelöscht.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Ausrüstung konnte nicht geladen werden",
-    "description": "Beim Laden deiner Ausrüstung ist etwas schiefgelaufen.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden deiner Ausrüstung ist etwas schiefgelaufen."
   },
   "empty": {
     "title": "Noch keine Ausrüstung",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "Das Aussonderungsdatum muss nach dem Kaufdatum liegen.",
       "create": "Komponente hinzufügen",
       "save": "Änderungen speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Komponente hinzugefügt",
       "updateSuccess": "Komponente aktualisiert",
       "saveError": "Komponente konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -136,8 +129,6 @@
       "title": "Komponente löschen",
       "body": "Bist du sicher, dass du \"{name}\" löschen möchtest? Dies kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Komponente gelöscht",
       "error": "Komponente konnte nicht gelöscht werden. Bitte versuche es erneut."
     },

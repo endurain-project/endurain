@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Não foi possível carregar as atividades",
-      "description": "Ocorreu um erro ao carregar as tuas atividades. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as tuas atividades. Tenta novamente."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Não foi possível carregar o mapa de calor",
-      "description": "Verifica a tua ligação e tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Verifica a tua ligação e tenta novamente."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Alterar equipamento",
     "noGears": "Nenhum equipamento compatível encontrado. Adiciona equipamento na página de equipamento primeiro.",
     "optionsError": "Não foi possível carregar o teu equipamento.",
-    "retry": "Tentar novamente",
     "unfitDropped": "Ao guardar, é removido o equipamento que este tipo de atividade não usa.",
     "save": "Guardar",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "saveSuccess": "Equipamento atualizado",
     "saveError": "Não foi possível atualizar o equipamento",
     "removeTitle": "Remover equipamento",
@@ -362,8 +357,6 @@
     "edit": "Editar atividade",
     "deleteTitle": "Eliminar atividade",
     "deleteBody": "Eliminar \"{name}\"? Esta ação não pode ser desfeita.",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "deleteSuccess": "Atividade eliminada",
     "deleteError": "Não foi possível eliminar a atividade",
     "deleteMultisportBody": "Eliminar \"{name}\" e todas as suas etapas? Esta ação não pode ser anulada.",
@@ -388,8 +381,6 @@
     "delete": "Eliminar",
     "deleteTitle": "Eliminar foto",
     "deleteBody": "Eliminar esta foto? Esta ação não pode ser desfeita.",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "deleteSuccess": "Foto eliminada",
     "deleteError": "Não foi possível eliminar a foto",
     "expand": "Ver em tamanho original",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Gostos e comentários desta atividade.",
       "likesTab": "Gostos ({count})",
-      "commentsTab": "Comentários ({count})",
-      "close": "Fechar"
+      "commentsTab": "Comentários ({count})"
     },
     "comments": {
       "loadError": "Não foi possível carregar os comentários",
@@ -434,8 +424,6 @@
       "deleteTitle": "Eliminar comentário",
       "deleteBody": "Eliminar este comentário? Esta ação não pode ser anulada.",
       "deleteConfirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "deleted": "Comentário eliminado",
       "deleteError": "Não foi possível eliminar o comentário"
     }
@@ -445,8 +433,6 @@
     "loading": "A carregar a atividade",
     "loadError": "Não foi possível carregar a atividade",
     "save": "Guardar alterações",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "name": "Nome",
     "nameRequired": "Introduz um nome para a atividade",
     "type": "Tipo de atividade",
@@ -483,8 +469,6 @@
     "title": "Adicionar uma atividade manualmente",
     "loading": "A preparar o formulário",
     "submit": "Adicionar atividade",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "success": "Atividade adicionada",
     "error": "Não foi possível adicionar a atividade",
     "invalid": "O servidor recusou um dos valores. Verifica-os e tenta novamente.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Não foi possível carregar esta atividade",
-    "description": "Ocorreu um erro ao carregar a atividade. Tenta novamente.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro ao carregar a atividade. Tenta novamente."
   },
   "notFound": {
     "title": "Atividade não disponível",

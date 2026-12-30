@@ -30,8 +30,7 @@
     "following": "Gevolgde gebruikers",
     "error": {
       "title": "Activiteiten konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van de feed.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van de feed."
     },
     "empty": {
       "mine": {

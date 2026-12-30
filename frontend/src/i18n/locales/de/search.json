@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Suche fehlgeschlagen",
-    "description": "Deine Suche konnte nicht ausgeführt werden. Überprüfe deine Verbindung und versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "description": "Deine Suche konnte nicht ausgeführt werden. Überprüfe deine Verbindung und versuche es erneut."
   }
 }

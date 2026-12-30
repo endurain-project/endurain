@@ -100,7 +100,7 @@ const mfaEnabled = computed(() => profile.value?.mfaEnabled ?? false)
       <ErrorState
         :title="t('settings.security.loadError.title')"
         :description="t('settings.security.loadError.description')"
-        :retry-label="t('settings.security.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="profileQuery.refetch()"
       />
     </Card>

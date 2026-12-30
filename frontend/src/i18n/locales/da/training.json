@@ -88,15 +88,12 @@
   },
   "error": {
     "title": "Dine tærskler kunne ikke indlæses",
-    "description": "Noget gik galt under indlæsning af dine træningstærskler. Du kan prøve igen.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsning af dine træningstærskler. Du kan prøve igen."
   },
   "delete": {
     "title": "Slet værdi",
     "body": "Er du sikker på, at du vil slette denne værdi? Det kan ikke fortrydes.",
     "confirm": "Slet",
-    "cancel": "Annullér",
-    "close": "Luk",
     "success": "Værdi slettet",
     "error": "Værdien kunne ikke slettes. Prøv igen."
   },
@@ -106,8 +103,6 @@
     "description": "En værdi gælder fra sin dato, indtil en senere erstatter den.",
     "create": "Tilføj værdi",
     "save": "Gem ændringer",
-    "cancel": "Annullér",
-    "close": "Luk",
     "metric": "Tærskel",
     "sport": "Sportsgren",
     "value": "Værdi",
@@ -206,16 +201,13 @@
     },
     "error": {
       "title": "Couldn't load your zones",
-      "description": "Something went wrong while loading your training zones. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your training zones. You can try again."
     },
     "reset": {
       "title": "Reset zones",
       "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
       "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
       "confirm": "Reset",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Zones reset",
       "error": "Couldn't reset the zones. Please try again."
     },
@@ -240,8 +232,6 @@
       "preview": "Preview",
       "create": "Save zones",
       "save": "Save zones",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Zones saved",
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",

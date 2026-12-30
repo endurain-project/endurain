@@ -50,8 +50,6 @@
     "totalCost": "Teljes költség",
     "create": "Felszerelés hozzáadása",
     "save": "Módosítások mentése",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "createSuccess": "Felszerelés hozzáadva",
     "updateSuccess": "Felszerelés frissítve",
     "saveError": "Nem sikerült menteni a felszerelést. Kérjük, próbáld újra."
@@ -62,8 +60,6 @@
     "activities": "{count} tevékenység használja ezt a felszerelést; megmarad, és leválasztásra kerül róla. | {count} tevékenység használja ezt a felszerelést; megmaradnak, és leválasztásra kerülnek róla.",
     "components": "A hozzá tartozó {count} alkatrész törlésre kerül. | A hozzá tartozó {count} alkatrész törlésre kerül.",
     "confirm": "Törlés",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "success": "Felszerelés törölve",
     "deleting": "Törlés…",
     "inProgress": "Ez a felszerelés már törlés alatt van.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Nem sikerült betölteni a felszerelést",
-    "description": "Valami hiba történt a felszerelésed betöltése közben.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt a felszerelésed betöltése közben."
   },
   "empty": {
     "title": "Még nincs felszerelés",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "A leselejtezés dátumának a vásárlás dátuma utáninak kell lennie.",
       "create": "Alkatrész hozzáadása",
       "save": "Módosítások mentése",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Alkatrész hozzáadva",
       "updateSuccess": "Alkatrész frissítve",
       "saveError": "Nem sikerült menteni az alkatrészt. Kérjük, próbáld újra."
@@ -136,8 +129,6 @@
       "title": "Alkatrész törlése",
       "body": "Biztosan törölni szeretnéd a(z) „{name}” alkatrészt? Ezt nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Alkatrész törölve",
       "error": "Nem sikerült törölni az alkatrészt. Kérjük, próbáld újra."
     },

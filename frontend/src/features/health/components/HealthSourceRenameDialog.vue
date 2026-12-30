@@ -76,8 +76,8 @@ watch(
     :title="t('health.sources.rename.title')"
     :description="t('health.sources.rename.description')"
     :submit-label="t('health.sources.save')"
-    :cancel-label="t('health.sources.cancel')"
-    :close-label="t('health.sources.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     @submit="handleSubmit"
   >

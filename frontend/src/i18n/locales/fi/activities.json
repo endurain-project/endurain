@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Aktiviteetteja ei voitu ladata",
-      "description": "Aktiviteettiesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Aktiviteettiesi lataamisessa tapahtui virhe. Yritä uudelleen."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Lämpökartan lataaminen epäonnistui",
-      "description": "Tarkista yhteys ja yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Tarkista yhteys ja yritä uudelleen."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Vaihda varuste",
     "noGears": "Yhteensopivia varusteita ei löytynyt. Lisää varuste ensin varustesivulta.",
     "optionsError": "Varusteita ei voitu ladata.",
-    "retry": "Yritä uudelleen",
     "unfitDropped": "Tallennus poistaa varusteet, joita tämä aktiviteettityyppi ei käytä.",
     "save": "Tallenna",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "saveSuccess": "Varuste päivitetty",
     "saveError": "Varustetta ei voitu päivittää",
     "removeTitle": "Poista varuste",
@@ -362,8 +357,6 @@
     "edit": "Muokkaa aktiviteettia",
     "deleteTitle": "Poista aktiviteetti",
     "deleteBody": "Poistetaanko \"{name}\"? Tätä toimintoa ei voi kumota.",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "deleteSuccess": "Aktiviteetti poistettu",
     "deleteError": "Aktiviteettia ei voitu poistaa",
     "deleteMultisportBody": "Poistetaanko \"{name}\" ja kaikki sen osuudet? Toimintoa ei voi perua.",
@@ -388,8 +381,6 @@
     "delete": "Poista",
     "deleteTitle": "Poista valokuva",
     "deleteBody": "Poistetaanko tämä valokuva? Tätä ei voi kumota.",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "deleteSuccess": "Valokuva poistettu",
     "deleteError": "Valokuvaa ei voitu poistaa",
     "expand": "Näytä täysikokoisena",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Tämän aktiviteetin tykkäykset ja kommentit.",
       "likesTab": "Tykkäykset ({count})",
-      "commentsTab": "Kommentit ({count})",
-      "close": "Sulje"
+      "commentsTab": "Kommentit ({count})"
     },
     "comments": {
       "loadError": "Kommenttien lataus epäonnistui",
@@ -434,8 +424,6 @@
       "deleteTitle": "Poista kommentti",
       "deleteBody": "Poistetaanko tämä kommentti? Toimintoa ei voi kumota.",
       "deleteConfirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "deleted": "Kommentti poistettu",
       "deleteError": "Kommentin poisto epäonnistui"
     }
@@ -445,8 +433,6 @@
     "loading": "Ladataan aktiviteettia",
     "loadError": "Aktiviteettia ei voitu ladata",
     "save": "Tallenna muutokset",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "name": "Nimi",
     "nameRequired": "Anna aktiviteetille nimi",
     "type": "Aktiviteettityyppi",
@@ -483,8 +469,6 @@
     "title": "Lisää aktiviteetti käsin",
     "loading": "Valmistellaan lomaketta",
     "submit": "Lisää aktiviteetti",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "success": "Aktiviteetti lisätty",
     "error": "Aktiviteettia ei voitu lisätä",
     "invalid": "Palvelin hylkäsi yhden arvoista. Tarkista arvot ja yritä uudelleen.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Tätä aktiviteettia ei voitu ladata",
-    "description": "Aktiviteetin lataamisessa tapahtui virhe. Yritä uudelleen.",
-    "retry": "Yritä uudelleen"
+    "description": "Aktiviteetin lataamisessa tapahtui virhe. Yritä uudelleen."
   },
   "notFound": {
     "title": "Aktiviteetti ei ole saatavilla",

@@ -30,8 +30,7 @@
     "following": "Sekoju",
     "error": {
       "title": "Neizdevās ielādēt aktivitātes",
-      "description": "Ielādējot plūsmu, kaut kas nogāja greizi.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot plūsmu, kaut kas nogāja greizi."
     },
     "empty": {
       "mine": {

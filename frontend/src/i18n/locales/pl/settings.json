@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać użytkowników",
-      "description": "Coś poszło nie tak podczas wczytywania użytkowników. Możesz spróbować ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania użytkowników. Możesz spróbować ponownie."
     },
     "empty": {
       "title": "Brak użytkowników",
@@ -165,8 +164,6 @@
       "requiredField": "Pole wymagane",
       "create": "Dodaj użytkownika",
       "save": "Zapisz zmiany",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Dodano użytkownika",
       "updateSuccess": "Zaktualizowano użytkownika",
       "conflict": "Ta nazwa użytkownika lub e-mail są już używane",
@@ -182,8 +179,6 @@
       "title": "Usuń użytkownika",
       "body": "Czy na pewno chcesz usunąć \"{name}\"? Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto użytkownika",
       "error": "Nie udało się usunąć użytkownika. Spróbuj ponownie.",
       "failed": "Nie udało się usunąć użytkownika. Konto pozostaje dezaktywowane; usuń je ponownie, aby spróbować jeszcze raz."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Swoje hasło i uwierzytelnianie dwuskładnikowe zmieniasz w ustawieniach zabezpieczeń.",
       "error": {
         "title": "Nie udało się wczytać użytkownika",
-        "description": "Coś poszło nie tak podczas wczytywania tego użytkownika. Możesz spróbować ponownie.",
-        "retry": "Spróbuj ponownie"
+        "description": "Coś poszło nie tak podczas wczytywania tego użytkownika. Możesz spróbować ponownie."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Potwierdź nowe hasło",
       "required": "Hasło jest wymagane",
       "submit": "Resetuj hasło",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Zaktualizowano hasło",
       "error": "Nie udało się zaktualizować hasła. Spróbuj ponownie."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Urządzenia obecnie zalogowane na tym koncie",
       "empty": "Brak aktywnych sesji",
       "error": "Nie udało się wczytać sesji",
-      "retry": "Spróbuj ponownie",
       "lastActive": "Ostatnia aktywność {date}",
       "viaApp": "Zalogowano przez aplikację: {address}",
       "unknownApp": "Nieznana aplikacja",
@@ -261,7 +252,6 @@
       "subtitle": "Komentarze, które ten użytkownik zostawił przy aktywnościach",
       "empty": "Ten użytkownik nie ma komentarzy",
       "error": "Nie udało się wczytać komentarzy",
-      "retry": "Spróbuj ponownie",
       "viewActivity": "Zobacz aktywność",
       "delete": "Usuń komentarz",
       "deleteTitle": "Usuń komentarz",
@@ -274,7 +264,6 @@
       "title": "Klucze API",
       "subtitle": "Klucze API utworzone przez tego użytkownika dla skryptów i narzędzi zewnętrznych",
       "error": "Nie udało się wczytać kluczy API",
-      "retry": "Spróbuj ponownie",
       "empty": "Ten użytkownik nie ma kluczy API",
       "revoke": "Unieważnij",
       "revokeTitle": "Unieważnić ten klucz API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Usuń zdjęcie",
       "removeBody": "Usunąć zdjęcie profilowe dla {username}? Tej operacji nie można cofnąć.",
       "removeConfirm": "Usuń zdjęcie",
-      "removeCancel": "Anuluj",
-      "removeClose": "Zamknij",
       "invalid": "Wybierz obraz mniejszy niż 10 MB",
       "uploadSuccess": "Zaktualizowano zdjęcie",
       "uploadError": "Nie udało się przesłać zdjęcia. Spróbuj ponownie.",
@@ -316,24 +303,19 @@
       "rejectError": "Nie udało się odrzucić rejestracji. Spróbuj ponownie.",
       "rejectTitle": "Odrzuć rejestrację",
       "rejectBody": "Odrzucić i usunąć oczekujące konto dla {username}? Tej operacji nie można cofnąć.",
-      "rejectConfirm": "Odrzuć rejestrację",
-      "rejectCancel": "Anuluj",
-      "rejectClose": "Zamknij"
+      "rejectConfirm": "Odrzuć rejestrację"
     },
     "identityProviders": {
       "title": "Dostawcy tożsamości",
       "subtitle": "Konta logowania jednokrotnego powiązane z tym użytkownikiem",
       "empty": "Brak powiązanych dostawców tożsamości",
       "error": "Nie udało się wczytać dostawców tożsamości",
-      "retry": "Spróbuj ponownie",
       "linkedAt": "Powiązano {date}",
       "unknownProvider": "Dostawca tożsamości",
       "unlink": "Odłącz dostawcę",
       "unlinkTitle": "Odłącz dostawcę",
       "unlinkBody": "Odłączyć {provider} od tego konta? Logowanie za jego pomocą nie będzie już możliwe.",
       "unlinkConfirm": "Odłącz",
-      "unlinkCancel": "Anuluj",
-      "unlinkClose": "Zamknij",
       "unlinkSuccess": "Odłączono dostawcę tożsamości",
       "unlinkError": "Nie udało się odłączyć dostawcy. Spróbuj ponownie.",
       "unlinkLastError": "To jedyna metoda logowania użytkownika. Najpierw ustaw hasło, a następnie odłącz."
@@ -369,13 +351,11 @@
       "title": "Opuścić stronę bez zapisywania?",
       "description": "Masz niezapisane zmiany. Jeśli opuścisz tę stronę, zostaną utracone.",
       "confirm": "Opuść bez zapisywania",
-      "stay": "Zostań na stronie",
-      "close": "Zamknij"
+      "stay": "Zostań na stronie"
     },
     "loadError": {
       "title": "Nie udało się wczytać ustawień serwera",
-      "description": "Coś poszło nie tak podczas wczytywania ustawień serwera. Możesz spróbować ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania ustawień serwera. Możesz spróbować ponownie."
     },
     "general": {
       "title": "Ogólne",
@@ -538,9 +518,7 @@
       "deleteTitle": "Usuń zdjęcie logowania",
       "deleteConfirm": "Usunąć niestandardowe zdjęcie logowania? Zostanie użyty domyślny obraz.",
       "deleteSuccess": "Usunięto zdjęcie logowania",
-      "deleteError": "Nie udało się usunąć zdjęcia logowania. Spróbuj ponownie.",
-      "cancel": "Anuluj",
-      "close": "Zamknij"
+      "deleteError": "Nie udało się usunąć zdjęcia logowania. Spróbuj ponownie."
     },
     "logs": {
       "title": "Dzienniki serwera",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać dostawców tożsamości",
-      "description": "Coś poszło nie tak podczas wczytywania dostawców. Możesz spróbować ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania dostawców. Możesz spróbować ponownie."
     },
     "empty": {
       "title": "Brak dostawców tożsamości",
@@ -638,8 +615,6 @@
       "description": "Skonfiguruj zewnętrznego dostawcę do logowania jednokrotnego",
       "create": "Dodaj dostawcę",
       "save": "Zapisz zmiany",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "template": "Rozpocznij od presetu",
       "templateCustom": "Niestandardowy (bez presetu)",
       "name": "Nazwa",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać celów",
-      "description": "Coś poszło nie tak podczas wczytywania celów. Możesz spróbować ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania celów. Możesz spróbować ponownie."
     },
     "empty": {
       "title": "Brak celów",
@@ -758,8 +732,6 @@
       "title": "Usuń cel",
       "body": "Czy na pewno chcesz usunąć ten cel? Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto cel",
       "error": "Nie udało się usunąć celu. Spróbuj ponownie."
     },
@@ -770,8 +742,6 @@
       "description": "Ustaw cel dla aktywności w cyklicznym okresie",
       "create": "Dodaj cel",
       "save": "Zapisz zmiany",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "interval": "Interwał",
       "activityType": "Typ aktywności",
       "metric": "Typ celu",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Bezpieczeństwo",
     "subtitle": "Zarządzaj hasłem, uwierzytelnianiem dwuskładnikowym i aktywnymi sesjami",
-    "retry": "Spróbuj ponownie",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "showPassword": "Pokaż hasło",
     "hidePassword": "Ukryj hasło",
     "mfaCode": "Kod uwierzytelniający",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integracje",
     "subtitle": "Połącz Strava i Garmin Connect, aby importować swoje aktywności i sprzęt",
-    "retry": "Spróbuj ponownie",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "connect": "Połącz",
     "connected": "Połączono",
     "options": "Opcje",
@@ -1299,7 +1263,6 @@
       "subtitle": "Zobacz, co dodał każdy import, i cofnij go.",
       "empty": "Brak importów",
       "error": "Nie udało się wczytać Twoich importów.",
-      "retry": "Spróbuj ponownie",
       "running": "W toku",
       "failed": "Niepowodzenie",
       "filesFailed": "Nie powiodło się: {count}",
@@ -1338,8 +1301,6 @@
       "keeps": "Zostanie zachowane – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "final": "Tej operacji nie można odwrócić.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "progress": "Cofanie importu… Usunięte aktywności: {activities}.",
       "done": "Import cofnięty. Usunięto – aktywności: {activities}, sprzęt: {gear}, komponenty: {components}, wpisy zdrowotne: {health_records}.",
       "failed": "Cofanie zatrzymało się przed końcem. Możesz spróbować ponownie.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Swoją nazwę użytkownika zmieniasz w ustawieniach zabezpieczeń.",
     "error": {
       "title": "Nie udało się wczytać Twojego profilu",
-      "description": "Coś poszło nie tak podczas wczytywania profilu. Możesz spróbować ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania profilu. Możesz spróbować ponownie."
     },
     "edit": {
       "button": "Edytuj profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Usuń zdjęcie",
       "deleteConfirm": "Usunąć zdjęcie profilowe? Zostanie użyty domyślny awatar.",
       "deleteSuccess": "Usunięto zdjęcie",
-      "deleteError": "Nie udało się usunąć zdjęcia. Spróbuj ponownie.",
-      "cancel": "Anuluj",
-      "close": "Zamknij"
+      "deleteError": "Nie udało się usunąć zdjęcia. Spróbuj ponownie."
     },
     "privacy": {
       "title": "Prywatność",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Zmienić widoczność istniejących aktywności?",
       "bulkVisibilityConfirmBody": "Spowoduje to zmianę widoczności każdej istniejącej aktywności na Twoim koncie na wybraną.",
       "bulkVisibilityConfirm": "Zmień widoczność",
-      "bulkVisibilityCancel": "Anuluj",
-      "bulkVisibilityClose": "Zamknij",
       "bulkVisibilitySuccess": "Zaktualizowano widoczność istniejących aktywności",
       "bulkVisibilityError": "Nie udało się zaktualizować widoczności istniejących aktywności. Spróbuj ponownie.",
       "hideTitle": "Ukryj w udostępnionych aktywnościach",
@@ -1432,8 +1388,7 @@
       "saveError": "Nie udało się zaktualizować domyślnego sprzętu. Spróbuj ponownie.",
       "error": {
         "title": "Nie udało się wczytać domyślnego sprzętu",
-        "description": "Coś poszło nie tak podczas wczytywania sprzętu. Możesz spróbować ponownie.",
-        "retry": "Spróbuj ponownie"
+        "description": "Coś poszło nie tak podczas wczytywania sprzętu. Możesz spróbować ponownie."
       },
       "shoeActivities": "Aktywności w butach",
       "bikeActivities": "Aktywności rowerowe",
@@ -1496,8 +1451,7 @@
       "empty": "Nie zablokowano nikogo.",
       "unblock": "Odblokuj",
       "unblockError": "Nie udało się odblokować tego użytkownika. Spróbuj ponownie.",
-      "loadError": "Nie udało się wczytać zablokowanych użytkowników.",
-      "retry": "Spróbuj ponownie"
+      "loadError": "Nie udało się wczytać zablokowanych użytkowników."
     },
     "tabs": {
       "label": "Sekcje profilu",

@@ -50,8 +50,6 @@
     "totalCost": "Coste total",
     "create": "Añadir equipamiento",
     "save": "Guardar cambios",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "createSuccess": "Equipamiento añadido",
     "updateSuccess": "Equipamiento actualizado",
     "saveError": "No se pudo guardar el equipamiento. Inténtalo de nuevo."
@@ -62,8 +60,6 @@
     "activities": "{count} actividad usa este equipamiento; se conservará y quedará sin asignar. | {count} actividades usan este equipamiento; se conservarán y quedarán sin asignar.",
     "components": "Su componente ({count}) se eliminará. | Sus {count} componentes se eliminarán.",
     "confirm": "Eliminar",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "success": "Equipamiento eliminado",
     "deleting": "Eliminando…",
     "inProgress": "Este equipamiento ya se está eliminando.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "No se pudo cargar el equipamiento",
-    "description": "Algo salió mal al cargar tu equipamiento.",
-    "retry": "Intentar de nuevo"
+    "description": "Algo salió mal al cargar tu equipamiento."
   },
   "empty": {
     "title": "Todavía no hay equipamiento",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "La fecha de retiro debe ser posterior a la fecha de compra.",
       "create": "Añadir componente",
       "save": "Guardar cambios",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Componente añadido",
       "updateSuccess": "Componente actualizado",
       "saveError": "No se pudo guardar el componente. Inténtalo de nuevo."
@@ -136,8 +129,6 @@
       "title": "Eliminar componente",
       "body": "¿Seguro que quieres eliminar \"{name}\"? No se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Componente eliminado",
       "error": "No se pudo eliminar el componente. Inténtalo de nuevo."
     },

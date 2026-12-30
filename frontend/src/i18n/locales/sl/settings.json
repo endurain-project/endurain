@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Uporabnikov ni bilo mogoče naložiti",
-      "description": "Med nalaganjem uporabnikov je prišlo do napake. Poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem uporabnikov je prišlo do napake. Poskusi znova."
     },
     "empty": {
       "title": "Še ni uporabnikov",
@@ -165,8 +164,6 @@
       "requiredField": "Obvezno polje",
       "create": "Dodaj uporabnika",
       "save": "Shrani spremembe",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Uporabnik dodan",
       "updateSuccess": "Uporabnik posodobljen",
       "conflict": "To uporabniško ime ali e-pošta je že zasedena",
@@ -182,8 +179,6 @@
       "title": "Izbriši uporabnika",
       "body": "Ali si prepričan/a, da želiš izbrisati \"{name}\"? Tega ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Uporabnik izbrisan",
       "error": "Uporabnika ni bilo mogoče izbrisati. Prosim, poskusi znova.",
       "failed": "Brisanje uporabnika ni uspelo. Račun ostaja deaktiviran; za ponovni poskus ga izbrišite znova."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Tvoje geslo in dvostopenjska avtentikacija se spreminjata v varnostnih nastavitvah.",
       "error": {
         "title": "Uporabnika ni bilo mogoče naložiti",
-        "description": "Med nalaganjem tega uporabnika je prišlo do napake. Poskusi znova.",
-        "retry": "Poskusi znova"
+        "description": "Med nalaganjem tega uporabnika je prišlo do napake. Poskusi znova."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Potrdi novo geslo",
       "required": "Geslo je obvezno",
       "submit": "Ponastavi geslo",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Geslo posodobljeno",
       "error": "Gesla ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Naprave, ki so trenutno prijavljene v ta račun",
       "empty": "Ni aktivnih sej",
       "error": "Sej ni bilo mogoče naložiti",
-      "retry": "Poskusi znova",
       "lastActive": "Zadnjič aktivno {date}",
       "viaApp": "Prijavljeno prek aplikacije: {address}",
       "unknownApp": "Neznana aplikacija",
@@ -261,7 +252,6 @@
       "subtitle": "Komentarji, ki jih je ta uporabnik pustil pri dejavnostih",
       "empty": "Ta uporabnik nima komentarjev",
       "error": "Komentarjev ni bilo mogoče naložiti",
-      "retry": "Poskusi znova",
       "viewActivity": "Poglej dejavnost",
       "delete": "Izbriši komentar",
       "deleteTitle": "Izbriši komentar",
@@ -274,7 +264,6 @@
       "title": "API ključi",
       "subtitle": "API ključi, ki jih je ta uporabnik ustvaril za skripte in orodja tretjih oseb",
       "error": "API ključev ni bilo mogoče naložiti",
-      "retry": "Poskusi znova",
       "empty": "Ta uporabnik nima API ključev",
       "revoke": "Prekliči",
       "revokeTitle": "Prekličem ta API ključ?",
@@ -296,8 +285,6 @@
       "removeTitle": "Odstrani fotografijo",
       "removeBody": "Odstrani profilno fotografijo za {username}? Tega ni mogoče razveljaviti.",
       "removeConfirm": "Odstrani fotografijo",
-      "removeCancel": "Prekliči",
-      "removeClose": "Zapri",
       "invalid": "Izberi sliko manjšo od 10 MB",
       "uploadSuccess": "Fotografija posodobljena",
       "uploadError": "Fotografije ni bilo mogoče naložiti. Prosim, poskusi znova.",
@@ -316,24 +303,19 @@
       "rejectError": "Registracije ni bilo mogoče zavrniti. Prosim, poskusi znova.",
       "rejectTitle": "Zavrni registracijo",
       "rejectBody": "Zavrni in izbriši čakajoči račun za {username}? Tega ni mogoče razveljaviti.",
-      "rejectConfirm": "Zavrni registracijo",
-      "rejectCancel": "Prekliči",
-      "rejectClose": "Zapri"
+      "rejectConfirm": "Zavrni registracijo"
     },
     "identityProviders": {
       "title": "Ponudniki identitete",
       "subtitle": "Računi za enotno prijavo, povezani s tem uporabnikom",
       "empty": "Ni povezanih ponudnikov identitete",
       "error": "Ponudnikov identitete ni bilo mogoče naložiti",
-      "retry": "Poskusi znova",
       "linkedAt": "Povezano {date}",
       "unknownProvider": "Ponudnik identitete",
       "unlink": "Odveži ponudnika",
       "unlinkTitle": "Odveži ponudnika",
       "unlinkBody": "Odveži {provider} od tega računa? Uporabnik se ne bo več mogel prijaviti z njim.",
       "unlinkConfirm": "Odveži",
-      "unlinkCancel": "Prekliči",
-      "unlinkClose": "Zapri",
       "unlinkSuccess": "Ponudnik identitete odvezan",
       "unlinkError": "Ponudnika ni bilo mogoče odvezati. Prosim, poskusi znova.",
       "unlinkLastError": "To je edina metoda prijave za tega uporabnika. Najprej nastavi geslo, nato odveži."
@@ -369,13 +351,11 @@
       "title": "Zapustiti brez shranjevanja?",
       "description": "Imate neshranjene spremembe. Če zapustite stran, bodo izgubljene.",
       "confirm": "Zapusti brez shranjevanja",
-      "stay": "Ostani na strani",
-      "close": "Zapri"
+      "stay": "Ostani na strani"
     },
     "loadError": {
       "title": "Nastavitev strežnika ni bilo mogoče naložiti",
-      "description": "Med nalaganjem nastavitev strežnika je prišlo do napake. Poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem nastavitev strežnika je prišlo do napake. Poskusi znova."
     },
     "general": {
       "title": "Splošno",
@@ -538,9 +518,7 @@
       "deleteTitle": "Odstrani fotografijo za prijavo",
       "deleteConfirm": "Odstrani fotografijo za prijavo po meri? Uporabila se bo privzeta slika.",
       "deleteSuccess": "Fotografija za prijavo odstranjena",
-      "deleteError": "Fotografije za prijavo ni bilo mogoče odstraniti. Prosim, poskusi znova.",
-      "cancel": "Prekliči",
-      "close": "Zapri"
+      "deleteError": "Fotografije za prijavo ni bilo mogoče odstraniti. Prosim, poskusi znova."
     },
     "logs": {
       "title": "Dnevniki strežnika",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Ponudnikov identitete ni bilo mogoče naložiti",
-      "description": "Med nalaganjem ponudnikov je prišlo do napake. Poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem ponudnikov je prišlo do napake. Poskusi znova."
     },
     "empty": {
       "title": "Še ni ponudnikov identitete",
@@ -638,8 +615,6 @@
       "description": "Konfiguriraj zunanjega ponudnika za enotno prijavo",
       "create": "Dodaj ponudnika",
       "save": "Shrani spremembe",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "template": "Začni s prednastavitvijo",
       "templateCustom": "Po meri (brez prednastavitve)",
       "name": "Ime",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Ciljev ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojih ciljev je prišlo do napake. Poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojih ciljev je prišlo do napake. Poskusi znova."
     },
     "empty": {
       "title": "Še ni ciljev",
@@ -758,8 +732,6 @@
       "title": "Izbriši cilj",
       "body": "Ali si prepričan/a, da želiš izbrisati ta cilj? Tega ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Cilj izbrisan",
       "error": "Cilja ni bilo mogoče izbrisati. Prosim, poskusi znova."
     },
@@ -770,8 +742,6 @@
       "description": "Nastavi cilj za aktivnost v ponavljajočem se obdobju",
       "create": "Dodaj cilj",
       "save": "Shrani spremembe",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "interval": "Interval",
       "activityType": "Vrsta aktivnosti",
       "metric": "Vrsta cilja",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Varnost",
     "subtitle": "Upravljaj geslo, dvostopenjsko avtentikacijo in aktivne seje",
-    "retry": "Poskusi znova",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "showPassword": "Pokaži geslo",
     "hidePassword": "Skrij geslo",
     "mfaCode": "Koda za preverjanje pristnosti",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integracije",
     "subtitle": "Poveži Strava in Garmin Connect za uvoz aktivnosti in opreme",
-    "retry": "Poskusi znova",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "connect": "Poveži",
     "connected": "Povezano",
     "options": "Možnosti",
@@ -1299,7 +1263,6 @@
       "subtitle": "Oglej si, kaj je dodal posamezen uvoz, in ga razveljavi.",
       "empty": "Uvozov še ni",
       "error": "Tvojih uvozov ni bilo mogoče naložiti.",
-      "retry": "Poskusi znova",
       "running": "V teku",
       "failed": "Neuspešno",
       "filesFailed": "Neuspešno: {count}",
@@ -1338,8 +1301,6 @@
       "keeps": "Ohranjeno bo – dejavnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
       "final": "Tega dejanja ni mogoče povrniti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "progress": "Razveljavljanje uvoza… Izbrisane dejavnosti: {activities}.",
       "done": "Uvoz je razveljavljen. Izbrisano – dejavnosti: {activities}, oprema: {gear}, komponente: {components}, zdravstveni zapisi: {health_records}.",
       "failed": "Razveljavitev se je ustavila pred koncem. Lahko poskusiš znova.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Tvoje uporabniško ime se spreminja v varnostnih nastavitvah.",
     "error": {
       "title": "Tvojega profila ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojega profila je prišlo do napake. Poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojega profila je prišlo do napake. Poskusi znova."
     },
     "edit": {
       "button": "Uredi profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Odstrani fotografijo",
       "deleteConfirm": "Odstrani svojo profilno fotografijo? Uporabila se bo privzeta slika.",
       "deleteSuccess": "Fotografija odstranjena",
-      "deleteError": "Fotografije ni bilo mogoče odstraniti. Prosim, poskusi znova.",
-      "cancel": "Prekliči",
-      "close": "Zapri"
+      "deleteError": "Fotografije ni bilo mogoče odstraniti. Prosim, poskusi znova."
     },
     "privacy": {
       "title": "Zasebnost",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Spremeniti vidnost obstoječih aktivnosti?",
       "bulkVisibilityConfirmBody": "S tem posodobiš vsako obstoječo aktivnost v tvojem računu na izbrano vidnost.",
       "bulkVisibilityConfirm": "Spremeni vidnost",
-      "bulkVisibilityCancel": "Prekliči",
-      "bulkVisibilityClose": "Zapri",
       "bulkVisibilitySuccess": "Vidnost obstoječih aktivnosti posodobljena",
       "bulkVisibilityError": "Vidnosti obstoječih aktivnosti ni bilo mogoče posodobiti. Prosim, poskusi znova.",
       "hideTitle": "Skrij pred deljenimi aktivnostmi",
@@ -1432,8 +1388,7 @@
       "saveError": "Privzete opreme ni bilo mogoče posodobiti. Prosim, poskusi znova.",
       "error": {
         "title": "Privzete opreme ni bilo mogoče naložiti",
-        "description": "Med nalaganjem tvoje opreme je prišlo do napake. Poskusi znova.",
-        "retry": "Poskusi znova"
+        "description": "Med nalaganjem tvoje opreme je prišlo do napake. Poskusi znova."
       },
       "shoeActivities": "Aktivnosti s čevlji",
       "bikeActivities": "Aktivnosti s kolesom",
@@ -1496,8 +1451,7 @@
       "empty": "Nikogar niste blokirali.",
       "unblock": "Odblokiraj",
       "unblockError": "Tega uporabnika ni bilo mogoče odblokirati. Poskusite znova.",
-      "loadError": "Blokiranih uporabnikov ni bilo mogoče naložiti.",
-      "retry": "Poskusi znova"
+      "loadError": "Blokiranih uporabnikov ni bilo mogoče naložiti."
     },
     "tabs": {
       "label": "Razdelki profila",

@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt lietotājus",
-      "description": "Ielādējot lietotājus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot lietotājus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "empty": {
       "title": "Vēl nav lietotāju",
@@ -165,8 +164,6 @@
       "requiredField": "Obligāts lauks",
       "create": "Pievienot lietotāju",
       "save": "Saglabāt izmaiņas",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Lietotājs pievienots",
       "updateSuccess": "Lietotājs atjaunināts",
       "conflict": "Šis lietotājvārds vai e-pasts jau tiek izmantots",
@@ -182,8 +179,6 @@
       "title": "Dzēst lietotāju",
       "body": "Vai tiešām vēlaties dzēst \"{name}\"? Šo nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Lietotājs dzēsts",
       "error": "Neizdevās dzēst lietotāju. Lūdzu, mēģiniet vēlreiz.",
       "failed": "Neizdevās izdzēst lietotāju. Konts paliek deaktivizēts; lai mēģinātu vēlreiz, izdzēsiet to atkārtoti."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Jūsu parole un divfaktoru autentifikācija tiek mainīta drošības iestatījumos.",
       "error": {
         "title": "Neizdevās ielādēt lietotāju",
-        "description": "Ielādējot šo lietotāju, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-        "retry": "Mēģināt vēlreiz"
+        "description": "Ielādējot šo lietotāju, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Apstiprināt jauno paroli",
       "required": "Parole ir obligāta",
       "submit": "Atiestatīt paroli",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Parole atjaunināta",
       "error": "Neizdevās atjaunināt paroli. Lūdzu, mēģiniet vēlreiz."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Ierīces, kas pašlaik ir pieteiktas šajā kontā",
       "empty": "Nav aktīvu sesiju",
       "error": "Neizdevās ielādēt sesijas",
-      "retry": "Mēģināt vēlreiz",
       "lastActive": "Pēdējoreiz aktīvs {date}",
       "viaApp": "Pierakstīšanās, izmantojot lietotni: {address}",
       "unknownApp": "Nezināma lietotne",
@@ -261,7 +252,6 @@
       "subtitle": "Komentāri, ko šis lietotājs atstājis aktivitātēm",
       "empty": "Šim lietotājam nav komentāru",
       "error": "Neizdevās ielādēt komentārus",
-      "retry": "Mēģināt vēlreiz",
       "viewActivity": "Skatīt aktivitāti",
       "delete": "Dzēst komentāru",
       "deleteTitle": "Dzēst komentāru",
@@ -274,7 +264,6 @@
       "title": "API atslēgas",
       "subtitle": "API atslēgas, ko šis lietotājs izveidojis skriptiem un trešo pušu rīkiem",
       "error": "Neizdevās ielādēt API atslēgas",
-      "retry": "Mēģināt vēlreiz",
       "empty": "Šim lietotājam nav API atslēgu",
       "revoke": "Atsaukt",
       "revokeTitle": "Atsaukt šo API atslēgu?",
@@ -296,8 +285,6 @@
       "removeTitle": "Noņemt fotoattēlu",
       "removeBody": "Noņemt lietotāja {username} profila fotoattēlu? Šo nevar atsaukt.",
       "removeConfirm": "Noņemt fotoattēlu",
-      "removeCancel": "Atcelt",
-      "removeClose": "Aizvērt",
       "invalid": "Izvēlieties attēlu, kas mazāks par 10 MB",
       "uploadSuccess": "Fotoattēls atjaunināts",
       "uploadError": "Neizdevās augšupielādēt fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
@@ -316,24 +303,19 @@
       "rejectError": "Neizdevās noraidīt reģistrāciju. Lūdzu, mēģiniet vēlreiz.",
       "rejectTitle": "Noraidīt reģistrāciju",
       "rejectBody": "Noraidīt un dzēst lietotāja {username} kontu, kas gaida apstiprinājumu? Šo nevar atsaukt.",
-      "rejectConfirm": "Noraidīt reģistrāciju",
-      "rejectCancel": "Atcelt",
-      "rejectClose": "Aizvērt"
+      "rejectConfirm": "Noraidīt reģistrāciju"
     },
     "identityProviders": {
       "title": "Identitātes pakalpojumu sniedzēji",
       "subtitle": "Ar šo lietotāju saistītie vienotās pieteikšanās konti",
       "empty": "Nav saistītu identitātes pakalpojumu sniedzēju",
       "error": "Neizdevās ielādēt identitātes pakalpojumu sniedzējus",
-      "retry": "Mēģināt vēlreiz",
       "linkedAt": "Saistīts {date}",
       "unknownProvider": "Identitātes pakalpojumu sniedzējs",
       "unlink": "Atsaistīt pakalpojumu sniedzēju",
       "unlinkTitle": "Atsaistīt pakalpojumu sniedzēju",
       "unlinkBody": "Atsaistīt {provider} no šī konta? Lietotājs vairs nevarēs ar to pieteikties.",
       "unlinkConfirm": "Atsaistīt",
-      "unlinkCancel": "Atcelt",
-      "unlinkClose": "Aizvērt",
       "unlinkSuccess": "Identitātes pakalpojumu sniedzējs atsaistīts",
       "unlinkError": "Neizdevās atsaistīt pakalpojumu sniedzēju. Lūdzu, mēģiniet vēlreiz.",
       "unlinkLastError": "Šī ir lietotāja vienīgā pieteikšanās metode. Vispirms iestatiet paroli, pēc tam atsaistiet."
@@ -369,13 +351,11 @@
       "title": "Pamest lapu bez saglabāšanas?",
       "description": "Jums ir nesaglabātas izmaiņas. Ja pametīsiet šo lapu, tās tiks zaudētas.",
       "confirm": "Pamest bez saglabāšanas",
-      "stay": "Palikt lapā",
-      "close": "Aizvērt"
+      "stay": "Palikt lapā"
     },
     "loadError": {
       "title": "Neizdevās ielādēt servera iestatījumus",
-      "description": "Ielādējot servera iestatījumus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot servera iestatījumus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "general": {
       "title": "Vispārīgi",
@@ -538,9 +518,7 @@
       "deleteTitle": "Noņemt pieteikšanās fotoattēlu",
       "deleteConfirm": "Noņemt pielāgoto pieteikšanās fotoattēlu? Tiks izmantots noklusējuma attēls.",
       "deleteSuccess": "Pieteikšanās fotoattēls noņemts",
-      "deleteError": "Neizdevās noņemt pieteikšanās fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
-      "cancel": "Atcelt",
-      "close": "Aizvērt"
+      "deleteError": "Neizdevās noņemt pieteikšanās fotoattēlu. Lūdzu, mēģiniet vēlreiz."
     },
     "logs": {
       "title": "Servera žurnāli",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt identitātes pakalpojumu sniedzējus",
-      "description": "Ielādējot pakalpojumu sniedzējus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot pakalpojumu sniedzējus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "empty": {
       "title": "Vēl nav identitātes pakalpojumu sniedzēju",
@@ -638,8 +615,6 @@
       "description": "Konfigurējiet ārēju pakalpojumu sniedzēju vienotai pieteikšanās",
       "create": "Pievienot pakalpojumu sniedzēju",
       "save": "Saglabāt izmaiņas",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "template": "Sākt no priekšiestatījuma",
       "templateCustom": "Pielāgots (bez priekšiestatījuma)",
       "name": "Nosaukums",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt mērķus",
-      "description": "Ielādējot jūsu mērķus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu mērķus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "empty": {
       "title": "Vēl nav mērķu",
@@ -758,8 +732,6 @@
       "title": "Dzēst mērķi",
       "body": "Vai tiešām vēlaties dzēst šo mērķi? Šo nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Mērķis dzēsts",
       "error": "Neizdevās dzēst mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -770,8 +742,6 @@
       "description": "Iestatiet mērķi aktivitātei atkārtotā periodā",
       "create": "Pievienot mērķi",
       "save": "Saglabāt izmaiņas",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "interval": "Intervāls",
       "activityType": "Aktivitātes veids",
       "metric": "Mērķa veids",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Drošība",
     "subtitle": "Pārvaldiet savu paroli, divfaktoru autentifikāciju un aktīvās sesijas",
-    "retry": "Mēģināt vēlreiz",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "showPassword": "Rādīt paroli",
     "hidePassword": "Slēpt paroli",
     "mfaCode": "Autentifikācijas kods",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrācijas",
     "subtitle": "Savienojiet Strava un Garmin Connect, lai importētu savas aktivitātes un inventāru",
-    "retry": "Mēģināt vēlreiz",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "connect": "Savienot",
     "connected": "Savienots",
     "options": "Opcijas",
@@ -1299,7 +1263,6 @@
       "subtitle": "Skatiet, ko katrs imports pievienoja, un atsauciet to.",
       "empty": "Importu vēl nav",
       "error": "Neizdevās ielādēt jūsu importus.",
-      "retry": "Mēģināt vēlreiz",
       "running": "Notiek",
       "failed": "Neizdevās",
       "filesFailed": "Neizdevās: {count}",
@@ -1338,8 +1301,6 @@
       "keeps": "Tiks paturēts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
       "final": "Šo darbību nevar atcelt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "progress": "Importa atsaukšana… Dzēstās aktivitātes: {activities}.",
       "done": "Imports atsaukts. Dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
       "failed": "Atsaukšana apstājās pirms pabeigšanas. Varat mēģināt vēlreiz.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Jūsu lietotājvārds tiek mainīts drošības iestatījumos.",
     "error": {
       "title": "Neizdevās ielādēt jūsu profilu",
-      "description": "Ielādējot jūsu profilu, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu profilu, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "edit": {
       "button": "Rediģēt profilu",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Noņemt fotoattēlu",
       "deleteConfirm": "Noņemt savu profila fotoattēlu? Tiks izmantots noklusējuma avatārs.",
       "deleteSuccess": "Fotoattēls noņemts",
-      "deleteError": "Neizdevās noņemt fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
-      "cancel": "Atcelt",
-      "close": "Aizvērt"
+      "deleteError": "Neizdevās noņemt fotoattēlu. Lūdzu, mēģiniet vēlreiz."
     },
     "privacy": {
       "title": "Privātums",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Mainīt esošo aktivitāšu redzamību?",
       "bulkVisibilityConfirmBody": "Tas atjaunina katru esošo aktivitāti jūsu kontā uz atlasīto redzamību.",
       "bulkVisibilityConfirm": "Mainīt redzamību",
-      "bulkVisibilityCancel": "Atcelt",
-      "bulkVisibilityClose": "Aizvērt",
       "bulkVisibilitySuccess": "Esošo aktivitāšu redzamība atjaunināta",
       "bulkVisibilityError": "Neizdevās atjaunināt esošo aktivitāšu redzamību. Lūdzu, mēģiniet vēlreiz.",
       "hideTitle": "Slēpt no koplietotajām aktivitātēm",
@@ -1432,8 +1388,7 @@
       "saveError": "Neizdevās atjaunināt noklusējuma inventāru. Lūdzu, mēģiniet vēlreiz.",
       "error": {
         "title": "Neizdevās ielādēt noklusējuma inventāru",
-        "description": "Ielādējot jūsu inventāru, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-        "retry": "Mēģināt vēlreiz"
+        "description": "Ielādējot jūsu inventāru, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
       },
       "shoeActivities": "Apavu aktivitātes",
       "bikeActivities": "Velosipēda aktivitātes",
@@ -1496,8 +1451,7 @@
       "empty": "Tu neesi nevienu bloķējis.",
       "unblock": "Atbloķēt",
       "unblockError": "Neizdevās atbloķēt šo lietotāju. Mēģini vēlreiz.",
-      "loadError": "Neizdevās ielādēt bloķētos lietotājus.",
-      "retry": "Mēģināt vēlreiz"
+      "loadError": "Neizdevās ielādēt bloķētos lietotājus."
     },
     "tabs": {
       "label": "Profila sadaļas",

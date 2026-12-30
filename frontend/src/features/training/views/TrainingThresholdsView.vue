@@ -170,7 +170,7 @@ function confirmDelete(): void {
       <ErrorState
         :title="t('training.error.title')"
         :description="t('training.error.description')"
-        :retry-label="t('training.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="retry"
       />
     </Card>
@@ -208,8 +208,8 @@ function confirmDelete(): void {
       :title="t('training.delete.title')"
       :description="t('training.delete.body')"
       :confirm-label="t('training.delete.confirm')"
-      :cancel-label="t('training.delete.cancel')"
-      :close-label="t('training.delete.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

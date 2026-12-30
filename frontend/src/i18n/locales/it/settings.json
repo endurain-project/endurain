@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Impossibile caricare gli utenti",
-      "description": "Si è verificato un errore durante il caricamento degli utenti. Puoi riprovare.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento degli utenti. Puoi riprovare."
     },
     "empty": {
       "title": "Ancora nessun utente",
@@ -165,8 +164,6 @@
       "requiredField": "Campo obbligatorio",
       "create": "Aggiungi utente",
       "save": "Salva modifiche",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Utente aggiunto",
       "updateSuccess": "Utente aggiornato",
       "conflict": "Quel nome utente o email è già in uso",
@@ -182,8 +179,6 @@
       "title": "Elimina utente",
       "body": "Sei sicuro di voler eliminare \"{name}\"? Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Utente eliminato",
       "error": "Impossibile eliminare l'utente. Riprova.",
       "failed": "Eliminazione dell'utente non riuscita. L'account resta disattivato; eliminalo di nuovo per riprovare."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "La tua password e l'autenticazione a due fattori si cambiano nelle impostazioni di sicurezza.",
       "error": {
         "title": "Impossibile caricare l'utente",
-        "description": "Si è verificato un errore durante il caricamento di questo utente. Puoi riprovare.",
-        "retry": "Riprova"
+        "description": "Si è verificato un errore durante il caricamento di questo utente. Puoi riprovare."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Conferma nuova password",
       "required": "La password è obbligatoria",
       "submit": "Reimposta password",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Password aggiornata",
       "error": "Impossibile aggiornare la password. Riprova."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Dispositivi attualmente connessi a questo account",
       "empty": "Nessuna sessione attiva",
       "error": "Impossibile caricare le sessioni",
-      "retry": "Riprova",
       "lastActive": "Ultima attività {date}",
       "viaApp": "Accesso tramite app: {address}",
       "unknownApp": "App sconosciuta",
@@ -261,7 +252,6 @@
       "subtitle": "Commenti lasciati da questo utente sulle attività",
       "empty": "Questo utente non ha commenti",
       "error": "Impossibile caricare i commenti",
-      "retry": "Riprova",
       "viewActivity": "Vedi attività",
       "delete": "Elimina commento",
       "deleteTitle": "Elimina commento",
@@ -274,7 +264,6 @@
       "title": "Chiavi API",
       "subtitle": "Chiavi API create da questo utente per script e strumenti di terze parti",
       "error": "Impossibile caricare le chiavi API",
-      "retry": "Riprova",
       "empty": "Questo utente non ha chiavi API",
       "revoke": "Revoca",
       "revokeTitle": "Revocare questa chiave API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Rimuovi foto",
       "removeBody": "Rimuovere la foto del profilo per {username}? Non sarà possibile annullare l'operazione.",
       "removeConfirm": "Rimuovi foto",
-      "removeCancel": "Annulla",
-      "removeClose": "Chiudi",
       "invalid": "Scegli un'immagine inferiore a 10 MB",
       "uploadSuccess": "Foto aggiornata",
       "uploadError": "Impossibile caricare la foto. Riprova.",
@@ -316,24 +303,19 @@
       "rejectError": "Impossibile rifiutare la registrazione. Riprova.",
       "rejectTitle": "Rifiuta registrazione",
       "rejectBody": "Rifiutare ed eliminare l'account in attesa per {username}? Non sarà possibile annullare l'operazione.",
-      "rejectConfirm": "Rifiuta registrazione",
-      "rejectCancel": "Annulla",
-      "rejectClose": "Chiudi"
+      "rejectConfirm": "Rifiuta registrazione"
     },
     "identityProviders": {
       "title": "Provider di identità",
       "subtitle": "Account single sign-on collegati a questo utente",
       "empty": "Nessun provider di identità collegato",
       "error": "Impossibile caricare i provider di identità",
-      "retry": "Riprova",
       "linkedAt": "Collegato {date}",
       "unknownProvider": "Provider di identità",
       "unlink": "Scollega provider",
       "unlinkTitle": "Scollega provider",
       "unlinkBody": "Scollegare {provider} da questo account? L'utente non potrà più accedere con esso.",
       "unlinkConfirm": "Scollega",
-      "unlinkCancel": "Annulla",
-      "unlinkClose": "Chiudi",
       "unlinkSuccess": "Provider di identità scollegato",
       "unlinkError": "Impossibile scollegare il provider. Riprova.",
       "unlinkLastError": "Questo è l'unico metodo di accesso dell'utente. Imposta prima una password, poi scollega."
@@ -369,13 +351,11 @@
       "title": "Uscire senza salvare?",
       "description": "Hai modifiche non salvate. Se lasci questa pagina andranno perse.",
       "confirm": "Esci senza salvare",
-      "stay": "Resta nella pagina",
-      "close": "Chiudi"
+      "stay": "Resta nella pagina"
     },
     "loadError": {
       "title": "Impossibile caricare le impostazioni server",
-      "description": "Si è verificato un errore durante il caricamento delle impostazioni server. Puoi riprovare.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle impostazioni server. Puoi riprovare."
     },
     "general": {
       "title": "Generale",
@@ -538,9 +518,7 @@
       "deleteTitle": "Rimuovi foto di accesso",
       "deleteConfirm": "Rimuovere la foto di accesso personalizzata? Verrà utilizzata l'immagine predefinita.",
       "deleteSuccess": "Foto di accesso rimossa",
-      "deleteError": "Impossibile rimuovere la foto di accesso. Riprova.",
-      "cancel": "Annulla",
-      "close": "Chiudi"
+      "deleteError": "Impossibile rimuovere la foto di accesso. Riprova."
     },
     "logs": {
       "title": "Log del server",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Impossibile caricare i provider di identità",
-      "description": "Si è verificato un errore durante il caricamento dei provider. Puoi riprovare.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento dei provider. Puoi riprovare."
     },
     "empty": {
       "title": "Ancora nessun provider di identità",
@@ -638,8 +615,6 @@
       "description": "Configura un provider esterno per il single sign-on",
       "create": "Aggiungi provider",
       "save": "Salva modifiche",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "template": "Inizia da un preset",
       "templateCustom": "Personalizzato (nessun preset)",
       "name": "Nome",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Impossibile caricare gli obiettivi",
-      "description": "Si è verificato un errore durante il caricamento degli obiettivi. Puoi riprovare.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento degli obiettivi. Puoi riprovare."
     },
     "empty": {
       "title": "Ancora nessun obiettivo",
@@ -758,8 +732,6 @@
       "title": "Elimina obiettivo",
       "body": "Sei sicuro di voler eliminare questo obiettivo? Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Obiettivo eliminato",
       "error": "Impossibile eliminare l'obiettivo. Riprova."
     },
@@ -770,8 +742,6 @@
       "description": "Imposta un target per un'attività in un periodo ricorrente",
       "create": "Aggiungi obiettivo",
       "save": "Salva modifiche",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "interval": "Intervallo",
       "activityType": "Tipo di attività",
       "metric": "Tipo di obiettivo",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Sicurezza",
     "subtitle": "Gestisci la tua password, l'autenticazione a due fattori e le sessioni attive",
-    "retry": "Riprova",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "showPassword": "Mostra password",
     "hidePassword": "Nascondi password",
     "mfaCode": "Codice di autenticazione",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrazioni",
     "subtitle": "Connetti Strava e Garmin Connect per importare le tue attività e attrezzatura",
-    "retry": "Riprova",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "connect": "Connetti",
     "connected": "Connesso",
     "options": "Opzioni",
@@ -1299,7 +1263,6 @@
       "subtitle": "Guarda cosa ha aggiunto ogni importazione e annullala.",
       "empty": "Ancora nessuna importazione",
       "error": "Impossibile caricare le tue importazioni.",
-      "retry": "Riprova",
       "running": "In corso",
       "failed": "Non riuscita",
       "filesFailed": "{count} non riusciti",
@@ -1338,8 +1301,6 @@
       "keeps": "Verranno conservati – attività: {activities}, attrezzatura: {gear}, componenti: {components}, dati sulla salute: {health_records}.",
       "final": "Questa azione è irreversibile.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "progress": "Annullamento dell'importazione… Attività eliminate: {activities}.",
       "done": "Importazione annullata. Eliminati – attività: {activities}, attrezzatura: {gear}, componenti: {components}, dati sulla salute: {health_records}.",
       "failed": "L'annullamento si è interrotto prima della fine. Puoi riprovare.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Il tuo nome utente si cambia nelle impostazioni di sicurezza.",
     "error": {
       "title": "Impossibile caricare il profilo",
-      "description": "Si è verificato un errore durante il caricamento del profilo. Puoi riprovare.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento del profilo. Puoi riprovare."
     },
     "edit": {
       "button": "Modifica profilo",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Rimuovi foto",
       "deleteConfirm": "Rimuovere la tua foto del profilo? Verrà usato l'avatar predefinito.",
       "deleteSuccess": "Foto rimossa",
-      "deleteError": "Impossibile rimuovere la foto. Riprova.",
-      "cancel": "Annulla",
-      "close": "Chiudi"
+      "deleteError": "Impossibile rimuovere la foto. Riprova."
     },
     "privacy": {
       "title": "Privacy",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Modificare la visibilità delle attività esistenti?",
       "bulkVisibilityConfirmBody": "Questo aggiorna la visibilità di tutte le attività esistenti nel tuo account a quella selezionata.",
       "bulkVisibilityConfirm": "Cambia visibilità",
-      "bulkVisibilityCancel": "Annulla",
-      "bulkVisibilityClose": "Chiudi",
       "bulkVisibilitySuccess": "Visibilità delle attività esistenti aggiornata",
       "bulkVisibilityError": "Impossibile aggiornare la visibilità delle attività esistenti. Riprova.",
       "hideTitle": "Nascondi nelle attività condivise",
@@ -1432,8 +1388,7 @@
       "saveError": "Impossibile aggiornare l'attrezzatura predefinita. Riprova.",
       "error": {
         "title": "Impossibile caricare l'attrezzatura predefinita",
-        "description": "Si è verificato un errore durante il caricamento dell'attrezzatura. Puoi riprovare.",
-        "retry": "Riprova"
+        "description": "Si è verificato un errore durante il caricamento dell'attrezzatura. Puoi riprovare."
       },
       "shoeActivities": "Attività con scarpe",
       "bikeActivities": "Attività in bici",
@@ -1496,8 +1451,7 @@
       "empty": "Non hai bloccato nessuno.",
       "unblock": "Sblocca",
       "unblockError": "Impossibile sbloccare questo utente. Riprova.",
-      "loadError": "Impossibile caricare i tuoi utenti bloccati.",
-      "retry": "Riprova"
+      "loadError": "Impossibile caricare i tuoi utenti bloccati."
     },
     "tabs": {
       "label": "Sezioni del profilo",

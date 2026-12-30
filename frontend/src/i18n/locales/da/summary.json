@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Kunne ikke indlæse oversigt",
-    "description": "Noget gik galt under indlæsningen af din statistik. Tjek din forbindelse, og prøv igen.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsningen af din statistik. Tjek din forbindelse, og prøv igen."
   }
 }

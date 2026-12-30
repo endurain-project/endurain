@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Nie udało się wczytać profilu",
-    "description": "Coś poszło nie tak podczas wczytywania tego profilu.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak podczas wczytywania tego profilu."
   },
   "editProfile": "Edytuj profil",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Nie udało się wczytać aktywności",
-    "description": "Coś poszło nie tak podczas wczytywania aktywności.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak podczas wczytywania aktywności."
   },
   "listError": {
     "title": "Nie udało się wczytać listy",
-    "description": "Coś poszło nie tak. Spróbuj ponownie.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak. Spróbuj ponownie."
   },
   "follow": {
     "follow": "Obserwuj",
@@ -41,8 +38,6 @@
     "following": "Obserwujesz",
     "withdraw": "Wycofaj prośbę",
     "unfollow": "Przestań obserwować",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "followError": "Nie udało się wysłać prośby o obserwowanie.",
     "unfollowError": "Nie udało się zaktualizować prośby o obserwowanie.",
     "confirmCancelTitle": "Wycofaj prośbę",
@@ -55,8 +50,6 @@
     "decline": "Odrzuć",
     "remove": "Usuń",
     "unfollow": "Przestań obserwować",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "accepted": "Zaakceptowano",
     "pending": "Oczekuje",
     "acceptError": "Nie udało się zaakceptować prośby.",

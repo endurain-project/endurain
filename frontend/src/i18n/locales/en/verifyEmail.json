@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Email verification is not enabled on this server.",
   "errorNotFound": "We couldn't find an account for this link.",
   "errorGeneral": "We couldn't verify your email. Please try again.",
-  "retry": "Try again",
   "backToLogin": "Back to sign in",
   "resendTitle": "Need a new link?",
   "resendBody": "Enter the address you signed up with and we'll send a new verification email if it is still waiting.",

@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Pretraga nije uspela",
-    "description": "Nismo mogli da izvršimo vašu pretragu. Proverite vezu i pokušajte ponovo.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nismo mogli da izvršimo vašu pretragu. Proverite vezu i pokušajte ponovo."
   }
 }

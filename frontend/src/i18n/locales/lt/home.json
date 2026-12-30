@@ -30,8 +30,7 @@
     "following": "Sekami",
     "error": {
       "title": "Nepavyko įkelti veiklų",
-      "description": "Įkeliant srautą kažkas nepavyko.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant srautą kažkas nepavyko."
     },
     "empty": {
       "mine": {

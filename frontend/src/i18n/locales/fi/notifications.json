@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Ilmoituksia ei voitu ladata",
-    "description": "Ilmoitustesi lataamisessa tapahtui virhe.",
-    "retry": "Yritä uudelleen"
+    "description": "Ilmoitustesi lataamisessa tapahtui virhe."
   },
   "types": {
     "newActivity": {

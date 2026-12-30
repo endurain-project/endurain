@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Aktivnosti se nisu mogle učitati",
-      "description": "Nešto je pošlo po zlu prilikom učitavanja vaših aktivnosti. Pokušajte ponovno.",
-      "retry": "Pokušaj ponovno"
+      "description": "Nešto je pošlo po zlu prilikom učitavanja vaših aktivnosti. Pokušajte ponovno."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Toplinska karta nije se mogla učitati",
-      "description": "Provjerite vezu i pokušajte ponovno.",
-      "retry": "Pokušaj ponovno"
+      "description": "Provjerite vezu i pokušajte ponovno."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Promijeni opremu",
     "noGears": "Nije pronađena kompatibilna oprema. Prvo dodajte opremu sa stranice opreme.",
     "optionsError": "Opremu nije moguće učitati.",
-    "retry": "Pokušaj ponovno",
     "unfitDropped": "Spremanje uklanja opremu koju ova vrsta aktivnosti ne koristi.",
     "save": "Spremi",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "saveSuccess": "Oprema je ažurirana",
     "saveError": "Nije moguće ažurirati opremu",
     "removeTitle": "Ukloni opremu",
@@ -362,8 +357,6 @@
     "edit": "Uredi aktivnost",
     "deleteTitle": "Izbriši aktivnost",
     "deleteBody": "Izbrisati „{name}”? Ova se radnja ne može poništiti.",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "deleteSuccess": "Aktivnost je izbrisana",
     "deleteError": "Nije moguće izbrisati aktivnost",
     "deleteMultisportBody": "Izbrisati \"{name}\" i sve njezine dionice? Ova se radnja ne može poništiti.",
@@ -388,8 +381,6 @@
     "delete": "Izbriši",
     "deleteTitle": "Izbriši fotografiju",
     "deleteBody": "Izbrisati ovu fotografiju? To se ne može poništiti.",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "deleteSuccess": "Fotografija je izbrisana",
     "deleteError": "Nije moguće izbrisati fotografiju",
     "expand": "Pogledaj punu veličinu",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Sviđanja i komentari za ovu aktivnost.",
       "likesTab": "Sviđanja ({count})",
-      "commentsTab": "Komentari ({count})",
-      "close": "Zatvori"
+      "commentsTab": "Komentari ({count})"
     },
     "comments": {
       "loadError": "Komentare nije moguće učitati",
@@ -434,8 +424,6 @@
       "deleteTitle": "Brisanje komentara",
       "deleteBody": "Izbrisati ovaj komentar? Ova se radnja ne može poništiti.",
       "deleteConfirm": "Izbriši",
-      "cancel": "Odustani",
-      "close": "Zatvori",
       "deleted": "Komentar je izbrisan",
       "deleteError": "Komentar nije moguće izbrisati"
     }
@@ -445,8 +433,6 @@
     "loading": "Učitavanje aktivnosti",
     "loadError": "Aktivnost se nije mogla učitati",
     "save": "Spremi promjene",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "name": "Naziv",
     "nameRequired": "Unesite naziv aktivnosti",
     "type": "Vrsta aktivnosti",
@@ -483,8 +469,6 @@
     "title": "Ručno dodaj aktivnost",
     "loading": "Priprema obrasca",
     "submit": "Dodaj aktivnost",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "success": "Aktivnost je dodana",
     "error": "Aktivnost nije moguće dodati",
     "invalid": "Poslužitelj je odbio jednu od vrijednosti. Provjerite ih i pokušajte ponovno.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Ova se aktivnost nije mogla učitati",
-    "description": "Nešto je pošlo po zlu prilikom učitavanja aktivnosti. Pokušajte ponovno.",
-    "retry": "Pokušaj ponovno"
+    "description": "Nešto je pošlo po zlu prilikom učitavanja aktivnosti. Pokušajte ponovno."
   },
   "notFound": {
     "title": "Aktivnost nije dostupna",

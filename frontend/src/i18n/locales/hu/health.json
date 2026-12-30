@@ -71,8 +71,7 @@
     "labelNoData": "Nincs adat",
     "measured": "Mérve: {when}",
     "errorTitle": "Nem sikerült betölteni az egészségügyi adataidat",
-    "errorDescription": "Valami hiba történt a napi egészségügyi statisztikáid betöltése közben. Kérjük, próbáld újra.",
-    "retry": "Próbáld újra"
+    "errorDescription": "Valami hiba történt a napi egészségügyi statisztikáid betöltése közben. Kérjük, próbáld újra."
   },
   "weight": {
     "title": "Testsúly",
@@ -110,8 +109,6 @@
       "muscleMass": "Izomtömeg",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Testsúly rögzítve.",
       "updateSuccess": "Testsúlybejegyzés frissítve.",
       "saveError": "Nem sikerült menteni a testsúlybejegyzést. Kérjük, próbáld újra."
@@ -122,8 +119,6 @@
       "weight": "Célsúly",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Testsúlycél frissítve.",
       "saveError": "Nem sikerült frissíteni a testsúlycélodat. Kérjük, próbáld újra."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a testsúlyelőzményeidet",
-      "description": "Valami hiba történt a testsúlybejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a testsúlybejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Testsúlybejegyzés törlése",
       "body": "Ez a testsúlybejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Testsúlybejegyzés törölve.",
       "error": "Nem sikerült törölni a testsúlybejegyzést. Kérjük, próbáld újra."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Adj meg nullánál nagyobb lépésszámot.",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Lépések rögzítve.",
       "updateSuccess": "Lépésbejegyzés frissítve.",
       "saveError": "Nem sikerült menteni a lépésbejegyzést. Kérjük, próbáld újra."
@@ -181,8 +171,6 @@
       "steps": "Napi céllépésszám",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Lépéscél frissítve.",
       "saveError": "Nem sikerült frissíteni a lépéscélodat. Kérjük, próbáld újra."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a lépéselőzményeidet",
-      "description": "Valami hiba történt a lépésbejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a lépésbejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Lépésbejegyzés törlése",
       "body": "Ez a lépésbejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Lépésbejegyzés törölve.",
       "error": "Nem sikerült törölni a lépésbejegyzést. Kérjük, próbáld újra."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a nyugalmi pulzusszám előzményeidet",
-      "description": "Valami hiba történt a nyugalmi pulzusszámadataid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a nyugalmi pulzusszámadataid betöltése közben. Kérjük, próbáld újra."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a HRV-előzményeidet",
-      "description": "Valami hiba történt a HRV-adataid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a HRV-adataid betöltése közben. Kérjük, próbáld újra."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Időtartam",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Alvás rögzítve.",
       "updateSuccess": "Alvásbejegyzés frissítve.",
       "saveError": "Nem sikerült menteni az alvásbejegyzést. Kérjük, próbáld újra.",
@@ -375,8 +356,6 @@
       "minutes": "Perc",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Alváscél frissítve.",
       "saveError": "Nem sikerült frissíteni az alváscélodat. Kérjük, próbáld újra."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni az alváselőzményeidet",
-      "description": "Valami hiba történt az alvásbejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt az alvásbejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Alvásbejegyzés törlése",
       "body": "Ez az alvásbejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Alvásbejegyzés törölve.",
       "error": "Nem sikerült törölni az alvásbejegyzést. Kérjük, próbáld újra."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Adj meg nullánál nagyobb mennyiséget.",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Folyadék rögzítve.",
       "updateSuccess": "Folyadékbejegyzés frissítve.",
       "saveError": "Nem sikerült menteni a folyadékbejegyzést. Kérjük, próbáld újra."
@@ -434,8 +408,6 @@
       "amount": "Napi cél",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Folyadékcél frissítve.",
       "saveError": "Nem sikerült frissíteni a folyadékcélodat. Kérjük, próbáld újra."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a folyadékelőzményeidet",
-      "description": "Valami hiba történt a folyadékbejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a folyadékbejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Folyadékbejegyzés törlése",
       "body": "Ez a folyadékbejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Folyadékbejegyzés törölve.",
       "error": "Nem sikerült törölni a folyadékbejegyzést. Kérjük, próbáld újra."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Székletürítés rögzítve.",
       "updateSuccess": "Székletürítés frissítve.",
       "saveError": "Nem sikerült menteni a bejegyzést. Kérjük, próbáld újra."
@@ -517,8 +484,6 @@
       "count": "Napi cél",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Székletürítési cél frissítve.",
       "saveError": "Nem sikerült frissíteni a célodat. Kérjük, próbáld újra."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni az előzményeidet",
-      "description": "Valami hiba történt a bejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a bejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Bejegyzés törlése",
       "body": "Ez a bejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Bejegyzés törölve.",
       "error": "Nem sikerült törölni a bejegyzést. Kérjük, próbáld újra."
     }
@@ -601,8 +563,6 @@
       "notes": "Jegyzetek",
       "create": "Indítás",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Böjt elindítva.",
       "updateSuccess": "Böjtidőszak frissítve.",
       "saveError": "Nem sikerült menteni a böjtidőszakot. Kérjük, próbáld újra.",
@@ -616,8 +576,6 @@
       "minutes": "Perc",
       "hint": "Hagyd mindkettőt üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Böjtcél frissítve.",
       "saveError": "Nem sikerült frissíteni a böjtcélodat. Kérjük, próbáld újra."
     },
@@ -636,8 +594,7 @@
         "body": "A böjt most véget ér, és elvetettként kerül mentésre. Ezt nem lehet visszavonni.",
         "confirm": "Böjt elvetése"
       },
-      "cancel": "Böjtölés folytatása",
-      "close": "Bezárás"
+      "cancel": "Böjtölés folytatása"
     },
     "empty": {
       "title": "Még nincsenek böjtök",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a böjtelőzményeidet",
-      "description": "Valami hiba történt a böjtidőszakaid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a böjtidőszakaid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Böjtidőszak törlése",
       "body": "Ez a böjtidőszak véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Böjtidőszak törölve.",
       "error": "Nem sikerült törölni a böjtidőszakot. Kérjük, próbáld újra."
     }
@@ -666,8 +620,6 @@
     "noKey": "Nincs kulcs",
     "count": "{count} forrás | {count} forrás",
     "save": "Mentés",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "saveError": "Nem sikerült menteni a módosítást. Kérjük, próbáld újra.",
     "dateTaken": "Erre a napra már van bejegyzésed. Inkább azt a bejegyzést szerkeszd.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni az adatforrásaidat",
-      "description": "Hiba történt az adatforrásaid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Hiba történt az adatforrásaid betöltése közben. Kérjük, próbáld újra."
     }
   }
 }

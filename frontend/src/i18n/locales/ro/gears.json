@@ -50,8 +50,6 @@
     "totalCost": "Cost total",
     "create": "Adaugă echipament",
     "save": "Salvează modificările",
-    "cancel": "Anulează",
-    "close": "Închide",
     "createSuccess": "Echipament adăugat",
     "updateSuccess": "Echipament actualizat",
     "saveError": "Nu am putut salva echipamentul. Te rugăm să încerci din nou."
@@ -62,8 +60,6 @@
     "activities": "{count} activitate folosește acest echipament; va fi păstrată și nu va mai fi asociată. | {count} activități folosesc acest echipament; vor fi păstrate și nu vor mai fi asociate. | {count} de activități folosesc acest echipament; vor fi păstrate și nu vor mai fi asociate.",
     "components": "Componenta sa ({count}) va fi ștearsă. | Cele {count} componente ale sale vor fi șterse. | Cele {count} de componente ale sale vor fi șterse.",
     "confirm": "Șterge",
-    "cancel": "Anulează",
-    "close": "Închide",
     "success": "Echipament șters",
     "deleting": "Se șterge…",
     "inProgress": "Acest echipament este deja în curs de ștergere.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Nu am putut încărca echipamentul",
-    "description": "Ceva nu a mers bine la încărcarea echipamentului tău.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea echipamentului tău."
   },
   "empty": {
     "title": "Încă niciun echipament",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "Data scoaterii din uz trebuie să fie ulterioară datei de achiziție.",
       "create": "Adaugă componentă",
       "save": "Salvează modificările",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Componentă adăugată",
       "updateSuccess": "Componentă actualizată",
       "saveError": "Nu am putut salva componenta. Te rugăm să încerci din nou."
@@ -136,8 +129,6 @@
       "title": "Șterge componenta",
       "body": "Sigur dorești să ștergi „{name}”? Acțiunea nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Componentă ștearsă",
       "error": "Nu am putut șterge componenta. Te rugăm să încerci din nou."
     },

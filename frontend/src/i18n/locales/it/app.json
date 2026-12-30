@@ -12,6 +12,8 @@
     "toast": "Qualcosa è andato storto. Riprova."
   },
   "loadMore": "Carica altro",
+  "cancel": "Annulla",
+  "close": "Chiudi",
   "configError": {
     "title": "Errore di configurazione",
     "message": "L'app non è riuscita a raggiungere il backend di Endurain. Di solito ciò è causato da una variabile d'ambiente ENDURAIN_HOST mancante o configurata in modo errato, oppure dal fatto che il backend non è in esecuzione.",
@@ -85,8 +87,6 @@
     "area": "Area di ritaglio della foto. Usa le frecce per spostare la foto e + o - per lo zoom.",
     "zoom": "Zoom",
     "save": "Salva foto",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "loadError": "Impossibile aprire questa immagine. Scegli un'immagine JPEG, PNG o WebP.",
     "exportError": "Impossibile preparare la foto. Riprova.",
     "tooSmall": "Questa foto è troppo piccola. Scegline una di almeno {size} × {size} pixel."

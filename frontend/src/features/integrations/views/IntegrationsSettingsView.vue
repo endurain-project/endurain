@@ -59,7 +59,7 @@ const profile = computed(() => profileQuery.data.value ?? null)
       <ErrorState
         :title="t('settings.integrations.loadError.title')"
         :description="t('settings.integrations.loadError.description')"
-        :retry-label="t('settings.integrations.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="profileQuery.refetch()"
       />
     </Card>

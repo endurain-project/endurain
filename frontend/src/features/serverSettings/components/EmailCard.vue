@@ -55,7 +55,7 @@ function sendTest(): void {
     <ErrorState
       v-else-if="settingsQuery.isError.value"
       :title="t('settings.server.email.settingsLoadError')"
-      :retry-label="t('settings.server.loadError.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="settingsQuery.refetch()"
     />
     <!-- Keyed on the version: a refetch that changes it rebuilds the form, so its If-Match is the one it shows. -->

@@ -30,8 +30,7 @@
     "following": "Följer",
     "error": {
       "title": "Kunde inte ladda aktiviteter",
-      "description": "Något gick fel när flödet laddades.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när flödet laddades."
     },
     "empty": {
       "mine": {

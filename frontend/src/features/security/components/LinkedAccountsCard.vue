@@ -252,7 +252,7 @@ onMounted(() => {
     <ErrorState
       v-else-if="linkedQuery.isError.value"
       :title="t('settings.security.linked.error')"
-      :retry-label="t('settings.security.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="linkedQuery.refetch()"
     />
 

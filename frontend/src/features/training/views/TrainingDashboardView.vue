@@ -137,7 +137,7 @@ const cards = computed(() =>
         <ErrorState
           :title="t('training.error.title')"
           :description="t('training.error.description')"
-          :retry-label="t('training.error.retry')"
+          :retry-label="t('app.error.retry')"
           @retry="retry"
         />
       </Card>

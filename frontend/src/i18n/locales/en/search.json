@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Search failed",
-    "description": "We couldn’t run your search. Check your connection and try again.",
-    "retry": "Try again"
+    "description": "We couldn’t run your search. Check your connection and try again."
   }
 }

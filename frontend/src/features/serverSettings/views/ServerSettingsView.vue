@@ -88,7 +88,7 @@ function onPhotoChanged(): void {
       <ErrorState
         :title="t('settings.server.loadError.title')"
         :description="t('settings.server.loadError.description')"
-        :retry-label="t('settings.server.loadError.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="settingsQuery.refetch()"
       />
     </Card>

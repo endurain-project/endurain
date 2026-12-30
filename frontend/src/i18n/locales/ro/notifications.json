@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Nu am putut încărca notificările",
-    "description": "Ceva nu a mers bine la încărcarea notificărilor tale.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea notificărilor tale."
   },
   "types": {
     "newActivity": {

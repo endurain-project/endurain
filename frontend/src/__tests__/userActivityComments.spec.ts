@@ -173,7 +173,7 @@ describe('UserActivityCommentsList', () => {
     vi.mocked(apiFetch).mockResolvedValue(page([makeDto(1)]))
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === t('settings.users.comments.retry'))!
+      .find((button) => button.text() === t('app.error.retry'))!
       .trigger('click')
     await flushPromises()
 

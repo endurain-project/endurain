@@ -395,7 +395,7 @@ onMounted(async () => {
         {{ t('login.appHandoffContinue') }}
       </Button>
       <Button class="w-full" type="button" variant="outline" @click="cancelAppHandoff">
-        {{ t('login.appHandoffCancel') }}
+        {{ t('app.cancel') }}
       </Button>
     </div>
 

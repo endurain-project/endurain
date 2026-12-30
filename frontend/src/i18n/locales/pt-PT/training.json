@@ -88,15 +88,12 @@
   },
   "error": {
     "title": "Não foi possível carregar os teus limiares",
-    "description": "Ocorreu um erro ao carregar os teus limiares de treino. Podes tentar novamente.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro ao carregar os teus limiares de treino. Podes tentar novamente."
   },
   "delete": {
     "title": "Eliminar valor",
     "body": "Tens a certeza de que queres eliminar este valor? Esta ação não pode ser desfeita.",
     "confirm": "Eliminar",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "success": "Valor eliminado",
     "error": "Não foi possível eliminar o valor. Tenta novamente."
   },
@@ -106,8 +103,6 @@
     "description": "Um valor aplica-se desde a sua data até ser substituído por um posterior.",
     "create": "Adicionar valor",
     "save": "Guardar alterações",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "metric": "Limiar",
     "sport": "Desporto",
     "value": "Valor",
@@ -206,16 +201,13 @@
     },
     "error": {
       "title": "Couldn't load your zones",
-      "description": "Something went wrong while loading your training zones. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your training zones. You can try again."
     },
     "reset": {
       "title": "Reset zones",
       "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
       "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
       "confirm": "Reset",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Zones reset",
       "error": "Couldn't reset the zones. Please try again."
     },
@@ -240,8 +232,6 @@
       "preview": "Preview",
       "create": "Save zones",
       "save": "Save zones",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Zones saved",
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",

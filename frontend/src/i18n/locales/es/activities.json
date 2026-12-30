@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "No se pudieron cargar las actividades",
-      "description": "Algo salió mal al cargar tus actividades. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus actividades. Inténtalo de nuevo."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "No se pudo cargar el mapa de calor",
-      "description": "Comprueba tu conexión e inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Comprueba tu conexión e inténtalo de nuevo."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Cambiar equipamiento",
     "noGears": "No se encontró equipamiento compatible. Añade equipamiento desde la página de equipamiento primero.",
     "optionsError": "No se pudo cargar tu equipo.",
-    "retry": "Reintentar",
     "unfitDropped": "Al guardar se quita el equipo que este tipo de actividad no admite.",
     "save": "Guardar",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "saveSuccess": "Equipamiento actualizado",
     "saveError": "No se pudo actualizar el equipamiento",
     "removeTitle": "Eliminar equipamiento",
@@ -362,8 +357,6 @@
     "edit": "Editar actividad",
     "deleteTitle": "Eliminar actividad",
     "deleteBody": "¿Eliminar \"{name}\"? Esta acción no se puede deshacer.",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "deleteSuccess": "Actividad eliminada",
     "deleteError": "No se pudo eliminar la actividad",
     "deleteMultisportBody": "¿Eliminar \"{name}\" y todos sus tramos? Esta acción no se puede deshacer.",
@@ -388,8 +381,6 @@
     "delete": "Eliminar",
     "deleteTitle": "Eliminar foto",
     "deleteBody": "¿Eliminar esta foto? No se puede deshacer.",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "deleteSuccess": "Foto eliminada",
     "deleteError": "No se pudo eliminar la foto",
     "expand": "Ver a tamaño completo",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Me gusta y comentarios de esta actividad.",
       "likesTab": "Me gusta ({count})",
-      "commentsTab": "Comentarios ({count})",
-      "close": "Cerrar"
+      "commentsTab": "Comentarios ({count})"
     },
     "comments": {
       "loadError": "No se pudieron cargar los comentarios",
@@ -434,8 +424,6 @@
       "deleteTitle": "Eliminar comentario",
       "deleteBody": "¿Eliminar este comentario? Esta acción no se puede deshacer.",
       "deleteConfirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "deleted": "Comentario eliminado",
       "deleteError": "No se pudo eliminar el comentario"
     }
@@ -445,8 +433,6 @@
     "loading": "Cargando la actividad",
     "loadError": "No se pudo cargar la actividad",
     "save": "Guardar cambios",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "name": "Nombre",
     "nameRequired": "Introduce un nombre para la actividad",
     "type": "Tipo de actividad",
@@ -483,8 +469,6 @@
     "title": "Añadir una actividad a mano",
     "loading": "Preparando el formulario",
     "submit": "Añadir actividad",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "success": "Actividad añadida",
     "error": "No se pudo añadir la actividad",
     "invalid": "El servidor rechazó uno de los valores. Revísalos e inténtalo de nuevo.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "No se pudo cargar esta actividad",
-    "description": "Algo salió mal al cargar la actividad. Inténtalo de nuevo.",
-    "retry": "Intentar de nuevo"
+    "description": "Algo salió mal al cargar la actividad. Inténtalo de nuevo."
   },
   "notFound": {
     "title": "Actividad no disponible",

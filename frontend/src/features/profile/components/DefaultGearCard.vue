@@ -50,7 +50,7 @@ function retry(): void {
       v-else-if="isError"
       :title="t('settings.profile.defaultGear.error.title')"
       :description="t('settings.profile.defaultGear.error.description')"
-      :retry-label="t('settings.profile.defaultGear.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="retry"
     />
 

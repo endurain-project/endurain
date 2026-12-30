@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Benutzer konnten nicht geladen werden",
-      "description": "Beim Laden der Benutzer ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden der Benutzer ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "empty": {
       "title": "Noch keine Benutzer",
@@ -165,8 +164,6 @@
       "requiredField": "Pflichtfeld",
       "create": "Benutzer hinzufügen",
       "save": "Änderungen speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Benutzer hinzugefügt",
       "updateSuccess": "Benutzer aktualisiert",
       "conflict": "Dieser Benutzername oder diese E-Mail wird bereits verwendet",
@@ -182,8 +179,6 @@
       "title": "Benutzer löschen",
       "body": "Bist du sicher, dass du \"{name}\" löschen möchtest? Dies kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Benutzer gelöscht",
       "error": "Benutzer konnte nicht gelöscht werden. Bitte versuche es erneut.",
       "failed": "Das Löschen des Benutzers ist fehlgeschlagen. Das Konto bleibt deaktiviert; lösche es erneut, um es noch einmal zu versuchen."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Dein Passwort und die Zwei-Faktor-Authentifizierung änderst du in den Sicherheitseinstellungen.",
       "error": {
         "title": "Benutzer konnte nicht geladen werden",
-        "description": "Beim Laden dieses Benutzers ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-        "retry": "Erneut versuchen"
+        "description": "Beim Laden dieses Benutzers ist etwas schiefgelaufen. Du kannst es erneut versuchen."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Neues Passwort bestätigen",
       "required": "Passwort ist erforderlich",
       "submit": "Passwort zurücksetzen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Passwort aktualisiert",
       "error": "Passwort konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Derzeit bei diesem Konto angemeldete Geräte",
       "empty": "Keine aktiven Sitzungen",
       "error": "Sitzungen konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
       "lastActive": "Zuletzt aktiv am {date}",
       "viaApp": "Über die App angemeldet: {address}",
       "unknownApp": "Unbekannte App",
@@ -261,7 +252,6 @@
       "subtitle": "Kommentare, die dieser Benutzer zu Aktivitäten geschrieben hat",
       "empty": "Dieser Benutzer hat keine Kommentare",
       "error": "Die Kommentare konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
       "viewActivity": "Aktivität ansehen",
       "delete": "Kommentar löschen",
       "deleteTitle": "Kommentar löschen",
@@ -274,7 +264,6 @@
       "title": "API-Schlüssel",
       "subtitle": "API-Schlüssel, die dieser Benutzer für Skripte und Tools von Drittanbietern erstellt hat",
       "error": "API-Schlüssel konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
       "empty": "Dieser Benutzer hat keine API-Schlüssel",
       "revoke": "Widerrufen",
       "revokeTitle": "Diesen API-Schlüssel widerrufen?",
@@ -296,8 +285,6 @@
       "removeTitle": "Foto entfernen",
       "removeBody": "Das Profilfoto von {username} entfernen? Dies kann nicht rückgängig gemacht werden.",
       "removeConfirm": "Foto entfernen",
-      "removeCancel": "Abbrechen",
-      "removeClose": "Schließen",
       "invalid": "Wähle ein Bild unter 10 MB",
       "uploadSuccess": "Foto aktualisiert",
       "uploadError": "Foto konnte nicht hochgeladen werden. Bitte versuche es erneut.",
@@ -316,24 +303,19 @@
       "rejectError": "Registrierung konnte nicht abgelehnt werden. Bitte versuche es erneut.",
       "rejectTitle": "Registrierung ablehnen",
       "rejectBody": "Das ausstehende Konto für {username} ablehnen und löschen? Dies kann nicht rückgängig gemacht werden.",
-      "rejectConfirm": "Registrierung ablehnen",
-      "rejectCancel": "Abbrechen",
-      "rejectClose": "Schließen"
+      "rejectConfirm": "Registrierung ablehnen"
     },
     "identityProviders": {
       "title": "Identitätsanbieter",
       "subtitle": "Single-Sign-On-Konten, die mit diesem Benutzer verknüpft sind",
       "empty": "Keine verknüpften Identitätsanbieter",
       "error": "Identitätsanbieter konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
       "linkedAt": "Verknüpft am {date}",
       "unknownProvider": "Identitätsanbieter",
       "unlink": "Anbieter trennen",
       "unlinkTitle": "Anbieter trennen",
       "unlinkBody": "{provider} von diesem Konto trennen? Die Person kann sich damit nicht mehr anmelden.",
       "unlinkConfirm": "Trennen",
-      "unlinkCancel": "Abbrechen",
-      "unlinkClose": "Schließen",
       "unlinkSuccess": "Identitätsanbieter getrennt",
       "unlinkError": "Anbieter konnte nicht getrennt werden. Bitte versuche es erneut.",
       "unlinkLastError": "Dies ist die einzige Anmeldemethode des Benutzers. Setze zuerst ein Passwort und trenne dann."
@@ -369,13 +351,11 @@
       "title": "Ohne Speichern verlassen?",
       "description": "Du hast nicht gespeicherte Änderungen. Wenn du diese Seite verlässt, gehen sie verloren.",
       "confirm": "Ohne Speichern verlassen",
-      "stay": "Auf der Seite bleiben",
-      "close": "Schließen"
+      "stay": "Auf der Seite bleiben"
     },
     "loadError": {
       "title": "Servereinstellungen konnten nicht geladen werden",
-      "description": "Beim Laden der Servereinstellungen ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden der Servereinstellungen ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "general": {
       "title": "Allgemein",
@@ -538,9 +518,7 @@
       "deleteTitle": "Anmeldefoto entfernen",
       "deleteConfirm": "Das benutzerdefinierte Anmeldefoto entfernen? Das Standardbild wird verwendet.",
       "deleteSuccess": "Anmeldefoto entfernt",
-      "deleteError": "Das Anmeldefoto konnte nicht entfernt werden. Bitte versuche es erneut.",
-      "cancel": "Abbrechen",
-      "close": "Schließen"
+      "deleteError": "Das Anmeldefoto konnte nicht entfernt werden. Bitte versuche es erneut."
     },
     "logs": {
       "title": "Serverprotokolle",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Identitätsanbieter konnten nicht geladen werden",
-      "description": "Beim Laden der Anbieter ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden der Anbieter ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "empty": {
       "title": "Noch keine Identitätsanbieter",
@@ -638,8 +615,6 @@
       "description": "Einen externen Anbieter für Single Sign-On konfigurieren",
       "create": "Anbieter hinzufügen",
       "save": "Änderungen speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "template": "Von einer Vorlage starten",
       "templateCustom": "Benutzerdefiniert (keine Vorlage)",
       "name": "Name",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Ziele konnten nicht geladen werden",
-      "description": "Beim Laden deiner Ziele ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Ziele ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "empty": {
       "title": "Noch keine Ziele",
@@ -758,8 +732,6 @@
       "title": "Ziel löschen",
       "body": "Bist du sicher, dass du dieses Ziel löschen möchtest? Dies kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Ziel gelöscht",
       "error": "Ziel konnte nicht gelöscht werden. Bitte versuche es erneut."
     },
@@ -770,8 +742,6 @@
       "description": "Lege ein Ziel für eine Aktivität über einen wiederkehrenden Zeitraum fest",
       "create": "Ziel hinzufügen",
       "save": "Änderungen speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "interval": "Intervall",
       "activityType": "Aktivitätstyp",
       "metric": "Zieltyp",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Sicherheit",
     "subtitle": "Verwalte dein Passwort, die Zwei-Faktor-Authentifizierung und aktive Sitzungen",
-    "retry": "Erneut versuchen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
     "mfaCode": "Authentifizierungscode",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrationen",
     "subtitle": "Verbinde Strava und Garmin Connect, um deine Aktivitäten und Ausrüstung zu importieren",
-    "retry": "Erneut versuchen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "connect": "Verbinden",
     "connected": "Verbunden",
     "options": "Optionen",
@@ -1299,7 +1263,6 @@
       "subtitle": "Sieh dir an, was jeder Import hinzugefügt hat, und mach ihn rückgängig.",
       "empty": "Noch keine Importe",
       "error": "Deine Importe konnten nicht geladen werden.",
-      "retry": "Erneut versuchen",
       "running": "Läuft",
       "failed": "Fehlgeschlagen",
       "filesFailed": "{count} fehlgeschlagen",
@@ -1338,8 +1301,6 @@
       "keeps": "Bleibt erhalten – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
       "final": "Das lässt sich nicht widerrufen.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "progress": "Import wird rückgängig gemacht… Gelöschte Aktivitäten: {activities}.",
       "done": "Import rückgängig gemacht. Gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
       "failed": "Der Vorgang wurde vor dem Ende abgebrochen. Du kannst es erneut versuchen.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Deinen Benutzernamen änderst du in den Sicherheitseinstellungen.",
     "error": {
       "title": "Dein Profil konnte nicht geladen werden",
-      "description": "Beim Laden deines Profils ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deines Profils ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "edit": {
       "button": "Profil bearbeiten",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Foto entfernen",
       "deleteConfirm": "Dein Profilfoto entfernen? Der Standard-Avatar wird verwendet.",
       "deleteSuccess": "Foto entfernt",
-      "deleteError": "Foto konnte nicht entfernt werden. Bitte versuche es erneut.",
-      "cancel": "Abbrechen",
-      "close": "Schließen"
+      "deleteError": "Foto konnte nicht entfernt werden. Bitte versuche es erneut."
     },
     "privacy": {
       "title": "Datenschutz",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Sichtbarkeit bestehender Aktivitäten ändern?",
       "bulkVisibilityConfirmBody": "Dies aktualisiert alle bestehenden Aktivitäten in deinem Konto auf die ausgewählte Sichtbarkeit.",
       "bulkVisibilityConfirm": "Sichtbarkeit ändern",
-      "bulkVisibilityCancel": "Abbrechen",
-      "bulkVisibilityClose": "Schließen",
       "bulkVisibilitySuccess": "Sichtbarkeit bestehender Aktivitäten aktualisiert",
       "bulkVisibilityError": "Sichtbarkeit bestehender Aktivitäten konnte nicht aktualisiert werden. Bitte versuche es erneut.",
       "hideTitle": "Aus geteilten Aktivitäten verbergen",
@@ -1432,8 +1388,7 @@
       "saveError": "Standard-Ausrüstung konnte nicht aktualisiert werden. Bitte versuche es erneut.",
       "error": {
         "title": "Standard-Ausrüstung konnte nicht geladen werden",
-        "description": "Beim Laden deiner Ausrüstung ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-        "retry": "Erneut versuchen"
+        "description": "Beim Laden deiner Ausrüstung ist etwas schiefgelaufen. Du kannst es erneut versuchen."
       },
       "shoeActivities": "Schuh-Aktivitäten",
       "bikeActivities": "Fahrrad-Aktivitäten",
@@ -1496,8 +1451,7 @@
       "empty": "Du hast niemanden blockiert.",
       "unblock": "Blockierung aufheben",
       "unblockError": "Die Blockierung dieses Nutzers konnte nicht aufgehoben werden. Bitte versuche es erneut.",
-      "loadError": "Deine blockierten Nutzer konnten nicht geladen werden.",
-      "retry": "Erneut versuchen"
+      "loadError": "Deine blockierten Nutzer konnten nicht geladen werden."
     },
     "tabs": {
       "label": "Profilbereiche",

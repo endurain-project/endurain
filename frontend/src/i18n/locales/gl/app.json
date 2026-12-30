@@ -12,6 +12,8 @@
     "toast": "Algo foi mal. Por favor, téntao de novo."
   },
   "loadMore": "Cargar máis",
+  "cancel": "Cancelar",
+  "close": "Pechar",
   "configError": {
     "title": "Erro de configuración",
     "message": "A aplicación non puido conectar co backend de Endurain. Isto adoita deberse a unha variable de contorno ENDURAIN_HOST ausente ou mal configurada, ou a que o backend non se está a executar.",
@@ -85,8 +87,6 @@
     "area": "Área de recorte da foto. Usa as frechas para mover a foto e + ou - para facer zoom.",
     "zoom": "Zoom",
     "save": "Gardar foto",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "loadError": "Non se puido abrir esta imaxe. Escolle unha imaxe JPEG, PNG ou WebP.",
     "exportError": "Non se puido preparar a foto. Téntao de novo.",
     "tooSmall": "Esta foto é demasiado pequena. Escolle unha de polo menos {size} × {size} píxeles."

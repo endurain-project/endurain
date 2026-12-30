@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "No se pudieron cargar los usuarios",
-      "description": "Algo salió mal al cargar los usuarios. Puedes intentarlo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar los usuarios. Puedes intentarlo de nuevo."
     },
     "empty": {
       "title": "Todavía no hay usuarios",
@@ -165,8 +164,6 @@
       "requiredField": "Campo obligatorio",
       "create": "Añadir usuario",
       "save": "Guardar cambios",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Usuario añadido",
       "updateSuccess": "Usuario actualizado",
       "conflict": "Ese nombre de usuario o correo ya está en uso",
@@ -182,8 +179,6 @@
       "title": "Eliminar usuario",
       "body": "¿Seguro que quieres eliminar \"{name}\"? No se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Usuario eliminado",
       "error": "No se pudo eliminar el usuario. Inténtalo de nuevo.",
       "failed": "No se pudo eliminar al usuario. La cuenta sigue desactivada; elimínala de nuevo para reintentarlo."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Tu contraseña y la autenticación en dos pasos se cambian en los ajustes de seguridad.",
       "error": {
         "title": "No se pudo cargar el usuario",
-        "description": "Algo salió mal al cargar este usuario. Puedes intentarlo de nuevo.",
-        "retry": "Intentar de nuevo"
+        "description": "Algo salió mal al cargar este usuario. Puedes intentarlo de nuevo."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Confirmar nueva contraseña",
       "required": "La contraseña es obligatoria",
       "submit": "Restablecer contraseña",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Contraseña actualizada",
       "error": "No se pudo actualizar la contraseña. Inténtalo de nuevo."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Dispositivos actualmente conectados a esta cuenta",
       "empty": "Sin sesiones activas",
       "error": "No se pudieron cargar las sesiones",
-      "retry": "Intentar de nuevo",
       "lastActive": "Última actividad {date}",
       "viaApp": "Sesión iniciada a través de la app: {address}",
       "unknownApp": "App desconocida",
@@ -261,7 +252,6 @@
       "subtitle": "Comentarios que este usuario ha dejado en actividades",
       "empty": "Este usuario no tiene comentarios",
       "error": "No se pudieron cargar los comentarios",
-      "retry": "Reintentar",
       "viewActivity": "Ver actividad",
       "delete": "Eliminar comentario",
       "deleteTitle": "Eliminar comentario",
@@ -274,7 +264,6 @@
       "title": "Claves API",
       "subtitle": "Claves de API que este usuario creó para scripts y herramientas de terceros",
       "error": "No se pudieron cargar las claves de API",
-      "retry": "Intentar de nuevo",
       "empty": "Este usuario no tiene claves de API",
       "revoke": "Revocar",
       "revokeTitle": "¿Revocar esta clave de API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Eliminar foto",
       "removeBody": "¿Eliminar la foto de perfil de {username}? No se puede deshacer.",
       "removeConfirm": "Eliminar foto",
-      "removeCancel": "Cancelar",
-      "removeClose": "Cerrar",
       "invalid": "Elige una imagen de menos de 10 MB",
       "uploadSuccess": "Foto actualizada",
       "uploadError": "No se pudo subir la foto. Inténtalo de nuevo.",
@@ -316,24 +303,19 @@
       "rejectError": "No se pudo rechazar el registro. Inténtalo de nuevo.",
       "rejectTitle": "Rechazar registro",
       "rejectBody": "¿Rechazar y eliminar la cuenta pendiente de {username}? No se puede deshacer.",
-      "rejectConfirm": "Rechazar registro",
-      "rejectCancel": "Cancelar",
-      "rejectClose": "Cerrar"
+      "rejectConfirm": "Rechazar registro"
     },
     "identityProviders": {
       "title": "Proveedores de identidad",
       "subtitle": "Cuentas de inicio de sesión único vinculadas a este usuario",
       "empty": "No hay proveedores de identidad vinculados",
       "error": "No se pudieron cargar los proveedores de identidad",
-      "retry": "Intentar de nuevo",
       "linkedAt": "Vinculado el {date}",
       "unknownProvider": "Proveedor de identidad",
       "unlink": "Desvincular proveedor",
       "unlinkTitle": "Desvincular proveedor",
       "unlinkBody": "¿Desvincular {provider} de esta cuenta? Ya no podrá iniciar sesión con él.",
       "unlinkConfirm": "Desvincular",
-      "unlinkCancel": "Cancelar",
-      "unlinkClose": "Cerrar",
       "unlinkSuccess": "Proveedor de identidad desvinculado",
       "unlinkError": "No se pudo desvincular el proveedor. Inténtalo de nuevo.",
       "unlinkLastError": "Este es el único método de inicio de sesión del usuario. Establece una contraseña primero y luego desvincula."
@@ -369,13 +351,11 @@
       "title": "¿Salir sin guardar?",
       "description": "Tienes cambios sin guardar. Si sales de esta página se perderán.",
       "confirm": "Salir sin guardar",
-      "stay": "Quedarse en la página",
-      "close": "Cerrar"
+      "stay": "Quedarse en la página"
     },
     "loadError": {
       "title": "No se pudieron cargar los ajustes del servidor",
-      "description": "Algo salió mal al cargar los ajustes del servidor. Puedes intentarlo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar los ajustes del servidor. Puedes intentarlo de nuevo."
     },
     "general": {
       "title": "General",
@@ -538,9 +518,7 @@
       "deleteTitle": "Eliminar foto de inicio de sesión",
       "deleteConfirm": "¿Eliminar la foto de inicio de sesión personalizada? Se usará la imagen predeterminada.",
       "deleteSuccess": "Foto de inicio de sesión eliminada",
-      "deleteError": "No se pudo eliminar la foto de inicio de sesión. Inténtalo de nuevo.",
-      "cancel": "Cancelar",
-      "close": "Cerrar"
+      "deleteError": "No se pudo eliminar la foto de inicio de sesión. Inténtalo de nuevo."
     },
     "logs": {
       "title": "Registros del servidor",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "No se pudieron cargar los proveedores de identidad",
-      "description": "Algo salió mal al cargar los proveedores. Puedes intentarlo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar los proveedores. Puedes intentarlo de nuevo."
     },
     "empty": {
       "title": "Todavía no hay proveedores de identidad",
@@ -638,8 +615,6 @@
       "description": "Configura un proveedor externo para el inicio de sesión único",
       "create": "Añadir proveedor",
       "save": "Guardar cambios",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "template": "Empezar desde un preajuste",
       "templateCustom": "Personalizado (sin preajuste)",
       "name": "Nombre",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "No se pudieron cargar los objetivos",
-      "description": "Algo salió mal al cargar tus objetivos. Puedes intentarlo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus objetivos. Puedes intentarlo de nuevo."
     },
     "empty": {
       "title": "Todavía no hay objetivos",
@@ -758,8 +732,6 @@
       "title": "Eliminar objetivo",
       "body": "¿Seguro que quieres eliminar este objetivo? No se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Objetivo eliminado",
       "error": "No se pudo eliminar el objetivo. Inténtalo de nuevo."
     },
@@ -770,8 +742,6 @@
       "description": "Establece un objetivo para una actividad en un período recurrente",
       "create": "Añadir objetivo",
       "save": "Guardar cambios",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "interval": "Intervalo",
       "activityType": "Tipo de actividad",
       "metric": "Tipo de objetivo",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Seguridad",
     "subtitle": "Gestiona tu contraseña, autenticación en dos pasos y sesiones activas",
-    "retry": "Intentar de nuevo",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
     "mfaCode": "Código de autenticación",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integraciones",
     "subtitle": "Conecta Strava y Garmin Connect para importar tus actividades y equipamiento",
-    "retry": "Intentar de nuevo",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "connect": "Conectar",
     "connected": "Conectado",
     "options": "Opciones",
@@ -1299,7 +1263,6 @@
       "subtitle": "Mira qué añadió cada importación y deshazla.",
       "empty": "Aún no hay importaciones",
       "error": "No se pudieron cargar tus importaciones.",
-      "retry": "Intentar de nuevo",
       "running": "En curso",
       "failed": "Fallida",
       "filesFailed": "{count} con error",
@@ -1338,8 +1301,6 @@
       "keeps": "Se conservará – actividades: {activities}, equipamiento: {gear}, componentes: {components}, registros de salud: {health_records}.",
       "final": "Esta acción no se puede revertir.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "progress": "Deshaciendo la importación… Actividades eliminadas: {activities}.",
       "done": "Importación deshecha. Eliminado – actividades: {activities}, equipamiento: {gear}, componentes: {components}, registros de salud: {health_records}.",
       "failed": "El proceso se detuvo antes de terminar. Puedes intentarlo de nuevo.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Tu nombre de usuario se cambia en los ajustes de seguridad.",
     "error": {
       "title": "No se pudo cargar tu perfil",
-      "description": "Algo salió mal al cargar tu perfil. Puedes intentarlo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tu perfil. Puedes intentarlo de nuevo."
     },
     "edit": {
       "button": "Editar perfil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Eliminar foto",
       "deleteConfirm": "¿Eliminar tu foto de perfil? Se usará el avatar predeterminado.",
       "deleteSuccess": "Foto eliminada",
-      "deleteError": "No se pudo eliminar la foto. Inténtalo de nuevo.",
-      "cancel": "Cancelar",
-      "close": "Cerrar"
+      "deleteError": "No se pudo eliminar la foto. Inténtalo de nuevo."
     },
     "privacy": {
       "title": "Privacidad",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "¿Cambiar la visibilidad de las actividades existentes?",
       "bulkVisibilityConfirmBody": "Esto actualiza todas las actividades existentes en tu cuenta a la visibilidad seleccionada.",
       "bulkVisibilityConfirm": "Cambiar visibilidad",
-      "bulkVisibilityCancel": "Cancelar",
-      "bulkVisibilityClose": "Cerrar",
       "bulkVisibilitySuccess": "Visibilidad de actividades existentes actualizada",
       "bulkVisibilityError": "No se pudo actualizar la visibilidad de las actividades existentes. Inténtalo de nuevo.",
       "hideTitle": "Ocultar en actividades compartidas",
@@ -1432,8 +1388,7 @@
       "saveError": "No se pudo actualizar el equipamiento predeterminado. Inténtalo de nuevo.",
       "error": {
         "title": "No se pudo cargar el equipamiento predeterminado",
-        "description": "Algo salió mal al cargar tu equipamiento. Puedes intentarlo de nuevo.",
-        "retry": "Intentar de nuevo"
+        "description": "Algo salió mal al cargar tu equipamiento. Puedes intentarlo de nuevo."
       },
       "shoeActivities": "Actividades con zapatillas",
       "bikeActivities": "Actividades con bici",
@@ -1496,8 +1451,7 @@
       "empty": "No has bloqueado a nadie.",
       "unblock": "Desbloquear",
       "unblockError": "No se pudo desbloquear a este usuario. Inténtalo de nuevo.",
-      "loadError": "No se pudieron cargar tus usuarios bloqueados.",
-      "retry": "Intentar de nuevo"
+      "loadError": "No se pudieron cargar tus usuarios bloqueados."
     },
     "tabs": {
       "label": "Secciones del perfil",

@@ -71,8 +71,7 @@
     "labelNoData": "Brak danych",
     "measured": "Zmierzono {when}",
     "errorTitle": "Nie udało się wczytać danych o zdrowiu",
-    "errorDescription": "Coś poszło nie tak podczas wczytywania Twoich dziennych statystyk zdrowia. Spróbuj ponownie.",
-    "retry": "Spróbuj ponownie"
+    "errorDescription": "Coś poszło nie tak podczas wczytywania Twoich dziennych statystyk zdrowia. Spróbuj ponownie."
   },
   "weight": {
     "title": "Waga",
@@ -110,8 +109,6 @@
       "muscleMass": "Masa mięśniowa",
       "create": "Zapisz",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Zapisano wagę.",
       "updateSuccess": "Zaktualizowano wpis wagi.",
       "saveError": "Nie udało się zapisać wpisu wagi. Spróbuj ponownie."
@@ -122,8 +119,6 @@
       "weight": "Docelowa waga",
       "hint": "Pozostaw puste, aby usunąć cel.",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "saveSuccess": "Zaktualizowano cel wagi.",
       "saveError": "Nie udało się zaktualizować celu wagi. Spróbuj ponownie."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii wagi",
-      "description": "Coś poszło nie tak podczas wczytywania wpisów wagi. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania wpisów wagi. Spróbuj ponownie."
     },
     "delete": {
       "title": "Usuń wpis wagi",
       "body": "Ten wpis wagi zostanie trwale usunięty. Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto wpis wagi.",
       "error": "Nie udało się usunąć wpisu wagi. Spróbuj ponownie."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Wprowadź liczbę kroków większą niż zero.",
       "create": "Zapisz",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Zapisano kroki.",
       "updateSuccess": "Zaktualizowano wpis kroków.",
       "saveError": "Nie udało się zapisać wpisu kroków. Spróbuj ponownie."
@@ -181,8 +171,6 @@
       "steps": "Docelowa liczba kroków dziennie",
       "hint": "Pozostaw puste, aby usunąć cel.",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "saveSuccess": "Zaktualizowano cel kroków.",
       "saveError": "Nie udało się zaktualizować celu kroków. Spróbuj ponownie."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii kroków",
-      "description": "Coś poszło nie tak podczas wczytywania wpisów kroków. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania wpisów kroków. Spróbuj ponownie."
     },
     "delete": {
       "title": "Usuń wpis kroków",
       "body": "Ten wpis kroków zostanie trwale usunięty. Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto wpis kroków.",
       "error": "Nie udało się usunąć wpisu kroków. Spróbuj ponownie."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii tętna spoczynkowego",
-      "description": "Coś poszło nie tak podczas wczytywania danych o tętnie spoczynkowym. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania danych o tętnie spoczynkowym. Spróbuj ponownie."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii HRV",
-      "description": "Coś poszło nie tak podczas wczytywania danych o HRV. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania danych o HRV. Spróbuj ponownie."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Czas trwania",
       "create": "Zapisz",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Zapisano sen.",
       "updateSuccess": "Zaktualizowano wpis snu.",
       "saveError": "Nie udało się zapisać wpisu snu. Spróbuj ponownie.",
@@ -375,8 +356,6 @@
       "minutes": "Minuty",
       "hint": "Pozostaw puste, aby usunąć cel.",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "saveSuccess": "Zaktualizowano cel snu.",
       "saveError": "Nie udało się zaktualizować celu snu. Spróbuj ponownie."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii snu",
-      "description": "Coś poszło nie tak podczas wczytywania wpisów snu. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania wpisów snu. Spróbuj ponownie."
     },
     "delete": {
       "title": "Usuń wpis snu",
       "body": "Ten wpis snu zostanie trwale usunięty. Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto wpis snu.",
       "error": "Nie udało się usunąć wpisu snu. Spróbuj ponownie."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Wprowadź ilość większą niż zero.",
       "create": "Zapisz",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Zapisano wodę.",
       "updateSuccess": "Zaktualizowano wpis wody.",
       "saveError": "Nie udało się zapisać wpisu wody. Spróbuj ponownie."
@@ -434,8 +408,6 @@
       "amount": "Cel dzienny",
       "hint": "Pozostaw puste, aby usunąć cel.",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "saveSuccess": "Zaktualizowano cel wody.",
       "saveError": "Nie udało się zaktualizować celu wody. Spróbuj ponownie."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii wody",
-      "description": "Coś poszło nie tak podczas wczytywania wpisów wody. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania wpisów wody. Spróbuj ponownie."
     },
     "delete": {
       "title": "Usuń wpis wody",
       "body": "Ten wpis wody zostanie trwale usunięty. Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto wpis wody.",
       "error": "Nie udało się usunąć wpisu wody. Spróbuj ponownie."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Zapisz",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Zapisano wypróżnienie.",
       "updateSuccess": "Zaktualizowano wypróżnienie.",
       "saveError": "Nie udało się zapisać wpisu. Spróbuj ponownie."
@@ -517,8 +484,6 @@
       "count": "Cel na dzień",
       "hint": "Pozostaw puste, aby usunąć cel.",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "saveSuccess": "Zaktualizowano cel wypróżnień.",
       "saveError": "Nie udało się zaktualizować celu. Spróbuj ponownie."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii",
-      "description": "Coś poszło nie tak podczas wczytywania wpisów. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania wpisów. Spróbuj ponownie."
     },
     "delete": {
       "title": "Usuń wpis",
       "body": "Ten wpis zostanie trwale usunięty. Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto wpis.",
       "error": "Nie udało się usunąć wpisu. Spróbuj ponownie."
     }
@@ -601,8 +563,6 @@
       "notes": "Notatki",
       "create": "Rozpocznij",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "createSuccess": "Rozpoczęto post.",
       "updateSuccess": "Zaktualizowano sesję postu.",
       "saveError": "Nie udało się zapisać sesji postu. Spróbuj ponownie.",
@@ -616,8 +576,6 @@
       "minutes": "Minuty",
       "hint": "Pozostaw oba puste, aby usunąć cel.",
       "save": "Zapisz",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "saveSuccess": "Zaktualizowano cel postu.",
       "saveError": "Nie udało się zaktualizować celu postu. Spróbuj ponownie."
     },
@@ -636,8 +594,7 @@
         "body": "Post kończy się teraz i zostaje zapisany jako anulowany. Tego nie można cofnąć.",
         "confirm": "Anuluj post"
       },
-      "cancel": "Kontynuuj post",
-      "close": "Zamknij"
+      "cancel": "Kontynuuj post"
     },
     "empty": {
       "title": "Brak postów",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Nie udało się wczytać historii postów",
-      "description": "Coś poszło nie tak podczas wczytywania sesji postów. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania sesji postów. Spróbuj ponownie."
     },
     "delete": {
       "title": "Usuń sesję postu",
       "body": "Ta sesja postu zostanie trwale usunięta. Tej operacji nie można cofnąć.",
       "confirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "success": "Usunięto sesję postu.",
       "error": "Nie udało się usunąć sesji postu. Spróbuj ponownie."
     }
@@ -666,8 +620,6 @@
     "noKey": "Brak klucza",
     "count": "{count} źródło | {count} źródła | {count} źródeł",
     "save": "Zapisz",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "saveError": "Nie udało się zapisać zmiany. Spróbuj ponownie.",
     "dateTaken": "Masz już wpis dla tego dnia. Edytuj tamten wpis.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać źródeł danych",
-      "description": "Coś poszło nie tak podczas wczytywania źródeł danych. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania źródeł danych. Spróbuj ponownie."
     }
   }
 }

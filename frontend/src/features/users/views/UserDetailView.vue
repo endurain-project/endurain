@@ -267,7 +267,7 @@ function approve(): void {
       <ErrorState
         :title="t('settings.users.detail.error.title')"
         :description="t('settings.users.detail.error.description')"
-        :retry-label="t('settings.users.detail.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="refetch()"
       />
     </Card>
@@ -441,8 +441,8 @@ function approve(): void {
         :title="t('settings.users.photo.removeTitle')"
         :description="t('settings.users.photo.removeBody', { username: user.username })"
         :confirm-label="t('settings.users.photo.removeConfirm')"
-        :cancel-label="t('settings.users.photo.removeCancel')"
-        :close-label="t('settings.users.photo.removeClose')"
+        :cancel-label="t('app.cancel')"
+        :close-label="t('app.close')"
         :pending="deletePhotoMutation.isPending.value"
         @confirm="removePhoto"
       />

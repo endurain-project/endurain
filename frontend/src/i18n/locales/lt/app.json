@@ -12,6 +12,8 @@
     "toast": "Kažkas nepavyko. Bandykite dar kartą."
   },
   "loadMore": "Įkelti daugiau",
+  "cancel": "Atšaukti",
+  "close": "Uždaryti",
   "configError": {
     "title": "Konfigūracijos klaida",
     "message": "Programai nepavyko pasiekti Endurain serverio. Tai paprastai įvyksta dėl trūkstamo ar netinkamai sukonfigūruoto ENDURAIN_HOST aplinkos kintamojo arba dėl neveikiančio serverio.",
@@ -85,8 +87,6 @@
     "area": "Nuotraukos apkarpymo sritis. Nuotrauką perkelkite rodyklių klavišais, o priartinkite ar nutolinkite klavišais + ir -.",
     "zoom": "Mastelis",
     "save": "Išsaugoti nuotrauką",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "loadError": "Šio vaizdo nepavyko atidaryti. Pasirinkite JPEG, PNG arba WebP vaizdą.",
     "exportError": "Nepavyko paruošti nuotraukos. Bandykite dar kartą.",
     "tooSmall": "Ši nuotrauka per maža. Pasirinkite bent {size} × {size} pikselių nuotrauką."

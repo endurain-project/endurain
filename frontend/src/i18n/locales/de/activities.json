@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Aktivitäten konnten nicht geladen werden",
-      "description": "Beim Laden deiner Aktivitäten ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Aktivitäten ist etwas schiefgelaufen. Bitte versuche es erneut."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Heatmap konnte nicht geladen werden",
-      "description": "Prüfe deine Verbindung und versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Prüfe deine Verbindung und versuche es erneut."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Ausrüstung ändern",
     "noGears": "Keine kompatible Ausrüstung gefunden. Füge zuerst Ausrüstung auf der Ausrüstungsseite hinzu.",
     "optionsError": "Deine Ausrüstung konnte nicht geladen werden.",
-    "retry": "Erneut versuchen",
     "unfitDropped": "Beim Speichern wird die Ausrüstung entfernt, die dieser Aktivitätstyp nicht verwendet.",
     "save": "Speichern",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "saveSuccess": "Ausrüstung aktualisiert",
     "saveError": "Ausrüstung konnte nicht aktualisiert werden",
     "removeTitle": "Ausrüstung entfernen",
@@ -362,8 +357,6 @@
     "edit": "Aktivität bearbeiten",
     "deleteTitle": "Aktivität löschen",
     "deleteBody": "\"{name}\" löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "deleteSuccess": "Aktivität gelöscht",
     "deleteError": "Aktivität konnte nicht gelöscht werden",
     "deleteMultisportBody": "\"{name}\" und alle Abschnitte löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -388,8 +381,6 @@
     "delete": "Löschen",
     "deleteTitle": "Foto löschen",
     "deleteBody": "Dieses Foto löschen? Dies kann nicht rückgängig gemacht werden.",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "deleteSuccess": "Foto gelöscht",
     "deleteError": "Foto konnte nicht gelöscht werden",
     "expand": "In voller Größe anzeigen",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Likes und Kommentare zu dieser Aktivität.",
       "likesTab": "Likes ({count})",
-      "commentsTab": "Kommentare ({count})",
-      "close": "Schließen"
+      "commentsTab": "Kommentare ({count})"
     },
     "comments": {
       "loadError": "Kommentare konnten nicht geladen werden",
@@ -434,8 +424,6 @@
       "deleteTitle": "Kommentar löschen",
       "deleteBody": "Diesen Kommentar löschen? Dies kann nicht rückgängig gemacht werden.",
       "deleteConfirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "deleted": "Kommentar gelöscht",
       "deleteError": "Kommentar konnte nicht gelöscht werden"
     }
@@ -445,8 +433,6 @@
     "loading": "Aktivität wird geladen",
     "loadError": "Aktivität konnte nicht geladen werden",
     "save": "Änderungen speichern",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "name": "Name",
     "nameRequired": "Gib einen Namen für die Aktivität ein",
     "type": "Aktivitätstyp",
@@ -483,8 +469,6 @@
     "title": "Aktivität von Hand hinzufügen",
     "loading": "Formular wird vorbereitet",
     "submit": "Aktivität hinzufügen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "success": "Aktivität hinzugefügt",
     "error": "Aktivität konnte nicht hinzugefügt werden",
     "invalid": "Der Server hat einen der Werte abgelehnt. Prüfe sie und versuche es erneut.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Diese Aktivität konnte nicht geladen werden",
-    "description": "Beim Laden der Aktivität ist etwas schiefgelaufen. Bitte versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden der Aktivität ist etwas schiefgelaufen. Bitte versuche es erneut."
   },
   "notFound": {
     "title": "Aktivität nicht verfügbar",

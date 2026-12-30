@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Kunde inte ladda användare",
-      "description": "Något gick fel när användarna laddades. Du kan försöka igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när användarna laddades. Du kan försöka igen."
     },
     "empty": {
       "title": "Inga användare än",
@@ -165,8 +164,6 @@
       "requiredField": "Obligatoriskt fält",
       "create": "Lägg till användare",
       "save": "Spara ändringar",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Användare tillagd",
       "updateSuccess": "Användare uppdaterad",
       "conflict": "Det användarnamnet eller den e-postadressen används redan",
@@ -182,8 +179,6 @@
       "title": "Ta bort användare",
       "body": "Är du säker på att du vill ta bort \"{name}\"? Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Användare borttagen",
       "error": "Kunde inte ta bort användaren. Försök igen.",
       "failed": "Det gick inte att ta bort användaren. Kontot förblir inaktiverat; ta bort det igen för att försöka på nytt."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Ditt lösenord och din tvåfaktorsautentisering ändras i säkerhetsinställningarna.",
       "error": {
         "title": "Kunde inte ladda användare",
-        "description": "Något gick fel när den här användaren laddades. Du kan försöka igen.",
-        "retry": "Försök igen"
+        "description": "Något gick fel när den här användaren laddades. Du kan försöka igen."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Bekräfta nytt lösenord",
       "required": "Lösenord krävs",
       "submit": "Återställ lösenord",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Lösenord uppdaterat",
       "error": "Kunde inte uppdatera lösenordet. Försök igen."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Enheter som för närvarande är inloggade på det här kontot",
       "empty": "Inga aktiva sessioner",
       "error": "Kunde inte ladda sessioner",
-      "retry": "Försök igen",
       "lastActive": "Senast aktiv {date}",
       "viaApp": "Inloggad via appen: {address}",
       "unknownApp": "Okänd app",
@@ -261,7 +252,6 @@
       "subtitle": "Kommentarer som den här användaren har lämnat på aktiviteter",
       "empty": "Den här användaren har inga kommentarer",
       "error": "Kommentarerna kunde inte läsas in",
-      "retry": "Försök igen",
       "viewActivity": "Visa aktivitet",
       "delete": "Ta bort kommentar",
       "deleteTitle": "Ta bort kommentar",
@@ -274,7 +264,6 @@
       "title": "API-nycklar",
       "subtitle": "API-nycklar som den här användaren har skapat för skript och tredjepartsverktyg",
       "error": "Det gick inte att läsa in API-nycklarna",
-      "retry": "Försök igen",
       "empty": "Den här användaren har inga API-nycklar",
       "revoke": "Återkalla",
       "revokeTitle": "Återkalla den här API-nyckeln?",
@@ -296,8 +285,6 @@
       "removeTitle": "Ta bort foto",
       "removeBody": "Ta bort profilbilden för {username}? Det kan inte ångras.",
       "removeConfirm": "Ta bort foto",
-      "removeCancel": "Avbryt",
-      "removeClose": "Stäng",
       "invalid": "Välj en bild under 10 MB",
       "uploadSuccess": "Foto uppdaterat",
       "uploadError": "Kunde inte ladda upp fotot. Försök igen.",
@@ -316,24 +303,19 @@
       "rejectError": "Kunde inte neka registreringen. Försök igen.",
       "rejectTitle": "Neka registrering",
       "rejectBody": "Neka och ta bort det väntande kontot för {username}? Det kan inte ångras.",
-      "rejectConfirm": "Neka registrering",
-      "rejectCancel": "Avbryt",
-      "rejectClose": "Stäng"
+      "rejectConfirm": "Neka registrering"
     },
     "identityProviders": {
       "title": "Identitetsleverantörer",
       "subtitle": "Konton för enkel inloggning kopplade till den här användaren",
       "empty": "Inga kopplade identitetsleverantörer",
       "error": "Kunde inte ladda identitetsleverantörer",
-      "retry": "Försök igen",
       "linkedAt": "Kopplad {date}",
       "unknownProvider": "Identitetsleverantör",
       "unlink": "Koppla bort leverantör",
       "unlinkTitle": "Koppla bort leverantör",
       "unlinkBody": "Koppla bort {provider} från det här kontot? De kan inte längre logga in med den.",
       "unlinkConfirm": "Koppla bort",
-      "unlinkCancel": "Avbryt",
-      "unlinkClose": "Stäng",
       "unlinkSuccess": "Identitetsleverantör bortkopplad",
       "unlinkError": "Kunde inte koppla bort leverantören. Försök igen.",
       "unlinkLastError": "Det här är användarens enda inloggningsmetod. Ange ett lösenord först och koppla sedan bort."
@@ -369,13 +351,11 @@
       "title": "Lämna utan att spara?",
       "description": "Du har osparade ändringar. Om du lämnar sidan går de förlorade.",
       "confirm": "Lämna utan att spara",
-      "stay": "Stanna på sidan",
-      "close": "Stäng"
+      "stay": "Stanna på sidan"
     },
     "loadError": {
       "title": "Kunde inte ladda serverinställningar",
-      "description": "Något gick fel när serverinställningarna laddades. Du kan försöka igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när serverinställningarna laddades. Du kan försöka igen."
     },
     "general": {
       "title": "Allmänt",
@@ -538,9 +518,7 @@
       "deleteTitle": "Ta bort inloggningsbild",
       "deleteConfirm": "Ta bort den anpassade inloggningsbilden? Standardbilden används.",
       "deleteSuccess": "Inloggningsbild borttagen",
-      "deleteError": "Kunde inte ta bort inloggningsbilden. Försök igen.",
-      "cancel": "Avbryt",
-      "close": "Stäng"
+      "deleteError": "Kunde inte ta bort inloggningsbilden. Försök igen."
     },
     "logs": {
       "title": "Serverloggar",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Kunde inte ladda identitetsleverantörer",
-      "description": "Något gick fel när leverantörerna laddades. Du kan försöka igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när leverantörerna laddades. Du kan försöka igen."
     },
     "empty": {
       "title": "Inga identitetsleverantörer än",
@@ -638,8 +615,6 @@
       "description": "Konfigurera en extern leverantör för enkel inloggning",
       "create": "Lägg till leverantör",
       "save": "Spara ändringar",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "template": "Börja från en förinställning",
       "templateCustom": "Anpassad (ingen förinställning)",
       "name": "Namn",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Kunde inte ladda mål",
-      "description": "Något gick fel när dina mål laddades. Du kan försöka igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina mål laddades. Du kan försöka igen."
     },
     "empty": {
       "title": "Inga mål än",
@@ -758,8 +732,6 @@
       "title": "Ta bort mål",
       "body": "Är du säker på att du vill ta bort det här målet? Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Mål borttaget",
       "error": "Kunde inte ta bort målet. Försök igen."
     },
@@ -770,8 +742,6 @@
       "description": "Ange ett mål för en aktivitet under en återkommande period",
       "create": "Lägg till mål",
       "save": "Spara ändringar",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "interval": "Intervall",
       "activityType": "Aktivitetstyp",
       "metric": "Måltyp",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Säkerhet",
     "subtitle": "Hantera ditt lösenord, tvåfaktorsautentisering och aktiva sessioner",
-    "retry": "Försök igen",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "showPassword": "Visa lösenord",
     "hidePassword": "Dölj lösenord",
     "mfaCode": "Autentiseringskod",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrationer",
     "subtitle": "Anslut Strava och Garmin Connect för att importera dina aktiviteter och utrustning",
-    "retry": "Försök igen",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "connect": "Anslut",
     "connected": "Ansluten",
     "options": "Alternativ",
@@ -1299,7 +1263,6 @@
       "subtitle": "Se vad varje import lade till och ångra den.",
       "empty": "Inga importer ännu",
       "error": "Kunde inte läsa in dina importer.",
-      "retry": "Försök igen",
       "running": "Pågår",
       "failed": "Misslyckades",
       "filesFailed": "{count} misslyckades",
@@ -1338,8 +1301,6 @@
       "keeps": "Behålls – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}, hälsoposter: {health_records}.",
       "final": "Det här går inte att återställa.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "progress": "Ångrar importen… Borttagna aktiviteter: {activities}.",
       "done": "Importen har ångrats. Borttaget – aktiviteter: {activities}, utrustning: {gear}, komponenter: {components}, hälsoposter: {health_records}.",
       "failed": "Ångrandet avbröts innan det var klart. Du kan försöka igen.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Ditt användarnamn ändras i säkerhetsinställningarna.",
     "error": {
       "title": "Kunde inte ladda din profil",
-      "description": "Något gick fel när din profil laddades. Du kan försöka igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när din profil laddades. Du kan försöka igen."
     },
     "edit": {
       "button": "Redigera profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Ta bort foto",
       "deleteConfirm": "Ta bort din profilbild? Standardavataren används.",
       "deleteSuccess": "Foto borttaget",
-      "deleteError": "Kunde inte ta bort fotot. Försök igen.",
-      "cancel": "Avbryt",
-      "close": "Stäng"
+      "deleteError": "Kunde inte ta bort fotot. Försök igen."
     },
     "privacy": {
       "title": "Sekretess",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Ändra befintliga aktiviteters synlighet?",
       "bulkVisibilityConfirmBody": "Det här uppdaterar varje befintlig aktivitet i ditt konto till den valda synligheten.",
       "bulkVisibilityConfirm": "Ändra synlighet",
-      "bulkVisibilityCancel": "Avbryt",
-      "bulkVisibilityClose": "Stäng",
       "bulkVisibilitySuccess": "Befintliga aktiviteters synlighet uppdaterad",
       "bulkVisibilityError": "Kunde inte uppdatera befintliga aktiviteters synlighet. Försök igen.",
       "hideTitle": "Dölj från delade aktiviteter",
@@ -1432,8 +1388,7 @@
       "saveError": "Kunde inte uppdatera standardutrustning. Försök igen.",
       "error": {
         "title": "Kunde inte ladda standardutrustning",
-        "description": "Något gick fel när din utrustning laddades. Du kan försöka igen.",
-        "retry": "Försök igen"
+        "description": "Något gick fel när din utrustning laddades. Du kan försöka igen."
       },
       "shoeActivities": "Skoaktiviteter",
       "bikeActivities": "Cykelaktiviteter",
@@ -1496,8 +1451,7 @@
       "empty": "Du har inte blockerat någon.",
       "unblock": "Avblockera",
       "unblockError": "Det gick inte att avblockera användaren. Försök igen.",
-      "loadError": "Det gick inte att läsa in dina blockerade användare.",
-      "retry": "Försök igen"
+      "loadError": "Det gick inte att läsa in dina blockerade användare."
     },
     "tabs": {
       "label": "Profilavsnitt",

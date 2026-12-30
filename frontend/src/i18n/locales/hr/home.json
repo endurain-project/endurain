@@ -30,8 +30,7 @@
     "following": "Pratim",
     "error": {
       "title": "Aktivnosti se nisu mogle učitati",
-      "description": "Nešto je pošlo po zlu prilikom učitavanja sadržaja.",
-      "retry": "Pokušaj ponovno"
+      "description": "Nešto je pošlo po zlu prilikom učitavanja sadržaja."
     },
     "empty": {
       "mine": {

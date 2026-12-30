@@ -34,7 +34,7 @@ const hasOptions = computed(() =>
   <div v-else-if="options.isError" class="flex flex-col items-start gap-2">
     <p class="text-hint">{{ t('activities.gear.optionsError') }}</p>
     <Button type="button" variant="outline" size="sm" @click="options.refetch()">
-      {{ t('activities.gear.retry') }}
+      {{ t('app.error.retry') }}
     </Button>
   </div>
   <template v-else>

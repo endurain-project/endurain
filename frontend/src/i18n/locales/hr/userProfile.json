@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profil se nije mogao učitati",
-    "description": "Nešto je pošlo po zlu prilikom učitavanja ovog profila.",
-    "retry": "Pokušaj ponovno"
+    "description": "Nešto je pošlo po zlu prilikom učitavanja ovog profila."
   },
   "editProfile": "Uredi profil",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Aktivnosti se nisu mogle učitati",
-    "description": "Nešto je pošlo po zlu prilikom učitavanja aktivnosti.",
-    "retry": "Pokušaj ponovno"
+    "description": "Nešto je pošlo po zlu prilikom učitavanja aktivnosti."
   },
   "listError": {
     "title": "Popis se nije mogao učitati",
-    "description": "Nešto je pošlo po zlu. Pokušajte ponovno.",
-    "retry": "Pokušaj ponovno"
+    "description": "Nešto je pošlo po zlu. Pokušajte ponovno."
   },
   "follow": {
     "follow": "Prati",
@@ -41,8 +38,6 @@
     "following": "Pratim",
     "withdraw": "Povuci zahtjev",
     "unfollow": "Prestani pratiti",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "followError": "Nije moguće poslati zahtjev za praćenje.",
     "unfollowError": "Nije moguće ažurirati zahtjev za praćenje.",
     "confirmCancelTitle": "Povuci zahtjev",
@@ -55,8 +50,6 @@
     "decline": "Odbij",
     "remove": "Ukloni",
     "unfollow": "Prestani pratiti",
-    "cancel": "Odustani",
-    "close": "Zatvori",
     "accepted": "Prihvaćeno",
     "pending": "Na čekanju",
     "acceptError": "Nije moguće prihvatiti zahtjev.",

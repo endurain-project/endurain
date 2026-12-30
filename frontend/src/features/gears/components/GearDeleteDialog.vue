@@ -52,8 +52,8 @@ const description = computed(() => {
     :title="t('gears.delete.title')"
     :description="description"
     :confirm-label="t('gears.delete.confirm')"
-    :cancel-label="t('gears.delete.cancel')"
-    :close-label="t('gears.delete.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :pending="pending"
     @confirm="$emit('confirm')"
   />

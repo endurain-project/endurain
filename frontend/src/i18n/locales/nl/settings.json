@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Gebruikers konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van de gebruikers. Je kunt het opnieuw proberen.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van de gebruikers. Je kunt het opnieuw proberen."
     },
     "empty": {
       "title": "Nog geen gebruikers",
@@ -165,8 +164,6 @@
       "requiredField": "Verplicht veld",
       "create": "Gebruiker toevoegen",
       "save": "Wijzigingen opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Gebruiker toegevoegd",
       "updateSuccess": "Gebruiker bijgewerkt",
       "conflict": "Die gebruikersnaam of dat e-mailadres is al in gebruik",
@@ -182,8 +179,6 @@
       "title": "Gebruiker verwijderen",
       "body": "Weet je zeker dat je \"{name}\" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Gebruiker verwijderd",
       "error": "Gebruiker kon niet worden verwijderd. Probeer het opnieuw.",
       "failed": "Het verwijderen van de gebruiker is mislukt. Het account blijft gedeactiveerd; verwijder het opnieuw om het nogmaals te proberen."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Je wachtwoord en tweefactorauthenticatie wijzig je in de beveiligingsinstellingen.",
       "error": {
         "title": "Gebruiker kon niet worden geladen",
-        "description": "Er is iets misgegaan bij het laden van deze gebruiker. Je kunt het opnieuw proberen.",
-        "retry": "Opnieuw proberen"
+        "description": "Er is iets misgegaan bij het laden van deze gebruiker. Je kunt het opnieuw proberen."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Nieuw wachtwoord bevestigen",
       "required": "Wachtwoord is verplicht",
       "submit": "Wachtwoord opnieuw instellen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Wachtwoord bijgewerkt",
       "error": "Wachtwoord kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Apparaten die momenteel zijn ingelogd op dit account",
       "empty": "Geen actieve sessies",
       "error": "Sessies konden niet worden geladen",
-      "retry": "Opnieuw proberen",
       "lastActive": "Laatst actief {date}",
       "viaApp": "Ingelogd via de app: {address}",
       "unknownApp": "Onbekende app",
@@ -261,7 +252,6 @@
       "subtitle": "Reacties die deze gebruiker bij activiteiten heeft achtergelaten",
       "empty": "Deze gebruiker heeft geen reacties",
       "error": "De reacties konden niet worden geladen",
-      "retry": "Opnieuw proberen",
       "viewActivity": "Activiteit bekijken",
       "delete": "Reactie verwijderen",
       "deleteTitle": "Reactie verwijderen",
@@ -274,7 +264,6 @@
       "title": "API-sleutels",
       "subtitle": "API-sleutels die deze gebruiker heeft gemaakt voor scripts en tools van derden",
       "error": "API-sleutels konden niet worden geladen",
-      "retry": "Opnieuw proberen",
       "empty": "Deze gebruiker heeft geen API-sleutels",
       "revoke": "Intrekken",
       "revokeTitle": "Deze API-sleutel intrekken?",
@@ -296,8 +285,6 @@
       "removeTitle": "Foto verwijderen",
       "removeBody": "De profielfoto van {username} verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "removeConfirm": "Foto verwijderen",
-      "removeCancel": "Annuleren",
-      "removeClose": "Sluiten",
       "invalid": "Kies een afbeelding kleiner dan 10 MB",
       "uploadSuccess": "Foto bijgewerkt",
       "uploadError": "Foto kon niet worden geüpload. Probeer het opnieuw.",
@@ -316,24 +303,19 @@
       "rejectError": "Registratie kon niet worden afgewezen. Probeer het opnieuw.",
       "rejectTitle": "Registratie afwijzen",
       "rejectBody": "Het wachtende account van {username} afwijzen en verwijderen? Dit kan niet ongedaan worden gemaakt.",
-      "rejectConfirm": "Registratie afwijzen",
-      "rejectCancel": "Annuleren",
-      "rejectClose": "Sluiten"
+      "rejectConfirm": "Registratie afwijzen"
     },
     "identityProviders": {
       "title": "Identiteitsproviders",
       "subtitle": "Single sign-on accounts gekoppeld aan deze gebruiker",
       "empty": "Geen gekoppelde identiteitsproviders",
       "error": "Identiteitsproviders konden niet worden geladen",
-      "retry": "Opnieuw proberen",
       "linkedAt": "Gekoppeld {date}",
       "unknownProvider": "Identiteitsprovider",
       "unlink": "Provider ontkoppelen",
       "unlinkTitle": "Provider ontkoppelen",
       "unlinkBody": "{provider} ontkoppelen van dit account? De gebruiker kan er niet meer mee inloggen.",
       "unlinkConfirm": "Ontkoppelen",
-      "unlinkCancel": "Annuleren",
-      "unlinkClose": "Sluiten",
       "unlinkSuccess": "Identiteitsprovider ontkoppeld",
       "unlinkError": "Provider kon niet worden ontkoppeld. Probeer het opnieuw.",
       "unlinkLastError": "Dit is de enige inlogmethode van de gebruiker. Stel eerst een wachtwoord in en ontkoppel daarna."
@@ -369,13 +351,11 @@
       "title": "Verlaten zonder op te slaan?",
       "description": "Je hebt niet-opgeslagen wijzigingen. Als je deze pagina verlaat, gaan ze verloren.",
       "confirm": "Verlaten zonder op te slaan",
-      "stay": "Op de pagina blijven",
-      "close": "Sluiten"
+      "stay": "Op de pagina blijven"
     },
     "loadError": {
       "title": "Serverinstellingen konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van de serverinstellingen. Je kunt het opnieuw proberen.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van de serverinstellingen. Je kunt het opnieuw proberen."
     },
     "general": {
       "title": "Algemeen",
@@ -538,9 +518,7 @@
       "deleteTitle": "Inlogfoto verwijderen",
       "deleteConfirm": "De aangepaste inlogfoto verwijderen? De standaardafbeelding wordt dan gebruikt.",
       "deleteSuccess": "Inlogfoto verwijderd",
-      "deleteError": "Inlogfoto kon niet worden verwijderd. Probeer het opnieuw.",
-      "cancel": "Annuleren",
-      "close": "Sluiten"
+      "deleteError": "Inlogfoto kon niet worden verwijderd. Probeer het opnieuw."
     },
     "logs": {
       "title": "Serverlogboeken",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Identiteitsproviders konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van de providers. Je kunt het opnieuw proberen.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van de providers. Je kunt het opnieuw proberen."
     },
     "empty": {
       "title": "Nog geen identiteitsproviders",
@@ -638,8 +615,6 @@
       "description": "Configureer een externe provider voor single sign-on",
       "create": "Provider toevoegen",
       "save": "Wijzigingen opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "template": "Starten vanuit een preset",
       "templateCustom": "Aangepast (geen preset)",
       "name": "Naam",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Doelen konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je doelen. Je kunt het opnieuw proberen.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je doelen. Je kunt het opnieuw proberen."
     },
     "empty": {
       "title": "Nog geen doelen",
@@ -758,8 +732,6 @@
       "title": "Doel verwijderen",
       "body": "Weet je zeker dat je dit doel wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Doel verwijderd",
       "error": "Doel kon niet worden verwijderd. Probeer het opnieuw."
     },
@@ -770,8 +742,6 @@
       "description": "Stel een target in voor een activiteit over een terugkerende periode",
       "create": "Doel toevoegen",
       "save": "Wijzigingen opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "interval": "Interval",
       "activityType": "Activiteitstype",
       "metric": "Doeltype",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Beveiliging",
     "subtitle": "Beheer je wachtwoord, tweefactorauthenticatie en actieve sessies",
-    "retry": "Opnieuw proberen",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "showPassword": "Wachtwoord tonen",
     "hidePassword": "Wachtwoord verbergen",
     "mfaCode": "Authenticatiecode",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integraties",
     "subtitle": "Verbind Strava en Garmin Connect om je activiteiten en uitrusting te importeren",
-    "retry": "Opnieuw proberen",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "connect": "Verbinden",
     "connected": "Verbonden",
     "options": "Opties",
@@ -1299,7 +1263,6 @@
       "subtitle": "Bekijk wat elke import heeft toegevoegd en maak deze ongedaan.",
       "empty": "Nog geen imports",
       "error": "Je imports konden niet worden geladen.",
-      "retry": "Opnieuw proberen",
       "running": "Bezig",
       "failed": "Mislukt",
       "filesFailed": "{count} mislukt",
@@ -1338,8 +1301,6 @@
       "keeps": "Blijft behouden – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "final": "Dit kan niet worden teruggedraaid.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "progress": "Import wordt ongedaan gemaakt… Verwijderde activiteiten: {activities}.",
       "done": "Import ongedaan gemaakt. Verwijderd – activiteiten: {activities}, uitrusting: {gear}, onderdelen: {components}, gezondheidsgegevens: {health_records}.",
       "failed": "Het ongedaan maken is voortijdig gestopt. Je kunt het opnieuw proberen.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Je gebruikersnaam wijzig je in de beveiligingsinstellingen.",
     "error": {
       "title": "Profiel kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je profiel. Je kunt het opnieuw proberen.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je profiel. Je kunt het opnieuw proberen."
     },
     "edit": {
       "button": "Profiel bewerken",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Foto verwijderen",
       "deleteConfirm": "Je profielfoto verwijderen? De standaardavatar wordt dan gebruikt.",
       "deleteSuccess": "Foto verwijderd",
-      "deleteError": "Foto kon niet worden verwijderd. Probeer het opnieuw.",
-      "cancel": "Annuleren",
-      "close": "Sluiten"
+      "deleteError": "Foto kon niet worden verwijderd. Probeer het opnieuw."
     },
     "privacy": {
       "title": "Privacy",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Zichtbaarheid van bestaande activiteiten wijzigen?",
       "bulkVisibilityConfirmBody": "Dit werkt de zichtbaarheid van elke bestaande activiteit in je account bij naar de geselecteerde zichtbaarheid.",
       "bulkVisibilityConfirm": "Zichtbaarheid wijzigen",
-      "bulkVisibilityCancel": "Annuleren",
-      "bulkVisibilityClose": "Sluiten",
       "bulkVisibilitySuccess": "Zichtbaarheid bestaande activiteiten bijgewerkt",
       "bulkVisibilityError": "Zichtbaarheid bestaande activiteiten kon niet worden bijgewerkt. Probeer het opnieuw.",
       "hideTitle": "Verbergen in gedeelde activiteiten",
@@ -1432,8 +1388,7 @@
       "saveError": "Standaarduitrusting kon niet worden bijgewerkt. Probeer het opnieuw.",
       "error": {
         "title": "Standaarduitrusting kon niet worden geladen",
-        "description": "Er is iets misgegaan bij het laden van je uitrusting. Je kunt het opnieuw proberen.",
-        "retry": "Opnieuw proberen"
+        "description": "Er is iets misgegaan bij het laden van je uitrusting. Je kunt het opnieuw proberen."
       },
       "shoeActivities": "Schoenactiviteiten",
       "bikeActivities": "Fietsactiviteiten",
@@ -1496,8 +1451,7 @@
       "empty": "Je hebt niemand geblokkeerd.",
       "unblock": "Deblokkeren",
       "unblockError": "Deze gebruiker kon niet worden gedeblokkeerd. Probeer het opnieuw.",
-      "loadError": "Je geblokkeerde gebruikers konden niet worden geladen.",
-      "retry": "Opnieuw proberen"
+      "loadError": "Je geblokkeerde gebruikers konden niet worden geladen."
     },
     "tabs": {
       "label": "Profielsecties",

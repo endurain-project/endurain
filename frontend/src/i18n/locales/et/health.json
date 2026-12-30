@@ -71,8 +71,7 @@
     "labelNoData": "Andmed puuduvad",
     "measured": "Mõõdetud {when}",
     "errorTitle": "Sinu terviseandmeid ei õnnestunud laadida",
-    "errorDescription": "Sinu igapäevase tervisestatistika laadimisel läks midagi valesti. Palun proovi uuesti.",
-    "retry": "Proovi uuesti"
+    "errorDescription": "Sinu igapäevase tervisestatistika laadimisel läks midagi valesti. Palun proovi uuesti."
   },
   "weight": {
     "title": "Kaal",
@@ -110,8 +109,6 @@
       "muscleMass": "Lihasmass",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Kaal logitud.",
       "updateSuccess": "Kaalukirje uuendatud.",
       "saveError": "Sinu kaalukirjet ei õnnestunud salvestada. Palun proovi uuesti."
@@ -122,8 +119,6 @@
       "weight": "Sihtkaal",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Kaalu eesmärk uuendatud.",
       "saveError": "Sinu kaalu eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Sinu kaaluajalugu ei õnnestunud laadida",
-      "description": "Sinu kaalukirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu kaalukirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta kaalukirje",
       "body": "See kaalukirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Kaalukirje kustutatud.",
       "error": "Kaalukirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Sisesta sammude arv, mis on suurem kui null.",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Sammud logitud.",
       "updateSuccess": "Sammude kirje uuendatud.",
       "saveError": "Sinu sammude kirjet ei õnnestunud salvestada. Palun proovi uuesti."
@@ -181,8 +171,6 @@
       "steps": "Igapäevane sammude eesmärk",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Sammude eesmärk uuendatud.",
       "saveError": "Sinu sammude eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Sinu sammude ajalugu ei õnnestunud laadida",
-      "description": "Sinu sammude kirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu sammude kirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta sammude kirje",
       "body": "See sammude kirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Sammude kirje kustutatud.",
       "error": "Sammude kirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Sinu puhkeoleku pulsi ajalugu ei õnnestunud laadida",
-      "description": "Sinu puhkeoleku pulsi andmete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu puhkeoleku pulsi andmete laadimisel läks midagi valesti. Palun proovi uuesti."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Sinu HRV ajalugu ei õnnestunud laadida",
-      "description": "Sinu HRV andmete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu HRV andmete laadimisel läks midagi valesti. Palun proovi uuesti."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Kestus",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Uni logitud.",
       "updateSuccess": "Unekirje uuendatud.",
       "saveError": "Sinu unekirjet ei õnnestunud salvestada. Palun proovi uuesti.",
@@ -375,8 +356,6 @@
       "minutes": "Minutid",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Une eesmärk uuendatud.",
       "saveError": "Sinu une eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Sinu uneajalugu ei õnnestunud laadida",
-      "description": "Sinu unekirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu unekirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta unekirje",
       "body": "See unekirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Unekirje kustutatud.",
       "error": "Unekirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Sisesta kogus, mis on suurem kui null.",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Vesi logitud.",
       "updateSuccess": "Veekirje uuendatud.",
       "saveError": "Sinu veekirjet ei õnnestunud salvestada. Palun proovi uuesti."
@@ -434,8 +408,6 @@
       "amount": "Igapäevane eesmärk",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Vee eesmärk uuendatud.",
       "saveError": "Sinu vee eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Sinu vee ajalugu ei õnnestunud laadida",
-      "description": "Sinu veekirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu veekirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta veekirje",
       "body": "See veekirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Veekirje kustutatud.",
       "error": "Veekirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Soolekäik logitud.",
       "updateSuccess": "Soolekäik uuendatud.",
       "saveError": "Sinu kirjet ei õnnestunud salvestada. Palun proovi uuesti."
@@ -517,8 +484,6 @@
       "count": "Eesmärk päevas",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Soolekäigu eesmärk uuendatud.",
       "saveError": "Sinu eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Sinu ajalugu ei õnnestunud laadida",
-      "description": "Sinu kirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu kirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta kirje",
       "body": "See kirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Kirje kustutatud.",
       "error": "Kirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -601,8 +563,6 @@
       "notes": "Märkmed",
       "create": "Alusta",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Paast alustatud.",
       "updateSuccess": "Paastuseanss uuendatud.",
       "saveError": "Sinu paastuseanssi ei õnnestunud salvestada. Palun proovi uuesti.",
@@ -616,8 +576,6 @@
       "minutes": "Minutid",
       "hint": "Jäta mõlemad tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Paastumise eesmärk uuendatud.",
       "saveError": "Sinu paastumise eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -636,8 +594,7 @@
         "body": "Paast lõpeb nüüd ja salvestatakse tühistatuna. Seda ei saa tagasi võtta.",
         "confirm": "Tühista paast"
       },
-      "cancel": "Jätka paastumist",
-      "close": "Sulge"
+      "cancel": "Jätka paastumist"
     },
     "empty": {
       "title": "Veel pole ühtegi paastu",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Sinu paastumise ajalugu ei õnnestunud laadida",
-      "description": "Sinu paastuseansside laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu paastuseansside laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta paastuseanss",
       "body": "See paastuseanss kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Paastuseanss kustutatud.",
       "error": "Paastuseanssi ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -666,8 +620,6 @@
     "noKey": "Võti puudub",
     "count": "{count} allikas | {count} allikat",
     "save": "Salvesta",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "saveError": "Muudatust ei õnnestunud salvestada. Palun proovi uuesti.",
     "dateTaken": "Sul on selle päeva kohta juba kirje. Muuda selle asemel seda kirjet.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Sinu andmeallikaid ei õnnestunud laadida",
-      "description": "Andmeallikate laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Andmeallikate laadimisel läks midagi valesti. Palun proovi uuesti."
     }
   }
 }

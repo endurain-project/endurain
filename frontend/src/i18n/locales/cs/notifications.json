@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Nepodařilo se načíst oznámení",
-    "description": "Při načítání vašich oznámení se něco pokazilo.",
-    "retry": "Zkusit znovu"
+    "description": "Při načítání vašich oznámení se něco pokazilo."
   },
   "types": {
     "newActivity": {

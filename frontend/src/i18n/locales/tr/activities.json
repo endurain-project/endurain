@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Etkinlikler yüklenemedi",
-      "description": "Etkinlikleriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Etkinlikleriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Isı haritası yüklenemedi",
-      "description": "Bağlantınızı kontrol edip yeniden deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Bağlantınızı kontrol edip yeniden deneyin."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Ekipmanı değiştir",
     "noGears": "Uyumlu ekipman bulunamadı. Önce ekipman sayfasından ekipman ekleyin.",
     "optionsError": "Ekipmanın yüklenemedi.",
-    "retry": "Tekrar dene",
     "unfitDropped": "Kaydetmek, bu etkinlik türünün kullanmadığı ekipmanı kaldırır.",
     "save": "Kaydet",
-    "cancel": "İptal",
-    "close": "Kapat",
     "saveSuccess": "Ekipman güncellendi",
     "saveError": "Ekipman güncellenemedi",
     "removeTitle": "Ekipmanı kaldır",
@@ -362,8 +357,6 @@
     "edit": "Etkinliği düzenle",
     "deleteTitle": "Etkinliği sil",
     "deleteBody": "\"{name}\" silinsin mi? Bu işlem geri alınamaz.",
-    "cancel": "İptal",
-    "close": "Kapat",
     "deleteSuccess": "Etkinlik silindi",
     "deleteError": "Etkinlik silinemedi",
     "deleteMultisportBody": "\"{name}\" ve tüm etapları silinsin mi? Bu işlem geri alınamaz.",
@@ -388,8 +381,6 @@
     "delete": "Sil",
     "deleteTitle": "Fotoğrafı sil",
     "deleteBody": "Bu fotoğraf silinsin mi? Bu işlem geri alınamaz.",
-    "cancel": "İptal",
-    "close": "Kapat",
     "deleteSuccess": "Fotoğraf silindi",
     "deleteError": "Fotoğraf silinemedi",
     "expand": "Tam boyutta görüntüle",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Bu etkinliğin beğenileri ve yorumları.",
       "likesTab": "Beğeniler ({count})",
-      "commentsTab": "Yorumlar ({count})",
-      "close": "Kapat"
+      "commentsTab": "Yorumlar ({count})"
     },
     "comments": {
       "loadError": "Yorumlar yüklenemedi",
@@ -434,8 +424,6 @@
       "deleteTitle": "Yorumu sil",
       "deleteBody": "Bu yorum silinsin mi? Bu işlem geri alınamaz.",
       "deleteConfirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "deleted": "Yorum silindi",
       "deleteError": "Yorum silinemedi"
     }
@@ -445,8 +433,6 @@
     "loading": "Etkinlik yükleniyor",
     "loadError": "Etkinlik yüklenemedi",
     "save": "Değişiklikleri kaydet",
-    "cancel": "İptal",
-    "close": "Kapat",
     "name": "Ad",
     "nameRequired": "Etkinlik için bir ad girin",
     "type": "Etkinlik türü",
@@ -483,8 +469,6 @@
     "title": "Elle etkinlik ekle",
     "loading": "Form hazırlanıyor",
     "submit": "Etkinlik ekle",
-    "cancel": "İptal",
-    "close": "Kapat",
     "success": "Etkinlik eklendi",
     "error": "Etkinlik eklenemedi",
     "invalid": "Sunucu değerlerden birini reddetti. Değerleri kontrol edip tekrar deneyin.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Bu etkinlik yüklenemedi",
-    "description": "Etkinlik yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-    "retry": "Tekrar dene"
+    "description": "Etkinlik yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
   },
   "notFound": {
     "title": "Etkinlik kullanılamıyor",

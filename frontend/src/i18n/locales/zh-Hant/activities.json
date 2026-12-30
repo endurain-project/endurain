@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "無法載入活動",
-      "description": "載入活動時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入活動時發生錯誤。請再試一次。"
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "無法載入熱力圖",
-      "description": "請檢查網路連線後再試一次。",
-      "retry": "重試"
+      "description": "請檢查網路連線後再試一次。"
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "更換裝備",
     "noGears": "找不到相容的裝備。請先從裝備頁面新增裝備。",
     "optionsError": "無法載入你的裝備。",
-    "retry": "重試",
     "unfitDropped": "儲存後會移除此活動類型不使用的裝備。",
     "save": "儲存",
-    "cancel": "取消",
-    "close": "關閉",
     "saveSuccess": "裝備已更新",
     "saveError": "無法更新裝備",
     "removeTitle": "移除裝備",
@@ -362,8 +357,6 @@
     "edit": "編輯活動",
     "deleteTitle": "刪除活動",
     "deleteBody": "刪除「{name}」？此操作無法復原。",
-    "cancel": "取消",
-    "close": "關閉",
     "deleteSuccess": "活動已刪除",
     "deleteError": "無法刪除活動",
     "deleteMultisportBody": "要刪除「{name}」及其所有分段嗎？此操作無法復原。",
@@ -388,8 +381,6 @@
     "delete": "刪除",
     "deleteTitle": "刪除照片",
     "deleteBody": "刪除此照片？此操作無法復原。",
-    "cancel": "取消",
-    "close": "關閉",
     "deleteSuccess": "照片已刪除",
     "deleteError": "無法刪除照片",
     "expand": "檢視原始大小",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "此活動的讚和留言。",
       "likesTab": "讚 ({count})",
-      "commentsTab": "留言 ({count})",
-      "close": "關閉"
+      "commentsTab": "留言 ({count})"
     },
     "comments": {
       "loadError": "無法載入留言",
@@ -434,8 +424,6 @@
       "deleteTitle": "刪除留言",
       "deleteBody": "要刪除此留言嗎？此操作無法復原。",
       "deleteConfirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "deleted": "留言已刪除",
       "deleteError": "無法刪除留言"
     }
@@ -445,8 +433,6 @@
     "loading": "正在載入活動",
     "loadError": "無法載入活動",
     "save": "儲存變更",
-    "cancel": "取消",
-    "close": "關閉",
     "name": "名稱",
     "nameRequired": "請輸入活動名稱",
     "type": "活動類型",
@@ -483,8 +469,6 @@
     "title": "手動新增活動",
     "loading": "正在準備表單",
     "submit": "新增活動",
-    "cancel": "取消",
-    "close": "關閉",
     "success": "活動已新增",
     "error": "無法新增活動",
     "invalid": "伺服器拒絕了其中一個值。請檢查後再試一次。",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "無法載入此活動",
-    "description": "載入活動時發生錯誤。請再試一次。",
-    "retry": "再試一次"
+    "description": "載入活動時發生錯誤。請再試一次。"
   },
   "notFound": {
     "title": "活動不存在",

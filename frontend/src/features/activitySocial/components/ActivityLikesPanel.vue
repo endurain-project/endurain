@@ -44,7 +44,7 @@ const isEmpty = computed(
     <div v-else-if="likes.isError.value" class="flex flex-col items-start gap-2">
       <p class="text-hint" role="alert">{{ t('activities.social.likes.loadError') }}</p>
       <Button type="button" variant="outline" size="sm" @click="() => likes.refetch()">
-        {{ t('activities.error.retry') }}
+        {{ t('app.error.retry') }}
       </Button>
     </div>
 

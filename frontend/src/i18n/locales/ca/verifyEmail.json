@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "La verificació del correu electrònic no està activada en aquest servidor.",
   "errorNotFound": "No hem trobat cap compte per a aquest enllaç.",
   "errorGeneral": "No hem pogut verificar el teu correu. Torna-ho a intentar.",
-  "retry": "Torna-ho a intentar",
   "backToLogin": "Torna a l'inici de sessió",
   "resendTitle": "Necessites un enllaç nou?",
   "resendBody": "Introdueix l'adreça amb què t'has registrat i t'enviarem un correu de verificació nou si encara està pendent.",

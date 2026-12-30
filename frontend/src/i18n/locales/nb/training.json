@@ -88,15 +88,12 @@
   },
   "error": {
     "title": "Kunne ikke laste terskelverdiene dine",
-    "description": "Noe gikk galt under lasting av treningsterskelene dine. Du kan prøve igjen.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt under lasting av treningsterskelene dine. Du kan prøve igjen."
   },
   "delete": {
     "title": "Slett verdi",
     "body": "Er du sikker på at du vil slette denne verdien? Denne handlingen kan ikke angres.",
     "confirm": "Slett",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "success": "Verdi slettet",
     "error": "Kunne ikke slette verdien. Vennligst prøv igjen."
   },
@@ -106,8 +103,6 @@
     "description": "En verdi gjelder fra datoen sin til en senere verdi erstatter den.",
     "create": "Legg til verdi",
     "save": "Lagre endringer",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "metric": "Terskel",
     "sport": "Idrett",
     "value": "Verdi",
@@ -206,16 +201,13 @@
     },
     "error": {
       "title": "Couldn't load your zones",
-      "description": "Something went wrong while loading your training zones. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your training zones. You can try again."
     },
     "reset": {
       "title": "Reset zones",
       "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
       "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
       "confirm": "Reset",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Zones reset",
       "error": "Couldn't reset the zones. Please try again."
     },
@@ -240,8 +232,6 @@
       "preview": "Preview",
       "create": "Save zones",
       "save": "Save zones",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Zones saved",
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",

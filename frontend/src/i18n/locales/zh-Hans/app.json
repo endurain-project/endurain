@@ -12,6 +12,8 @@
     "toast": "出现错误，请重试。"
   },
   "loadMore": "加载更多",
+  "cancel": "取消",
+  "close": "关闭",
   "configError": {
     "title": "配置错误",
     "message": "应用无法连接到 Endurain 后端。这通常是由于缺少或错误配置了 ENDURAIN_HOST 环境变量，或者后端未运行。",
@@ -85,8 +87,6 @@
     "area": "照片裁剪区域。使用方向键移动照片，使用 + 或 - 缩放。",
     "zoom": "缩放",
     "save": "保存照片",
-    "cancel": "取消",
-    "close": "关闭",
     "loadError": "无法打开此图片。请选择 JPEG、PNG 或 WebP 图片。",
     "exportError": "无法处理照片，请重试。",
     "tooSmall": "这张照片太小。请选择至少 {size} × {size} 像素的照片。"

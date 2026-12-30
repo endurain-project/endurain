@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Couldn’t load summary",
-    "description": "Something went wrong loading your stats. Check your connection and try again.",
-    "retry": "Try again"
+    "description": "Something went wrong loading your stats. Check your connection and try again."
   }
 }

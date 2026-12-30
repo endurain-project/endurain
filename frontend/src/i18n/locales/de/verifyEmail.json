@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Die E-Mail-Bestätigung ist auf diesem Server nicht aktiviert.",
   "errorNotFound": "Für diesen Link konnte kein Konto gefunden werden.",
   "errorGeneral": "Deine E-Mail konnte nicht verifiziert werden. Bitte versuche es erneut.",
-  "retry": "Erneut versuchen",
   "backToLogin": "Zurück zur Anmeldung",
   "resendTitle": "Neuen Link benötigt?",
   "resendBody": "Gib die Adresse ein, mit der du dich registriert hast, und wir senden dir eine neue Bestätigungs-E-Mail, falls die Bestätigung noch aussteht.",

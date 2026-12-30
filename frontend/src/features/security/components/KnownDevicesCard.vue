@@ -199,7 +199,7 @@ function onConfirmAll(input: StepUpInput): void {
     <ErrorState
       v-else-if="isError"
       :title="t('settings.security.devices.error')"
-      :retry-label="t('settings.security.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetch()"
     />
 

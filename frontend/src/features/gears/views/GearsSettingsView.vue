@@ -221,7 +221,7 @@ function confirmDelete(): void {
       :show-header="!isError && !isSearching"
       :error-title="t('gears.error.title')"
       :error-description="t('gears.error.description')"
-      :retry-label="t('gears.error.retry')"
+      :retry-label="t('app.error.retry')"
       :paginated="!isSearching"
       :total-pages="totalPages"
       @retry="refetchActive"

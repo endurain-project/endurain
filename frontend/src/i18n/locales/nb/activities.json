@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Kunne ikke laste aktiviteter",
-      "description": "Noe gikk galt under lasting av aktivitetene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av aktivitetene dine. Vennligst prøv igjen."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Kunne ikke laste inn varmekartet",
-      "description": "Sjekk tilkoblingen og prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Sjekk tilkoblingen og prøv igjen."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Endre utstyr",
     "noGears": "Ingen kompatibelt utstyr funnet. Legg til utstyr fra utstyrssiden først.",
     "optionsError": "Kunne ikke laste inn utstyret ditt.",
-    "retry": "Prøv igjen",
     "unfitDropped": "Når du lagrer, fjernes utstyr som denne aktivitetstypen ikke bruker.",
     "save": "Lagre",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "saveSuccess": "Utstyr oppdatert",
     "saveError": "Kunne ikke oppdatere utstyret",
     "removeTitle": "Fjern utstyr",
@@ -362,8 +357,6 @@
     "edit": "Rediger aktivitet",
     "deleteTitle": "Slett aktivitet",
     "deleteBody": "Slette «{name}»? Denne handlingen kan ikke angres.",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "deleteSuccess": "Aktivitet slettet",
     "deleteError": "Kunne ikke slette aktiviteten",
     "deleteMultisportBody": "Slette \"{name}\" og alle etappene? Denne handlingen kan ikke angres.",
@@ -388,8 +381,6 @@
     "delete": "Slett",
     "deleteTitle": "Slett bilde",
     "deleteBody": "Slette dette bildet? Dette kan ikke angres.",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "deleteSuccess": "Bilde slettet",
     "deleteError": "Kunne ikke slette bildet",
     "expand": "Vis i full størrelse",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Likes og kommentarer til denne aktiviteten.",
       "likesTab": "Likes ({count})",
-      "commentsTab": "Kommentarer ({count})",
-      "close": "Lukk"
+      "commentsTab": "Kommentarer ({count})"
     },
     "comments": {
       "loadError": "Kunne ikke laste kommentarene",
@@ -434,8 +424,6 @@
       "deleteTitle": "Slett kommentar",
       "deleteBody": "Vil du slette denne kommentaren? Dette kan ikke angres.",
       "deleteConfirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "deleted": "Kommentar slettet",
       "deleteError": "Kunne ikke slette kommentaren"
     }
@@ -445,8 +433,6 @@
     "loading": "Laster aktiviteten",
     "loadError": "Kunne ikke laste aktiviteten",
     "save": "Lagre endringer",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "name": "Navn",
     "nameRequired": "Skriv inn et navn på aktiviteten",
     "type": "Aktivitetstype",
@@ -483,8 +469,6 @@
     "title": "Legg til en aktivitet manuelt",
     "loading": "Forbereder skjemaet",
     "submit": "Legg til aktivitet",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "success": "Aktivitet lagt til",
     "error": "Kunne ikke legge til aktiviteten",
     "invalid": "Serveren avviste en av verdiene. Sjekk dem og prøv igjen.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Kunne ikke laste denne aktiviteten",
-    "description": "Noe gikk galt under lasting av aktiviteten. Vennligst prøv igjen.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt under lasting av aktiviteten. Vennligst prøv igjen."
   },
   "notFound": {
     "title": "Aktiviteten er ikke tilgjengelig",

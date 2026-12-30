@@ -155,8 +155,8 @@ const confirmLabel = computed(() => {
       :title="confirmTitle"
       :description="confirmBody"
       :confirm-label="confirmLabel"
-      :cancel-label="t('userProfile.list.cancel')"
-      :close-label="t('userProfile.list.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="isDestructiveBusy"
       @confirm="confirmDestructive"
     />

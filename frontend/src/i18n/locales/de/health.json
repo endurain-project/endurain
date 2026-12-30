@@ -71,8 +71,7 @@
     "labelNoData": "Keine Daten",
     "measured": "Gemessen {when}",
     "errorTitle": "Deine Gesundheitsdaten konnten nicht geladen werden",
-    "errorDescription": "Beim Laden deiner täglichen Gesundheitsstatistiken ist etwas schiefgelaufen. Bitte versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "errorDescription": "Beim Laden deiner täglichen Gesundheitsstatistiken ist etwas schiefgelaufen. Bitte versuche es erneut."
   },
   "weight": {
     "title": "Gewicht",
@@ -110,8 +109,6 @@
       "muscleMass": "Muskelmasse",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Gewicht eingetragen.",
       "updateSuccess": "Gewichtseintrag aktualisiert.",
       "saveError": "Dein Gewichtseintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -122,8 +119,6 @@
       "weight": "Zielgewicht",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Gewichtsziel aktualisiert.",
       "saveError": "Dein Gewichtsziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Deine Gewichtshistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Gewichtseinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Gewichtseinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Gewichtseintrag löschen",
       "body": "Dieser Gewichtseintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Gewichtseintrag gelöscht.",
       "error": "Der Gewichtseintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Gib eine Schrittzahl größer als null ein.",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Schritte eingetragen.",
       "updateSuccess": "Schritteintrag aktualisiert.",
       "saveError": "Dein Schritteintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -181,8 +171,6 @@
       "steps": "Tägliches Schrittziel",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Schrittziel aktualisiert.",
       "saveError": "Dein Schrittziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Deine Schritthistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Schritteinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Schritteinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Schritteintrag löschen",
       "body": "Dieser Schritteintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Schritteintrag gelöscht.",
       "error": "Der Schritteintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Deine Ruheherzfrequenz-Historie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Ruheherzfrequenzdaten ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Ruheherzfrequenzdaten ist etwas schiefgelaufen. Bitte versuche es erneut."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Deine HRV-Historie konnte nicht geladen werden",
-      "description": "Beim Laden deiner HRV-Daten ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner HRV-Daten ist etwas schiefgelaufen. Bitte versuche es erneut."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Dauer",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Schlaf eingetragen.",
       "updateSuccess": "Schlafeintrag aktualisiert.",
       "saveError": "Dein Schlafeintrag konnte nicht gespeichert werden. Bitte versuche es erneut.",
@@ -375,8 +356,6 @@
       "minutes": "Minuten",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Schlafziel aktualisiert.",
       "saveError": "Dein Schlafziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Deine Schlafhistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Schlafeinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Schlafeinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Schlafeintrag löschen",
       "body": "Dieser Schlafeintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Schlafeintrag gelöscht.",
       "error": "Der Schlafeintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Gib eine Menge größer als null ein.",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Wasser eingetragen.",
       "updateSuccess": "Wassereintrag aktualisiert.",
       "saveError": "Dein Wassereintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -434,8 +408,6 @@
       "amount": "Tägliches Ziel",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Wasserziel aktualisiert.",
       "saveError": "Dein Wasserziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Deine Wasserhistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Wassereinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Wassereinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Wassereintrag löschen",
       "body": "Dieser Wassereintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Wassereintrag gelöscht.",
       "error": "Der Wassereintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Stuhlgang eingetragen.",
       "updateSuccess": "Stuhlgang aktualisiert.",
       "saveError": "Dein Eintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -517,8 +484,6 @@
       "count": "Ziel pro Tag",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Stuhlgangziel aktualisiert.",
       "saveError": "Dein Ziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Deine Historie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Einträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Einträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Eintrag löschen",
       "body": "Dieser Eintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Eintrag gelöscht.",
       "error": "Der Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -601,8 +563,6 @@
       "notes": "Notizen",
       "create": "Starten",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Fasten gestartet.",
       "updateSuccess": "Fastensitzung aktualisiert.",
       "saveError": "Deine Fastensitzung konnte nicht gespeichert werden. Bitte versuche es erneut.",
@@ -616,8 +576,6 @@
       "minutes": "Minuten",
       "hint": "Beide Felder leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Fastenziel aktualisiert.",
       "saveError": "Dein Fastenziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -636,8 +594,7 @@
         "body": "Das Fasten endet jetzt und wird als verworfen gespeichert. Das kann nicht rückgängig gemacht werden.",
         "confirm": "Fasten verwerfen"
       },
-      "cancel": "Weiter fasten",
-      "close": "Schließen"
+      "cancel": "Weiter fasten"
     },
     "empty": {
       "title": "Noch keine Fasten",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Deine Fastenhistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Fastensitzungen ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Fastensitzungen ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Fastensitzung löschen",
       "body": "Diese Fastensitzung wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Fastensitzung gelöscht.",
       "error": "Die Fastensitzung konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -666,8 +620,6 @@
     "noKey": "Kein Schlüssel",
     "count": "{count} Quelle | {count} Quellen",
     "save": "Speichern",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "saveError": "Deine Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.",
     "dateTaken": "Du hast für diesen Tag bereits einen Eintrag. Bearbeite stattdessen diesen Eintrag.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Deine Datenquellen konnten nicht geladen werden",
-      "description": "Beim Laden deiner Datenquellen ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Datenquellen ist etwas schiefgelaufen. Bitte versuche es erneut."
     }
   }
 }

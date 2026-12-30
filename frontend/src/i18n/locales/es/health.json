@@ -71,8 +71,7 @@
     "labelNoData": "Sin datos",
     "measured": "Medido {when}",
     "errorTitle": "No se pudieron cargar tus datos de salud",
-    "errorDescription": "Algo salió mal al cargar tus estadísticas de salud diarias. Inténtalo de nuevo.",
-    "retry": "Intentar de nuevo"
+    "errorDescription": "Algo salió mal al cargar tus estadísticas de salud diarias. Inténtalo de nuevo."
   },
   "weight": {
     "title": "Peso",
@@ -110,8 +109,6 @@
       "muscleMass": "Masa muscular",
       "create": "Registrar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Peso registrado.",
       "updateSuccess": "Entrada de peso actualizada.",
       "saveError": "No se pudo guardar tu entrada de peso. Inténtalo de nuevo."
@@ -122,8 +119,6 @@
       "weight": "Peso objetivo",
       "hint": "Deja vacío para eliminar tu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "saveSuccess": "Objetivo de peso actualizado.",
       "saveError": "No se pudo actualizar tu objetivo de peso. Inténtalo de nuevo."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial de peso",
-      "description": "Algo salió mal al cargar tus entradas de peso. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus entradas de peso. Inténtalo de nuevo."
     },
     "delete": {
       "title": "Eliminar entrada de peso",
       "body": "Esta entrada de peso se eliminará de forma permanente. Esta acción no se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Entrada de peso eliminada.",
       "error": "No se pudo eliminar la entrada de peso. Inténtalo de nuevo."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Introduce un recuento mayor que cero.",
       "create": "Registrar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Pasos registrados.",
       "updateSuccess": "Entrada de pasos actualizada.",
       "saveError": "No se pudo guardar tu entrada de pasos. Inténtalo de nuevo."
@@ -181,8 +171,6 @@
       "steps": "Pasos diarios objetivo",
       "hint": "Deja vacío para eliminar tu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "saveSuccess": "Objetivo de pasos actualizado.",
       "saveError": "No se pudo actualizar tu objetivo de pasos. Inténtalo de nuevo."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial de pasos",
-      "description": "Algo salió mal al cargar tus entradas de pasos. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus entradas de pasos. Inténtalo de nuevo."
     },
     "delete": {
       "title": "Eliminar entrada de pasos",
       "body": "Esta entrada de pasos se eliminará de forma permanente. Esta acción no se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Entrada de pasos eliminada.",
       "error": "No se pudo eliminar la entrada de pasos. Inténtalo de nuevo."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial de FC en reposo",
-      "description": "Algo salió mal al cargar tus datos de FC en reposo. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus datos de FC en reposo. Inténtalo de nuevo."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial de HRV",
-      "description": "Algo salió mal al cargar tus datos de HRV. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus datos de HRV. Inténtalo de nuevo."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Duración",
       "create": "Registrar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Sueño registrado.",
       "updateSuccess": "Entrada de sueño actualizada.",
       "saveError": "No se pudo guardar tu entrada de sueño. Inténtalo de nuevo.",
@@ -375,8 +356,6 @@
       "minutes": "Minutos",
       "hint": "Deja vacío para eliminar tu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "saveSuccess": "Objetivo de sueño actualizado.",
       "saveError": "No se pudo actualizar tu objetivo de sueño. Inténtalo de nuevo."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial de sueño",
-      "description": "Algo salió mal al cargar tus entradas de sueño. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus entradas de sueño. Inténtalo de nuevo."
     },
     "delete": {
       "title": "Eliminar entrada de sueño",
       "body": "Esta entrada de sueño se eliminará de forma permanente. Esta acción no se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Entrada de sueño eliminada.",
       "error": "No se pudo eliminar la entrada de sueño. Inténtalo de nuevo."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Introduce una cantidad mayor que cero.",
       "create": "Registrar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Agua registrada.",
       "updateSuccess": "Entrada de agua actualizada.",
       "saveError": "No se pudo guardar tu entrada de agua. Inténtalo de nuevo."
@@ -434,8 +408,6 @@
       "amount": "Objetivo diario",
       "hint": "Deja vacío para eliminar tu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "saveSuccess": "Objetivo de agua actualizado.",
       "saveError": "No se pudo actualizar tu objetivo de agua. Inténtalo de nuevo."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial de agua",
-      "description": "Algo salió mal al cargar tus entradas de agua. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus entradas de agua. Inténtalo de nuevo."
     },
     "delete": {
       "title": "Eliminar entrada de agua",
       "body": "Esta entrada de agua se eliminará de forma permanente. Esta acción no se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Entrada de agua eliminada.",
       "error": "No se pudo eliminar la entrada de agua. Inténtalo de nuevo."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Registrar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Deposición registrada.",
       "updateSuccess": "Deposición actualizada.",
       "saveError": "No se pudo guardar tu entrada. Inténtalo de nuevo."
@@ -517,8 +484,6 @@
       "count": "Objetivo por día",
       "hint": "Deja vacío para eliminar tu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "saveSuccess": "Objetivo de deposiciones actualizado.",
       "saveError": "No se pudo actualizar tu objetivo. Inténtalo de nuevo."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial",
-      "description": "Algo salió mal al cargar tus entradas. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus entradas. Inténtalo de nuevo."
     },
     "delete": {
       "title": "Eliminar entrada",
       "body": "Esta entrada se eliminará de forma permanente. Esta acción no se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Entrada eliminada.",
       "error": "No se pudo eliminar la entrada. Inténtalo de nuevo."
     }
@@ -601,8 +563,6 @@
       "notes": "Notas",
       "create": "Iniciar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "createSuccess": "Ayuno iniciado.",
       "updateSuccess": "Sesión de ayuno actualizada.",
       "saveError": "No se pudo guardar tu sesión de ayuno. Inténtalo de nuevo.",
@@ -616,8 +576,6 @@
       "minutes": "Minutos",
       "hint": "Deja ambos vacíos para eliminar tu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "saveSuccess": "Objetivo de ayuno actualizado.",
       "saveError": "No se pudo actualizar tu objetivo de ayuno. Inténtalo de nuevo."
     },
@@ -636,8 +594,7 @@
         "body": "El ayuno termina ahora y se guarda como cancelado. Esta acción no se puede deshacer.",
         "confirm": "Cancelar ayuno"
       },
-      "cancel": "Seguir en ayunas",
-      "close": "Cerrar"
+      "cancel": "Seguir en ayunas"
     },
     "empty": {
       "title": "Todavía no hay ayunos",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "No se pudo cargar tu historial de ayunos",
-      "description": "Algo salió mal al cargar tus sesiones de ayuno. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus sesiones de ayuno. Inténtalo de nuevo."
     },
     "delete": {
       "title": "Eliminar sesión de ayuno",
       "body": "Esta sesión de ayuno se eliminará de forma permanente. Esta acción no se puede deshacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Cerrar",
       "success": "Sesión de ayuno eliminada.",
       "error": "No se pudo eliminar la sesión de ayuno. Inténtalo de nuevo."
     }
@@ -666,8 +620,6 @@
     "noKey": "Sin clave",
     "count": "{count} fuente | {count} fuentes",
     "save": "Guardar",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "saveError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
     "dateTaken": "Ya tienes una entrada para este día. Edita esa entrada en su lugar.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "No se pudieron cargar tus fuentes de datos",
-      "description": "Algo salió mal al cargar tus fuentes de datos. Inténtalo de nuevo.",
-      "retry": "Intentar de nuevo"
+      "description": "Algo salió mal al cargar tus fuentes de datos. Inténtalo de nuevo."
     }
   }
 }

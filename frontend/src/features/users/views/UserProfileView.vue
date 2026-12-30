@@ -173,7 +173,7 @@ function refetchFollowers(): void {
     <ErrorState
       :title="t('userProfile.error.title')"
       :description="t('userProfile.error.description')"
-      :retry-label="t('userProfile.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetchUser"
     />
   </Card>
@@ -313,7 +313,7 @@ function refetchFollowers(): void {
             <ErrorState
               :title="t('userProfile.activitiesError.title')"
               :description="t('userProfile.activitiesError.description')"
-              :retry-label="t('userProfile.activitiesError.retry')"
+              :retry-label="t('app.error.retry')"
               @retry="refetchActivities"
             />
           </Card>
@@ -371,7 +371,7 @@ function refetchFollowers(): void {
               v-else-if="followingQuery.isError.value"
               :title="t('userProfile.listError.title')"
               :description="t('userProfile.listError.description')"
-              :retry-label="t('userProfile.listError.retry')"
+              :retry-label="t('app.error.retry')"
               @retry="refetchFollowing"
             />
 
@@ -415,7 +415,7 @@ function refetchFollowers(): void {
               v-else-if="followersQuery.isError.value"
               :title="t('userProfile.listError.title')"
               :description="t('userProfile.listError.description')"
-              :retry-label="t('userProfile.listError.retry')"
+              :retry-label="t('app.error.retry')"
               @retry="refetchFollowers"
             />
 

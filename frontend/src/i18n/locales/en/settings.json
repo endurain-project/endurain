@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Couldn't load users",
-      "description": "Something went wrong while loading the users. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading the users. You can try again."
     },
     "empty": {
       "title": "No users yet",
@@ -165,8 +164,6 @@
       "requiredField": "Required field",
       "create": "Add user",
       "save": "Save changes",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "User added",
       "updateSuccess": "User updated",
       "conflict": "That username or email is already in use",
@@ -182,8 +179,6 @@
       "title": "Delete user",
       "body": "Are you sure you want to delete \"{name}\"? This can't be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "User signed out and queued for deletion",
       "error": "Couldn't delete the user. Please try again.",
       "failed": "Deleting the user failed. The account stays deactivated; delete it again to retry."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Your password and two-factor authentication are changed in Security settings.",
       "error": {
         "title": "Couldn't load user",
-        "description": "Something went wrong while loading this user. You can try again.",
-        "retry": "Try again"
+        "description": "Something went wrong while loading this user. You can try again."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Confirm new password",
       "required": "Password is required",
       "submit": "Reset password",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Password updated",
       "error": "Couldn't update the password. Please try again."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Devices currently signed in to this account",
       "empty": "No active sessions",
       "error": "Couldn't load sessions",
-      "retry": "Try again",
       "lastActive": "Last active {date}",
       "viaApp": "Signed in through app: {address}",
       "unknownApp": "Unknown app",
@@ -261,7 +252,6 @@
       "subtitle": "Comments this user left on activities",
       "empty": "This user has no comments",
       "error": "Couldn't load comments",
-      "retry": "Try again",
       "viewActivity": "View activity",
       "delete": "Delete comment",
       "deleteTitle": "Delete comment",
@@ -274,7 +264,6 @@
       "title": "API keys",
       "subtitle": "API keys this user created for scripts and third-party tools",
       "error": "Couldn't load API keys",
-      "retry": "Try again",
       "empty": "This user has no API keys",
       "revoke": "Revoke",
       "revokeTitle": "Revoke this API key?",
@@ -296,8 +285,6 @@
       "removeTitle": "Remove photo",
       "removeBody": "Remove the profile photo for {username}? This can't be undone.",
       "removeConfirm": "Remove photo",
-      "removeCancel": "Cancel",
-      "removeClose": "Close",
       "invalid": "Choose an image under 10 MB",
       "uploadSuccess": "Photo updated",
       "uploadError": "Couldn't upload the photo. Please try again.",
@@ -316,24 +303,19 @@
       "rejectError": "Couldn't reject the sign-up. Please try again.",
       "rejectTitle": "Reject sign-up",
       "rejectBody": "Reject and delete the pending account for {username}? This can't be undone.",
-      "rejectConfirm": "Reject sign-up",
-      "rejectCancel": "Cancel",
-      "rejectClose": "Close"
+      "rejectConfirm": "Reject sign-up"
     },
     "identityProviders": {
       "title": "Identity providers",
       "subtitle": "Single sign-on accounts linked to this user",
       "empty": "No linked identity providers",
       "error": "Couldn't load identity providers",
-      "retry": "Try again",
       "linkedAt": "Linked {date}",
       "unknownProvider": "Identity provider",
       "unlink": "Unlink provider",
       "unlinkTitle": "Unlink provider",
       "unlinkBody": "Unlink {provider} from this account? They'll no longer be able to sign in with it.",
       "unlinkConfirm": "Unlink",
-      "unlinkCancel": "Cancel",
-      "unlinkClose": "Close",
       "unlinkSuccess": "Identity provider unlinked",
       "unlinkError": "Couldn't unlink the provider. Please try again.",
       "unlinkLastError": "This is the user's only sign-in method. Set a password first, then unlink."
@@ -369,13 +351,11 @@
       "title": "Leave without saving?",
       "description": "You have unsaved changes. If you leave this page they will be lost.",
       "confirm": "Leave without saving",
-      "stay": "Stay on page",
-      "close": "Close"
+      "stay": "Stay on page"
     },
     "loadError": {
       "title": "Couldn't load server settings",
-      "description": "Something went wrong while loading the server settings. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading the server settings. You can try again."
     },
     "general": {
       "title": "General",
@@ -538,9 +518,7 @@
       "deleteTitle": "Remove login photo",
       "deleteConfirm": "Remove the custom login photo? The default image will be used.",
       "deleteSuccess": "Login photo removed",
-      "deleteError": "Couldn't remove the login photo. Please try again.",
-      "cancel": "Cancel",
-      "close": "Close"
+      "deleteError": "Couldn't remove the login photo. Please try again."
     },
     "logs": {
       "title": "Server logs",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Couldn't load identity providers",
-      "description": "Something went wrong while loading the providers. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading the providers. You can try again."
     },
     "empty": {
       "title": "No identity providers yet",
@@ -638,8 +615,6 @@
       "description": "Configure an external provider for single sign-on",
       "create": "Add provider",
       "save": "Save changes",
-      "cancel": "Cancel",
-      "close": "Close",
       "template": "Start from a preset",
       "templateCustom": "Custom (no preset)",
       "name": "Name",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Couldn't load goals",
-      "description": "Something went wrong while loading your goals. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your goals. You can try again."
     },
     "empty": {
       "title": "No goals yet",
@@ -758,8 +732,6 @@
       "title": "Delete goal",
       "body": "Are you sure you want to delete this goal? This can't be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Goal deleted",
       "error": "Couldn't delete the goal. Please try again."
     },
@@ -770,8 +742,6 @@
       "description": "Set a target for an activity over a recurring period",
       "create": "Add goal",
       "save": "Save changes",
-      "cancel": "Cancel",
-      "close": "Close",
       "interval": "Interval",
       "activityType": "Activity type",
       "metric": "Goal type",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Security",
     "subtitle": "Manage your password, two-factor authentication and active sessions",
-    "retry": "Try again",
-    "cancel": "Cancel",
-    "close": "Close",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "mfaCode": "Authentication code",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrations",
     "subtitle": "Connect Strava and Garmin Connect to import your activities and gear",
-    "retry": "Try again",
-    "cancel": "Cancel",
-    "close": "Close",
     "connect": "Connect",
     "connected": "Connected",
     "options": "Options",
@@ -1299,7 +1263,6 @@
       "subtitle": "See what each import added, and undo it.",
       "empty": "No imports yet",
       "error": "Couldn't load your imports.",
-      "retry": "Try again",
       "running": "Running",
       "failed": "Failed",
       "filesFailed": "{count} failed",
@@ -1338,8 +1301,6 @@
       "keeps": "Will be kept – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "final": "This can't be reversed.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "progress": "Undoing the import… Activities deleted: {activities}.",
       "done": "Import undone. Deleted – activities: {activities}, gear: {gear}, components: {components}, health records: {health_records}.",
       "failed": "The undo stopped before it finished. You can try again.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Your username is changed in Security settings.",
     "error": {
       "title": "Couldn't load your profile",
-      "description": "Something went wrong while loading your profile. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your profile. You can try again."
     },
     "edit": {
       "button": "Edit profile",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Remove photo",
       "deleteConfirm": "Remove your profile photo? The default avatar will be used.",
       "deleteSuccess": "Photo removed",
-      "deleteError": "Couldn't remove the photo. Please try again.",
-      "cancel": "Cancel",
-      "close": "Close"
+      "deleteError": "Couldn't remove the photo. Please try again."
     },
     "privacy": {
       "title": "Privacy",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Change existing activities visibility?",
       "bulkVisibilityConfirmBody": "This updates every existing activity in your account to the selected visibility.",
       "bulkVisibilityConfirm": "Change visibility",
-      "bulkVisibilityCancel": "Cancel",
-      "bulkVisibilityClose": "Close",
       "bulkVisibilitySuccess": "Existing activities visibility updated",
       "bulkVisibilityError": "Couldn't update existing activities visibility. Please try again.",
       "hideTitle": "Hide from shared activities",
@@ -1432,8 +1388,7 @@
       "saveError": "Couldn't update default gear. Please try again.",
       "error": {
         "title": "Couldn't load default gear",
-        "description": "Something went wrong while loading your gear. You can try again.",
-        "retry": "Try again"
+        "description": "Something went wrong while loading your gear. You can try again."
       },
       "shoeActivities": "Shoe activities",
       "bikeActivities": "Bike activities",
@@ -1496,8 +1451,7 @@
       "empty": "You haven't blocked anyone.",
       "unblock": "Unblock",
       "unblockError": "Couldn't unblock this user. Please try again.",
-      "loadError": "Couldn't load your blocked users.",
-      "retry": "Try again"
+      "loadError": "Couldn't load your blocked users."
     },
     "tabs": {
       "label": "Profile sections",

@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Obvestil ni bilo mogoče naložiti",
-    "description": "Med nalaganjem obvestil je prišlo do napake.",
-    "retry": "Poskusi znova"
+    "description": "Med nalaganjem obvestil je prišlo do napake."
   },
   "types": {
     "newActivity": {

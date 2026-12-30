@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "此伺服器未啟用電子郵件驗證。",
   "errorNotFound": "我們找不到此連結對應的帳號。",
   "errorGeneral": "無法驗證您的電子郵件，請再試一次。",
-  "retry": "重試",
   "backToLogin": "返回登入",
   "resendTitle": "需要新連結？",
   "resendBody": "請輸入您註冊時使用的地址，如果仍在等待驗證，我們將寄出一封新的驗證郵件。",

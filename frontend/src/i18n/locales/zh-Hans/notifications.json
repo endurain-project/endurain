@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "无法加载通知",
-    "description": "加载通知时出错。",
-    "retry": "重试"
+    "description": "加载通知时出错。"
   },
   "types": {
     "newActivity": {

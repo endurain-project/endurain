@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti veiklų",
-      "description": "Įkeliant jūsų veiklas kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų veiklas kažkas nepavyko. Bandykite dar kartą."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti šilumos žemėlapio",
-      "description": "Patikrinkite ryšį ir bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Patikrinkite ryšį ir bandykite dar kartą."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Keisti įrangą",
     "noGears": "Suderinamos įrangos nerasta. Pirmiausia pridėkite įrangą įrangos puslapyje.",
     "optionsError": "Nepavyko įkelti įrangos.",
-    "retry": "Bandyti dar kartą",
     "unfitDropped": "Išsaugojus pašalinama įranga, kurios šis veiklos tipas nenaudoja.",
     "save": "Išsaugoti",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "saveSuccess": "Įranga atnaujinta",
     "saveError": "Nepavyko atnaujinti įrangos",
     "removeTitle": "Pašalinti įrangą",
@@ -362,8 +357,6 @@
     "edit": "Redaguoti veiklą",
     "deleteTitle": "Ištrinti veiklą",
     "deleteBody": "Ištrinti „{name}“? Šio veiksmo atšaukti negalima.",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "deleteSuccess": "Veikla ištrinta",
     "deleteError": "Nepavyko ištrinti veiklos",
     "deleteMultisportBody": "Ištrinti \"{name}\" ir visus jos etapus? Šio veiksmo anuliuoti negalima.",
@@ -388,8 +381,6 @@
     "delete": "Ištrinti",
     "deleteTitle": "Ištrinti nuotrauką",
     "deleteBody": "Ištrinti šią nuotrauką? Šio veiksmo atšaukti negalima.",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "deleteSuccess": "Nuotrauka ištrinta",
     "deleteError": "Nepavyko ištrinti nuotraukos",
     "expand": "Žiūrėti viso dydžio",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Šios veiklos patiktukai ir komentarai.",
       "likesTab": "Patiktukai ({count})",
-      "commentsTab": "Komentarai ({count})",
-      "close": "Uždaryti"
+      "commentsTab": "Komentarai ({count})"
     },
     "comments": {
       "loadError": "Nepavyko įkelti komentarų",
@@ -434,8 +424,6 @@
       "deleteTitle": "Ištrinti komentarą",
       "deleteBody": "Ištrinti šį komentarą? Šio veiksmo atšaukti negalima.",
       "deleteConfirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "deleted": "Komentaras ištrintas",
       "deleteError": "Nepavyko ištrinti komentaro"
     }
@@ -445,8 +433,6 @@
     "loading": "Įkeliama veikla",
     "loadError": "Nepavyko įkelti veiklos",
     "save": "Išsaugoti pakeitimus",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "name": "Pavadinimas",
     "nameRequired": "Įveskite veiklos pavadinimą",
     "type": "Veiklos tipas",
@@ -483,8 +469,6 @@
     "title": "Pridėti veiklą rankiniu būdu",
     "loading": "Ruošiama forma",
     "submit": "Pridėti veiklą",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "success": "Veikla pridėta",
     "error": "Nepavyko pridėti veiklos",
     "invalid": "Serveris atmetė vieną iš reikšmių. Patikrinkite jas ir bandykite dar kartą.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Nepavyko įkelti šios veiklos",
-    "description": "Įkeliant veiklą kažkas nepavyko. Bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant veiklą kažkas nepavyko. Bandykite dar kartą."
   },
   "notFound": {
     "title": "Veikla neprieinama",

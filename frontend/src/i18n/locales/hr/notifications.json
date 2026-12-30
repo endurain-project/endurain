@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Obavijesti se nisu mogle učitati",
-    "description": "Nešto je pošlo po zlu prilikom učitavanja vaših obavijesti.",
-    "retry": "Pokušaj ponovno"
+    "description": "Nešto je pošlo po zlu prilikom učitavanja vaših obavijesti."
   },
   "types": {
     "newActivity": {

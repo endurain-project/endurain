@@ -67,7 +67,7 @@ const locked = computed<ChartLockedDays | undefined>(() =>
     >
       <template #action>
         <Button variant="outline" size="sm" @click="query.refetch()">
-          {{ t('activities.error.retry') }}
+          {{ t('app.error.retry') }}
         </Button>
       </template>
     </ErrorState>

@@ -262,7 +262,7 @@ function retry(): void {
       <ErrorState
         :title="t('activities.heatmap.error.title')"
         :description="errorDescription"
-        :retry-label="t('activities.heatmap.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="retry"
       />
     </Card>

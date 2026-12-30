@@ -50,8 +50,6 @@
     "totalCost": "Custo total",
     "create": "Engadir equipamento",
     "save": "Gardar cambios",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "createSuccess": "Equipamento engadido",
     "updateSuccess": "Equipamento actualizado",
     "saveError": "Non se puido gardar o equipamento. Por favor, téntao de novo."
@@ -62,8 +60,6 @@
     "activities": "{count} actividade usa este equipamento; conservarase e quedará sen asignar. | {count} actividades usan este equipamento; conservaranse e quedarán sen asignar.",
     "components": "O seu compoñente ({count}) eliminarase. | Os seus {count} compoñentes eliminaranse.",
     "confirm": "Eliminar",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "success": "Equipamento eliminado",
     "deleting": "Eliminando…",
     "inProgress": "Este equipamento xa se está eliminando.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Non se puido cargar o equipamento",
-    "description": "Produciuse un erro ao cargar o teu equipamento.",
-    "retry": "Tentar de novo"
+    "description": "Produciuse un erro ao cargar o teu equipamento."
   },
   "empty": {
     "title": "Aínda non hai equipamento",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "A data de retirada debe ser posterior á data de compra.",
       "create": "Engadir compoñente",
       "save": "Gardar cambios",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "createSuccess": "Compoñente engadido",
       "updateSuccess": "Compoñente actualizado",
       "saveError": "Non se puido gardar o compoñente. Por favor, téntao de novo."
@@ -136,8 +129,6 @@
       "title": "Eliminar compoñente",
       "body": "Tes a certeza de que queres eliminar \"{name}\"? Esta acción non se pode desfacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "success": "Compoñente eliminado",
       "error": "Non se puido eliminar o compoñente. Por favor, téntao de novo."
     },

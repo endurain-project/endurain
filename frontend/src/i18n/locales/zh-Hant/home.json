@@ -30,8 +30,7 @@
     "following": "追蹤中",
     "error": {
       "title": "無法載入活動",
-      "description": "載入動態時發生問題。",
-      "retry": "重試"
+      "description": "載入動態時發生問題。"
     },
     "empty": {
       "mine": {

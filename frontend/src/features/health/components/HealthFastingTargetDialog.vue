@@ -117,8 +117,8 @@ watch(open, (isOpen) => {
     :title="t('health.fasting.target.title')"
     :description="t('health.fasting.target.description')"
     :submit-label="t('health.fasting.target.save')"
-    :cancel-label="t('health.fasting.target.cancel')"
-    :close-label="t('health.fasting.target.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     @submit="handleSubmit"
   >

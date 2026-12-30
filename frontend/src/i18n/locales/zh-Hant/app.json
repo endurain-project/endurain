@@ -8,10 +8,12 @@
   "error": {
     "title": "發生錯誤",
     "message": "此區塊載入失敗，您可以重試。",
-    "retry": "重試",
+    "retry": "再試一次",
     "toast": "發生錯誤，請再試一次。"
   },
   "loadMore": "載入更多",
+  "cancel": "取消",
+  "close": "關閉",
   "configError": {
     "title": "設定錯誤",
     "message": "應用程式無法連線到 Endurain 後端。這通常是由於缺少或錯誤設定了 ENDURAIN_HOST 環境變數，或是後端未執行。",
@@ -85,8 +87,6 @@
     "area": "照片裁切區域。使用方向鍵移動照片，使用 + 或 - 縮放。",
     "zoom": "縮放",
     "save": "儲存照片",
-    "cancel": "取消",
-    "close": "關閉",
     "loadError": "無法開啟此圖片。請選擇 JPEG、PNG 或 WebP 圖片。",
     "exportError": "無法處理照片，請再試一次。",
     "tooSmall": "這張照片太小。請選擇至少 {size} × {size} 像素的照片。"

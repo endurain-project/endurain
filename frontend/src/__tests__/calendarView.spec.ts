@@ -179,7 +179,7 @@ describe('CalendarView', () => {
     expect(cell.text()).toContain('Activity 1')
     expect(cell.text()).toContain('Activity 2')
     expect(cell.text()).toContain('80')
-    expect(cell.text()).toContain('8:00')
+    expect(cell.text()).toContain('8:00 h')
     expect(day(view, '2026-12-21').text()).not.toContain('Activity')
     expect(cell.get('button').attributes('aria-label')).toContain('2 activities')
   })

@@ -71,8 +71,7 @@
     "labelNoData": "無數據",
     "measured": "測量於{when}",
     "errorTitle": "無法載入您的健康數據",
-    "errorDescription": "載入每日健康統計時發生錯誤。請再試一次。",
-    "retry": "再試一次"
+    "errorDescription": "載入每日健康統計時發生錯誤。請再試一次。"
   },
   "weight": {
     "title": "體重",
@@ -110,8 +109,6 @@
       "muscleMass": "肌肉量",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "已記錄體重。",
       "updateSuccess": "體重記錄已更新。",
       "saveError": "無法儲存您的體重記錄。請再試一次。"
@@ -122,8 +119,6 @@
       "weight": "目標體重",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "體重目標已更新。",
       "saveError": "無法更新您的體重目標。請再試一次。"
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "無法載入您的體重記錄",
-      "description": "載入體重記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入體重記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除體重記錄",
       "body": "此體重記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "體重記錄已刪除。",
       "error": "無法刪除體重記錄。請再試一次。"
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "請輸入大於零的步數。",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "步數已記錄。",
       "updateSuccess": "步數記錄已更新。",
       "saveError": "無法儲存您的步數記錄。請再試一次。"
@@ -181,8 +171,6 @@
       "steps": "每日目標步數",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "步數目標已更新。",
       "saveError": "無法更新您的步數目標。請再試一次。"
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "無法載入您的步數記錄",
-      "description": "載入步數記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入步數記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除步數記錄",
       "body": "此步數記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "步數記錄已刪除。",
       "error": "無法刪除步數記錄。請再試一次。"
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "無法載入您的靜止心率記錄",
-      "description": "載入靜止心率數據時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入靜止心率數據時發生錯誤。請再試一次。"
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "無法載入您的 HRV 記錄",
-      "description": "載入 HRV 數據時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入 HRV 數據時發生錯誤。請再試一次。"
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "時長",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "睡眠已記錄。",
       "updateSuccess": "睡眠記錄已更新。",
       "saveError": "無法儲存您的睡眠記錄。請再試一次。",
@@ -375,8 +356,6 @@
       "minutes": "分鐘",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "睡眠目標已更新。",
       "saveError": "無法更新您的睡眠目標。請再試一次。"
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "無法載入您的睡眠記錄",
-      "description": "載入睡眠記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入睡眠記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除睡眠記錄",
       "body": "此睡眠記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "睡眠記錄已刪除。",
       "error": "無法刪除睡眠記錄。請再試一次。"
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "請輸入大於零的飲水量。",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "飲水已記錄。",
       "updateSuccess": "飲水記錄已更新。",
       "saveError": "無法儲存您的飲水記錄。請再試一次。"
@@ -434,8 +408,6 @@
       "amount": "每日目標",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "飲水目標已更新。",
       "saveError": "無法更新您的飲水目標。請再試一次。"
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "無法載入您的飲水記錄",
-      "description": "載入飲水記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入飲水記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除飲水記錄",
       "body": "此飲水記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "飲水記錄已刪除。",
       "error": "無法刪除飲水記錄。請再試一次。"
     }
@@ -505,8 +474,6 @@
       },
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "排便已記錄。",
       "updateSuccess": "排便記錄已更新。",
       "saveError": "無法儲存您的記錄。請再試一次。"
@@ -517,8 +484,6 @@
       "count": "每日目標次數",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "排便目標已更新。",
       "saveError": "無法更新您的目標。請再試一次。"
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "無法載入您的排便記錄",
-      "description": "載入排便記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入排便記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除排便記錄",
       "body": "此記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "記錄已刪除。",
       "error": "無法刪除此記錄。請再試一次。"
     }
@@ -601,8 +563,6 @@
       "notes": "備註",
       "create": "開始",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "斷食已開始。",
       "updateSuccess": "斷食記錄已更新。",
       "saveError": "無法儲存您的斷食記錄。請再試一次。",
@@ -616,8 +576,6 @@
       "minutes": "分鐘",
       "hint": "兩個欄位均留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "斷食目標已更新。",
       "saveError": "無法更新您的斷食目標。請再試一次。"
     },
@@ -636,8 +594,7 @@
         "body": "斷食將立即結束，並儲存為已取消，此操作無法復原。",
         "confirm": "取消斷食"
       },
-      "cancel": "繼續斷食",
-      "close": "關閉"
+      "cancel": "繼續斷食"
     },
     "empty": {
       "title": "尚無斷食記錄",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "無法載入您的斷食記錄",
-      "description": "載入斷食記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入斷食記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除斷食記錄",
       "body": "此斷食記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "斷食記錄已刪除。",
       "error": "無法刪除斷食記錄。請再試一次。"
     }
@@ -666,8 +620,6 @@
     "noKey": "無金鑰",
     "count": "{count} 個來源",
     "save": "儲存",
-    "cancel": "取消",
-    "close": "關閉",
     "saveError": "無法儲存您的變更。請再試一次。",
     "dateTaken": "您當天已有記錄。請改為編輯該記錄。",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "無法載入您的資料來源",
-      "description": "載入資料來源時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入資料來源時發生錯誤。請再試一次。"
     }
   }
 }

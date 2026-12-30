@@ -12,6 +12,8 @@
     "toast": "Nešto je pošlo naopako. Pokušajte ponovo."
   },
   "loadMore": "Učitaj još",
+  "cancel": "Otkaži",
+  "close": "Zatvori",
   "configError": {
     "title": "Greška u konfiguraciji",
     "message": "Aplikacija nije mogla da dosegne Endurain backend. To je obično uzrokovano nedostajućom ili pogrešno podešenom ENDURAIN_HOST promenljivom okruženja, ili time što backend nije pokrenut.",
@@ -85,8 +87,6 @@
     "area": "Oblast isecanja fotografije. Strelicama pomerate fotografiju, a tasterima + i - zumirate.",
     "zoom": "Zumiranje",
     "save": "Sačuvaj fotografiju",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "loadError": "Ovu sliku nije moguće otvoriti. Izaberite sliku u formatu JPEG, PNG ili WebP.",
     "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovo.",
     "tooSmall": "Ova fotografija je premala. Izaberite fotografiju od najmanje {size} × {size} piksela."

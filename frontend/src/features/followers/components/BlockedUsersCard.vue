@@ -44,7 +44,7 @@ function unblock(userId: string): void {
     <ErrorState
       v-else-if="blockedQuery.isError.value"
       :title="t('settings.profile.blockedUsers.loadError')"
-      :retry-label="t('settings.profile.blockedUsers.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="blockedQuery.refetch()"
     />
 

@@ -30,8 +30,7 @@
     "following": "Seguiti",
     "error": {
       "title": "Impossibile caricare le attività",
-      "description": "Si è verificato un errore durante il caricamento del feed.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento del feed."
     },
     "empty": {
       "mine": {

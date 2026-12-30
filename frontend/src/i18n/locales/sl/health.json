@@ -71,8 +71,7 @@
     "labelNoData": "Ni podatkov",
     "measured": "Izmerjeno {when}",
     "errorTitle": "Zdravstvenih podatkov ni bilo mogoče naložiti",
-    "errorDescription": "Med nalaganjem tvojih dnevnih zdravstvenih statistik je prišlo do napake. Prosim, poskusi znova.",
-    "retry": "Poskusi znova"
+    "errorDescription": "Med nalaganjem tvojih dnevnih zdravstvenih statistik je prišlo do napake. Prosim, poskusi znova."
   },
   "weight": {
     "title": "Teža",
@@ -110,8 +109,6 @@
       "muscleMass": "Mišična masa",
       "create": "Zabeleži",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Teža zabeležena.",
       "updateSuccess": "Vnos teže posodobljen.",
       "saveError": "Vnosa teže ni bilo mogoče shraniti. Prosim, poskusi znova."
@@ -122,8 +119,6 @@
       "weight": "Ciljna teža",
       "hint": "Pusti prazno, da odstraniš cilj.",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "saveSuccess": "Cilj teže posodobljen.",
       "saveError": "Cilja teže ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Zgodovine teže ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojih vnosov teže je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojih vnosov teže je prišlo do napake. Prosim, poskusi znova."
     },
     "delete": {
       "title": "Izbriši vnos teže",
       "body": "Ta vnos teže bo trajno izbrisan. Tega dejanja ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Vnos teže izbrisan.",
       "error": "Vnosa teže ni bilo mogoče izbrisati. Prosim, poskusi znova."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Vnesi število korakov večje od nič.",
       "create": "Zabeleži",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Koraki zabeleženi.",
       "updateSuccess": "Vnos korakov posodobljen.",
       "saveError": "Vnosa korakov ni bilo mogoče shraniti. Prosim, poskusi znova."
@@ -181,8 +171,6 @@
       "steps": "Ciljno število dnevnih korakov",
       "hint": "Pusti prazno, da odstraniš cilj.",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "saveSuccess": "Cilj korakov posodobljen.",
       "saveError": "Cilja korakov ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Zgodovine korakov ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojih vnosov korakov je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojih vnosov korakov je prišlo do napake. Prosim, poskusi znova."
     },
     "delete": {
       "title": "Izbriši vnos korakov",
       "body": "Ta vnos korakov bo trajno izbrisan. Tega dejanja ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Vnos korakov izbrisan.",
       "error": "Vnosa korakov ni bilo mogoče izbrisati. Prosim, poskusi znova."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Zgodovine srčnega utripa v mirovanju ni bilo mogoče naložiti",
-      "description": "Med nalaganjem podatkov o srčnem utripu v mirovanju je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem podatkov o srčnem utripu v mirovanju je prišlo do napake. Prosim, poskusi znova."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Zgodovine HRV ni bilo mogoče naložiti",
-      "description": "Med nalaganjem podatkov o HRV je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem podatkov o HRV je prišlo do napake. Prosim, poskusi znova."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Trajanje",
       "create": "Zabeleži",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Spanje zabeleženo.",
       "updateSuccess": "Vnos spanja posodobljen.",
       "saveError": "Vnosa spanja ni bilo mogoče shraniti. Prosim, poskusi znova.",
@@ -375,8 +356,6 @@
       "minutes": "Minute",
       "hint": "Pusti prazno, da odstraniš cilj.",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "saveSuccess": "Cilj spanja posodobljen.",
       "saveError": "Cilja spanja ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Zgodovine spanja ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojih vnosov spanja je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojih vnosov spanja je prišlo do napake. Prosim, poskusi znova."
     },
     "delete": {
       "title": "Izbriši vnos spanja",
       "body": "Ta vnos spanja bo trajno izbrisan. Tega dejanja ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Vnos spanja izbrisan.",
       "error": "Vnosa spanja ni bilo mogoče izbrisati. Prosim, poskusi znova."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Vnesi količino večjo od nič.",
       "create": "Zabeleži",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Voda zabeležena.",
       "updateSuccess": "Vnos vode posodobljen.",
       "saveError": "Vnosa vode ni bilo mogoče shraniti. Prosim, poskusi znova."
@@ -434,8 +408,6 @@
       "amount": "Dnevni cilj",
       "hint": "Pusti prazno, da odstraniš cilj.",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "saveSuccess": "Cilj vode posodobljen.",
       "saveError": "Cilja vode ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Zgodovine vode ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojih vnosov vode je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojih vnosov vode je prišlo do napake. Prosim, poskusi znova."
     },
     "delete": {
       "title": "Izbriši vnos vode",
       "body": "Ta vnos vode bo trajno izbrisan. Tega dejanja ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Vnos vode izbrisan.",
       "error": "Vnosa vode ni bilo mogoče izbrisati. Prosim, poskusi znova."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Zabeleži",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Prebavno gibanje zabeleženo.",
       "updateSuccess": "Prebavno gibanje posodobljeno.",
       "saveError": "Vnosa ni bilo mogoče shraniti. Prosim, poskusi znova."
@@ -517,8 +484,6 @@
       "count": "Cilj na dan",
       "hint": "Pusti prazno, da odstraniš cilj.",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "saveSuccess": "Cilj prebavnih gibanj posodobljen.",
       "saveError": "Cilja ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Zgodovine ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojih vnosov je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojih vnosov je prišlo do napake. Prosim, poskusi znova."
     },
     "delete": {
       "title": "Izbriši vnos",
       "body": "Ta vnos bo trajno izbrisan. Tega dejanja ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Vnos izbrisan.",
       "error": "Vnosa ni bilo mogoče izbrisati. Prosim, poskusi znova."
     }
@@ -601,8 +563,6 @@
       "notes": "Opombe",
       "create": "Začni",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Post začet.",
       "updateSuccess": "Seja posta posodobljena.",
       "saveError": "Seje posta ni bilo mogoče shraniti. Prosim, poskusi znova.",
@@ -616,8 +576,6 @@
       "minutes": "Minute",
       "hint": "Pusti obe polji prazni, da odstraniš cilj.",
       "save": "Shrani",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "saveSuccess": "Cilj posta posodobljen.",
       "saveError": "Cilja posta ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -636,8 +594,7 @@
         "body": "Post se zdaj konča in se shrani kot preklican. Tega ni mogoče razveljaviti.",
         "confirm": "Prekliči post"
       },
-      "cancel": "Nadaljuj s postom",
-      "close": "Zapri"
+      "cancel": "Nadaljuj s postom"
     },
     "empty": {
       "title": "Še ni postov",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Zgodovine posta ni bilo mogoče naložiti",
-      "description": "Med nalaganjem tvojih sej posta je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem tvojih sej posta je prišlo do napake. Prosim, poskusi znova."
     },
     "delete": {
       "title": "Izbriši sejo posta",
       "body": "Ta seja posta bo trajno izbrisana. Tega dejanja ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Seja posta izbrisana.",
       "error": "Seje posta ni bilo mogoče izbrisati. Prosim, poskusi znova."
     }
@@ -666,8 +620,6 @@
     "noKey": "Brez ključa",
     "count": "{count} vir | {count} vira | {count} viri | {count} virov",
     "save": "Shrani",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "saveError": "Spremembe ni bilo mogoče shraniti. Prosim, poskusi znova.",
     "dateTaken": "Za ta dan že imaš vnos. Raje uredi tisti vnos.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Tvojih virov podatkov ni bilo mogoče naložiti",
-      "description": "Pri nalaganju tvojih virov podatkov je šlo nekaj narobe. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Pri nalaganju tvojih virov podatkov je šlo nekaj narobe. Prosim, poskusi znova."
     }
   }
 }

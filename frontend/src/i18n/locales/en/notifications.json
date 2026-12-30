@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Couldn't load notifications",
-    "description": "Something went wrong while loading your notifications.",
-    "retry": "Try again"
+    "description": "Something went wrong while loading your notifications."
   },
   "types": {
     "newActivity": {

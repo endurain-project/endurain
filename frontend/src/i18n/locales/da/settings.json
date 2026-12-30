@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Kunne ikke indlæse brugere",
-      "description": "Noget gik galt under indlæsningen af brugerne. Du kan prøve igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af brugerne. Du kan prøve igen."
     },
     "empty": {
       "title": "Ingen brugere endnu",
@@ -165,8 +164,6 @@
       "requiredField": "Påkrævet felt",
       "create": "Tilføj bruger",
       "save": "Gem ændringer",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Bruger tilføjet",
       "updateSuccess": "Bruger opdateret",
       "conflict": "Det brugernavn eller den e-mail er allerede i brug",
@@ -182,8 +179,6 @@
       "title": "Slet bruger",
       "body": "Er du sikker på, at du vil slette \"{name}\"? Dette kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Bruger slettet",
       "error": "Kunne ikke slette brugeren. Prøv venligst igen.",
       "failed": "Sletningen af brugeren mislykkedes. Kontoen forbliver deaktiveret; slet den igen for at prøve igen."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Din adgangskode og tofaktorgodkendelse ændres i sikkerhedsindstillingerne.",
       "error": {
         "title": "Kunne ikke indlæse bruger",
-        "description": "Noget gik galt under indlæsningen af denne bruger. Du kan prøve igen.",
-        "retry": "Prøv igen"
+        "description": "Noget gik galt under indlæsningen af denne bruger. Du kan prøve igen."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Bekræft ny adgangskode",
       "required": "Adgangskode er påkrævet",
       "submit": "Nulstil adgangskode",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Adgangskode opdateret",
       "error": "Kunne ikke opdatere adgangskoden. Prøv venligst igen."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Enheder, der i øjeblikket er logget ind på denne konto",
       "empty": "Ingen aktive sessioner",
       "error": "Kunne ikke indlæse sessioner",
-      "retry": "Prøv igen",
       "lastActive": "Sidst aktiv {date}",
       "viaApp": "Logget ind via app: {address}",
       "unknownApp": "Ukendt app",
@@ -261,7 +252,6 @@
       "subtitle": "Kommentarer, som denne bruger har skrevet på aktiviteter",
       "empty": "Denne bruger har ingen kommentarer",
       "error": "Kommentarerne kunne ikke indlæses",
-      "retry": "Prøv igen",
       "viewActivity": "Se aktivitet",
       "delete": "Slet kommentar",
       "deleteTitle": "Slet kommentar",
@@ -274,7 +264,6 @@
       "title": "API-nøgler",
       "subtitle": "API-nøgler, som denne bruger har oprettet til scripts og tredjepartsværktøjer",
       "error": "Kunne ikke indlæse API-nøgler",
-      "retry": "Prøv igen",
       "empty": "Denne bruger har ingen API-nøgler",
       "revoke": "Tilbagekald",
       "revokeTitle": "Tilbagekald denne API-nøgle?",
@@ -296,8 +285,6 @@
       "removeTitle": "Fjern billede",
       "removeBody": "Fjern profilbilledet for {username}? Dette kan ikke fortrydes.",
       "removeConfirm": "Fjern billede",
-      "removeCancel": "Annullér",
-      "removeClose": "Luk",
       "invalid": "Vælg et billede under 10 MB",
       "uploadSuccess": "Billede opdateret",
       "uploadError": "Kunne ikke uploade billedet. Prøv venligst igen.",
@@ -316,24 +303,19 @@
       "rejectError": "Kunne ikke afvise tilmeldingen. Prøv venligst igen.",
       "rejectTitle": "Afvis tilmelding",
       "rejectBody": "Afvis og slet den afventende konto for {username}? Dette kan ikke fortrydes.",
-      "rejectConfirm": "Afvis tilmelding",
-      "rejectCancel": "Annullér",
-      "rejectClose": "Luk"
+      "rejectConfirm": "Afvis tilmelding"
     },
     "identityProviders": {
       "title": "Identitetsudbydere",
       "subtitle": "Single sign-on-konti knyttet til denne bruger",
       "empty": "Ingen tilknyttede identitetsudbydere",
       "error": "Kunne ikke indlæse identitetsudbydere",
-      "retry": "Prøv igen",
       "linkedAt": "Tilknyttet {date}",
       "unknownProvider": "Identitetsudbyder",
       "unlink": "Fjern tilknytning",
       "unlinkTitle": "Fjern tilknytning af udbyder",
       "unlinkBody": "Fjern tilknytningen af {provider} fra denne konto? De vil ikke længere kunne logge ind med den.",
       "unlinkConfirm": "Fjern tilknytning",
-      "unlinkCancel": "Annullér",
-      "unlinkClose": "Luk",
       "unlinkSuccess": "Identitetsudbyder fjernet",
       "unlinkError": "Kunne ikke fjerne tilknytningen af udbyderen. Prøv venligst igen.",
       "unlinkLastError": "Dette er brugerens eneste login-metode. Sæt en adgangskode først, og fjern derefter tilknytningen."
@@ -369,13 +351,11 @@
       "title": "Forlad uden at gemme?",
       "description": "Du har ugemte ændringer. Hvis du forlader siden, går de tabt.",
       "confirm": "Forlad uden at gemme",
-      "stay": "Bliv på siden",
-      "close": "Luk"
+      "stay": "Bliv på siden"
     },
     "loadError": {
       "title": "Kunne ikke indlæse serverindstillinger",
-      "description": "Noget gik galt under indlæsningen af serverindstillingerne. Du kan prøve igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af serverindstillingerne. Du kan prøve igen."
     },
     "general": {
       "title": "Generelt",
@@ -538,9 +518,7 @@
       "deleteTitle": "Fjern login-billede",
       "deleteConfirm": "Fjern det tilpassede login-billede? Standardbilledet vil blive brugt.",
       "deleteSuccess": "Login-billede fjernet",
-      "deleteError": "Kunne ikke fjerne login-billedet. Prøv venligst igen.",
-      "cancel": "Annullér",
-      "close": "Luk"
+      "deleteError": "Kunne ikke fjerne login-billedet. Prøv venligst igen."
     },
     "logs": {
       "title": "Serverlogs",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Kunne ikke indlæse identitetsudbydere",
-      "description": "Noget gik galt under indlæsningen af udbyderne. Du kan prøve igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af udbyderne. Du kan prøve igen."
     },
     "empty": {
       "title": "Ingen identitetsudbydere endnu",
@@ -638,8 +615,6 @@
       "description": "Konfigurér en ekstern udbyder til single sign-on",
       "create": "Tilføj udbyder",
       "save": "Gem ændringer",
-      "cancel": "Annullér",
-      "close": "Luk",
       "template": "Start fra en forudindstilling",
       "templateCustom": "Tilpasset (ingen forudindstilling)",
       "name": "Navn",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Kunne ikke indlæse mål",
-      "description": "Noget gik galt under indlæsningen af dine mål. Du kan prøve igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine mål. Du kan prøve igen."
     },
     "empty": {
       "title": "Ingen mål endnu",
@@ -758,8 +732,6 @@
       "title": "Slet mål",
       "body": "Er du sikker på, at du vil slette dette mål? Dette kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Mål slettet",
       "error": "Kunne ikke slette målet. Prøv venligst igen."
     },
@@ -770,8 +742,6 @@
       "description": "Sæt et mål for en aktivitet over en tilbagevendende periode",
       "create": "Tilføj mål",
       "save": "Gem ændringer",
-      "cancel": "Annullér",
-      "close": "Luk",
       "interval": "Interval",
       "activityType": "Aktivitetstype",
       "metric": "Måltype",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Sikkerhed",
     "subtitle": "Administrér din adgangskode, tofaktorgodkendelse og aktive sessioner",
-    "retry": "Prøv igen",
-    "cancel": "Annullér",
-    "close": "Luk",
     "showPassword": "Vis adgangskode",
     "hidePassword": "Skjul adgangskode",
     "mfaCode": "Godkendelseskode",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrationer",
     "subtitle": "Forbind Strava og Garmin Connect for at importere dine aktiviteter og udstyr",
-    "retry": "Prøv igen",
-    "cancel": "Annullér",
-    "close": "Luk",
     "connect": "Forbind",
     "connected": "Forbundet",
     "options": "Indstillinger",
@@ -1299,7 +1263,6 @@
       "subtitle": "Se, hvad hver import tilføjede, og fortryd den.",
       "empty": "Ingen importer endnu",
       "error": "Kunne ikke indlæse dine importer.",
-      "retry": "Prøv igen",
       "running": "I gang",
       "failed": "Mislykket",
       "filesFailed": "{count} mislykkedes",
@@ -1338,8 +1301,6 @@
       "keeps": "Beholdes – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
       "final": "Dette kan ikke gøres om.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "progress": "Fortryder importen… Slettede aktiviteter: {activities}.",
       "done": "Importen er fortrudt. Slettet – aktiviteter: {activities}, udstyr: {gear}, komponenter: {components}, sundhedsposter: {health_records}.",
       "failed": "Fortrydelsen stoppede, før den var færdig. Du kan prøve igen.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Dit brugernavn ændres i sikkerhedsindstillingerne.",
     "error": {
       "title": "Kunne ikke indlæse din profil",
-      "description": "Noget gik galt under indlæsningen af din profil. Du kan prøve igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af din profil. Du kan prøve igen."
     },
     "edit": {
       "button": "Redigér profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Fjern billede",
       "deleteConfirm": "Fjern dit profilbillede? Standardavataren vil blive brugt.",
       "deleteSuccess": "Billede fjernet",
-      "deleteError": "Kunne ikke fjerne billedet. Prøv venligst igen.",
-      "cancel": "Annullér",
-      "close": "Luk"
+      "deleteError": "Kunne ikke fjerne billedet. Prøv venligst igen."
     },
     "privacy": {
       "title": "Privatliv",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Skift synlighed for eksisterende aktiviteter?",
       "bulkVisibilityConfirmBody": "Dette opdaterer alle eksisterende aktiviteter på din konto til den valgte synlighed.",
       "bulkVisibilityConfirm": "Skift synlighed",
-      "bulkVisibilityCancel": "Annullér",
-      "bulkVisibilityClose": "Luk",
       "bulkVisibilitySuccess": "Synlighed for eksisterende aktiviteter opdateret",
       "bulkVisibilityError": "Kunne ikke opdatere synligheden for eksisterende aktiviteter. Prøv venligst igen.",
       "hideTitle": "Skjul fra delte aktiviteter",
@@ -1432,8 +1388,7 @@
       "saveError": "Kunne ikke opdatere standardudstyret. Prøv venligst igen.",
       "error": {
         "title": "Kunne ikke indlæse standardudstyr",
-        "description": "Noget gik galt under indlæsningen af dit udstyr. Du kan prøve igen.",
-        "retry": "Prøv igen"
+        "description": "Noget gik galt under indlæsningen af dit udstyr. Du kan prøve igen."
       },
       "shoeActivities": "Sko-aktiviteter",
       "bikeActivities": "Cykel-aktiviteter",
@@ -1496,8 +1451,7 @@
       "empty": "Du har ikke blokeret nogen.",
       "unblock": "Fjern blokering",
       "unblockError": "Kunne ikke fjerne blokeringen af denne bruger. Prøv igen.",
-      "loadError": "Kunne ikke indlæse dine blokerede brugere.",
-      "retry": "Prøv igen"
+      "loadError": "Kunne ikke indlæse dine blokerede brugere."
     },
     "tabs": {
       "label": "Profilsektioner",

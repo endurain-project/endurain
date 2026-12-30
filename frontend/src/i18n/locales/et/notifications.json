@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Teavitusi ei õnnestunud laadida",
-    "description": "Sinu teavituste laadimisel läks midagi valesti.",
-    "retry": "Proovi uuesti"
+    "description": "Sinu teavituste laadimisel läks midagi valesti."
   },
   "types": {
     "newActivity": {

@@ -146,7 +146,7 @@ function refetchList(): void {
       <div v-else-if="isError" class="flex flex-col items-center gap-2 px-4 py-8 text-center">
         <p class="text-body">{{ t('notifications.error.title') }}</p>
         <Button variant="outline" size="sm" @click="refetchList">
-          {{ t('notifications.error.retry') }}
+          {{ t('app.error.retry') }}
         </Button>
       </div>
 

@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Não foi possível carregar utilizadores",
-      "description": "Ocorreu um erro ao carregar os utilizadores. Podes tentar novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar os utilizadores. Podes tentar novamente."
     },
     "empty": {
       "title": "Ainda sem utilizadores",
@@ -165,8 +164,6 @@
       "requiredField": "Campo obrigatório",
       "create": "Adicionar utilizador",
       "save": "Guardar alterações",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Utilizador adicionado",
       "updateSuccess": "Utilizador atualizado",
       "conflict": "Esse nome de utilizador ou email já está em uso",
@@ -182,8 +179,6 @@
       "title": "Eliminar utilizador",
       "body": "Tens a certeza que queres eliminar \"{name}\"? Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Utilizador eliminado",
       "error": "Não foi possível eliminar o utilizador. Tenta novamente.",
       "failed": "Não foi possível eliminar o utilizador. A conta continua desativada; elimina-a novamente para tentar de novo."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "A tua palavra-passe e a autenticação de dois fatores são alteradas nas definições de Segurança.",
       "error": {
         "title": "Não foi possível carregar o utilizador",
-        "description": "Ocorreu um erro ao carregar este utilizador. Podes tentar novamente.",
-        "retry": "Tentar novamente"
+        "description": "Ocorreu um erro ao carregar este utilizador. Podes tentar novamente."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Confirmar nova palavra-passe",
       "required": "A palavra-passe é obrigatória",
       "submit": "Repor palavra-passe",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Palavra-passe atualizada",
       "error": "Não foi possível atualizar a palavra-passe. Tenta novamente."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Dispositivos atualmente com sessão iniciada nesta conta",
       "empty": "Sem sessões ativas",
       "error": "Não foi possível carregar as sessões",
-      "retry": "Tentar novamente",
       "lastActive": "Último acesso {date}",
       "viaApp": "Sessão iniciada através da aplicação: {address}",
       "unknownApp": "Aplicação desconhecida",
@@ -261,7 +252,6 @@
       "subtitle": "Comentários que este utilizador deixou em atividades",
       "empty": "Este utilizador não tem comentários",
       "error": "Não foi possível carregar os comentários",
-      "retry": "Tentar novamente",
       "viewActivity": "Ver atividade",
       "delete": "Eliminar comentário",
       "deleteTitle": "Eliminar comentário",
@@ -274,7 +264,6 @@
       "title": "Chaves de API",
       "subtitle": "Chaves de API que este utilizador criou para scripts e ferramentas de terceiros",
       "error": "Não foi possível carregar as chaves de API",
-      "retry": "Tentar novamente",
       "empty": "Este utilizador não tem chaves de API",
       "revoke": "Revogar",
       "revokeTitle": "Revogar esta chave de API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Remover foto",
       "removeBody": "Remover a foto de perfil de {username}? Esta ação não pode ser desfeita.",
       "removeConfirm": "Remover foto",
-      "removeCancel": "Cancelar",
-      "removeClose": "Fechar",
       "invalid": "Escolhe uma imagem com menos de 10 MB",
       "uploadSuccess": "Foto atualizada",
       "uploadError": "Não foi possível carregar a foto. Tenta novamente.",
@@ -316,24 +303,19 @@
       "rejectError": "Não foi possível rejeitar o registo. Tenta novamente.",
       "rejectTitle": "Rejeitar registo",
       "rejectBody": "Rejeitar e eliminar a conta pendente de {username}? Esta ação não pode ser desfeita.",
-      "rejectConfirm": "Rejeitar registo",
-      "rejectCancel": "Cancelar",
-      "rejectClose": "Fechar"
+      "rejectConfirm": "Rejeitar registo"
     },
     "identityProviders": {
       "title": "Fornecedores de identidade",
       "subtitle": "Contas de início de sessão único associadas a este utilizador",
       "empty": "Sem fornecedores de identidade associados",
       "error": "Não foi possível carregar os fornecedores de identidade",
-      "retry": "Tentar novamente",
       "linkedAt": "Associado em {date}",
       "unknownProvider": "Fornecedor de identidade",
       "unlink": "Desassociar fornecedor",
       "unlinkTitle": "Desassociar fornecedor",
       "unlinkBody": "Desassociar {provider} desta conta? Não será possível iniciar sessão com ele.",
       "unlinkConfirm": "Desassociar",
-      "unlinkCancel": "Cancelar",
-      "unlinkClose": "Fechar",
       "unlinkSuccess": "Fornecedor de identidade desassociado",
       "unlinkError": "Não foi possível desassociar o fornecedor. Tenta novamente.",
       "unlinkLastError": "Este é o único método de início de sessão do utilizador. Define uma palavra-passe primeiro e depois desassocia."
@@ -369,13 +351,11 @@
       "title": "Sair sem guardar?",
       "description": "Tem alterações não guardadas. Se sair desta página, serão perdidas.",
       "confirm": "Sair sem guardar",
-      "stay": "Ficar na página",
-      "close": "Fechar"
+      "stay": "Ficar na página"
     },
     "loadError": {
       "title": "Não foi possível carregar as definições do servidor",
-      "description": "Ocorreu um erro ao carregar as definições do servidor. Podes tentar novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as definições do servidor. Podes tentar novamente."
     },
     "general": {
       "title": "Geral",
@@ -538,9 +518,7 @@
       "deleteTitle": "Remover foto de início de sessão",
       "deleteConfirm": "Remover a foto de início de sessão personalizada? A imagem predefinida será usada.",
       "deleteSuccess": "Foto de início de sessão removida",
-      "deleteError": "Não foi possível remover a foto de início de sessão. Tenta novamente.",
-      "cancel": "Cancelar",
-      "close": "Fechar"
+      "deleteError": "Não foi possível remover a foto de início de sessão. Tenta novamente."
     },
     "logs": {
       "title": "Registos do servidor",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Não foi possível carregar os fornecedores de identidade",
-      "description": "Ocorreu um erro ao carregar os fornecedores. Podes tentar novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar os fornecedores. Podes tentar novamente."
     },
     "empty": {
       "title": "Ainda sem fornecedores de identidade",
@@ -638,8 +615,6 @@
       "description": "Configurar um fornecedor externo para início de sessão único",
       "create": "Adicionar fornecedor",
       "save": "Guardar alterações",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "template": "Começar de uma predefinição",
       "templateCustom": "Personalizado (sem predefinição)",
       "name": "Nome",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Não foi possível carregar os objetivos",
-      "description": "Ocorreu um erro ao carregar os teus objetivos. Podes tentar novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar os teus objetivos. Podes tentar novamente."
     },
     "empty": {
       "title": "Ainda sem objetivos",
@@ -758,8 +732,6 @@
       "title": "Eliminar objetivo",
       "body": "Tens a certeza que queres eliminar este objetivo? Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Objetivo eliminado",
       "error": "Não foi possível eliminar o objetivo. Tenta novamente."
     },
@@ -770,8 +742,6 @@
       "description": "Define uma meta para uma atividade durante um período recorrente",
       "create": "Adicionar objetivo",
       "save": "Guardar alterações",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "interval": "Intervalo",
       "activityType": "Tipo de atividade",
       "metric": "Tipo de objetivo",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Segurança",
     "subtitle": "Gere a tua palavra-passe, autenticação de dois fatores e sessões ativas",
-    "retry": "Tentar novamente",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "showPassword": "Mostrar palavra-passe",
     "hidePassword": "Ocultar palavra-passe",
     "mfaCode": "Código de autenticação",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrações",
     "subtitle": "Liga Strava e Garmin Connect para importar as tuas atividades e equipamento",
-    "retry": "Tentar novamente",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "connect": "Ligar",
     "connected": "Ligado",
     "options": "Opções",
@@ -1299,7 +1263,6 @@
       "subtitle": "Vê o que cada importação adicionou e anula-a.",
       "empty": "Ainda não há importações",
       "error": "Não foi possível carregar as tuas importações.",
-      "retry": "Tentar novamente",
       "running": "Em curso",
       "failed": "Falhou",
       "filesFailed": "{count} com falha",
@@ -1338,8 +1301,6 @@
       "keeps": "Será mantido – atividades: {activities}, equipamento: {gear}, componentes: {components}, registos de saúde: {health_records}.",
       "final": "Esta ação não pode ser revertida.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "progress": "A anular a importação… Atividades eliminadas: {activities}.",
       "done": "Importação anulada. Eliminado – atividades: {activities}, equipamento: {gear}, componentes: {components}, registos de saúde: {health_records}.",
       "failed": "A anulação parou antes de terminar. Podes tentar novamente.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "O teu nome de utilizador é alterado nas definições de Segurança.",
     "error": {
       "title": "Não foi possível carregar o teu perfil",
-      "description": "Ocorreu um erro ao carregar o teu perfil. Podes tentar novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar o teu perfil. Podes tentar novamente."
     },
     "edit": {
       "button": "Editar perfil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Remover foto",
       "deleteConfirm": "Remover a tua foto de perfil? O avatar predefinido será usado.",
       "deleteSuccess": "Foto removida",
-      "deleteError": "Não foi possível remover a foto. Tenta novamente.",
-      "cancel": "Cancelar",
-      "close": "Fechar"
+      "deleteError": "Não foi possível remover a foto. Tenta novamente."
     },
     "privacy": {
       "title": "Privacidade",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Alterar visibilidade das atividades existentes?",
       "bulkVisibilityConfirmBody": "Isto atualiza todas as atividades existentes na tua conta para a visibilidade selecionada.",
       "bulkVisibilityConfirm": "Alterar visibilidade",
-      "bulkVisibilityCancel": "Cancelar",
-      "bulkVisibilityClose": "Fechar",
       "bulkVisibilitySuccess": "Visibilidade das atividades existentes atualizada",
       "bulkVisibilityError": "Não foi possível atualizar a visibilidade das atividades existentes. Tenta novamente.",
       "hideTitle": "Ocultar das atividades partilhadas",
@@ -1432,8 +1388,7 @@
       "saveError": "Não foi possível atualizar o equipamento predefinido. Tenta novamente.",
       "error": {
         "title": "Não foi possível carregar o equipamento predefinido",
-        "description": "Ocorreu um erro ao carregar o teu equipamento. Podes tentar novamente.",
-        "retry": "Tentar novamente"
+        "description": "Ocorreu um erro ao carregar o teu equipamento. Podes tentar novamente."
       },
       "shoeActivities": "Atividades com calçado",
       "bikeActivities": "Atividades de ciclismo",
@@ -1496,8 +1451,7 @@
       "empty": "Não bloqueaste ninguém.",
       "unblock": "Desbloquear",
       "unblockError": "Não foi possível desbloquear este utilizador. Tenta novamente.",
-      "loadError": "Não foi possível carregar os teus utilizadores bloqueados.",
-      "retry": "Tentar novamente"
+      "loadError": "Não foi possível carregar os teus utilizadores bloqueados."
     },
     "tabs": {
       "label": "Secções do perfil",

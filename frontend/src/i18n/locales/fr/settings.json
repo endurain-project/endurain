@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Impossible de charger les utilisateurs",
-      "description": "Une erreur s'est produite lors du chargement des utilisateurs. Vous pouvez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement des utilisateurs. Vous pouvez réessayer."
     },
     "empty": {
       "title": "Aucun utilisateur pour l'instant",
@@ -165,8 +164,6 @@
       "requiredField": "Champ obligatoire",
       "create": "Ajouter l'utilisateur",
       "save": "Enregistrer les modifications",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Utilisateur ajouté",
       "updateSuccess": "Utilisateur mis à jour",
       "conflict": "Ce nom d'utilisateur ou cet e-mail est déjà utilisé",
@@ -182,8 +179,6 @@
       "title": "Supprimer l'utilisateur",
       "body": "Êtes-vous sûr(e) de vouloir supprimer \"{name}\" ? Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Utilisateur supprimé",
       "error": "Impossible de supprimer l'utilisateur. Veuillez réessayer.",
       "failed": "La suppression de l'utilisateur a échoué. Le compte reste désactivé ; supprimez-le à nouveau pour réessayer."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Votre mot de passe et l'authentification à deux facteurs se modifient dans les paramètres de sécurité.",
       "error": {
         "title": "Impossible de charger l'utilisateur",
-        "description": "Une erreur s'est produite lors du chargement de cet utilisateur. Vous pouvez réessayer.",
-        "retry": "Réessayer"
+        "description": "Une erreur s'est produite lors du chargement de cet utilisateur. Vous pouvez réessayer."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Confirmer le nouveau mot de passe",
       "required": "Le mot de passe est obligatoire",
       "submit": "Réinitialiser le mot de passe",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Mot de passe mis à jour",
       "error": "Impossible de mettre à jour le mot de passe. Veuillez réessayer."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Appareils actuellement connectés à ce compte",
       "empty": "Aucune session active",
       "error": "Impossible de charger les sessions",
-      "retry": "Réessayer",
       "lastActive": "Dernière activité le {date}",
       "viaApp": "Connecté via l'application : {address}",
       "unknownApp": "Application inconnue",
@@ -261,7 +252,6 @@
       "subtitle": "Commentaires laissés par cet utilisateur sur des activités",
       "empty": "Cet utilisateur n'a aucun commentaire",
       "error": "Impossible de charger les commentaires",
-      "retry": "Réessayer",
       "viewActivity": "Voir l'activité",
       "delete": "Supprimer le commentaire",
       "deleteTitle": "Supprimer le commentaire",
@@ -274,7 +264,6 @@
       "title": "Clés API",
       "subtitle": "Clés d'API que cet utilisateur a créées pour des scripts et des outils tiers",
       "error": "Impossible de charger les clés d'API",
-      "retry": "Réessayer",
       "empty": "Cet utilisateur n'a aucune clé d'API",
       "revoke": "Révoquer",
       "revokeTitle": "Révoquer cette clé d'API ?",
@@ -296,8 +285,6 @@
       "removeTitle": "Supprimer la photo",
       "removeBody": "Supprimer la photo de profil de {username} ? Cette action est irréversible.",
       "removeConfirm": "Supprimer la photo",
-      "removeCancel": "Annuler",
-      "removeClose": "Fermer",
       "invalid": "Choisissez une image de moins de 10 Mo",
       "uploadSuccess": "Photo mise à jour",
       "uploadError": "Impossible de téléverser la photo. Veuillez réessayer.",
@@ -316,24 +303,19 @@
       "rejectError": "Impossible de rejeter l'inscription. Veuillez réessayer.",
       "rejectTitle": "Rejeter l'inscription",
       "rejectBody": "Rejeter et supprimer le compte en attente de {username} ? Cette action est irréversible.",
-      "rejectConfirm": "Rejeter l'inscription",
-      "rejectCancel": "Annuler",
-      "rejectClose": "Fermer"
+      "rejectConfirm": "Rejeter l'inscription"
     },
     "identityProviders": {
       "title": "Fournisseurs d'identité",
       "subtitle": "Comptes d'authentification unique liés à cet utilisateur",
       "empty": "Aucun fournisseur d'identité lié",
       "error": "Impossible de charger les fournisseurs d'identité",
-      "retry": "Réessayer",
       "linkedAt": "Lié le {date}",
       "unknownProvider": "Fournisseur d'identité",
       "unlink": "Délier le fournisseur",
       "unlinkTitle": "Délier le fournisseur",
       "unlinkBody": "Délier {provider} de ce compte ? L'utilisateur ne pourra plus se connecter avec ce fournisseur.",
       "unlinkConfirm": "Délier",
-      "unlinkCancel": "Annuler",
-      "unlinkClose": "Fermer",
       "unlinkSuccess": "Fournisseur d'identité délié",
       "unlinkError": "Impossible de délier le fournisseur. Veuillez réessayer.",
       "unlinkLastError": "Il s'agit de la seule méthode de connexion de l'utilisateur. Définissez d'abord un mot de passe, puis déliez."
@@ -369,13 +351,11 @@
       "title": "Quitter sans enregistrer ?",
       "description": "Vous avez des modifications non enregistrées. Si vous quittez cette page, elles seront perdues.",
       "confirm": "Quitter sans enregistrer",
-      "stay": "Rester sur la page",
-      "close": "Fermer"
+      "stay": "Rester sur la page"
     },
     "loadError": {
       "title": "Impossible de charger les paramètres du serveur",
-      "description": "Une erreur s'est produite lors du chargement des paramètres du serveur. Vous pouvez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement des paramètres du serveur. Vous pouvez réessayer."
     },
     "general": {
       "title": "Général",
@@ -538,9 +518,7 @@
       "deleteTitle": "Supprimer la photo de connexion",
       "deleteConfirm": "Supprimer la photo de connexion personnalisée ? L'image par défaut sera utilisée.",
       "deleteSuccess": "Photo de connexion supprimée",
-      "deleteError": "Impossible de supprimer la photo de connexion. Veuillez réessayer.",
-      "cancel": "Annuler",
-      "close": "Fermer"
+      "deleteError": "Impossible de supprimer la photo de connexion. Veuillez réessayer."
     },
     "logs": {
       "title": "Journaux du serveur",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Impossible de charger les fournisseurs d'identité",
-      "description": "Une erreur s'est produite lors du chargement des fournisseurs. Vous pouvez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement des fournisseurs. Vous pouvez réessayer."
     },
     "empty": {
       "title": "Aucun fournisseur d'identité pour l'instant",
@@ -638,8 +615,6 @@
       "description": "Configurez un fournisseur externe pour l'authentification unique",
       "create": "Ajouter le fournisseur",
       "save": "Enregistrer les modifications",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "template": "Commencer depuis un préréglage",
       "templateCustom": "Personnalisé (aucun préréglage)",
       "name": "Nom",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Impossible de charger les objectifs",
-      "description": "Une erreur s'est produite lors du chargement de vos objectifs. Vous pouvez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos objectifs. Vous pouvez réessayer."
     },
     "empty": {
       "title": "Aucun objectif pour l'instant",
@@ -758,8 +732,6 @@
       "title": "Supprimer l'objectif",
       "body": "Êtes-vous sûr(e) de vouloir supprimer cet objectif ? Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Objectif supprimé",
       "error": "Impossible de supprimer l'objectif. Veuillez réessayer."
     },
@@ -770,8 +742,6 @@
       "description": "Définissez une cible pour une activité sur une période récurrente",
       "create": "Ajouter l'objectif",
       "save": "Enregistrer les modifications",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "interval": "Intervalle",
       "activityType": "Type d'activité",
       "metric": "Type d'objectif",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Sécurité",
     "subtitle": "Gérez votre mot de passe, l'authentification à deux facteurs et les sessions actives",
-    "retry": "Réessayer",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "mfaCode": "Code d'authentification",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Intégrations",
     "subtitle": "Connectez Strava et Garmin Connect pour importer vos activités et équipements",
-    "retry": "Réessayer",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "connect": "Connecter",
     "connected": "Connecté",
     "options": "Options",
@@ -1299,7 +1263,6 @@
       "subtitle": "Voyez ce que chaque importation a ajouté et annulez-la.",
       "empty": "Aucune importation pour l'instant",
       "error": "Impossible de charger vos importations.",
-      "retry": "Réessayer",
       "running": "En cours",
       "failed": "Échec",
       "filesFailed": "{count} en échec",
@@ -1338,8 +1301,6 @@
       "keeps": "Seront conservés – activités : {activities}, équipements : {gear}, composants : {components}, données de santé : {health_records}.",
       "final": "Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "progress": "Annulation de l'importation… Activités supprimées : {activities}.",
       "done": "Importation annulée. Supprimés – activités : {activities}, équipements : {gear}, composants : {components}, données de santé : {health_records}.",
       "failed": "L'annulation s'est arrêtée avant la fin. Vous pouvez réessayer.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Votre nom d'utilisateur se modifie dans les paramètres de sécurité.",
     "error": {
       "title": "Impossible de charger votre profil",
-      "description": "Une erreur s'est produite lors du chargement de votre profil. Vous pouvez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de votre profil. Vous pouvez réessayer."
     },
     "edit": {
       "button": "Modifier le profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Supprimer la photo",
       "deleteConfirm": "Supprimer votre photo de profil ? L'avatar par défaut sera utilisé.",
       "deleteSuccess": "Photo supprimée",
-      "deleteError": "Impossible de supprimer la photo. Veuillez réessayer.",
-      "cancel": "Annuler",
-      "close": "Fermer"
+      "deleteError": "Impossible de supprimer la photo. Veuillez réessayer."
     },
     "privacy": {
       "title": "Confidentialité",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Modifier la visibilité des activités existantes ?",
       "bulkVisibilityConfirmBody": "Ceci met à jour toutes les activités existantes de votre compte avec la visibilité sélectionnée.",
       "bulkVisibilityConfirm": "Modifier la visibilité",
-      "bulkVisibilityCancel": "Annuler",
-      "bulkVisibilityClose": "Fermer",
       "bulkVisibilitySuccess": "Visibilité des activités existantes mise à jour",
       "bulkVisibilityError": "Impossible de mettre à jour la visibilité des activités existantes. Veuillez réessayer.",
       "hideTitle": "Masquer des activités partagées",
@@ -1432,8 +1388,7 @@
       "saveError": "Impossible de mettre à jour l'équipement par défaut. Veuillez réessayer.",
       "error": {
         "title": "Impossible de charger l'équipement par défaut",
-        "description": "Une erreur s'est produite lors du chargement de vos équipements. Vous pouvez réessayer.",
-        "retry": "Réessayer"
+        "description": "Une erreur s'est produite lors du chargement de vos équipements. Vous pouvez réessayer."
       },
       "shoeActivities": "Activités chaussures",
       "bikeActivities": "Activités vélo",
@@ -1496,8 +1451,7 @@
       "empty": "Vous n'avez bloqué personne.",
       "unblock": "Débloquer",
       "unblockError": "Impossible de débloquer cet utilisateur. Veuillez réessayer.",
-      "loadError": "Impossible de charger vos utilisateurs bloqués.",
-      "retry": "Réessayer"
+      "loadError": "Impossible de charger vos utilisateurs bloqués."
     },
     "tabs": {
       "label": "Sections du profil",

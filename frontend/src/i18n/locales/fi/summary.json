@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Yhteenvetoa ei voitu ladata",
-    "description": "Tilastojesi lataamisessa tapahtui virhe. Tarkista yhteytesi ja yritä uudelleen.",
-    "retry": "Yritä uudelleen"
+    "description": "Tilastojesi lataamisessa tapahtui virhe. Tarkista yhteytesi ja yritä uudelleen."
   }
 }

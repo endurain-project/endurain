@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "La verifica dell'e-mail non è attiva su questo server.",
   "errorNotFound": "Non abbiamo trovato un account per questo link.",
   "errorGeneral": "Impossibile verificare la tua email. Riprova.",
-  "retry": "Riprova",
   "backToLogin": "Torna all'accesso",
   "resendTitle": "Ti serve un nuovo link?",
   "resendBody": "Inserisci l'indirizzo con cui ti sei registrato e invieremo una nuova e-mail di verifica se è ancora in attesa.",

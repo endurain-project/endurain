@@ -50,8 +50,6 @@
     "totalCost": "Celkové náklady",
     "create": "Přidat vybavení",
     "save": "Uložit změny",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "createSuccess": "Vybavení přidáno",
     "updateSuccess": "Vybavení aktualizováno",
     "saveError": "Nepodařilo se uložit vybavení. Zkuste to prosím znovu."
@@ -62,8 +60,6 @@
     "activities": "{count} aktivita používá toto vybavení; zůstane zachována a bude odpojena. | {count} aktivity používají toto vybavení; zůstanou zachovány a budou odpojeny. | {count} aktivit používá toto vybavení; zůstanou zachovány a budou odpojeny.",
     "components": "Jeho {count} součást bude smazána. | Jeho {count} součásti budou smazány. | Jeho {count} součástí bude smazáno.",
     "confirm": "Smazat",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "success": "Vybavení smazáno",
     "deleting": "Mazání…",
     "inProgress": "Toto vybavení se už maže.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Nepodařilo se načíst vybavení",
-    "description": "Při načítání vašeho vybavení se něco pokazilo.",
-    "retry": "Zkusit znovu"
+    "description": "Při načítání vašeho vybavení se něco pokazilo."
   },
   "empty": {
     "title": "Zatím žádné vybavení",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "Datum vyřazení musí být po datu zakoupení.",
       "create": "Přidat komponentu",
       "save": "Uložit změny",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Komponenta přidána",
       "updateSuccess": "Komponenta aktualizována",
       "saveError": "Nepodařilo se uložit komponentu. Zkuste to prosím znovu."
@@ -136,8 +129,6 @@
       "title": "Smazat komponentu",
       "body": "Opravdu chcete smazat „{name}“? Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Komponenta smazána",
       "error": "Nepodařilo se smazat komponentu. Zkuste to prosím znovu."
     },

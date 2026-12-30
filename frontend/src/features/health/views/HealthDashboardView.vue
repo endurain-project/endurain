@@ -434,7 +434,7 @@ const groups = computed<CardGroup[]>(() => {
       <ErrorState
         :title="t('health.dashboard.errorTitle')"
         :description="t('health.dashboard.errorDescription')"
-        :retry-label="t('health.dashboard.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="refetch"
       />
     </Card>

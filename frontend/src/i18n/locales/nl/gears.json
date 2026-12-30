@@ -50,8 +50,6 @@
     "totalCost": "Totale kosten",
     "create": "Uitrusting toevoegen",
     "save": "Wijzigingen opslaan",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "createSuccess": "Uitrusting toegevoegd",
     "updateSuccess": "Uitrusting bijgewerkt",
     "saveError": "Uitrusting kon niet worden opgeslagen. Probeer het opnieuw."
@@ -62,8 +60,6 @@
     "activities": "{count} activiteit gebruikt deze uitrusting; die blijft bewaard en wordt losgekoppeld. | {count} activiteiten gebruiken deze uitrusting; ze blijven bewaard en worden losgekoppeld.",
     "components": "Het bijbehorende onderdeel ({count}) wordt verwijderd. | De bijbehorende {count} onderdelen worden verwijderd.",
     "confirm": "Verwijderen",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "success": "Uitrusting verwijderd",
     "deleting": "Verwijderen…",
     "inProgress": "Deze uitrusting wordt al verwijderd.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Uitrusting kon niet worden geladen",
-    "description": "Er is iets misgegaan bij het laden van je uitrusting.",
-    "retry": "Opnieuw proberen"
+    "description": "Er is iets misgegaan bij het laden van je uitrusting."
   },
   "empty": {
     "title": "Nog geen uitrusting",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "De uitdienstdatum moet na de aankoopdatum liggen.",
       "create": "Onderdeel toevoegen",
       "save": "Wijzigingen opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Onderdeel toegevoegd",
       "updateSuccess": "Onderdeel bijgewerkt",
       "saveError": "Onderdeel kon niet worden opgeslagen. Probeer het opnieuw."
@@ -136,8 +129,6 @@
       "title": "Onderdeel verwijderen",
       "body": "Weet je zeker dat je \"{name}\" wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Onderdeel verwijderd",
       "error": "Onderdeel kon niet worden verwijderd. Probeer het opnieuw."
     },

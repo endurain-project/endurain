@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "E-posti kinnitamine ei ole selles serveris sisse lülitatud.",
   "errorNotFound": "Me ei leidnud sellele lingile vastavat kontot.",
   "errorGeneral": "Sinu e-posti ei õnnestunud kinnitada. Palun proovi uuesti.",
-  "retry": "Proovi uuesti",
   "backToLogin": "Tagasi sisselogimisse",
   "resendTitle": "Vajad uut linki?",
   "resendBody": "Sisesta aadress, millega registreerusid, ja me saadame uue kinnituskirja, kui see on veel ootel.",

@@ -71,8 +71,7 @@
     "labelNoData": "Sen datos",
     "measured": "Medido {when}",
     "errorTitle": "Non se puideron cargar os teus datos de saúde",
-    "errorDescription": "Produciuse un erro ao cargar as túas estatísticas de saúde diaria. Por favor, téntao de novo.",
-    "retry": "Tentar de novo"
+    "errorDescription": "Produciuse un erro ao cargar as túas estatísticas de saúde diaria. Por favor, téntao de novo."
   },
   "weight": {
     "title": "Peso",
@@ -110,8 +109,6 @@
       "muscleMass": "Masa muscular",
       "create": "Rexistrar",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "createSuccess": "Peso rexistrado.",
       "updateSuccess": "Entrada de peso actualizada.",
       "saveError": "Non se puido gardar a entrada de peso. Por favor, téntao de novo."
@@ -122,8 +119,6 @@
       "weight": "Peso obxectivo",
       "hint": "Deixa baleiro para eliminar o teu obxectivo.",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "saveSuccess": "Obxectivo de peso actualizado.",
       "saveError": "Non se puido actualizar o obxectivo de peso. Por favor, téntao de novo."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Non se puido cargar o historial de peso",
-      "description": "Produciuse un erro ao cargar as entradas de peso. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar as entradas de peso. Por favor, téntao de novo."
     },
     "delete": {
       "title": "Eliminar entrada de peso",
       "body": "Esta entrada de peso eliminarse permanentemente. Esta acción non se pode desfacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "success": "Entrada de peso eliminada.",
       "error": "Non se puido eliminar a entrada de peso. Por favor, téntao de novo."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Introduce un reconto de pasos maior que cero.",
       "create": "Rexistrar",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "createSuccess": "Pasos rexistrados.",
       "updateSuccess": "Entrada de pasos actualizada.",
       "saveError": "Non se puido gardar a entrada de pasos. Por favor, téntao de novo."
@@ -181,8 +171,6 @@
       "steps": "Pasos diarios obxectivo",
       "hint": "Deixa baleiro para eliminar o teu obxectivo.",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "saveSuccess": "Obxectivo de pasos actualizado.",
       "saveError": "Non se puido actualizar o obxectivo de pasos. Por favor, téntao de novo."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Non se puido cargar o historial de pasos",
-      "description": "Produciuse un erro ao cargar as entradas de pasos. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar as entradas de pasos. Por favor, téntao de novo."
     },
     "delete": {
       "title": "Eliminar entrada de pasos",
       "body": "Esta entrada de pasos eliminarse permanentemente. Esta acción non se pode desfacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "success": "Entrada de pasos eliminada.",
       "error": "Non se puido eliminar a entrada de pasos. Por favor, téntao de novo."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Non se puido cargar o historial de FC en repouso",
-      "description": "Produciuse un erro ao cargar os datos de FC en repouso. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar os datos de FC en repouso. Por favor, téntao de novo."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Non se puido cargar o historial de HRV",
-      "description": "Produciuse un erro ao cargar os datos de HRV. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar os datos de HRV. Por favor, téntao de novo."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Duración",
       "create": "Rexistrar",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "createSuccess": "Sono rexistrado.",
       "updateSuccess": "Entrada de sono actualizada.",
       "saveError": "Non se puido gardar a entrada de sono. Por favor, téntao de novo.",
@@ -375,8 +356,6 @@
       "minutes": "Minutos",
       "hint": "Deixa baleiro para eliminar o teu obxectivo.",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "saveSuccess": "Obxectivo de sono actualizado.",
       "saveError": "Non se puido actualizar o obxectivo de sono. Por favor, téntao de novo."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Non se puido cargar o historial de sono",
-      "description": "Produciuse un erro ao cargar as entradas de sono. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar as entradas de sono. Por favor, téntao de novo."
     },
     "delete": {
       "title": "Eliminar entrada de sono",
       "body": "Esta entrada de sono eliminarse permanentemente. Esta acción non se pode desfacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "success": "Entrada de sono eliminada.",
       "error": "Non se puido eliminar a entrada de sono. Por favor, téntao de novo."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Introduce unha cantidade maior que cero.",
       "create": "Rexistrar",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "createSuccess": "Auga rexistrada.",
       "updateSuccess": "Entrada de auga actualizada.",
       "saveError": "Non se puido gardar a entrada de auga. Por favor, téntao de novo."
@@ -434,8 +408,6 @@
       "amount": "Obxectivo diario",
       "hint": "Deixa baleiro para eliminar o teu obxectivo.",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "saveSuccess": "Obxectivo de auga actualizado.",
       "saveError": "Non se puido actualizar o obxectivo de auga. Por favor, téntao de novo."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Non se puido cargar o historial de auga",
-      "description": "Produciuse un erro ao cargar as entradas de auga. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar as entradas de auga. Por favor, téntao de novo."
     },
     "delete": {
       "title": "Eliminar entrada de auga",
       "body": "Esta entrada de auga eliminarse permanentemente. Esta acción non se pode desfacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "success": "Entrada de auga eliminada.",
       "error": "Non se puido eliminar a entrada de auga. Por favor, téntao de novo."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Rexistrar",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "createSuccess": "Deposición rexistrada.",
       "updateSuccess": "Deposición actualizada.",
       "saveError": "Non se puido gardar a entrada. Por favor, téntao de novo."
@@ -517,8 +484,6 @@
       "count": "Obxectivo por día",
       "hint": "Deixa baleiro para eliminar o teu obxectivo.",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "saveSuccess": "Obxectivo de deposicións actualizado.",
       "saveError": "Non se puido actualizar o teu obxectivo. Por favor, téntao de novo."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Non se puido cargar o teu historial",
-      "description": "Produciuse un erro ao cargar as túas entradas. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar as túas entradas. Por favor, téntao de novo."
     },
     "delete": {
       "title": "Eliminar entrada",
       "body": "Esta entrada eliminarse permanentemente. Esta acción non se pode desfacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "success": "Entrada eliminada.",
       "error": "Non se puido eliminar a entrada. Por favor, téntao de novo."
     }
@@ -601,8 +563,6 @@
       "notes": "Notas",
       "create": "Iniciar",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "createSuccess": "Xaxún iniciado.",
       "updateSuccess": "Sesión de xaxún actualizada.",
       "saveError": "Non se puido gardar a túa sesión de xaxún. Por favor, téntao de novo.",
@@ -616,8 +576,6 @@
       "minutes": "Minutos",
       "hint": "Deixa ambos baleiros para eliminar o teu obxectivo.",
       "save": "Gardar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "saveSuccess": "Obxectivo de xaxún actualizado.",
       "saveError": "Non se puido actualizar o obxectivo de xaxún. Por favor, téntao de novo."
     },
@@ -636,8 +594,7 @@
         "body": "O xaxún remata agora e gárdase como cancelado. Non se pode desfacer.",
         "confirm": "Cancelar xaxún"
       },
-      "cancel": "Seguir en xaxún",
-      "close": "Pechar"
+      "cancel": "Seguir en xaxún"
     },
     "empty": {
       "title": "Aínda non hai xaxúns",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Non se puido cargar o teu historial de xaxúns",
-      "description": "Produciuse un erro ao cargar as túas sesións de xaxún. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar as túas sesións de xaxún. Por favor, téntao de novo."
     },
     "delete": {
       "title": "Eliminar sesión de xaxún",
       "body": "Esta sesión de xaxún eliminarse permanentemente. Esta acción non se pode desfacer.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "success": "Sesión de xaxún eliminada.",
       "error": "Non se puido eliminar a sesión de xaxún. Por favor, téntao de novo."
     }
@@ -666,8 +620,6 @@
     "noKey": "Sen clave",
     "count": "{count} fonte | {count} fontes",
     "save": "Gardar",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "saveError": "Non se puido gardar o cambio. Por favor, téntao de novo.",
     "dateTaken": "Xa tes unha entrada para este día. Edita esa entrada no seu lugar.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Non se puideron cargar as túas fontes de datos",
-      "description": "Algo saíu mal ao cargar as túas fontes de datos. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Algo saíu mal ao cargar as túas fontes de datos. Por favor, téntao de novo."
     }
   }
 }

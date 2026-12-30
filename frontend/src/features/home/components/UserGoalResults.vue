@@ -160,8 +160,8 @@ function barWidth(percentage: number): string {
         </div>
 
         <p class="text-hint">
-          {{ row.metricLabel }}: {{ row.total }} / {{ row.target
-          }}<span v-if="row.unit"> {{ row.unit }}</span>
+          {{ row.metricLabel }}: {{ row.total }} / {{ row.target }}
+          <span v-if="row.unit">{{ row.unit }}</span>
         </p>
       </li>
     </ul>

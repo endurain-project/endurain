@@ -88,15 +88,12 @@
   },
   "error": {
     "title": "Prahy se nepodařilo načíst",
-    "description": "Při načítání vašich tréninkových prahů se něco pokazilo. Můžete to zkusit znovu.",
-    "retry": "Zkusit znovu"
+    "description": "Při načítání vašich tréninkových prahů se něco pokazilo. Můžete to zkusit znovu."
   },
   "delete": {
     "title": "Smazat hodnotu",
     "body": "Opravdu chcete tuto hodnotu smazat? Tuto akci nelze vrátit zpět.",
     "confirm": "Smazat",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "success": "Hodnota byla smazána",
     "error": "Hodnotu se nepodařilo smazat. Zkuste to prosím znovu."
   },
@@ -106,8 +103,6 @@
     "description": "Hodnota platí od svého data, dokud ji nenahradí pozdější.",
     "create": "Přidat hodnotu",
     "save": "Uložit změny",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "metric": "Práh",
     "sport": "Sport",
     "value": "Hodnota",
@@ -206,16 +201,13 @@
     },
     "error": {
       "title": "Couldn't load your zones",
-      "description": "Something went wrong while loading your training zones. You can try again.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading your training zones. You can try again."
     },
     "reset": {
       "title": "Reset zones",
       "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
       "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
       "confirm": "Reset",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Zones reset",
       "error": "Couldn't reset the zones. Please try again."
     },
@@ -240,8 +232,6 @@
       "preview": "Preview",
       "create": "Save zones",
       "save": "Save zones",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Zones saved",
       "updateSuccess": "Zones updated",
       "saveError": "Couldn't save the zones. Please try again.",

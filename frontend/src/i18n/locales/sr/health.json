@@ -71,8 +71,7 @@
     "labelNoData": "Nema podataka",
     "measured": "Izmereno {when}",
     "errorTitle": "Nije moguće učitati vaše zdravstvene podatke",
-    "errorDescription": "Nešto je pošlo naopako prilikom učitavanja dnevne zdravstvene statistike. Pokušajte ponovo.",
-    "retry": "Pokušaj ponovo"
+    "errorDescription": "Nešto je pošlo naopako prilikom učitavanja dnevne zdravstvene statistike. Pokušajte ponovo."
   },
   "weight": {
     "title": "Težina",
@@ -110,8 +109,6 @@
       "muscleMass": "Mišićna masa",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Težina je zabeležena.",
       "updateSuccess": "Unos težine je ažuriran.",
       "saveError": "Nije moguće sačuvati unos težine. Pokušajte ponovo."
@@ -122,8 +119,6 @@
       "weight": "Ciljna težina",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj težine je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj težine. Pokušajte ponovo."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju težine",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa težine. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa težine. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos težine",
       "body": "Ovaj unos težine biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos težine je obrisan.",
       "error": "Nije moguće obrisati unos težine. Pokušajte ponovo."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Unesite broj koraka veći od nule.",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Koraci su zabeleženi.",
       "updateSuccess": "Unos koraka je ažuriran.",
       "saveError": "Nije moguće sačuvati unos koraka. Pokušajte ponovo."
@@ -181,8 +171,6 @@
       "steps": "Ciljni dnevni koraci",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj koraka je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj koraka. Pokušajte ponovo."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju koraka",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa koraka. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa koraka. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos koraka",
       "body": "Ovaj unos koraka biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos koraka je obrisan.",
       "error": "Nije moguće obrisati unos koraka. Pokušajte ponovo."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju pulsa u mirovanju",
-      "description": "Nešto je pošlo naopako prilikom učitavanja podataka o pulsu u mirovanju. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja podataka o pulsu u mirovanju. Pokušajte ponovo."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju HRV-a",
-      "description": "Nešto je pošlo naopako prilikom učitavanja podataka o HRV-u. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja podataka o HRV-u. Pokušajte ponovo."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Trajanje",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "San je zabeležen.",
       "updateSuccess": "Unos sna je ažuriran.",
       "saveError": "Nije moguće sačuvati unos sna. Pokušajte ponovo.",
@@ -375,8 +356,6 @@
       "minutes": "Minuti",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj sna je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj sna. Pokušajte ponovo."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju sna",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa sna. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa sna. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos sna",
       "body": "Ovaj unos sna biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos sna je obrisan.",
       "error": "Nije moguće obrisati unos sna. Pokušajte ponovo."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Unesite količinu veću od nule.",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Voda je zabeležena.",
       "updateSuccess": "Unos vode je ažuriran.",
       "saveError": "Nije moguće sačuvati unos vode. Pokušajte ponovo."
@@ -434,8 +408,6 @@
       "amount": "Dnevni cilj",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj vode je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj vode. Pokušajte ponovo."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju vode",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa vode. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa vode. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos vode",
       "body": "Ovaj unos vode biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos vode je obrisan.",
       "error": "Nije moguće obrisati unos vode. Pokušajte ponovo."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Pražnjenje creva je zabeleženo.",
       "updateSuccess": "Pražnjenje creva je ažurirano.",
       "saveError": "Nije moguće sačuvati vaš unos. Pokušajte ponovo."
@@ -517,8 +484,6 @@
       "count": "Cilj po danu",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj pražnjenja creva je ažuriran.",
       "saveError": "Nije moguće ažurirati vaš cilj. Pokušajte ponovo."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Nije moguće učitati vašu istoriju",
-      "description": "Nešto je pošlo naopako prilikom učitavanja vaših unosa. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja vaših unosa. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos",
       "body": "Ovaj unos biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos je obrisan.",
       "error": "Nije moguće obrisati unos. Pokušajte ponovo."
     }
@@ -601,8 +563,6 @@
       "notes": "Beleške",
       "create": "Započni",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Post je započet.",
       "updateSuccess": "Sesija posta je ažurirana.",
       "saveError": "Nije moguće sačuvati sesiju posta. Pokušajte ponovo.",
@@ -616,8 +576,6 @@
       "minutes": "Minuti",
       "hint": "Ostavite oba polja prazna da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj posta je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj posta. Pokušajte ponovo."
     },
@@ -636,8 +594,7 @@
         "body": "Post se završava sada i čuva se kao otkazan. Ovo se ne može poništiti.",
         "confirm": "Otkaži post"
       },
-      "cancel": "Nastavi sa postom",
-      "close": "Zatvori"
+      "cancel": "Nastavi sa postom"
     },
     "empty": {
       "title": "Još nema postova",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju posta",
-      "description": "Nešto je pošlo naopako prilikom učitavanja vaših sesija posta. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja vaših sesija posta. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši sesiju posta",
       "body": "Ova sesija posta biće trajno obrisana. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Sesija posta je obrisana.",
       "error": "Nije moguće obrisati sesiju posta. Pokušajte ponovo."
     }
@@ -666,8 +620,6 @@
     "noKey": "Bez ključa",
     "count": "{count} izvor | {count} izvora | {count} izvora",
     "save": "Sačuvaj",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "saveError": "Nije moguće sačuvati izmenu. Pokušajte ponovo.",
     "dateTaken": "Već imate unos za ovaj dan. Umesto toga izmenite taj unos.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Nije moguće učitati vaše izvore podataka",
-      "description": "Nešto je pošlo naopako pri učitavanju vaših izvora podataka. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako pri učitavanju vaših izvora podataka. Pokušajte ponovo."
     }
   }
 }

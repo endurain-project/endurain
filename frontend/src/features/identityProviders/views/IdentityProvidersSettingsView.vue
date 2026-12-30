@@ -240,7 +240,7 @@ watch(
       :show-header="false"
       :error-title="t('settings.idp.error.title')"
       :error-description="t('settings.idp.error.description')"
-      :retry-label="t('settings.idp.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="providersQuery.refetch()"
     >
       <template #empty>

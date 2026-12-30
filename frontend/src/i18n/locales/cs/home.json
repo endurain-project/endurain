@@ -30,8 +30,7 @@
     "following": "Sledovaní",
     "error": {
       "title": "Nepodařilo se načíst aktivity",
-      "description": "Při načítání kanálu se něco pokazilo.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání kanálu se něco pokazilo."
     },
     "empty": {
       "mine": {

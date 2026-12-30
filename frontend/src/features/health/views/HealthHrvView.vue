@@ -87,7 +87,7 @@ watch(interval, resetPage)
       :show-header="false"
       :error-title="t('health.hrv.error.title')"
       :error-description="t('health.hrv.error.description')"
-      :retry-label="t('health.hrv.error.retry')"
+      :retry-label="t('app.error.retry')"
       paginated
       :total-pages="totalPages"
       @retry="listQuery.refetch()"

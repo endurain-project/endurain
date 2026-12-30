@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "No se pudo cargar el resumen",
-    "description": "Algo salió mal al cargar tus estadísticas. Comprueba tu conexión e inténtalo de nuevo.",
-    "retry": "Intentar de nuevo"
+    "description": "Algo salió mal al cargar tus estadísticas. Comprueba tu conexión e inténtalo de nuevo."
   }
 }

@@ -416,8 +416,8 @@ async function confirmDelete(): Promise<void> {
     :title="t('activities.media.deleteTitle')"
     :description="t('activities.media.deleteBody')"
     :confirm-label="t('activities.media.delete')"
-    :cancel-label="t('activities.media.cancel')"
-    :close-label="t('activities.media.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :pending="deleteMutation.isPending.value"
     @confirm="confirmDelete"
   />

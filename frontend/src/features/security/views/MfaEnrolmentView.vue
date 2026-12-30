@@ -80,7 +80,7 @@ async function continueToApp(): Promise<void> {
     >
       <template #action>
         <Button variant="outline" @click="() => profileQuery.refetch()">
-          {{ t('settings.security.retry') }}
+          {{ t('app.error.retry') }}
         </Button>
       </template>
     </ErrorState>

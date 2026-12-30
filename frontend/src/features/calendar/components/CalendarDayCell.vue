@@ -175,8 +175,8 @@ const focusedTint = computed(() => {
         v-else-if="focusedCell.text"
         :class="cn('block truncate rounded px-1 font-medium text-foreground', focusedTint)"
       >
-        <span class="sr-only">{{ focusedCell.label }}: </span>{{ focusedCell.text.value
-        }}<span class="sr-only"> {{ focusedCell.text.unit }}</span>
+        <span class="sr-only">{{ focusedCell.label }}: </span>{{ focusedCell.text.value }}
+        <span class="sr-only">{{ focusedCell.text.unit }}</span>
       </span>
     </div>
 
@@ -224,7 +224,7 @@ const focusedTint = computed(() => {
             <span class="sr-only">{{ t('calendar.locked') }}</span>
           </template>
           <template v-else-if="cell.text">
-            {{ cell.text.value }}<span class="sr-only"> {{ cell.text.unit }}</span>
+            {{ cell.text.value }} <span class="sr-only">{{ cell.text.unit }}</span>
           </template>
           <span v-else class="text-muted-foreground">–</span>
         </dd>

@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Bildirimler yüklenemedi",
-    "description": "Bildirimleriniz yüklenirken bir şeyler ters gitti.",
-    "retry": "Tekrar dene"
+    "description": "Bildirimleriniz yüklenirken bir şeyler ters gitti."
   },
   "types": {
     "newActivity": {

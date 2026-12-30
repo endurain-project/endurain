@@ -12,6 +12,8 @@
     "toast": "Något gick fel. Försök igen."
   },
   "loadMore": "Läs in fler",
+  "cancel": "Avbryt",
+  "close": "Stäng",
   "configError": {
     "title": "Konfigurationsfel",
     "message": "Appen kunde inte nå Endurain-backend. Detta beror oftast på en saknad eller felkonfigurerad miljövariabel ENDURAIN_HOST, eller på att backend inte körs.",
@@ -85,8 +87,6 @@
     "area": "Område för beskärning av fotot. Använd piltangenterna för att flytta fotot och + eller - för att zooma.",
     "zoom": "Zoom",
     "save": "Spara foto",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "loadError": "Bilden kunde inte öppnas. Välj en JPEG-, PNG- eller WebP-bild.",
     "exportError": "Fotot kunde inte förberedas. Försök igen.",
     "tooSmall": "Fotot är för litet. Välj ett som är minst {size} × {size} pixlar."

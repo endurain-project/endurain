@@ -50,8 +50,6 @@
     "totalCost": "Ukupna cena",
     "create": "Dodaj opremu",
     "save": "Sačuvaj izmene",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "createSuccess": "Oprema je dodata",
     "updateSuccess": "Oprema je ažurirana",
     "saveError": "Nije moguće sačuvati opremu. Pokušajte ponovo."
@@ -62,8 +60,6 @@
     "activities": "{count} aktivnost koristi ovu opremu; biće zadržana, ali odvojena od nje. | {count} aktivnosti koriste ovu opremu; biće zadržane, ali odvojene od nje. | {count} aktivnosti koristi ovu opremu; biće zadržane, ali odvojene od nje.",
     "components": "Njena {count} komponenta biće obrisana. | Njene {count} komponente biće obrisane. | Njenih {count} komponenti biće obrisano.",
     "confirm": "Obriši",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "success": "Oprema je obrisana",
     "deleting": "Brisanje…",
     "inProgress": "Ova oprema se već briše.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Nije moguće učitati opremu",
-    "description": "Nešto je pošlo naopako prilikom učitavanja vaše opreme.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nešto je pošlo naopako prilikom učitavanja vaše opreme."
   },
   "empty": {
     "title": "Još nema opreme",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "Datum povlačenja mora biti posle datuma kupovine.",
       "create": "Dodaj komponentu",
       "save": "Sačuvaj izmene",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Komponenta je dodata",
       "updateSuccess": "Komponenta je ažurirana",
       "saveError": "Nije moguće sačuvati komponentu. Pokušajte ponovo."
@@ -136,8 +129,6 @@
       "title": "Obriši komponentu",
       "body": "Da li ste sigurni da želite da obrišete \"{name}\"? Ovo se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Komponenta je obrisana",
       "error": "Nije moguće obrisati komponentu. Pokušajte ponovo."
     },

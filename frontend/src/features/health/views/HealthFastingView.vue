@@ -14,7 +14,9 @@ import HealthFastingStats from '@/features/health/components/HealthFastingStats.
 import HealthFastingTargetDialog from '@/features/health/components/HealthFastingTargetDialog.vue'
 import HealthIntervalSelect from '@/features/health/components/HealthIntervalSelect.vue'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/error-state'
 import { ListPanel } from '@/components/ui/list-panel'
 import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -196,6 +198,13 @@ function confirmDelete(): void {
     <div v-else-if="statsQuery.isPending.value" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
       <Skeleton v-for="n in 6" :key="n" class="h-16" />
     </div>
+    <Card v-else-if="statsQuery.isError.value" padding="none">
+      <ErrorState
+        :title="t('app.error.title')"
+        :retry-label="t('app.error.retry')"
+        @retry="statsQuery.refetch()"
+      />
+    </Card>
 
     <HealthIntervalSelect v-model="interval" />
 
@@ -207,7 +216,7 @@ function confirmDelete(): void {
       :show-header="false"
       :error-title="t('health.fasting.error.title')"
       :error-description="t('health.fasting.error.description')"
-      :retry-label="t('health.fasting.error.retry')"
+      :retry-label="t('app.error.retry')"
       paginated
       :total-pages="totalPages"
       @retry="listQuery.refetch()"
@@ -257,7 +266,7 @@ function confirmDelete(): void {
       :description="t(`health.fasting.endConfirm.${endStatus}.body`)"
       :confirm-label="t(`health.fasting.endConfirm.${endStatus}.confirm`)"
       :cancel-label="t('health.fasting.endConfirm.cancel')"
-      :close-label="t('health.fasting.endConfirm.close')"
+      :close-label="t('app.close')"
       :pending="completing"
       @confirm="endFast(endStatus)"
     />
@@ -266,8 +275,8 @@ function confirmDelete(): void {
       :title="t('health.fasting.delete.title')"
       :description="t('health.fasting.delete.body')"
       :confirm-label="t('health.fasting.delete.confirm')"
-      :cancel-label="t('health.fasting.delete.cancel')"
-      :close-label="t('health.fasting.delete.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

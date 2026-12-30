@@ -50,8 +50,6 @@
     "totalCost": "總費用",
     "create": "新增裝備",
     "save": "儲存變更",
-    "cancel": "取消",
-    "close": "關閉",
     "createSuccess": "裝備已新增",
     "updateSuccess": "裝備已更新",
     "saveError": "無法儲存裝備。請再試一次。"
@@ -62,8 +60,6 @@
     "activities": "{count} 個活動正在使用此裝備；這些活動將被保留，並解除與該裝備的關聯。",
     "components": "其 {count} 個零件將被刪除。",
     "confirm": "刪除",
-    "cancel": "取消",
-    "close": "關閉",
     "success": "裝備已刪除",
     "deleting": "正在刪除…",
     "inProgress": "此裝備已在刪除中。",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "無法載入裝備",
-    "description": "載入裝備時發生錯誤。",
-    "retry": "再試一次"
+    "description": "載入裝備時發生錯誤。"
   },
   "empty": {
     "title": "尚無裝備",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "停用日期必須晚於購買日期。",
       "create": "新增零件",
       "save": "儲存變更",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "零件已新增",
       "updateSuccess": "零件已更新",
       "saveError": "無法儲存零件。請再試一次。"
@@ -136,8 +129,6 @@
       "title": "刪除零件",
       "body": "確定要刪除「{name}」嗎？此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "零件已刪除",
       "error": "無法刪除零件。請再試一次。"
     },

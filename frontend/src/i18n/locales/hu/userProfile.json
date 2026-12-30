@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Nem sikerült betölteni a profilt",
-    "description": "Valami hiba történt a profil betöltése közben.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt a profil betöltése közben."
   },
   "editProfile": "Profil szerkesztése",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Nem sikerült betölteni a tevékenységeket",
-    "description": "Valami hiba történt a tevékenységek betöltése közben.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt a tevékenységek betöltése közben."
   },
   "listError": {
     "title": "Nem sikerült betölteni a listát",
-    "description": "Valami hiba történt. Kérjük, próbáld újra.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt. Kérjük, próbáld újra."
   },
   "follow": {
     "follow": "Követés",
@@ -41,8 +38,6 @@
     "following": "Követed",
     "withdraw": "Kérelem visszavonása",
     "unfollow": "Követés megszüntetése",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "followError": "Nem sikerült elküldeni a követési kérelmet.",
     "unfollowError": "Nem sikerült frissíteni a követési kérelmet.",
     "confirmCancelTitle": "Kérelem visszavonása",
@@ -55,8 +50,6 @@
     "decline": "Elutasítás",
     "remove": "Eltávolítás",
     "unfollow": "Követés megszüntetése",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "accepted": "Elfogadva",
     "pending": "Függőben",
     "acceptError": "Nem sikerült elfogadni a kérelmet.",

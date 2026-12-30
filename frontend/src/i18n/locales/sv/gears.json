@@ -50,8 +50,6 @@
     "totalCost": "Total kostnad",
     "create": "Lägg till utrustning",
     "save": "Spara ändringar",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "createSuccess": "Utrustning tillagd",
     "updateSuccess": "Utrustning uppdaterad",
     "saveError": "Kunde inte spara utrustningen. Försök igen."
@@ -62,8 +60,6 @@
     "activities": "{count} aktivitet använder den här utrustningen; den behålls och blir otilldelad. | {count} aktiviteter använder den här utrustningen; de behålls och blir otilldelade.",
     "components": "Dess komponent ({count}) tas bort. | Dess {count} komponenter tas bort.",
     "confirm": "Ta bort",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "success": "Utrustning borttagen",
     "deleting": "Raderar…",
     "inProgress": "Den här utrustningen raderas redan.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Kunde inte ladda utrustning",
-    "description": "Något gick fel när din utrustning laddades.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när din utrustning laddades."
   },
   "empty": {
     "title": "Ingen utrustning än",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "Pensionerat datum måste vara efter köpdatumet.",
       "create": "Lägg till komponent",
       "save": "Spara ändringar",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "createSuccess": "Komponent tillagd",
       "updateSuccess": "Komponent uppdaterad",
       "saveError": "Kunde inte spara komponenten. Försök igen."
@@ -136,8 +129,6 @@
       "title": "Ta bort komponent",
       "body": "Är du säker på att du vill ta bort \"{name}\"? Det kan inte ångras.",
       "confirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "success": "Komponent borttagen",
       "error": "Kunde inte ta bort komponenten. Försök igen."
     },

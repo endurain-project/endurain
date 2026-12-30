@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Non se puideron cargar as actividades",
-      "description": "Produciuse un erro ao cargar as túas actividades. Por favor, téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar as túas actividades. Por favor, téntao de novo."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Non se puido cargar o mapa de calor",
-      "description": "Comproba a conexión e téntao de novo.",
-      "retry": "Tentar de novo"
+      "description": "Comproba a conexión e téntao de novo."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Cambiar equipamento",
     "noGears": "Non se atopou equipamento compatible. Engade equipamento dende a páxina de equipamento primeiro.",
     "optionsError": "Non se puido cargar o teu equipamento.",
-    "retry": "Tentar de novo",
     "unfitDropped": "Ao gardar quítase o equipamento que este tipo de actividade non admite.",
     "save": "Gardar",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "saveSuccess": "Equipamento actualizado",
     "saveError": "Non se puido actualizar o equipamento",
     "removeTitle": "Eliminar equipamento",
@@ -362,8 +357,6 @@
     "edit": "Editar actividade",
     "deleteTitle": "Eliminar actividade",
     "deleteBody": "Eliminar \"{name}\"? Esta acción non se pode desfacer.",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "deleteSuccess": "Actividade eliminada",
     "deleteError": "Non se puido eliminar a actividade",
     "deleteMultisportBody": "Eliminar \"{name}\" e todos os seus tramos? Esta acción non se pode desfacer.",
@@ -388,8 +381,6 @@
     "delete": "Eliminar",
     "deleteTitle": "Eliminar foto",
     "deleteBody": "Eliminar esta foto? Esta acción non se pode desfacer.",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "deleteSuccess": "Foto eliminada",
     "deleteError": "Non se puido eliminar a foto",
     "expand": "Ver a tamaño completo",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Gústame e comentarios desta actividade.",
       "likesTab": "Gústame ({count})",
-      "commentsTab": "Comentarios ({count})",
-      "close": "Pechar"
+      "commentsTab": "Comentarios ({count})"
     },
     "comments": {
       "loadError": "Non se puideron cargar os comentarios",
@@ -434,8 +424,6 @@
       "deleteTitle": "Eliminar comentario",
       "deleteBody": "Eliminar este comentario? Esta acción non se pode desfacer.",
       "deleteConfirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Pechar",
       "deleted": "Comentario eliminado",
       "deleteError": "Non se puido eliminar o comentario"
     }
@@ -445,8 +433,6 @@
     "loading": "Cargando a actividade",
     "loadError": "Non se puido cargar a actividade",
     "save": "Gardar cambios",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "name": "Nome",
     "nameRequired": "Introduce un nome para a actividade",
     "type": "Tipo de actividade",
@@ -483,8 +469,6 @@
     "title": "Engadir unha actividade a man",
     "loading": "Preparando o formulario",
     "submit": "Engadir actividade",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "success": "Actividade engadida",
     "error": "Non se puido engadir a actividade",
     "invalid": "O servidor rexeitou un dos valores. Revísaos e téntao de novo.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Non se puido cargar esta actividade",
-    "description": "Produciuse un erro ao cargar a actividade. Por favor, téntao de novo.",
-    "retry": "Tentar de novo"
+    "description": "Produciuse un erro ao cargar a actividade. Por favor, téntao de novo."
   },
   "notFound": {
     "title": "Actividade non dispoñible",

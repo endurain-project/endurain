@@ -30,8 +30,7 @@
     "following": "Følger",
     "error": {
       "title": "Kunne ikke indlæse aktiviteter",
-      "description": "Noget gik galt under indlæsningen af feedet.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af feedet."
     },
     "empty": {
       "mine": {

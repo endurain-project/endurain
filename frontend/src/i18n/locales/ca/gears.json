@@ -50,8 +50,6 @@
     "totalCost": "Cost total",
     "create": "Afegeix equipament",
     "save": "Desa els canvis",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "createSuccess": "Equipament afegit",
     "updateSuccess": "Equipament actualitzat",
     "saveError": "No s'ha pogut desar l'equipament. Torna-ho a intentar."
@@ -62,8 +60,6 @@
     "activities": "{count} activitat utilitza aquest equipament; es conservarà i quedarà sense assignar. | {count} activitats utilitzen aquest equipament; es conservaran i quedaran sense assignar.",
     "components": "El seu component ({count}) s'eliminarà. | Els seus {count} components s'eliminaran.",
     "confirm": "Elimina",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "success": "Equipament eliminat",
     "deleting": "S'està eliminant…",
     "inProgress": "Aquest equipament ja s'està eliminant.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "No s'ha pogut carregar l'equipament",
-    "description": "S'ha produït un error en carregar el teu equipament.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error en carregar el teu equipament."
   },
   "empty": {
     "title": "Encara no hi ha equipament",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "La data de retirada ha de ser posterior a la de compra.",
       "create": "Afegeix component",
       "save": "Desa els canvis",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Component afegit",
       "updateSuccess": "Component actualitzat",
       "saveError": "No s'ha pogut desar el component. Torna-ho a intentar."
@@ -136,8 +129,6 @@
       "title": "Elimina el component",
       "body": "Segur que vols eliminar \"{name}\"? Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Component eliminat",
       "error": "No s'ha pogut eliminar el component. Torna-ho a intentar."
     },

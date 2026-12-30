@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Neizdevās ielādēt paziņojumus",
-    "description": "Ielādējot paziņojumus, kaut kas nogāja greizi.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot paziņojumus, kaut kas nogāja greizi."
   },
   "types": {
     "newActivity": {

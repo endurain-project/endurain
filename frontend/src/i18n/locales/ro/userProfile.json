@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Nu am putut încărca profilul",
-    "description": "Ceva nu a mers bine la încărcarea acestui profil.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea acestui profil."
   },
   "editProfile": "Editează profilul",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Nu am putut încărca activitățile",
-    "description": "Ceva nu a mers bine la încărcarea activităților.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea activităților."
   },
   "listError": {
     "title": "Nu am putut încărca lista",
-    "description": "Ceva nu a mers bine. Te rugăm să încerci din nou.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine. Te rugăm să încerci din nou."
   },
   "follow": {
     "follow": "Urmărește",
@@ -41,8 +38,6 @@
     "following": "Urmărești",
     "withdraw": "Retrage cererea",
     "unfollow": "Nu mai urmări",
-    "cancel": "Anulează",
-    "close": "Închide",
     "followError": "Nu am putut trimite cererea de urmărire.",
     "unfollowError": "Nu am putut actualiza cererea de urmărire.",
     "confirmCancelTitle": "Retrage cererea",
@@ -55,8 +50,6 @@
     "decline": "Refuză",
     "remove": "Elimină",
     "unfollow": "Nu mai urmări",
-    "cancel": "Anulează",
-    "close": "Închide",
     "accepted": "Acceptat",
     "pending": "În așteptare",
     "acceptError": "Nu am putut accepta cererea.",

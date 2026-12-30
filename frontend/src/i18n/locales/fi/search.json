@@ -38,7 +38,6 @@
   },
   "error": {
     "title": "Haku epäonnistui",
-    "description": "Hakuasi ei voitu suorittaa. Tarkista yhteytesi ja yritä uudelleen.",
-    "retry": "Yritä uudelleen"
+    "description": "Hakuasi ei voitu suorittaa. Tarkista yhteytesi ja yritä uudelleen."
   }
 }

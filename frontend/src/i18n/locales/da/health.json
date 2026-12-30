@@ -71,8 +71,7 @@
     "labelNoData": "Ingen data",
     "measured": "Målt {when}",
     "errorTitle": "Kunne ikke indlæse dine helbredsdata",
-    "errorDescription": "Noget gik galt under indlæsningen af din daglige helbredsstatistik. Prøv venligst igen.",
-    "retry": "Prøv igen"
+    "errorDescription": "Noget gik galt under indlæsningen af din daglige helbredsstatistik. Prøv venligst igen."
   },
   "weight": {
     "title": "Vægt",
@@ -110,8 +109,6 @@
       "muscleMass": "Muskelmasse",
       "create": "Registrér",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Vægt registreret.",
       "updateSuccess": "Vægtpost opdateret.",
       "saveError": "Kunne ikke gemme din vægtpost. Prøv venligst igen."
@@ -122,8 +119,6 @@
       "weight": "Målvægt",
       "hint": "Lad feltet stå tomt for at fjerne dit mål.",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "saveSuccess": "Vægtmål opdateret.",
       "saveError": "Kunne ikke opdatere dit vægtmål. Prøv venligst igen."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din vægthistorik",
-      "description": "Noget gik galt under indlæsningen af dine vægtposter. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine vægtposter. Prøv venligst igen."
     },
     "delete": {
       "title": "Slet vægtpost",
       "body": "Denne vægtpost slettes permanent. Denne handling kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Vægtpost slettet.",
       "error": "Kunne ikke slette vægtposten. Prøv venligst igen."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Indtast et antal skridt større end nul.",
       "create": "Registrér",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Skridt registreret.",
       "updateSuccess": "Skridtpost opdateret.",
       "saveError": "Kunne ikke gemme din skridtpost. Prøv venligst igen."
@@ -181,8 +171,6 @@
       "steps": "Dagligt skridtmål",
       "hint": "Lad feltet stå tomt for at fjerne dit mål.",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "saveSuccess": "Skridtmål opdateret.",
       "saveError": "Kunne ikke opdatere dit skridtmål. Prøv venligst igen."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din skridthistorik",
-      "description": "Noget gik galt under indlæsningen af dine skridtposter. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine skridtposter. Prøv venligst igen."
     },
     "delete": {
       "title": "Slet skridtpost",
       "body": "Denne skridtpost slettes permanent. Denne handling kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Skridtpost slettet.",
       "error": "Kunne ikke slette skridtposten. Prøv venligst igen."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din hvilepulshistorik",
-      "description": "Noget gik galt under indlæsningen af dine hvilepulsdata. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine hvilepulsdata. Prøv venligst igen."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din HRV-historik",
-      "description": "Noget gik galt under indlæsningen af dine HRV-data. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine HRV-data. Prøv venligst igen."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Varighed",
       "create": "Registrér",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Søvn registreret.",
       "updateSuccess": "Søvnpost opdateret.",
       "saveError": "Kunne ikke gemme din søvnpost. Prøv venligst igen.",
@@ -375,8 +356,6 @@
       "minutes": "Minutter",
       "hint": "Lad felterne stå tomme for at fjerne dit mål.",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "saveSuccess": "Søvnmål opdateret.",
       "saveError": "Kunne ikke opdatere dit søvnmål. Prøv venligst igen."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din søvnhistorik",
-      "description": "Noget gik galt under indlæsningen af dine søvnposter. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine søvnposter. Prøv venligst igen."
     },
     "delete": {
       "title": "Slet søvnpost",
       "body": "Denne søvnpost slettes permanent. Denne handling kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Søvnpost slettet.",
       "error": "Kunne ikke slette søvnposten. Prøv venligst igen."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Indtast en mængde større end nul.",
       "create": "Registrér",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Vand registreret.",
       "updateSuccess": "Vandpost opdateret.",
       "saveError": "Kunne ikke gemme din vandpost. Prøv venligst igen."
@@ -434,8 +408,6 @@
       "amount": "Dagligt mål",
       "hint": "Lad feltet stå tomt for at fjerne dit mål.",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "saveSuccess": "Vandmål opdateret.",
       "saveError": "Kunne ikke opdatere dit vandmål. Prøv venligst igen."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din vandhistorik",
-      "description": "Noget gik galt under indlæsningen af dine vandposter. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine vandposter. Prøv venligst igen."
     },
     "delete": {
       "title": "Slet vandpost",
       "body": "Denne vandpost slettes permanent. Denne handling kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Vandpost slettet.",
       "error": "Kunne ikke slette vandposten. Prøv venligst igen."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Registrér",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Afføring registreret.",
       "updateSuccess": "Afføring opdateret.",
       "saveError": "Kunne ikke gemme din post. Prøv venligst igen."
@@ -517,8 +484,6 @@
       "count": "Mål pr. dag",
       "hint": "Lad feltet stå tomt for at fjerne dit mål.",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "saveSuccess": "Afføringsmål opdateret.",
       "saveError": "Kunne ikke opdatere dit mål. Prøv venligst igen."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din historik",
-      "description": "Noget gik galt under indlæsningen af dine poster. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine poster. Prøv venligst igen."
     },
     "delete": {
       "title": "Slet post",
       "body": "Denne post slettes permanent. Denne handling kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Post slettet.",
       "error": "Kunne ikke slette posten. Prøv venligst igen."
     }
@@ -601,8 +563,6 @@
       "notes": "Noter",
       "create": "Start",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Faste startet.",
       "updateSuccess": "Fastesession opdateret.",
       "saveError": "Kunne ikke gemme din fastesession. Prøv venligst igen.",
@@ -616,8 +576,6 @@
       "minutes": "Minutter",
       "hint": "Lad begge felter stå tomme for at fjerne dit mål.",
       "save": "Gem",
-      "cancel": "Annullér",
-      "close": "Luk",
       "saveSuccess": "Fastemål opdateret.",
       "saveError": "Kunne ikke opdatere dit fastemål. Prøv venligst igen."
     },
@@ -636,8 +594,7 @@
         "body": "Fasten slutter nu og gemmes som annulleret. Dette kan ikke fortrydes.",
         "confirm": "Annullér fasten"
       },
-      "cancel": "Fortsæt med at faste",
-      "close": "Luk"
+      "cancel": "Fortsæt med at faste"
     },
     "empty": {
       "title": "Ingen faster endnu",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Kunne ikke indlæse din fastehistorik",
-      "description": "Noget gik galt under indlæsningen af dine fastesessioner. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsningen af dine fastesessioner. Prøv venligst igen."
     },
     "delete": {
       "title": "Slet fastesession",
       "body": "Denne fastesession slettes permanent. Denne handling kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Fastesession slettet.",
       "error": "Kunne ikke slette fastesessionen. Prøv venligst igen."
     }
@@ -666,8 +620,6 @@
     "noKey": "Ingen nøgle",
     "count": "{count} kilde | {count} kilder",
     "save": "Gem",
-    "cancel": "Annullér",
-    "close": "Luk",
     "saveError": "Kunne ikke gemme din ændring. Prøv venligst igen.",
     "dateTaken": "Du har allerede en post for denne dag. Rediger den post i stedet.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Kunne ikke indlæse dine datakilder",
-      "description": "Noget gik galt under indlæsning af dine datakilder. Prøv venligst igen.",
-      "retry": "Prøv igen"
+      "description": "Noget gik galt under indlæsning af dine datakilder. Prøv venligst igen."
     }
   }
 }

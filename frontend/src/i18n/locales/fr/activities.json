@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Impossible de charger les activités",
-      "description": "Une erreur s'est produite lors du chargement de vos activités. Veuillez réessayer.",
-      "retry": "Réessayer"
+      "description": "Une erreur s'est produite lors du chargement de vos activités. Veuillez réessayer."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Impossible de charger la carte de chaleur",
-      "description": "Vérifiez votre connexion et réessayez.",
-      "retry": "Réessayer"
+      "description": "Vérifiez votre connexion et réessayez."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Changer l'équipement",
     "noGears": "Aucun équipement compatible trouvé. Ajoutez d'abord un équipement depuis la page équipements.",
     "optionsError": "Impossible de charger votre équipement.",
-    "retry": "Réessayer",
     "unfitDropped": "L'enregistrement retire l'équipement que ce type d'activité n'utilise pas.",
     "save": "Enregistrer",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "saveSuccess": "Équipement mis à jour",
     "saveError": "Impossible de mettre à jour l'équipement",
     "removeTitle": "Retirer l'équipement",
@@ -362,8 +357,6 @@
     "edit": "Modifier l'activité",
     "deleteTitle": "Supprimer l'activité",
     "deleteBody": "Supprimer \"{name}\" ? Cette action est irréversible.",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "deleteSuccess": "Activité supprimée",
     "deleteError": "Impossible de supprimer l'activité",
     "deleteMultisportBody": "Supprimer \"{name}\" et toutes ses étapes ? Cette action est irréversible.",
@@ -388,8 +381,6 @@
     "delete": "Supprimer",
     "deleteTitle": "Supprimer la photo",
     "deleteBody": "Supprimer cette photo ? Cette action est irréversible.",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "deleteSuccess": "Photo supprimée",
     "deleteError": "Impossible de supprimer la photo",
     "expand": "Voir en plein écran",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "J'aime et commentaires de cette activité.",
       "likesTab": "J'aime ({count})",
-      "commentsTab": "Commentaires ({count})",
-      "close": "Fermer"
+      "commentsTab": "Commentaires ({count})"
     },
     "comments": {
       "loadError": "Impossible de charger les commentaires",
@@ -434,8 +424,6 @@
       "deleteTitle": "Supprimer le commentaire",
       "deleteBody": "Supprimer ce commentaire ? Cette action est irréversible.",
       "deleteConfirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "deleted": "Commentaire supprimé",
       "deleteError": "Impossible de supprimer le commentaire"
     }
@@ -445,8 +433,6 @@
     "loading": "Chargement de l'activité",
     "loadError": "Impossible de charger l'activité",
     "save": "Enregistrer les modifications",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "name": "Nom",
     "nameRequired": "Saisissez un nom pour l'activité",
     "type": "Type d'activité",
@@ -483,8 +469,6 @@
     "title": "Ajouter une activité à la main",
     "loading": "Préparation du formulaire",
     "submit": "Ajouter une activité",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "success": "Activité ajoutée",
     "error": "Impossible d'ajouter l'activité",
     "invalid": "Le serveur a refusé l'une des valeurs. Vérifiez-les et réessayez.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Impossible de charger cette activité",
-    "description": "Une erreur s'est produite lors du chargement de l'activité. Veuillez réessayer.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite lors du chargement de l'activité. Veuillez réessayer."
   },
   "notFound": {
     "title": "Activité non disponible",

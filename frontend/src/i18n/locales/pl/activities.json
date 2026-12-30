@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać aktywności",
-      "description": "Coś poszło nie tak podczas wczytywania aktywności. Spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Coś poszło nie tak podczas wczytywania aktywności. Spróbuj ponownie."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Nie udało się wczytać mapy cieplnej",
-      "description": "Sprawdź połączenie i spróbuj ponownie.",
-      "retry": "Spróbuj ponownie"
+      "description": "Sprawdź połączenie i spróbuj ponownie."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Zmień sprzęt",
     "noGears": "Nie znaleziono zgodnego sprzętu. Najpierw dodaj sprzęt na stronie sprzętu.",
     "optionsError": "Nie udało się wczytać sprzętu.",
-    "retry": "Spróbuj ponownie",
     "unfitDropped": "Zapisanie usunie sprzęt, którego ten typ aktywności nie używa.",
     "save": "Zapisz",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "saveSuccess": "Zaktualizowano sprzęt",
     "saveError": "Nie udało się zaktualizować sprzętu",
     "removeTitle": "Usuń sprzęt",
@@ -362,8 +357,6 @@
     "edit": "Edytuj aktywność",
     "deleteTitle": "Usuń aktywność",
     "deleteBody": "Usunąć \"{name}\"? Tej operacji nie można cofnąć.",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "deleteSuccess": "Usunięto aktywność",
     "deleteError": "Nie udało się usunąć aktywności",
     "deleteMultisportBody": "Usunąć \"{name}\" i wszystkie jej etapy? Tej czynności nie można cofnąć.",
@@ -388,8 +381,6 @@
     "delete": "Usuń",
     "deleteTitle": "Usuń zdjęcie",
     "deleteBody": "Usunąć to zdjęcie? Tej operacji nie można cofnąć.",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "deleteSuccess": "Usunięto zdjęcie",
     "deleteError": "Nie udało się usunąć zdjęcia",
     "expand": "Wyświetl pełny rozmiar",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Polubienia i komentarze do tej aktywności.",
       "likesTab": "Polubienia ({count})",
-      "commentsTab": "Komentarze ({count})",
-      "close": "Zamknij"
+      "commentsTab": "Komentarze ({count})"
     },
     "comments": {
       "loadError": "Nie udało się wczytać komentarzy",
@@ -434,8 +424,6 @@
       "deleteTitle": "Usuń komentarz",
       "deleteBody": "Usunąć ten komentarz? Tej czynności nie można cofnąć.",
       "deleteConfirm": "Usuń",
-      "cancel": "Anuluj",
-      "close": "Zamknij",
       "deleted": "Komentarz usunięty",
       "deleteError": "Nie udało się usunąć komentarza"
     }
@@ -445,8 +433,6 @@
     "loading": "Wczytywanie aktywności",
     "loadError": "Nie udało się wczytać aktywności",
     "save": "Zapisz zmiany",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "name": "Nazwa",
     "nameRequired": "Wpisz nazwę aktywności",
     "type": "Typ aktywności",
@@ -483,8 +469,6 @@
     "title": "Dodaj aktywność ręcznie",
     "loading": "Przygotowywanie formularza",
     "submit": "Dodaj aktywność",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "success": "Dodano aktywność",
     "error": "Nie udało się dodać aktywności",
     "invalid": "Serwer odrzucił jedną z wartości. Sprawdź je i spróbuj ponownie.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Nie udało się wczytać tej aktywności",
-    "description": "Coś poszło nie tak podczas wczytywania aktywności. Spróbuj ponownie.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak podczas wczytywania aktywności. Spróbuj ponownie."
   },
   "notFound": {
     "title": "Aktywność niedostępna",

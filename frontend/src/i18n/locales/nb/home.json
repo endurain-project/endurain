@@ -30,8 +30,7 @@
     "following": "Følger",
     "error": {
       "title": "Kunne ikke laste aktiviteter",
-      "description": "Noe gikk galt under lasting av strømmen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av strømmen."
     },
     "empty": {
       "mine": {

@@ -428,7 +428,7 @@ function refetchList(): void {
       <ErrorState
         :title="t('summary.error.title')"
         :description="t('summary.error.description')"
-        :retry-label="t('summary.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="refetchSummary"
       />
     </Card>
@@ -465,7 +465,7 @@ function refetchList(): void {
       :is-empty="isListEmpty"
       :error-title="t('activities.list.error.title')"
       :error-description="t('activities.list.error.description')"
-      :retry-label="t('activities.list.error.retry')"
+      :retry-label="t('app.error.retry')"
       paginated
       :total-pages="listTotalPages"
       @retry="refetchList"

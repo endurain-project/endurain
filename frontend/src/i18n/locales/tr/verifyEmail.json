@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "E-posta doğrulaması bu sunucuda etkin değil.",
   "errorNotFound": "Bu bağlantıya ait bir hesap bulamadık.",
   "errorGeneral": "E-postanızı doğrulayamadık. Lütfen tekrar deneyin.",
-  "retry": "Tekrar dene",
   "backToLogin": "Girişe geri dön",
   "resendTitle": "Yeni bir bağlantıya mı ihtiyacınız var?",
   "resendBody": "Kaydolurken kullandığınız adresi girin; hâlâ bekliyorsa yeni bir doğrulama e-postası göndeririz.",

@@ -141,7 +141,7 @@ describe('SignUpConfirmView', () => {
     await submitPassword(wrapper)
 
     expect(wrapper.text()).toContain(i18n.global.t('verifyEmail.errorInvalidToken'))
-    expect(wrapper.text()).not.toContain(i18n.global.t('verifyEmail.retry'))
+    expect(wrapper.text()).not.toContain(i18n.global.t('app.error.retry'))
 
     await wrapper.get('input[name="email"]').setValue('  New@Example.com ')
     await wrapper.get('form').trigger('submit')

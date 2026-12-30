@@ -12,6 +12,8 @@
     "toast": "Nekaj je šlo narobe. Prosim, poskusi znova."
   },
   "loadMore": "Naloži več",
+  "cancel": "Prekliči",
+  "close": "Zapri",
   "configError": {
     "title": "Napaka konfiguracije",
     "message": "Aplikacija ni mogla doseči zaledja Endurain. To je običajno posledica manjkajoče ali napačno nastavljene okoljske spremenljivke ENDURAIN_HOST ali pa zaledje ne deluje.",
@@ -85,8 +87,6 @@
     "area": "Območje obrezovanja fotografije. S puščicami premaknete fotografijo, s tipkama + in - pa jo povečate ali pomanjšate.",
     "zoom": "Povečava",
     "save": "Shrani fotografijo",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "loadError": "Te slike ni bilo mogoče odpreti. Izberite sliko JPEG, PNG ali WebP.",
     "exportError": "Fotografije ni bilo mogoče pripraviti. Poskusite znova.",
     "tooSmall": "Ta fotografija je premajhna. Izberite fotografijo velikosti vsaj {size} × {size} slikovnih pik."

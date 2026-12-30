@@ -50,8 +50,6 @@
     "totalCost": "Kokonaiskustannus",
     "create": "Lisää varuste",
     "save": "Tallenna muutokset",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "createSuccess": "Varuste lisätty",
     "updateSuccess": "Varuste päivitetty",
     "saveError": "Varustetta ei voitu tallentaa. Yritä uudelleen."
@@ -62,8 +60,6 @@
     "activities": "{count} aktiviteetti käyttää tätä varustetta; se säilytetään ja irrotetaan varusteesta. | {count} aktiviteettia käyttää tätä varustetta; ne säilytetään ja irrotetaan varusteesta.",
     "components": "Sen {count} komponentti poistetaan. | Sen {count} komponenttia poistetaan.",
     "confirm": "Poista",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "success": "Varuste poistettu",
     "deleting": "Poistetaan…",
     "inProgress": "Tämä varuste on jo poistettavana.",
@@ -71,8 +67,7 @@
   },
   "error": {
     "title": "Varusteita ei voitu ladata",
-    "description": "Varusteidesi lataamisessa tapahtui virhe.",
-    "retry": "Yritä uudelleen"
+    "description": "Varusteidesi lataamisessa tapahtui virhe."
   },
   "empty": {
     "title": "Ei vielä varusteita",
@@ -126,8 +121,6 @@
       "retiredBeforePurchase": "Käytöstäpoiston päivämäärän on oltava ostopäivämäärän jälkeen.",
       "create": "Lisää komponentti",
       "save": "Tallenna muutokset",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Komponentti lisätty",
       "updateSuccess": "Komponentti päivitetty",
       "saveError": "Komponenttia ei voitu tallentaa. Yritä uudelleen."
@@ -136,8 +129,6 @@
       "title": "Poista komponentti",
       "body": "Haluatko varmasti poistaa komponentin \"{name}\"? Tätä ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Komponentti poistettu",
       "error": "Komponenttia ei voitu poistaa. Yritä uudelleen."
     },

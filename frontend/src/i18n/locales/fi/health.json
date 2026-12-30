@@ -71,8 +71,7 @@
     "labelNoData": "Ei tietoja",
     "measured": "Mitattu {when}",
     "errorTitle": "Terveystietojasi ei voitu ladata",
-    "errorDescription": "Päivittäisten terveystilastojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-    "retry": "Yritä uudelleen"
+    "errorDescription": "Päivittäisten terveystilastojesi lataamisessa tapahtui virhe. Yritä uudelleen."
   },
   "weight": {
     "title": "Paino",
@@ -110,8 +109,6 @@
       "muscleMass": "Lihasmassa",
       "create": "Kirjaa",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Paino kirjattu.",
       "updateSuccess": "Painomerkintä päivitetty.",
       "saveError": "Painomerkintääsi ei voitu tallentaa. Yritä uudelleen."
@@ -122,8 +119,6 @@
       "weight": "Tavoitepaino",
       "hint": "Jätä tyhjäksi poistaaksesi tavoitteesi.",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "saveSuccess": "Painotavoite päivitetty.",
       "saveError": "Painotavoitettasi ei voitu päivittää. Yritä uudelleen."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Painohistoriaasi ei voitu ladata",
-      "description": "Painomerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Painomerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen."
     },
     "delete": {
       "title": "Poista painomerkintä",
       "body": "Tämä painomerkintä poistetaan pysyvästi. Tätä toimintoa ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Painomerkintä poistettu.",
       "error": "Painomerkintää ei voitu poistaa. Yritä uudelleen."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Anna askelmäärä, joka on suurempi kuin nolla.",
       "create": "Kirjaa",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Askeleet kirjattu.",
       "updateSuccess": "Askelmerkintä päivitetty.",
       "saveError": "Askelmerkintääsi ei voitu tallentaa. Yritä uudelleen."
@@ -181,8 +171,6 @@
       "steps": "Päivittäinen askeltavoite",
       "hint": "Jätä tyhjäksi poistaaksesi tavoitteesi.",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "saveSuccess": "Askeltavoite päivitetty.",
       "saveError": "Askeltavoitettasi ei voitu päivittää. Yritä uudelleen."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Askelhistoriaasi ei voitu ladata",
-      "description": "Askelmerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Askelmerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen."
     },
     "delete": {
       "title": "Poista askelmerkintä",
       "body": "Tämä askelmerkintä poistetaan pysyvästi. Tätä toimintoa ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Askelmerkintä poistettu.",
       "error": "Askelmerkintää ei voitu poistaa. Yritä uudelleen."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Leposykehistoriaasi ei voitu ladata",
-      "description": "Leposyketietojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Leposyketietojesi lataamisessa tapahtui virhe. Yritä uudelleen."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "HRV-historiaasi ei voitu ladata",
-      "description": "HRV-tietojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "HRV-tietojesi lataamisessa tapahtui virhe. Yritä uudelleen."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Kesto",
       "create": "Kirjaa",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Uni kirjattu.",
       "updateSuccess": "Unimerkintä päivitetty.",
       "saveError": "Unimerkintääsi ei voitu tallentaa. Yritä uudelleen.",
@@ -375,8 +356,6 @@
       "minutes": "Minuutit",
       "hint": "Jätä tyhjäksi poistaaksesi tavoitteesi.",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "saveSuccess": "Unitavoite päivitetty.",
       "saveError": "Unitavoitettasi ei voitu päivittää. Yritä uudelleen."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Unihistoriaasi ei voitu ladata",
-      "description": "Unimerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Unimerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen."
     },
     "delete": {
       "title": "Poista unimerkintä",
       "body": "Tämä unimerkintä poistetaan pysyvästi. Tätä toimintoa ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Unimerkintä poistettu.",
       "error": "Unimerkintää ei voitu poistaa. Yritä uudelleen."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Anna määrä, joka on suurempi kuin nolla.",
       "create": "Kirjaa",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Vesi kirjattu.",
       "updateSuccess": "Vesimerkintä päivitetty.",
       "saveError": "Vesimerkintääsi ei voitu tallentaa. Yritä uudelleen."
@@ -434,8 +408,6 @@
       "amount": "Päivittäinen tavoite",
       "hint": "Jätä tyhjäksi poistaaksesi tavoitteesi.",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "saveSuccess": "Vesitavoite päivitetty.",
       "saveError": "Vesitavoitettasi ei voitu päivittää. Yritä uudelleen."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Vesihistoriaasi ei voitu ladata",
-      "description": "Vesimerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Vesimerkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen."
     },
     "delete": {
       "title": "Poista vesimerkintä",
       "body": "Tämä vesimerkintä poistetaan pysyvästi. Tätä toimintoa ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Vesimerkintä poistettu.",
       "error": "Vesimerkintää ei voitu poistaa. Yritä uudelleen."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Kirjaa",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Suolentoiminta kirjattu.",
       "updateSuccess": "Suolentoiminta päivitetty.",
       "saveError": "Merkintääsi ei voitu tallentaa. Yritä uudelleen."
@@ -517,8 +484,6 @@
       "count": "Tavoite päivässä",
       "hint": "Jätä tyhjäksi poistaaksesi tavoitteesi.",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "saveSuccess": "Suolentoimintatavoite päivitetty.",
       "saveError": "Tavoitettasi ei voitu päivittää. Yritä uudelleen."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Historiaasi ei voitu ladata",
-      "description": "Merkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Merkintöjesi lataamisessa tapahtui virhe. Yritä uudelleen."
     },
     "delete": {
       "title": "Poista merkintä",
       "body": "Tämä merkintä poistetaan pysyvästi. Tätä toimintoa ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Merkintä poistettu.",
       "error": "Merkintää ei voitu poistaa. Yritä uudelleen."
     }
@@ -601,8 +563,6 @@
       "notes": "Muistiinpanot",
       "create": "Aloita",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Paasto aloitettu.",
       "updateSuccess": "Paastojakso päivitetty.",
       "saveError": "Paastojaksoasi ei voitu tallentaa. Yritä uudelleen.",
@@ -616,8 +576,6 @@
       "minutes": "Minuutit",
       "hint": "Jätä molemmat tyhjäksi poistaaksesi tavoitteesi.",
       "save": "Tallenna",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "saveSuccess": "Paastotavoite päivitetty.",
       "saveError": "Paastotavoitettasi ei voitu päivittää. Yritä uudelleen."
     },
@@ -636,8 +594,7 @@
         "body": "Paasto päättyy nyt ja tallennetaan peruttuna. Tätä ei voi perua.",
         "confirm": "Peruuta paasto"
       },
-      "cancel": "Jatka paastoa",
-      "close": "Sulje"
+      "cancel": "Jatka paastoa"
     },
     "empty": {
       "title": "Ei vielä paastoja",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Paastohistoriaasi ei voitu ladata",
-      "description": "Paastojaksojesi lataamisessa tapahtui virhe. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Paastojaksojesi lataamisessa tapahtui virhe. Yritä uudelleen."
     },
     "delete": {
       "title": "Poista paastojakso",
       "body": "Tämä paastojakso poistetaan pysyvästi. Tätä toimintoa ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Paastojakso poistettu.",
       "error": "Paastojaksoa ei voitu poistaa. Yritä uudelleen."
     }
@@ -666,8 +620,6 @@
     "noKey": "Ei avainta",
     "count": "{count} lähde | {count} lähdettä",
     "save": "Tallenna",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "saveError": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
     "dateTaken": "Sinulla on jo merkintä tälle päivälle. Muokkaa sen sijaan kyseistä merkintää.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Tietolähteitäsi ei voitu ladata",
-      "description": "Tietolähteiden lataamisessa meni jokin pieleen. Yritä uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Tietolähteiden lataamisessa meni jokin pieleen. Yritä uudelleen."
     }
   }
 }

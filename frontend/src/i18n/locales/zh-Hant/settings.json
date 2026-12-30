@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "無法載入使用者",
-      "description": "載入使用者時發生錯誤，請再試一次。",
-      "retry": "再試一次"
+      "description": "載入使用者時發生錯誤，請再試一次。"
     },
     "empty": {
       "title": "尚無使用者",
@@ -165,8 +164,6 @@
       "requiredField": "必填欄位",
       "create": "新增使用者",
       "save": "儲存變更",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "使用者已新增",
       "updateSuccess": "使用者已更新",
       "conflict": "該使用者名稱或電子郵件已被使用",
@@ -182,8 +179,6 @@
       "title": "刪除使用者",
       "body": "確定要刪除「{name}」嗎？此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "使用者已刪除",
       "error": "無法刪除使用者，請再試一次。",
       "failed": "刪除使用者失敗。該帳戶維持停用狀態；請再次刪除以重試。"
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "您的密碼和雙重驗證需在安全性設定中變更。",
       "error": {
         "title": "無法載入使用者",
-        "description": "載入此使用者時發生錯誤，請再試一次。",
-        "retry": "再試一次"
+        "description": "載入此使用者時發生錯誤，請再試一次。"
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "確認新密碼",
       "required": "密碼為必填",
       "submit": "重設密碼",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "密碼已更新",
       "error": "無法更新密碼，請再試一次。"
     },
@@ -238,7 +230,6 @@
       "subtitle": "目前登入此帳戶的裝置",
       "empty": "沒有使用中的工作階段",
       "error": "無法載入工作階段",
-      "retry": "再試一次",
       "lastActive": "上次活動於 {date}",
       "viaApp": "透過應用程式登入：{address}",
       "unknownApp": "未知應用程式",
@@ -261,7 +252,6 @@
       "subtitle": "此使用者在活動下發表的留言",
       "empty": "此使用者沒有留言",
       "error": "無法載入留言",
-      "retry": "重試",
       "viewActivity": "檢視活動",
       "delete": "刪除留言",
       "deleteTitle": "刪除留言",
@@ -274,7 +264,6 @@
       "title": "API 金鑰",
       "subtitle": "此使用者為腳本和第三方工具建立的 API 金鑰",
       "error": "無法載入 API 金鑰",
-      "retry": "再試一次",
       "empty": "此使用者沒有 API 金鑰",
       "revoke": "撤銷",
       "revokeTitle": "撤銷此 API 金鑰？",
@@ -296,8 +285,6 @@
       "removeTitle": "移除照片",
       "removeBody": "移除 {username} 的個人照片？此操作無法復原。",
       "removeConfirm": "移除照片",
-      "removeCancel": "取消",
-      "removeClose": "關閉",
       "invalid": "請選擇 10 MB 以下的圖片",
       "uploadSuccess": "照片已更新",
       "uploadError": "無法上傳照片，請再試一次。",
@@ -316,24 +303,19 @@
       "rejectError": "無法拒絕申請，請再試一次。",
       "rejectTitle": "拒絕申請",
       "rejectBody": "拒絕並刪除 {username} 的待審帳戶？此操作無法復原。",
-      "rejectConfirm": "拒絕申請",
-      "rejectCancel": "取消",
-      "rejectClose": "關閉"
+      "rejectConfirm": "拒絕申請"
     },
     "identityProviders": {
       "title": "身分提供者",
       "subtitle": "連結至此使用者的單一登入帳戶",
       "empty": "尚未連結任何身分提供者",
       "error": "無法載入身分提供者",
-      "retry": "再試一次",
       "linkedAt": "連結於 {date}",
       "unknownProvider": "身分提供者",
       "unlink": "取消連結提供者",
       "unlinkTitle": "取消連結提供者",
       "unlinkBody": "從此帳戶取消連結 {provider}？該使用者將無法再透過此提供者登入。",
       "unlinkConfirm": "取消連結",
-      "unlinkCancel": "取消",
-      "unlinkClose": "關閉",
       "unlinkSuccess": "身分提供者已取消連結",
       "unlinkError": "無法取消連結提供者，請再試一次。",
       "unlinkLastError": "這是使用者唯一的登入方式，請先設定密碼再取消連結。"
@@ -369,13 +351,11 @@
       "title": "不儲存就離開？",
       "description": "你有未儲存的變更。離開此頁面後這些變更將會遺失。",
       "confirm": "不儲存並離開",
-      "stay": "留在此頁面",
-      "close": "關閉"
+      "stay": "留在此頁面"
     },
     "loadError": {
       "title": "無法載入伺服器設定",
-      "description": "載入伺服器設定時發生錯誤，請再試一次。",
-      "retry": "再試一次"
+      "description": "載入伺服器設定時發生錯誤，請再試一次。"
     },
     "general": {
       "title": "一般",
@@ -538,9 +518,7 @@
       "deleteTitle": "移除登入照片",
       "deleteConfirm": "移除自訂登入照片？將改用預設圖片。",
       "deleteSuccess": "登入照片已移除",
-      "deleteError": "無法移除登入照片，請再試一次。",
-      "cancel": "取消",
-      "close": "關閉"
+      "deleteError": "無法移除登入照片，請再試一次。"
     },
     "logs": {
       "title": "伺服器日誌",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "無法載入身分提供者",
-      "description": "載入提供者時發生錯誤，請再試一次。",
-      "retry": "再試一次"
+      "description": "載入提供者時發生錯誤，請再試一次。"
     },
     "empty": {
       "title": "尚無身分提供者",
@@ -638,8 +615,6 @@
       "description": "設定用於單一登入的外部提供者",
       "create": "新增提供者",
       "save": "儲存變更",
-      "cancel": "取消",
-      "close": "關閉",
       "template": "從預設開始",
       "templateCustom": "自訂（不使用預設）",
       "name": "名稱",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "無法載入目標",
-      "description": "載入您的目標時發生錯誤，請再試一次。",
-      "retry": "再試一次"
+      "description": "載入您的目標時發生錯誤，請再試一次。"
     },
     "empty": {
       "title": "尚無目標",
@@ -758,8 +732,6 @@
       "title": "刪除目標",
       "body": "確定要刪除此目標嗎？此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "目標已刪除",
       "error": "無法刪除目標，請再試一次。"
     },
@@ -770,8 +742,6 @@
       "description": "為週期性活動設定目標",
       "create": "新增目標",
       "save": "儲存變更",
-      "cancel": "取消",
-      "close": "關閉",
       "interval": "週期",
       "activityType": "活動類型",
       "metric": "目標類型",
@@ -809,9 +779,6 @@
   "security": {
     "title": "安全性",
     "subtitle": "管理您的密碼、雙重驗證及使用中的工作階段",
-    "retry": "再試一次",
-    "cancel": "取消",
-    "close": "關閉",
     "showPassword": "顯示密碼",
     "hidePassword": "隱藏密碼",
     "mfaCode": "驗證碼",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "整合",
     "subtitle": "連接 Strava 和 Garmin Connect 以匯入您的活動和裝備",
-    "retry": "再試一次",
-    "cancel": "取消",
-    "close": "關閉",
     "connect": "連接",
     "connected": "已連接",
     "options": "選項",
@@ -1299,7 +1263,6 @@
       "subtitle": "查看每次匯入新增的內容，並可將其復原。",
       "empty": "還沒有匯入紀錄",
       "error": "無法載入你的匯入紀錄。",
-      "retry": "再試一次",
       "running": "進行中",
       "failed": "失敗",
       "filesFailed": "{count} 個失敗",
@@ -1338,8 +1301,6 @@
       "keeps": "將保留：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "final": "此操作無法還原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "progress": "正在復原匯入… 已刪除活動：{activities}。",
       "done": "匯入已復原。已刪除：活動 {activities}，裝備 {gear}，零件 {components}，健康紀錄 {health_records}。",
       "failed": "復原在完成前停止了，你可以重試。",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "您的使用者名稱需在安全性設定中變更。",
     "error": {
       "title": "無法載入您的個人資料",
-      "description": "載入您的個人資料時發生錯誤，請再試一次。",
-      "retry": "再試一次"
+      "description": "載入您的個人資料時發生錯誤，請再試一次。"
     },
     "edit": {
       "button": "編輯個人資料",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "移除照片",
       "deleteConfirm": "移除您的個人照片？將改用預設頭像。",
       "deleteSuccess": "照片已移除",
-      "deleteError": "無法移除照片，請再試一次。",
-      "cancel": "取消",
-      "close": "關閉"
+      "deleteError": "無法移除照片，請再試一次。"
     },
     "privacy": {
       "title": "隱私",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "變更現有活動的可見性？",
       "bulkVisibilityConfirmBody": "這將更新您帳戶中的所有現有活動至所選的可見性。",
       "bulkVisibilityConfirm": "變更可見性",
-      "bulkVisibilityCancel": "取消",
-      "bulkVisibilityClose": "關閉",
       "bulkVisibilitySuccess": "現有活動的可見性已更新",
       "bulkVisibilityError": "無法更新現有活動的可見性，請再試一次。",
       "hideTitle": "在分享的活動中隱藏",
@@ -1432,8 +1388,7 @@
       "saveError": "無法更新預設裝備，請再試一次。",
       "error": {
         "title": "無法載入預設裝備",
-        "description": "載入您的裝備時發生錯誤，請再試一次。",
-        "retry": "再試一次"
+        "description": "載入您的裝備時發生錯誤，請再試一次。"
       },
       "shoeActivities": "跑鞋活動",
       "bikeActivities": "自行車活動",
@@ -1496,8 +1451,7 @@
       "empty": "你尚未封鎖任何人。",
       "unblock": "解除封鎖",
       "unblockError": "無法解除封鎖此使用者，請重試。",
-      "loadError": "無法載入已封鎖的使用者。",
-      "retry": "重試"
+      "loadError": "無法載入已封鎖的使用者。"
     },
     "tabs": {
       "label": "個人資料分區",

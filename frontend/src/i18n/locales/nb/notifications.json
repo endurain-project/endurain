@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Kunne ikke laste varsler",
-    "description": "Noe gikk galt under lasting av varslene dine.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt under lasting av varslene dine."
   },
   "types": {
     "newActivity": {

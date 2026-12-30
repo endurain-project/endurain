@@ -71,8 +71,7 @@
     "labelNoData": "Sem dados",
     "measured": "Medido {when}",
     "errorTitle": "Não foi possível carregar os teus dados de saúde",
-    "errorDescription": "Ocorreu um erro ao carregar as tuas estatísticas de saúde diárias. Tenta novamente.",
-    "retry": "Tentar novamente"
+    "errorDescription": "Ocorreu um erro ao carregar as tuas estatísticas de saúde diárias. Tenta novamente."
   },
   "weight": {
     "title": "Peso",
@@ -110,8 +109,6 @@
       "muscleMass": "Massa muscular",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Peso registado.",
       "updateSuccess": "Entrada de peso atualizada.",
       "saveError": "Não foi possível guardar a entrada de peso. Tenta novamente."
@@ -122,8 +119,6 @@
       "weight": "Peso alvo",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de peso atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de peso. Tenta novamente."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de peso",
-      "description": "Ocorreu um erro ao carregar as entradas de peso. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de peso. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de peso",
       "body": "Esta entrada de peso será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de peso eliminada.",
       "error": "Não foi possível eliminar a entrada de peso. Tenta novamente."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Introduz um número de passos superior a zero.",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Passos registados.",
       "updateSuccess": "Entrada de passos atualizada.",
       "saveError": "Não foi possível guardar a entrada de passos. Tenta novamente."
@@ -181,8 +171,6 @@
       "steps": "Passos diários alvo",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de passos atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de passos. Tenta novamente."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de passos",
-      "description": "Ocorreu um erro ao carregar as entradas de passos. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de passos. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de passos",
       "body": "Esta entrada de passos será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de passos eliminada.",
       "error": "Não foi possível eliminar a entrada de passos. Tenta novamente."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de FC em repouso",
-      "description": "Ocorreu um erro ao carregar os dados de FC em repouso. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar os dados de FC em repouso. Tenta novamente."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de HRV",
-      "description": "Ocorreu um erro ao carregar os dados de HRV. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar os dados de HRV. Tenta novamente."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Duração",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Sono registado.",
       "updateSuccess": "Entrada de sono atualizada.",
       "saveError": "Não foi possível guardar a entrada de sono. Tenta novamente.",
@@ -375,8 +356,6 @@
       "minutes": "Minutos",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de sono atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de sono. Tenta novamente."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de sono",
-      "description": "Ocorreu um erro ao carregar as entradas de sono. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de sono. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de sono",
       "body": "Esta entrada de sono será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de sono eliminada.",
       "error": "Não foi possível eliminar a entrada de sono. Tenta novamente."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Introduz uma quantidade superior a zero.",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Água registada.",
       "updateSuccess": "Entrada de água atualizada.",
       "saveError": "Não foi possível guardar a entrada de água. Tenta novamente."
@@ -434,8 +408,6 @@
       "amount": "Objetivo diário",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de água atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de água. Tenta novamente."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de água",
-      "description": "Ocorreu um erro ao carregar as entradas de água. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de água. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de água",
       "body": "Esta entrada de água será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de água eliminada.",
       "error": "Não foi possível eliminar a entrada de água. Tenta novamente."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Movimento intestinal registado.",
       "updateSuccess": "Movimento intestinal atualizado.",
       "saveError": "Não foi possível guardar a entrada. Tenta novamente."
@@ -517,8 +484,6 @@
       "count": "Objetivo por dia",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de movimentos intestinais atualizado.",
       "saveError": "Não foi possível atualizar o teu objetivo. Tenta novamente."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o teu histórico",
-      "description": "Ocorreu um erro ao carregar as entradas. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada",
       "body": "Esta entrada será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada eliminada.",
       "error": "Não foi possível eliminar a entrada. Tenta novamente."
     }
@@ -601,8 +563,6 @@
       "notes": "Notas",
       "create": "Iniciar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Jejum iniciado.",
       "updateSuccess": "Sessão de jejum atualizada.",
       "saveError": "Não foi possível guardar a sessão de jejum. Tenta novamente.",
@@ -616,8 +576,6 @@
       "minutes": "Minutos",
       "hint": "Deixa ambos em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de jejum atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de jejum. Tenta novamente."
     },
@@ -636,8 +594,7 @@
         "body": "O jejum termina agora e fica guardado como cancelado. Não é possível anular.",
         "confirm": "Cancelar jejum"
       },
-      "cancel": "Continuar em jejum",
-      "close": "Fechar"
+      "cancel": "Continuar em jejum"
     },
     "empty": {
       "title": "Ainda sem jejuns",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de jejum",
-      "description": "Ocorreu um erro ao carregar as sessões de jejum. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as sessões de jejum. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar sessão de jejum",
       "body": "Esta sessão de jejum será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Sessão de jejum eliminada.",
       "error": "Não foi possível eliminar a sessão de jejum. Tenta novamente."
     }
@@ -666,8 +620,6 @@
     "noKey": "Sem chave",
     "count": "{count} fonte | {count} fontes",
     "save": "Guardar",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "saveError": "Não foi possível guardar a alteração. Tenta novamente.",
     "dateTaken": "Já tens uma entrada para este dia. Edita antes essa entrada.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Não foi possível carregar as tuas fontes de dados",
-      "description": "Ocorreu um erro ao carregar as tuas fontes de dados. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as tuas fontes de dados. Tenta novamente."
     }
   }
 }

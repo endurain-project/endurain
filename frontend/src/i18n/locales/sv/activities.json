@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Kunde inte ladda aktiviteter",
-      "description": "Något gick fel när dina aktiviteter laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina aktiviteter laddades. Försök igen."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Det gick inte att läsa in värmekartan",
-      "description": "Kontrollera anslutningen och försök igen.",
-      "retry": "Försök igen"
+      "description": "Kontrollera anslutningen och försök igen."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Byt utrustning",
     "noGears": "Ingen kompatibel utrustning hittades. Lägg till utrustning från utrustningssidan först.",
     "optionsError": "Det gick inte att läsa in din utrustning.",
-    "retry": "Försök igen",
     "unfitDropped": "När du sparar tas utrustning bort som den här aktivitetstypen inte använder.",
     "save": "Spara",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "saveSuccess": "Utrustning uppdaterad",
     "saveError": "Kunde inte uppdatera utrustningen",
     "removeTitle": "Ta bort utrustning",
@@ -362,8 +357,6 @@
     "edit": "Redigera aktivitet",
     "deleteTitle": "Ta bort aktivitet",
     "deleteBody": "Ta bort \"{name}\"? Den här åtgärden kan inte ångras.",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "deleteSuccess": "Aktivitet borttagen",
     "deleteError": "Kunde inte ta bort aktiviteten",
     "deleteMultisportBody": "Ta bort \"{name}\" och alla dess etapper? Det går inte att ångra.",
@@ -388,8 +381,6 @@
     "delete": "Ta bort",
     "deleteTitle": "Ta bort foto",
     "deleteBody": "Ta bort det här fotot? Det kan inte ångras.",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "deleteSuccess": "Foto borttaget",
     "deleteError": "Kunde inte ta bort fotot",
     "expand": "Visa i fullstorlek",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Gillningar och kommentarer för den här aktiviteten.",
       "likesTab": "Gillningar ({count})",
-      "commentsTab": "Kommentarer ({count})",
-      "close": "Stäng"
+      "commentsTab": "Kommentarer ({count})"
     },
     "comments": {
       "loadError": "Kommentarerna kunde inte läsas in",
@@ -434,8 +424,6 @@
       "deleteTitle": "Ta bort kommentar",
       "deleteBody": "Ta bort den här kommentaren? Det går inte att ångra.",
       "deleteConfirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "deleted": "Kommentaren togs bort",
       "deleteError": "Kommentaren kunde inte tas bort"
     }
@@ -445,8 +433,6 @@
     "loading": "Laddar aktiviteten",
     "loadError": "Kunde inte ladda aktiviteten",
     "save": "Spara ändringar",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "name": "Namn",
     "nameRequired": "Ange ett namn på aktiviteten",
     "type": "Aktivitetstyp",
@@ -483,8 +469,6 @@
     "title": "Lägg till en aktivitet manuellt",
     "loading": "Förbereder formuläret",
     "submit": "Lägg till aktivitet",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "success": "Aktiviteten har lagts till",
     "error": "Det gick inte att lägga till aktiviteten",
     "invalid": "Servern avvisade ett av värdena. Kontrollera dem och försök igen.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Kunde inte ladda den här aktiviteten",
-    "description": "Något gick fel när aktiviteten laddades. Försök igen.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när aktiviteten laddades. Försök igen."
   },
   "notFound": {
     "title": "Aktiviteten är inte tillgänglig",

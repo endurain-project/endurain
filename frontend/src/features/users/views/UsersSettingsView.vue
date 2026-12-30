@@ -295,7 +295,7 @@ watch(
       :show-header="!isError"
       :error-title="t('settings.users.error.title')"
       :error-description="t('settings.users.error.description')"
-      :retry-label="t('settings.users.error.retry')"
+      :retry-label="t('app.error.retry')"
       paginated
       :total-pages="totalPages"
       @retry="refetchActive"

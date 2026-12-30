@@ -92,8 +92,8 @@ watch(
         : t('health.sources.changeKey.descriptionOrigin', { origin: source.origin })
     "
     :submit-label="t('health.sources.save')"
-    :cancel-label="t('health.sources.cancel')"
-    :close-label="t('health.sources.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     @submit="handleSubmit"
   >

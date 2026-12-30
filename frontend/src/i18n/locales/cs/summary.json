@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Nepodařilo se načíst souhrn",
-    "description": "Při načítání vašich statistik se něco pokazilo. Zkontrolujte připojení a zkuste to znovu.",
-    "retry": "Zkusit znovu"
+    "description": "Při načítání vašich statistik se něco pokazilo. Zkontrolujte připojení a zkuste to znovu."
   }
 }

@@ -12,6 +12,8 @@
     "toast": "Noe gikk galt. Vennligst prøv igjen."
   },
   "loadMore": "Last inn flere",
+  "cancel": "Avbryt",
+  "close": "Lukk",
   "configError": {
     "title": "Konfigurasjonsfeil",
     "message": "Appen kunne ikke nå Endurain-backenden. Dette skyldes vanligvis en manglende eller feilkonfigurert ENDURAIN_HOST-miljøvariabel, eller at backenden ikke kjører.",
@@ -85,8 +87,6 @@
     "area": "Område for beskjæring av bildet. Bruk piltastene for å flytte bildet og + eller - for å zoome.",
     "zoom": "Zoom",
     "save": "Lagre bilde",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "loadError": "Bildet kunne ikke åpnes. Velg et JPEG-, PNG- eller WebP-bilde.",
     "exportError": "Bildet kunne ikke klargjøres. Prøv igjen.",
     "tooSmall": "Bildet er for lite. Velg et på minst {size} × {size} piksler."

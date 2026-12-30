@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profil konnte nicht geladen werden",
-    "description": "Beim Laden dieses Profils ist etwas schiefgelaufen.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden dieses Profils ist etwas schiefgelaufen."
   },
   "editProfile": "Profil bearbeiten",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Aktivitäten konnten nicht geladen werden",
-    "description": "Beim Laden der Aktivitäten ist etwas schiefgelaufen.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden der Aktivitäten ist etwas schiefgelaufen."
   },
   "listError": {
     "title": "Liste konnte nicht geladen werden",
-    "description": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "description": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
   },
   "follow": {
     "follow": "Folgen",
@@ -41,8 +38,6 @@
     "following": "Gefolgt",
     "withdraw": "Anfrage zurückziehen",
     "unfollow": "Entfolgen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "followError": "Follower-Anfrage konnte nicht gesendet werden.",
     "unfollowError": "Follower-Anfrage konnte nicht aktualisiert werden.",
     "confirmCancelTitle": "Anfrage zurückziehen",
@@ -55,8 +50,6 @@
     "decline": "Ablehnen",
     "remove": "Entfernen",
     "unfollow": "Entfolgen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "accepted": "Angenommen",
     "pending": "Ausstehend",
     "acceptError": "Anfrage konnte nicht angenommen werden.",

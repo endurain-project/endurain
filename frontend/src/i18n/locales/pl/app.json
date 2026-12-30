@@ -12,6 +12,8 @@
     "toast": "Coś poszło nie tak. Spróbuj ponownie."
   },
   "loadMore": "Wczytaj więcej",
+  "cancel": "Anuluj",
+  "close": "Zamknij",
   "configError": {
     "title": "Błąd konfiguracji",
     "message": "Aplikacja nie mogła połączyć się z zapleczem Endurain. Zwykle jest to spowodowane brakującą lub błędnie skonfigurowaną zmienną środowiskową ENDURAIN_HOST albo niedziałającym zapleczem.",
@@ -85,8 +87,6 @@
     "area": "Obszar przycinania zdjęcia. Użyj strzałek, aby przesunąć zdjęcie, oraz + lub -, aby je powiększyć lub pomniejszyć.",
     "zoom": "Powiększenie",
     "save": "Zapisz zdjęcie",
-    "cancel": "Anuluj",
-    "close": "Zamknij",
     "loadError": "Nie udało się otworzyć tego obrazu. Wybierz obraz JPEG, PNG lub WebP.",
     "exportError": "Nie udało się przygotować zdjęcia. Spróbuj ponownie.",
     "tooSmall": "To zdjęcie jest za małe. Wybierz zdjęcie o rozmiarze co najmniej {size} × {size} pikseli."

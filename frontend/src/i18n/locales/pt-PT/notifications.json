@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Não foi possível carregar as notificações",
-    "description": "Ocorreu um erro ao carregar as tuas notificações.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro ao carregar as tuas notificações."
   },
   "types": {
     "newActivity": {

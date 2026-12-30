@@ -71,8 +71,7 @@
     "labelNoData": "Nėra duomenų",
     "measured": "Išmatuota {when}",
     "errorTitle": "Nepavyko įkelti jūsų sveikatos duomenų",
-    "errorDescription": "Įkeliant jūsų kasdienę sveikatos statistiką kažkas nepavyko. Bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "errorDescription": "Įkeliant jūsų kasdienę sveikatos statistiką kažkas nepavyko. Bandykite dar kartą."
   },
   "weight": {
     "title": "Svoris",
@@ -110,8 +109,6 @@
       "muscleMass": "Raumenų masė",
       "create": "Įrašyti",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Svoris įrašytas.",
       "updateSuccess": "Svorio įrašas atnaujintas.",
       "saveError": "Nepavyko išsaugoti svorio įrašo. Bandykite dar kartą."
@@ -122,8 +119,6 @@
       "weight": "Tikslinis svoris",
       "hint": "Palikite tuščią, kad pašalintumėte tikslą.",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "saveSuccess": "Svorio tikslas atnaujintas.",
       "saveError": "Nepavyko atnaujinti svorio tikslo. Bandykite dar kartą."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų svorio istorijos",
-      "description": "Įkeliant jūsų svorio įrašus kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų svorio įrašus kažkas nepavyko. Bandykite dar kartą."
     },
     "delete": {
       "title": "Ištrinti svorio įrašą",
       "body": "Šis svorio įrašas bus visam laikui ištrintas. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Svorio įrašas ištrintas.",
       "error": "Nepavyko ištrinti svorio įrašo. Bandykite dar kartą."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Įveskite už nulį didesnį žingsnių skaičių.",
       "create": "Įrašyti",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Žingsniai įrašyti.",
       "updateSuccess": "Žingsnių įrašas atnaujintas.",
       "saveError": "Nepavyko išsaugoti žingsnių įrašo. Bandykite dar kartą."
@@ -181,8 +171,6 @@
       "steps": "Tikslinis kasdienis žingsnių skaičius",
       "hint": "Palikite tuščią, kad pašalintumėte tikslą.",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "saveSuccess": "Žingsnių tikslas atnaujintas.",
       "saveError": "Nepavyko atnaujinti žingsnių tikslo. Bandykite dar kartą."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų žingsnių istorijos",
-      "description": "Įkeliant jūsų žingsnių įrašus kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų žingsnių įrašus kažkas nepavyko. Bandykite dar kartą."
     },
     "delete": {
       "title": "Ištrinti žingsnių įrašą",
       "body": "Šis žingsnių įrašas bus visam laikui ištrintas. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Žingsnių įrašas ištrintas.",
       "error": "Nepavyko ištrinti žingsnių įrašo. Bandykite dar kartą."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų ramybės pulso istorijos",
-      "description": "Įkeliant jūsų ramybės pulso duomenis kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų ramybės pulso duomenis kažkas nepavyko. Bandykite dar kartą."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų HRV istorijos",
-      "description": "Įkeliant jūsų HRV duomenis kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų HRV duomenis kažkas nepavyko. Bandykite dar kartą."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Trukmė",
       "create": "Įrašyti",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Miegas įrašytas.",
       "updateSuccess": "Miego įrašas atnaujintas.",
       "saveError": "Nepavyko išsaugoti miego įrašo. Bandykite dar kartą.",
@@ -375,8 +356,6 @@
       "minutes": "Minutės",
       "hint": "Palikite tuščią, kad pašalintumėte tikslą.",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "saveSuccess": "Miego tikslas atnaujintas.",
       "saveError": "Nepavyko atnaujinti miego tikslo. Bandykite dar kartą."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų miego istorijos",
-      "description": "Įkeliant jūsų miego įrašus kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų miego įrašus kažkas nepavyko. Bandykite dar kartą."
     },
     "delete": {
       "title": "Ištrinti miego įrašą",
       "body": "Šis miego įrašas bus visam laikui ištrintas. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Miego įrašas ištrintas.",
       "error": "Nepavyko ištrinti miego įrašo. Bandykite dar kartą."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Įveskite už nulį didesnį kiekį.",
       "create": "Įrašyti",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Vanduo įrašytas.",
       "updateSuccess": "Vandens įrašas atnaujintas.",
       "saveError": "Nepavyko išsaugoti vandens įrašo. Bandykite dar kartą."
@@ -434,8 +408,6 @@
       "amount": "Kasdienis tikslas",
       "hint": "Palikite tuščią, kad pašalintumėte tikslą.",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "saveSuccess": "Vandens tikslas atnaujintas.",
       "saveError": "Nepavyko atnaujinti vandens tikslo. Bandykite dar kartą."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų vandens istorijos",
-      "description": "Įkeliant jūsų vandens įrašus kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų vandens įrašus kažkas nepavyko. Bandykite dar kartą."
     },
     "delete": {
       "title": "Ištrinti vandens įrašą",
       "body": "Šis vandens įrašas bus visam laikui ištrintas. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Vandens įrašas ištrintas.",
       "error": "Nepavyko ištrinti vandens įrašo. Bandykite dar kartą."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Įrašyti",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Tuštinimasis įrašytas.",
       "updateSuccess": "Tuštinimasis atnaujintas.",
       "saveError": "Nepavyko išsaugoti jūsų įrašo. Bandykite dar kartą."
@@ -517,8 +484,6 @@
       "count": "Tikslas per dieną",
       "hint": "Palikite tuščią, kad pašalintumėte tikslą.",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "saveSuccess": "Tuštinimosi tikslas atnaujintas.",
       "saveError": "Nepavyko atnaujinti jūsų tikslo. Bandykite dar kartą."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų istorijos",
-      "description": "Įkeliant jūsų įrašus kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų įrašus kažkas nepavyko. Bandykite dar kartą."
     },
     "delete": {
       "title": "Ištrinti įrašą",
       "body": "Šis įrašas bus visam laikui ištrintas. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Įrašas ištrintas.",
       "error": "Nepavyko ištrinti įrašo. Bandykite dar kartą."
     }
@@ -601,8 +563,6 @@
       "notes": "Pastabos",
       "create": "Pradėti",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Badavimas pradėtas.",
       "updateSuccess": "Badavimo sesija atnaujinta.",
       "saveError": "Nepavyko išsaugoti jūsų badavimo sesijos. Bandykite dar kartą.",
@@ -616,8 +576,6 @@
       "minutes": "Minutės",
       "hint": "Palikite abu tuščius, kad pašalintumėte tikslą.",
       "save": "Išsaugoti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "saveSuccess": "Badavimo tikslas atnaujintas.",
       "saveError": "Nepavyko atnaujinti jūsų badavimo tikslo. Bandykite dar kartą."
     },
@@ -636,8 +594,7 @@
         "body": "Badavimas baigiamas dabar ir išsaugomas kaip atšauktas. Šio veiksmo atšaukti negalima.",
         "confirm": "Atšaukti badavimą"
       },
-      "cancel": "Tęsti badavimą",
-      "close": "Uždaryti"
+      "cancel": "Tęsti badavimą"
     },
     "empty": {
       "title": "Badavimų dar nėra",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Nepavyko įkelti jūsų badavimo istorijos",
-      "description": "Įkeliant jūsų badavimo sesijas kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų badavimo sesijas kažkas nepavyko. Bandykite dar kartą."
     },
     "delete": {
       "title": "Ištrinti badavimo sesiją",
       "body": "Ši badavimo sesija bus visam laikui ištrinta. Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Badavimo sesija ištrinta.",
       "error": "Nepavyko ištrinti badavimo sesijos. Bandykite dar kartą."
     }
@@ -666,8 +620,6 @@
     "noKey": "Nėra rakto",
     "count": "{count} šaltinis | {count} šaltiniai | {count} šaltinių",
     "save": "Išsaugoti",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "saveError": "Nepavyko išsaugoti pakeitimo. Bandykite dar kartą.",
     "dateTaken": "Šiai dienai jau turite įrašą. Redaguokite tą įrašą.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti duomenų šaltinių",
-      "description": "Įkeliant duomenų šaltinius įvyko klaida. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant duomenų šaltinius įvyko klaida. Bandykite dar kartą."
     }
   }
 }

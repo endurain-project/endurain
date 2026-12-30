@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt aktivitātes",
-      "description": "Ielādējot jūsu aktivitātes, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu aktivitātes, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt siltuma karti",
-      "description": "Pārbaudiet savienojumu un mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Pārbaudiet savienojumu un mēģiniet vēlreiz."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Mainīt inventāru",
     "noGears": "Nav atrasts saderīgs inventārs. Vispirms pievienojiet inventāru inventāra lapā.",
     "optionsError": "Neizdevās ielādēt ekipējumu.",
-    "retry": "Mēģināt vēlreiz",
     "unfitDropped": "Saglabājot tiek noņemts ekipējums, ko šis aktivitātes veids neizmanto.",
     "save": "Saglabāt",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "saveSuccess": "Inventārs atjaunināts",
     "saveError": "Neizdevās atjaunināt inventāru",
     "removeTitle": "Noņemt inventāru",
@@ -362,8 +357,6 @@
     "edit": "Rediģēt aktivitāti",
     "deleteTitle": "Dzēst aktivitāti",
     "deleteBody": "Dzēst \"{name}\"? Šo darbību nevar atsaukt.",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "deleteSuccess": "Aktivitāte dzēsta",
     "deleteError": "Neizdevās dzēst aktivitāti",
     "deleteMultisportBody": "Vai dzēst \"{name}\" un visus tās posmus? Šo darbību nevar atsaukt.",
@@ -388,8 +381,6 @@
     "delete": "Dzēst",
     "deleteTitle": "Dzēst fotoattēlu",
     "deleteBody": "Dzēst šo fotoattēlu? Šo nevar atsaukt.",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "deleteSuccess": "Fotoattēls dzēsts",
     "deleteError": "Neizdevās dzēst fotoattēlu",
     "expand": "Skatīt pilnā izmērā",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Šīs aktivitātes atzīmes “Patīk” un komentāri.",
       "likesTab": "Patīk ({count})",
-      "commentsTab": "Komentāri ({count})",
-      "close": "Aizvērt"
+      "commentsTab": "Komentāri ({count})"
     },
     "comments": {
       "loadError": "Neizdevās ielādēt komentārus",
@@ -434,8 +424,6 @@
       "deleteTitle": "Dzēst komentāru",
       "deleteBody": "Vai dzēst šo komentāru? Šo darbību nevar atsaukt.",
       "deleteConfirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "deleted": "Komentārs izdzēsts",
       "deleteError": "Neizdevās izdzēst komentāru"
     }
@@ -445,8 +433,6 @@
     "loading": "Notiek aktivitātes ielāde",
     "loadError": "Neizdevās ielādēt aktivitāti",
     "save": "Saglabāt izmaiņas",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "name": "Nosaukums",
     "nameRequired": "Ievadiet aktivitātes nosaukumu",
     "type": "Aktivitātes veids",
@@ -483,8 +469,6 @@
     "title": "Pievienot aktivitāti manuāli",
     "loading": "Notiek veidlapas sagatavošana",
     "submit": "Pievienot aktivitāti",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "success": "Aktivitāte pievienota",
     "error": "Neizdevās pievienot aktivitāti",
     "invalid": "Serveris noraidīja vienu no vērtībām. Pārbaudiet tās un mēģiniet vēlreiz.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Neizdevās ielādēt šo aktivitāti",
-    "description": "Ielādējot aktivitāti, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot aktivitāti, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
   },
   "notFound": {
     "title": "Aktivitāte nav pieejama",

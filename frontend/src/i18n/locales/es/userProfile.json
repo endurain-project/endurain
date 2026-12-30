@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "No se pudo cargar el perfil",
-    "description": "Algo salió mal al cargar este perfil.",
-    "retry": "Intentar de nuevo"
+    "description": "Algo salió mal al cargar este perfil."
   },
   "editProfile": "Editar perfil",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "No se pudieron cargar las actividades",
-    "description": "Algo salió mal al cargar las actividades.",
-    "retry": "Intentar de nuevo"
+    "description": "Algo salió mal al cargar las actividades."
   },
   "listError": {
     "title": "No se pudo cargar la lista",
-    "description": "Algo salió mal. Inténtalo de nuevo.",
-    "retry": "Intentar de nuevo"
+    "description": "Algo salió mal. Inténtalo de nuevo."
   },
   "follow": {
     "follow": "Seguir",
@@ -41,8 +38,6 @@
     "following": "Siguiendo",
     "withdraw": "Retirar solicitud",
     "unfollow": "Dejar de seguir",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "followError": "No se pudo enviar la solicitud de seguimiento.",
     "unfollowError": "No se pudo actualizar la solicitud de seguimiento.",
     "confirmCancelTitle": "Retirar solicitud",
@@ -55,8 +50,6 @@
     "decline": "Rechazar",
     "remove": "Eliminar",
     "unfollow": "Dejar de seguir",
-    "cancel": "Cancelar",
-    "close": "Cerrar",
     "accepted": "Aceptado",
     "pending": "Pendiente",
     "acceptError": "No se pudo aceptar la solicitud.",

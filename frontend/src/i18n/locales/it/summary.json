@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Impossibile caricare il riepilogo",
-    "description": "Si è verificato un errore durante il caricamento delle statistiche. Controlla la connessione e riprova.",
-    "retry": "Riprova"
+    "description": "Si è verificato un errore durante il caricamento delle statistiche. Controlla la connessione e riprova."
   }
 }

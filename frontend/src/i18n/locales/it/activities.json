@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Impossibile caricare le attività",
-      "description": "Si è verificato un errore durante il caricamento delle attività. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle attività. Riprova."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Impossibile caricare la mappa di calore",
-      "description": "Controlla la connessione e riprova.",
-      "retry": "Riprova"
+      "description": "Controlla la connessione e riprova."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Cambia attrezzatura",
     "noGears": "Nessuna attrezzatura compatibile trovata. Aggiungi prima l'attrezzatura dalla pagina attrezzatura.",
     "optionsError": "Impossibile caricare la tua attrezzatura.",
-    "retry": "Riprova",
     "unfitDropped": "Il salvataggio rimuove l'attrezzatura che questo tipo di attività non usa.",
     "save": "Salva",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "saveSuccess": "Attrezzatura aggiornata",
     "saveError": "Impossibile aggiornare l'attrezzatura",
     "removeTitle": "Rimuovi attrezzatura",
@@ -362,8 +357,6 @@
     "edit": "Modifica attività",
     "deleteTitle": "Elimina attività",
     "deleteBody": "Eliminare \"{name}\"? Questa azione non può essere annullata.",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "deleteSuccess": "Attività eliminata",
     "deleteError": "Impossibile eliminare l'attività",
     "deleteMultisportBody": "Eliminare \"{name}\" e tutte le sue tappe? Questa azione non può essere annullata.",
@@ -388,8 +381,6 @@
     "delete": "Elimina",
     "deleteTitle": "Elimina foto",
     "deleteBody": "Eliminare questa foto? Non sarà possibile annullare l'operazione.",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "deleteSuccess": "Foto eliminata",
     "deleteError": "Impossibile eliminare la foto",
     "expand": "Visualizza a schermo intero",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Mi piace e commenti di questa attività.",
       "likesTab": "Mi piace ({count})",
-      "commentsTab": "Commenti ({count})",
-      "close": "Chiudi"
+      "commentsTab": "Commenti ({count})"
     },
     "comments": {
       "loadError": "Impossibile caricare i commenti",
@@ -434,8 +424,6 @@
       "deleteTitle": "Elimina commento",
       "deleteBody": "Eliminare questo commento? L'azione non può essere annullata.",
       "deleteConfirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "deleted": "Commento eliminato",
       "deleteError": "Impossibile eliminare il commento"
     }
@@ -445,8 +433,6 @@
     "loading": "Caricamento dell'attività",
     "loadError": "Impossibile caricare l'attività",
     "save": "Salva modifiche",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "name": "Nome",
     "nameRequired": "Inserisci un nome per l'attività",
     "type": "Tipo di attività",
@@ -483,8 +469,6 @@
     "title": "Aggiungi un'attività a mano",
     "loading": "Preparazione del modulo",
     "submit": "Aggiungi attività",
-    "cancel": "Annulla",
-    "close": "Chiudi",
     "success": "Attività aggiunta",
     "error": "Impossibile aggiungere l'attività",
     "invalid": "Il server ha rifiutato uno dei valori. Controllali e riprova.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Impossibile caricare questa attività",
-    "description": "Si è verificato un errore durante il caricamento dell'attività. Riprova.",
-    "retry": "Riprova"
+    "description": "Si è verificato un errore durante il caricamento dell'attività. Riprova."
   },
   "notFound": {
     "title": "Attività non disponibile",

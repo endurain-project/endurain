@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Impossibile caricare le notifiche",
-    "description": "Si è verificato un errore durante il caricamento delle notifiche.",
-    "retry": "Riprova"
+    "description": "Si è verificato un errore durante il caricamento delle notifiche."
   },
   "types": {
     "newActivity": {

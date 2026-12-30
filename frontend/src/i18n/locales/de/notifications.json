@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Benachrichtigungen konnten nicht geladen werden",
-    "description": "Beim Laden deiner Benachrichtigungen ist etwas schiefgelaufen.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden deiner Benachrichtigungen ist etwas schiefgelaufen."
   },
   "types": {
     "newActivity": {

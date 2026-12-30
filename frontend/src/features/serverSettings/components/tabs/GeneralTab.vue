@@ -196,8 +196,8 @@ function dismissWebpConfirm(): void {
       :title="t('settings.server.activityPhotos.webpConfirmTitle')"
       :description="t('settings.server.activityPhotos.webpConfirmDescription')"
       :confirm-label="t('settings.server.activityPhotos.webpConfirm')"
-      :cancel-label="t('settings.server.photo.cancel')"
-      :close-label="t('settings.server.photo.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       @update:open="dismissWebpConfirm"
       @confirm="isWebpConfirmOpen = false"
     />

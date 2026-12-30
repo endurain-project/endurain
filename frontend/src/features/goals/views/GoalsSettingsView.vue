@@ -204,7 +204,7 @@ function confirmDelete(): void {
         v-else-if="goalsQuery.isError.value"
         :title="t('settings.goals.error.title')"
         :description="t('settings.goals.error.description')"
-        :retry-label="t('settings.goals.error.retry')"
+        :retry-label="t('app.error.retry')"
         @retry="goalsQuery.refetch()"
       />
       <EmptyState
@@ -258,8 +258,8 @@ function confirmDelete(): void {
       :title="t('settings.goals.delete.title')"
       :description="t('settings.goals.delete.body')"
       :confirm-label="t('settings.goals.delete.confirm')"
-      :cancel-label="t('settings.goals.delete.cancel')"
-      :close-label="t('settings.goals.delete.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

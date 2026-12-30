@@ -12,6 +12,8 @@
     "toast": "Kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
   },
   "loadMore": "Ielādēt vairāk",
+  "cancel": "Atcelt",
+  "close": "Aizvērt",
   "configError": {
     "title": "Konfigurācijas kļūda",
     "message": "Lietotne nevarēja sasniegt Endurain aizmugursistēmu. To parasti izraisa trūkstošs vai nepareizi konfigurēts ENDURAIN_HOST vides mainīgais vai tas, ka aizmugursistēma nedarbojas.",
@@ -85,8 +87,6 @@
     "area": "Fotoattēla apgriešanas apgabals. Pārvietojiet fotoattēlu ar bulttaustiņiem un tuviniet vai tāliniet ar + vai -.",
     "zoom": "Tālummaiņa",
     "save": "Saglabāt fotoattēlu",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "loadError": "Šo attēlu neizdevās atvērt. Izvēlieties JPEG, PNG vai WebP attēlu.",
     "exportError": "Fotoattēlu neizdevās sagatavot. Mēģiniet vēlreiz.",
     "tooSmall": "Šis fotoattēls ir pārāk mazs. Izvēlieties vismaz {size} × {size} pikseļu fotoattēlu."

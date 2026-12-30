@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a tevékenységeket",
-      "description": "Valami hiba történt a tevékenységeid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a tevékenységeid betöltése közben. Kérjük, próbáld újra."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a hőtérképet",
-      "description": "Ellenőrizd a kapcsolatot, és próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Ellenőrizd a kapcsolatot, és próbáld újra."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Felszerelés módosítása",
     "noGears": "Nem található kompatibilis felszerelés. Először adj hozzá felszerelést a felszerelés oldalon.",
     "optionsError": "Nem sikerült betölteni a felszerelést.",
-    "retry": "Próbáld újra",
     "unfitDropped": "A mentés eltávolítja azt a felszerelést, amelyet ez a tevékenységtípus nem használ.",
     "save": "Mentés",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "saveSuccess": "Felszerelés frissítve",
     "saveError": "Nem sikerült frissíteni a felszerelést",
     "removeTitle": "Felszerelés eltávolítása",
@@ -362,8 +357,6 @@
     "edit": "Tevékenység szerkesztése",
     "deleteTitle": "Tevékenység törlése",
     "deleteBody": "Törlöd a(z) „{name}” tevékenységet? Ezt a műveletet nem lehet visszavonni.",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "deleteSuccess": "Tevékenység törölve",
     "deleteError": "Nem sikerült törölni a tevékenységet",
     "deleteMultisportBody": "Törli a(z) \"{name}\" tevékenységet és minden szakaszát? Ez a művelet nem vonható vissza.",
@@ -388,8 +381,6 @@
     "delete": "Törlés",
     "deleteTitle": "Fénykép törlése",
     "deleteBody": "Törlöd ezt a fényképet? Ezt nem lehet visszavonni.",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "deleteSuccess": "Fénykép törölve",
     "deleteError": "Nem sikerült törölni a fényképet",
     "expand": "Megtekintés teljes méretben",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "A tevékenység kedvelései és hozzászólásai.",
       "likesTab": "Kedvelések ({count})",
-      "commentsTab": "Hozzászólások ({count})",
-      "close": "Bezárás"
+      "commentsTab": "Hozzászólások ({count})"
     },
     "comments": {
       "loadError": "A hozzászólások betöltése nem sikerült",
@@ -434,8 +424,6 @@
       "deleteTitle": "Hozzászólás törlése",
       "deleteBody": "Törlöd ezt a hozzászólást? Ez a művelet nem vonható vissza.",
       "deleteConfirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "deleted": "Hozzászólás törölve",
       "deleteError": "A hozzászólás törlése nem sikerült"
     }
@@ -445,8 +433,6 @@
     "loading": "Tevékenység betöltése",
     "loadError": "Nem sikerült betölteni a tevékenységet",
     "save": "Módosítások mentése",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "name": "Név",
     "nameRequired": "Add meg a tevékenység nevét",
     "type": "Tevékenységtípus",
@@ -483,8 +469,6 @@
     "title": "Tevékenység hozzáadása kézzel",
     "loading": "Az űrlap előkészítése",
     "submit": "Tevékenység hozzáadása",
-    "cancel": "Mégse",
-    "close": "Bezárás",
     "success": "Tevékenység hozzáadva",
     "error": "Nem sikerült hozzáadni a tevékenységet",
     "invalid": "A szerver elutasította az egyik értéket. Ellenőrizd őket, és próbáld újra.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Nem sikerült betölteni ezt a tevékenységet",
-    "description": "Valami hiba történt a tevékenység betöltése közben. Kérjük, próbáld újra.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt a tevékenység betöltése közben. Kérjük, próbáld újra."
   },
   "notFound": {
     "title": "A tevékenység nem érhető el",

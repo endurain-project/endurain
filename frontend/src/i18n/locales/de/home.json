@@ -30,8 +30,7 @@
     "following": "Gefolgte",
     "error": {
       "title": "Aktivitäten konnten nicht geladen werden",
-      "description": "Beim Laden des Feeds ist etwas schiefgelaufen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden des Feeds ist etwas schiefgelaufen."
     },
     "empty": {
       "mine": {

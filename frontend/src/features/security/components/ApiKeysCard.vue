@@ -205,7 +205,7 @@ function confirmDelete(): void {
     <ErrorState
       v-else-if="isError"
       :title="t('settings.security.apiKeys.error')"
-      :retry-label="t('settings.security.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetch()"
     />
 
@@ -263,8 +263,8 @@ function confirmDelete(): void {
       :title="t('settings.security.apiKeys.revokeTitle')"
       :description="t('settings.security.apiKeys.revokeBody', { name: keyToRevoke?.name ?? '' })"
       :confirm-label="t('settings.security.apiKeys.revoke')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="revokeMutation.isPending.value"
       confirm-variant="default"
       @confirm="confirmRevoke"
@@ -275,8 +275,8 @@ function confirmDelete(): void {
       :title="t('settings.security.apiKeys.deleteTitle')"
       :description="t('settings.security.apiKeys.deleteBody', { name: keyToDelete?.name ?? '' })"
       :confirm-label="t('settings.security.apiKeys.delete')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Nepodařilo se načíst uživatele",
-      "description": "Při načítání uživatelů se něco pokazilo. Můžete to zkusit znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání uživatelů se něco pokazilo. Můžete to zkusit znovu."
     },
     "empty": {
       "title": "Zatím žádní uživatelé",
@@ -165,8 +164,6 @@
       "requiredField": "Povinné pole",
       "create": "Přidat uživatele",
       "save": "Uložit změny",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Uživatel přidán",
       "updateSuccess": "Uživatel aktualizován",
       "conflict": "Toto uživatelské jméno nebo e-mail se již používá",
@@ -182,8 +179,6 @@
       "title": "Smazat uživatele",
       "body": "Opravdu chcete smazat „{name}“? Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Uživatel smazán",
       "error": "Nepodařilo se smazat uživatele. Zkuste to prosím znovu.",
       "failed": "Smazání uživatele selhalo. Účet zůstává deaktivovaný; smažte ho znovu a zkuste to znovu."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Vaše heslo a dvoufaktorové ověřování se mění v nastavení zabezpečení.",
       "error": {
         "title": "Nepodařilo se načíst uživatele",
-        "description": "Při načítání tohoto uživatele se něco pokazilo. Můžete to zkusit znovu.",
-        "retry": "Zkusit znovu"
+        "description": "Při načítání tohoto uživatele se něco pokazilo. Můžete to zkusit znovu."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Potvrďte nové heslo",
       "required": "Heslo je povinné",
       "submit": "Obnovit heslo",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Heslo aktualizováno",
       "error": "Nepodařilo se aktualizovat heslo. Zkuste to prosím znovu."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Zařízení aktuálně přihlášená k tomuto účtu",
       "empty": "Žádné aktivní relace",
       "error": "Nepodařilo se načíst relace",
-      "retry": "Zkusit znovu",
       "lastActive": "Naposledy aktivní {date}",
       "viaApp": "Přihlášeno prostřednictvím aplikace: {address}",
       "unknownApp": "Neznámá aplikace",
@@ -261,7 +252,6 @@
       "subtitle": "Komentáře, které tento uživatel zanechal u aktivit",
       "empty": "Tento uživatel nemá žádné komentáře",
       "error": "Komentáře se nepodařilo načíst",
-      "retry": "Zkusit znovu",
       "viewActivity": "Zobrazit aktivitu",
       "delete": "Smazat komentář",
       "deleteTitle": "Smazat komentář",
@@ -274,7 +264,6 @@
       "title": "API klíče",
       "subtitle": "Klíče API, které tento uživatel vytvořil pro skripty a nástroje třetích stran",
       "error": "Klíče API se nepodařilo načíst",
-      "retry": "Zkusit znovu",
       "empty": "Tento uživatel nemá žádné klíče API",
       "revoke": "Zrušit",
       "revokeTitle": "Zrušit tento klíč API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Odebrat fotografii",
       "removeBody": "Odebrat profilovou fotografii uživatele {username}? Tuto akci nelze vrátit zpět.",
       "removeConfirm": "Odebrat fotografii",
-      "removeCancel": "Zrušit",
-      "removeClose": "Zavřít",
       "invalid": "Vyberte obrázek menší než 10 MB",
       "uploadSuccess": "Fotografie aktualizována",
       "uploadError": "Nepodařilo se nahrát fotografii. Zkuste to prosím znovu.",
@@ -316,24 +303,19 @@
       "rejectError": "Nepodařilo se zamítnout registraci. Zkuste to prosím znovu.",
       "rejectTitle": "Zamítnout registraci",
       "rejectBody": "Zamítnout a smazat čekající účet uživatele {username}? Tuto akci nelze vrátit zpět.",
-      "rejectConfirm": "Zamítnout registraci",
-      "rejectCancel": "Zrušit",
-      "rejectClose": "Zavřít"
+      "rejectConfirm": "Zamítnout registraci"
     },
     "identityProviders": {
       "title": "Poskytovatelé identity",
       "subtitle": "Účty jednotného přihlášení propojené s tímto uživatelem",
       "empty": "Žádní propojení poskytovatelé identity",
       "error": "Nepodařilo se načíst poskytovatele identity",
-      "retry": "Zkusit znovu",
       "linkedAt": "Propojeno {date}",
       "unknownProvider": "Poskytovatel identity",
       "unlink": "Zrušit propojení poskytovatele",
       "unlinkTitle": "Zrušit propojení poskytovatele",
       "unlinkBody": "Zrušit propojení {provider} s tímto účtem? Uživatel se s ním už nebude moci přihlásit.",
       "unlinkConfirm": "Zrušit propojení",
-      "unlinkCancel": "Zrušit",
-      "unlinkClose": "Zavřít",
       "unlinkSuccess": "Propojení poskytovatele identity zrušeno",
       "unlinkError": "Nepodařilo se zrušit propojení poskytovatele. Zkuste to prosím znovu.",
       "unlinkLastError": "Toto je jediná metoda přihlášení uživatele. Nejprve nastavte heslo, poté zrušte propojení."
@@ -369,13 +351,11 @@
       "title": "Odejít bez uložení?",
       "description": "Máte neuložené změny. Pokud stránku opustíte, budou ztraceny.",
       "confirm": "Odejít bez uložení",
-      "stay": "Zůstat na stránce",
-      "close": "Zavřít"
+      "stay": "Zůstat na stránce"
     },
     "loadError": {
       "title": "Nepodařilo se načíst nastavení serveru",
-      "description": "Při načítání nastavení serveru se něco pokazilo. Můžete to zkusit znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání nastavení serveru se něco pokazilo. Můžete to zkusit znovu."
     },
     "general": {
       "title": "Obecné",
@@ -538,9 +518,7 @@
       "deleteTitle": "Odebrat fotografii přihlášení",
       "deleteConfirm": "Odebrat vlastní fotografii přihlášení? Použije se výchozí obrázek.",
       "deleteSuccess": "Fotografie přihlášení odebrána",
-      "deleteError": "Nepodařilo se odebrat fotografii přihlášení. Zkuste to prosím znovu.",
-      "cancel": "Zrušit",
-      "close": "Zavřít"
+      "deleteError": "Nepodařilo se odebrat fotografii přihlášení. Zkuste to prosím znovu."
     },
     "logs": {
       "title": "Logy serveru",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Nepodařilo se načíst poskytovatele identity",
-      "description": "Při načítání poskytovatelů se něco pokazilo. Můžete to zkusit znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání poskytovatelů se něco pokazilo. Můžete to zkusit znovu."
     },
     "empty": {
       "title": "Zatím žádní poskytovatelé identity",
@@ -638,8 +615,6 @@
       "description": "Konfigurujte externího poskytovatele pro jednotné přihlášení",
       "create": "Přidat poskytovatele",
       "save": "Uložit změny",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "template": "Začít z předvolby",
       "templateCustom": "Vlastní (bez předvolby)",
       "name": "Název",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Nepodařilo se načíst cíle",
-      "description": "Při načítání vašich cílů se něco pokazilo. Můžete to zkusit znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich cílů se něco pokazilo. Můžete to zkusit znovu."
     },
     "empty": {
       "title": "Zatím žádné cíle",
@@ -758,8 +732,6 @@
       "title": "Smazat cíl",
       "body": "Opravdu chcete smazat tento cíl? Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Cíl smazán",
       "error": "Nepodařilo se smazat cíl. Zkuste to prosím znovu."
     },
@@ -770,8 +742,6 @@
       "description": "Nastavte cíl pro aktivitu v opakujícím se období",
       "create": "Přidat cíl",
       "save": "Uložit změny",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "interval": "Interval",
       "activityType": "Typ aktivity",
       "metric": "Typ cíle",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Zabezpečení",
     "subtitle": "Spravujte své heslo, dvoufaktorové ověřování a aktivní relace",
-    "retry": "Zkusit znovu",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "showPassword": "Zobrazit heslo",
     "hidePassword": "Skrýt heslo",
     "mfaCode": "Ověřovací kód",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrace",
     "subtitle": "Připojte službu Strava a Garmin Connect pro import svých aktivit a vybavení",
-    "retry": "Zkusit znovu",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "connect": "Připojit",
     "connected": "Připojeno",
     "options": "Možnosti",
@@ -1299,7 +1263,6 @@
       "subtitle": "Podívejte se, co každý import přidal, a vraťte ho zpět.",
       "empty": "Zatím žádné importy",
       "error": "Importy se nepodařilo načíst.",
-      "retry": "Zkusit znovu",
       "running": "Probíhá",
       "failed": "Selhal",
       "filesFailed": "Nezdařilo se: {count}",
@@ -1338,8 +1301,6 @@
       "keeps": "Zůstane – aktivity: {activities}, vybavení: {gear}, komponenty: {components}, zdravotní záznamy: {health_records}.",
       "final": "Tuto akci nelze vzít zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "progress": "Import se vrací zpět… Smazané aktivity: {activities}.",
       "done": "Import byl vrácen zpět. Smazáno – aktivity: {activities}, vybavení: {gear}, komponenty: {components}, zdravotní záznamy: {health_records}.",
       "failed": "Vracení se zastavilo před dokončením. Můžete to zkusit znovu.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Vaše uživatelské jméno se mění v nastavení zabezpečení.",
     "error": {
       "title": "Nepodařilo se načíst váš profil",
-      "description": "Při načítání vašeho profilu se něco pokazilo. Můžete to zkusit znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašeho profilu se něco pokazilo. Můžete to zkusit znovu."
     },
     "edit": {
       "button": "Upravit profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Odebrat fotografii",
       "deleteConfirm": "Odebrat vaši profilovou fotografii? Použije se výchozí avatar.",
       "deleteSuccess": "Fotografie odebrána",
-      "deleteError": "Nepodařilo se odebrat fotografii. Zkuste to prosím znovu.",
-      "cancel": "Zrušit",
-      "close": "Zavřít"
+      "deleteError": "Nepodařilo se odebrat fotografii. Zkuste to prosím znovu."
     },
     "privacy": {
       "title": "Soukromí",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Změnit viditelnost stávajících aktivit?",
       "bulkVisibilityConfirmBody": "Tím se každá stávající aktivita ve vašem účtu aktualizuje na vybranou viditelnost.",
       "bulkVisibilityConfirm": "Změnit viditelnost",
-      "bulkVisibilityCancel": "Zrušit",
-      "bulkVisibilityClose": "Zavřít",
       "bulkVisibilitySuccess": "Viditelnost stávajících aktivit aktualizována",
       "bulkVisibilityError": "Nepodařilo se aktualizovat viditelnost stávajících aktivit. Zkuste to prosím znovu.",
       "hideTitle": "Skrýt ze sdílených aktivit",
@@ -1432,8 +1388,7 @@
       "saveError": "Nepodařilo se aktualizovat výchozí vybavení. Zkuste to prosím znovu.",
       "error": {
         "title": "Nepodařilo se načíst výchozí vybavení",
-        "description": "Při načítání vašeho vybavení se něco pokazilo. Můžete to zkusit znovu.",
-        "retry": "Zkusit znovu"
+        "description": "Při načítání vašeho vybavení se něco pokazilo. Můžete to zkusit znovu."
       },
       "shoeActivities": "Aktivity s botami",
       "bikeActivities": "Aktivity s kolem",
@@ -1496,8 +1451,7 @@
       "empty": "Nikoho jste nezablokovali.",
       "unblock": "Odblokovat",
       "unblockError": "Tohoto uživatele se nepodařilo odblokovat. Zkuste to prosím znovu.",
-      "loadError": "Blokované uživatele se nepodařilo načíst.",
-      "retry": "Zkusit znovu"
+      "loadError": "Blokované uživatele se nepodařilo načíst."
     },
     "tabs": {
       "label": "Sekce profilu",

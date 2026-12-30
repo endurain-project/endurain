@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Aktivnosti ni bilo mogoče naložiti",
-      "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Toplotnega zemljevida ni bilo mogoče naložiti",
-      "description": "Preverite povezavo in poskusite znova.",
-      "retry": "Poskusi znova"
+      "description": "Preverite povezavo in poskusite znova."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Zamenjaj opremo",
     "noGears": "Ni združljive opreme. Najprej dodaj opremo na strani za opremo.",
     "optionsError": "Opreme ni bilo mogoče naložiti.",
-    "retry": "Poskusi znova",
     "unfitDropped": "Shranjevanje odstrani opremo, ki je ta vrsta dejavnosti ne uporablja.",
     "save": "Shrani",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "saveSuccess": "Oprema posodobljena",
     "saveError": "Opreme ni bilo mogoče posodobiti",
     "removeTitle": "Odstrani opremo",
@@ -362,8 +357,6 @@
     "edit": "Uredi aktivnost",
     "deleteTitle": "Izbriši aktivnost",
     "deleteBody": "Izbriši \"{name}\"? Tega dejanja ni mogoče razveljaviti.",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "deleteSuccess": "Aktivnost izbrisana",
     "deleteError": "Aktivnosti ni bilo mogoče izbrisati",
     "deleteMultisportBody": "Želite izbrisati \"{name}\" in vse njene etape? Tega dejanja ni mogoče razveljaviti.",
@@ -388,8 +381,6 @@
     "delete": "Izbriši",
     "deleteTitle": "Izbriši fotografijo",
     "deleteBody": "Izbriši to fotografijo? Tega ni mogoče razveljaviti.",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "deleteSuccess": "Fotografija izbrisana",
     "deleteError": "Fotografije ni bilo mogoče izbrisati",
     "expand": "Prikaži v polni velikosti",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Všečki in komentarji te aktivnosti.",
       "likesTab": "Všečki ({count})",
-      "commentsTab": "Komentarji ({count})",
-      "close": "Zapri"
+      "commentsTab": "Komentarji ({count})"
     },
     "comments": {
       "loadError": "Komentarjev ni bilo mogoče naložiti",
@@ -434,8 +424,6 @@
       "deleteTitle": "Brisanje komentarja",
       "deleteBody": "Želite izbrisati ta komentar? Tega dejanja ni mogoče razveljaviti.",
       "deleteConfirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "deleted": "Komentar je izbrisan",
       "deleteError": "Komentarja ni bilo mogoče izbrisati"
     }
@@ -445,8 +433,6 @@
     "loading": "Nalaganje aktivnosti",
     "loadError": "Aktivnosti ni bilo mogoče naložiti",
     "save": "Shrani spremembe",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "name": "Ime",
     "nameRequired": "Vnesi ime aktivnosti",
     "type": "Vrsta aktivnosti",
@@ -483,8 +469,6 @@
     "title": "Ročno dodaj aktivnost",
     "loading": "Priprava obrazca",
     "submit": "Dodaj aktivnost",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "success": "Aktivnost dodana",
     "error": "Aktivnosti ni bilo mogoče dodati",
     "invalid": "Strežnik je zavrnil eno od vrednosti. Preveri jih in poskusi znova.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Te aktivnosti ni bilo mogoče naložiti",
-    "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova.",
-    "retry": "Poskusi znova"
+    "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova."
   },
   "notFound": {
     "title": "Aktivnost ni na voljo",

@@ -223,7 +223,7 @@ const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
         <ErrorState
           :title="t('home.feed.error.title')"
           :description="t('home.feed.error.description')"
-          :retry-label="t('home.feed.error.retry')"
+          :retry-label="t('app.error.retry')"
           @retry="refetchFeed"
         />
       </Card>

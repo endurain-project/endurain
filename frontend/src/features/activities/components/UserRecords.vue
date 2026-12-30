@@ -78,7 +78,7 @@ function toggle(recordType: RecordType): void {
       <Card v-else-if="query.isError.value" padding="none">
         <ErrorState
           :title="t('activities.records.error')"
-          :retry-label="t('activities.error.retry')"
+          :retry-label="t('app.error.retry')"
           @retry="query.refetch()"
         />
       </Card>

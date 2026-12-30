@@ -178,7 +178,7 @@ function confirmDelete(): void {
       :show-header="false"
       :error-title="t('health.steps.error.title')"
       :error-description="t('health.steps.error.description')"
-      :retry-label="t('health.steps.error.retry')"
+      :retry-label="t('app.error.retry')"
       paginated
       :total-pages="totalPages"
       @retry="listQuery.refetch()"
@@ -232,8 +232,8 @@ function confirmDelete(): void {
       :title="t('health.steps.delete.title')"
       :description="t('health.steps.delete.body')"
       :confirm-label="t('health.steps.delete.confirm')"
-      :cancel-label="t('health.steps.delete.cancel')"
-      :close-label="t('health.steps.delete.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

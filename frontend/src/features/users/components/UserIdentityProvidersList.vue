@@ -132,7 +132,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
     <ErrorState
       v-else-if="isError"
       :title="t('settings.users.identityProviders.error')"
-      :retry-label="t('settings.users.identityProviders.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="refetch()"
     />
 

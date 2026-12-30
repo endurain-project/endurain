@@ -30,8 +30,7 @@
     "following": "Following",
     "error": {
       "title": "Couldn't load activities",
-      "description": "Something went wrong while loading the feed.",
-      "retry": "Try again"
+      "description": "Something went wrong while loading the feed."
     },
     "empty": {
       "mine": {

@@ -71,8 +71,7 @@
     "labelNoData": "Ingen data",
     "measured": "Målt {when}",
     "errorTitle": "Kunne ikke laste helsedataene dine",
-    "errorDescription": "Noe gikk galt under lasting av den daglige helsestatistikken din. Vennligst prøv igjen.",
-    "retry": "Prøv igjen"
+    "errorDescription": "Noe gikk galt under lasting av den daglige helsestatistikken din. Vennligst prøv igjen."
   },
   "weight": {
     "title": "Vekt",
@@ -110,8 +109,6 @@
       "muscleMass": "Muskelmasse",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Vekt registrert.",
       "updateSuccess": "Vektoppføring oppdatert.",
       "saveError": "Kunne ikke lagre vektoppføringen din. Vennligst prøv igjen."
@@ -122,8 +119,6 @@
       "weight": "Målvekt",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Vektmål oppdatert.",
       "saveError": "Kunne ikke oppdatere vektmålet ditt. Vennligst prøv igjen."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "Kunne ikke laste vekthistorikken din",
-      "description": "Noe gikk galt under lasting av vektoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av vektoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett vektoppføring",
       "body": "Denne vektoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Vektoppføring slettet.",
       "error": "Kunne ikke slette vektoppføringen. Vennligst prøv igjen."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Skriv inn et skrittantall større enn null.",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Skritt registrert.",
       "updateSuccess": "Skrittoppføring oppdatert.",
       "saveError": "Kunne ikke lagre skrittoppføringen din. Vennligst prøv igjen."
@@ -181,8 +171,6 @@
       "steps": "Daglig skrittmål",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Skrittmål oppdatert.",
       "saveError": "Kunne ikke oppdatere skrittmålet ditt. Vennligst prøv igjen."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Kunne ikke laste skritthistorikken din",
-      "description": "Noe gikk galt under lasting av skrittoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av skrittoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett skrittoppføring",
       "body": "Denne skrittoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Skrittoppføring slettet.",
       "error": "Kunne ikke slette skrittoppføringen. Vennligst prøv igjen."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "Kunne ikke laste hvilepulshistorikken din",
-      "description": "Noe gikk galt under lasting av hvilepulsdataene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av hvilepulsdataene dine. Vennligst prøv igjen."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "Kunne ikke laste HRV-historikken din",
-      "description": "Noe gikk galt under lasting av HRV-dataene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av HRV-dataene dine. Vennligst prøv igjen."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Varighet",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Søvn registrert.",
       "updateSuccess": "Søvnoppføring oppdatert.",
       "saveError": "Kunne ikke lagre søvnoppføringen din. Vennligst prøv igjen.",
@@ -375,8 +356,6 @@
       "minutes": "Minutter",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Søvnmål oppdatert.",
       "saveError": "Kunne ikke oppdatere søvnmålet ditt. Vennligst prøv igjen."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Kunne ikke laste søvnhistorikken din",
-      "description": "Noe gikk galt under lasting av søvnoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av søvnoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett søvnoppføring",
       "body": "Denne søvnoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Søvnoppføring slettet.",
       "error": "Kunne ikke slette søvnoppføringen. Vennligst prøv igjen."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Skriv inn en mengde større enn null.",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Vann registrert.",
       "updateSuccess": "Vannoppføring oppdatert.",
       "saveError": "Kunne ikke lagre vannoppføringen din. Vennligst prøv igjen."
@@ -434,8 +408,6 @@
       "amount": "Daglig mål",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Vannmål oppdatert.",
       "saveError": "Kunne ikke oppdatere vannmålet ditt. Vennligst prøv igjen."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "Kunne ikke laste vannhistorikken din",
-      "description": "Noe gikk galt under lasting av vannoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av vannoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett vannoppføring",
       "body": "Denne vannoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Vannoppføring slettet.",
       "error": "Kunne ikke slette vannoppføringen. Vennligst prøv igjen."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Avføring registrert.",
       "updateSuccess": "Avføring oppdatert.",
       "saveError": "Kunne ikke lagre oppføringen din. Vennligst prøv igjen."
@@ -517,8 +484,6 @@
       "count": "Mål per dag",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Avføringsmål oppdatert.",
       "saveError": "Kunne ikke oppdatere målet ditt. Vennligst prøv igjen."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "Kunne ikke laste historikken din",
-      "description": "Noe gikk galt under lasting av oppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av oppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett oppføring",
       "body": "Denne oppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Oppføring slettet.",
       "error": "Kunne ikke slette oppføringen. Vennligst prøv igjen."
     }
@@ -601,8 +563,6 @@
       "notes": "Notater",
       "create": "Start",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Faste startet.",
       "updateSuccess": "Fasteøkt oppdatert.",
       "saveError": "Kunne ikke lagre fasteøkten din. Vennligst prøv igjen.",
@@ -616,8 +576,6 @@
       "minutes": "Minutter",
       "hint": "La begge stå tomme for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Fastemål oppdatert.",
       "saveError": "Kunne ikke oppdatere fastemålet ditt. Vennligst prøv igjen."
     },
@@ -636,8 +594,7 @@
         "body": "Fasten avsluttes nå og lagres som avbrutt. Dette kan ikke angres.",
         "confirm": "Avbryt faste"
       },
-      "cancel": "Fortsett å faste",
-      "close": "Lukk"
+      "cancel": "Fortsett å faste"
     },
     "empty": {
       "title": "Ingen faster ennå",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "Kunne ikke laste fastehistorikken din",
-      "description": "Noe gikk galt under lasting av fasteøktene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av fasteøktene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett fasteøkt",
       "body": "Denne fasteøkten vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Fasteøkt slettet.",
       "error": "Kunne ikke slette fasteøkten. Vennligst prøv igjen."
     }
@@ -666,8 +620,6 @@
     "noKey": "Ingen nøkkel",
     "count": "{count} kilde | {count} kilder",
     "save": "Lagre",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "saveError": "Kunne ikke lagre endringen. Vennligst prøv igjen.",
     "dateTaken": "Du har allerede en oppføring for denne dagen. Rediger den oppføringen i stedet.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "Kunne ikke laste inn datakildene dine",
-      "description": "Noe gikk galt under innlasting av datakildene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under innlasting av datakildene dine. Vennligst prøv igjen."
     }
   }
 }

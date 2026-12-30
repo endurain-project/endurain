@@ -15,8 +15,7 @@
   },
   "error": {
     "title": "Nem sikerült betölteni az értesítéseket",
-    "description": "Valami hiba történt az értesítéseid betöltése közben.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt az értesítéseid betöltése közben."
   },
   "types": {
     "newActivity": {

@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Neizdevās ielādēt kopsavilkumu",
-    "description": "Ielādējot jūsu statistiku, kaut kas nogāja greizi. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot jūsu statistiku, kaut kas nogāja greizi. Pārbaudiet savienojumu un mēģiniet vēlreiz."
   }
 }

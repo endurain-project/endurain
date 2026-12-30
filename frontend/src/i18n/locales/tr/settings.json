@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Kullanıcılar yüklenemedi",
-      "description": "Kullanıcılar yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
-      "retry": "Tekrar dene"
+      "description": "Kullanıcılar yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz."
     },
     "empty": {
       "title": "Henüz kullanıcı yok",
@@ -165,8 +164,6 @@
       "requiredField": "Zorunlu alan",
       "create": "Kullanıcı ekle",
       "save": "Değişiklikleri kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Kullanıcı eklendi",
       "updateSuccess": "Kullanıcı güncellendi",
       "conflict": "Bu kullanıcı adı veya e-posta zaten kullanılıyor",
@@ -182,8 +179,6 @@
       "title": "Kullanıcıyı sil",
       "body": "\"{name}\" kullanıcısını silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Kullanıcı silindi",
       "error": "Kullanıcı silinemedi. Lütfen tekrar deneyin.",
       "failed": "Kullanıcı silinemedi. Hesap devre dışı kalır; yeniden denemek için tekrar silin."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Parolanız ve iki adımlı kimlik doğrulamanız Güvenlik ayarlarından değiştirilir.",
       "error": {
         "title": "Kullanıcı yüklenemedi",
-        "description": "Bu kullanıcı yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
-        "retry": "Tekrar dene"
+        "description": "Bu kullanıcı yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Yeni parolayı onayla",
       "required": "Parola zorunludur",
       "submit": "Parolayı sıfırla",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Parola güncellendi",
       "error": "Parola güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Şu anda bu hesaba giriş yapmış cihazlar",
       "empty": "Aktif oturum yok",
       "error": "Oturumlar yüklenemedi",
-      "retry": "Tekrar dene",
       "lastActive": "Son etkinlik {date}",
       "viaApp": "Uygulama üzerinden giriş yapıldı: {address}",
       "unknownApp": "Bilinmeyen uygulama",
@@ -261,7 +252,6 @@
       "subtitle": "Bu kullanıcının etkinliklere bıraktığı yorumlar",
       "empty": "Bu kullanıcının yorumu yok",
       "error": "Yorumlar yüklenemedi",
-      "retry": "Tekrar dene",
       "viewActivity": "Etkinliği görüntüle",
       "delete": "Yorumu sil",
       "deleteTitle": "Yorumu sil",
@@ -274,7 +264,6 @@
       "title": "API anahtarları",
       "subtitle": "Bu kullanıcının betikler ve üçüncü taraf araçlar için oluşturduğu API anahtarları",
       "error": "API anahtarları yüklenemedi",
-      "retry": "Tekrar dene",
       "empty": "Bu kullanıcının API anahtarı yok",
       "revoke": "İptal et",
       "revokeTitle": "Bu API anahtarı iptal edilsin mi?",
@@ -296,8 +285,6 @@
       "removeTitle": "Fotoğrafı kaldır",
       "removeBody": "{username} için profil fotoğrafı kaldırılsın mı? Bu işlem geri alınamaz.",
       "removeConfirm": "Fotoğrafı kaldır",
-      "removeCancel": "İptal",
-      "removeClose": "Kapat",
       "invalid": "10 MB'ın altında bir resim seçin",
       "uploadSuccess": "Fotoğraf güncellendi",
       "uploadError": "Fotoğraf yüklenemedi. Lütfen tekrar deneyin.",
@@ -316,24 +303,19 @@
       "rejectError": "Kayıt reddedilemedi. Lütfen tekrar deneyin.",
       "rejectTitle": "Kaydı reddet",
       "rejectBody": "{username} için bekleyen hesap reddedilip silinsin mi? Bu işlem geri alınamaz.",
-      "rejectConfirm": "Kaydı reddet",
-      "rejectCancel": "İptal",
-      "rejectClose": "Kapat"
+      "rejectConfirm": "Kaydı reddet"
     },
     "identityProviders": {
       "title": "Kimlik sağlayıcıları",
       "subtitle": "Bu kullanıcıya bağlı tek oturum açma hesapları",
       "empty": "Bağlı kimlik sağlayıcısı yok",
       "error": "Kimlik sağlayıcıları yüklenemedi",
-      "retry": "Tekrar dene",
       "linkedAt": "{date} tarihinde bağlandı",
       "unknownProvider": "Kimlik sağlayıcısı",
       "unlink": "Sağlayıcı bağlantısını kaldır",
       "unlinkTitle": "Sağlayıcı bağlantısını kaldır",
       "unlinkBody": "{provider} bu hesaptan ayrılsın mı? Artık bununla giriş yapamayacaklar.",
       "unlinkConfirm": "Bağlantıyı kaldır",
-      "unlinkCancel": "İptal",
-      "unlinkClose": "Kapat",
       "unlinkSuccess": "Kimlik sağlayıcısı bağlantısı kaldırıldı",
       "unlinkError": "Sağlayıcı bağlantısı kaldırılamadı. Lütfen tekrar deneyin.",
       "unlinkLastError": "Bu, kullanıcının tek giriş yöntemi. Önce bir parola belirleyin, ardından bağlantıyı kaldırın."
@@ -369,13 +351,11 @@
       "title": "Kaydetmeden ayrılınsın mı?",
       "description": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan ayrılırsanız kaybolacaklar.",
       "confirm": "Kaydetmeden ayrıl",
-      "stay": "Sayfada kal",
-      "close": "Kapat"
+      "stay": "Sayfada kal"
     },
     "loadError": {
       "title": "Sunucu ayarları yüklenemedi",
-      "description": "Sunucu ayarları yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
-      "retry": "Tekrar dene"
+      "description": "Sunucu ayarları yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz."
     },
     "general": {
       "title": "Genel",
@@ -538,9 +518,7 @@
       "deleteTitle": "Giriş fotoğrafını kaldır",
       "deleteConfirm": "Özel giriş fotoğrafı kaldırılsın mı? Varsayılan görsel kullanılacak.",
       "deleteSuccess": "Giriş fotoğrafı kaldırıldı",
-      "deleteError": "Giriş fotoğrafı kaldırılamadı. Lütfen tekrar deneyin.",
-      "cancel": "İptal",
-      "close": "Kapat"
+      "deleteError": "Giriş fotoğrafı kaldırılamadı. Lütfen tekrar deneyin."
     },
     "logs": {
       "title": "Sunucu günlükleri",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Kimlik sağlayıcıları yüklenemedi",
-      "description": "Sağlayıcılar yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
-      "retry": "Tekrar dene"
+      "description": "Sağlayıcılar yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz."
     },
     "empty": {
       "title": "Henüz kimlik sağlayıcısı yok",
@@ -638,8 +615,6 @@
       "description": "Tek oturum açma için harici bir sağlayıcı yapılandırın",
       "create": "Sağlayıcı ekle",
       "save": "Değişiklikleri kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "template": "Bir ön ayardan başla",
       "templateCustom": "Özel (ön ayar yok)",
       "name": "Ad",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Hedefler yüklenemedi",
-      "description": "Hedefleriniz yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
-      "retry": "Tekrar dene"
+      "description": "Hedefleriniz yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz."
     },
     "empty": {
       "title": "Henüz hedef yok",
@@ -758,8 +732,6 @@
       "title": "Hedefi sil",
       "body": "Bu hedefi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Hedef silindi",
       "error": "Hedef silinemedi. Lütfen tekrar deneyin."
     },
@@ -770,8 +742,6 @@
       "description": "Yinelenen bir dönem boyunca bir etkinlik için hedef belirleyin",
       "create": "Hedef ekle",
       "save": "Değişiklikleri kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "interval": "Aralık",
       "activityType": "Etkinlik türü",
       "metric": "Hedef türü",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Güvenlik",
     "subtitle": "Parolanızı, iki adımlı kimlik doğrulamanızı ve aktif oturumlarınızı yönetin",
-    "retry": "Tekrar dene",
-    "cancel": "İptal",
-    "close": "Kapat",
     "showPassword": "Parolayı göster",
     "hidePassword": "Parolayı gizle",
     "mfaCode": "Kimlik doğrulama kodu",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Entegrasyonlar",
     "subtitle": "Etkinliklerinizi ve ekipmanınızı içe aktarmak için Strava ve Garmin Connect'i bağlayın",
-    "retry": "Tekrar dene",
-    "cancel": "İptal",
-    "close": "Kapat",
     "connect": "Bağlan",
     "connected": "Bağlandı",
     "options": "Seçenekler",
@@ -1299,7 +1263,6 @@
       "subtitle": "Her içe aktarmanın ne eklediğini görün ve geri alın.",
       "empty": "Henüz içe aktarma yok",
       "error": "İçe aktarmalarınız yüklenemedi.",
-      "retry": "Tekrar dene",
       "running": "Sürüyor",
       "failed": "Başarısız",
       "filesFailed": "{count} başarısız",
@@ -1338,8 +1301,6 @@
       "keeps": "Korunacak – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
       "final": "Bu işlem geri döndürülemez.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "progress": "İçe aktarma geri alınıyor… Silinen etkinlikler: {activities}.",
       "done": "İçe aktarma geri alındı. Silinen – etkinlikler: {activities}, ekipman: {gear}, bileşenler: {components}, sağlık kayıtları: {health_records}.",
       "failed": "Geri alma tamamlanmadan durdu. Yeniden deneyebilirsiniz.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Kullanıcı adınız Güvenlik ayarlarından değiştirilir.",
     "error": {
       "title": "Profiliniz yüklenemedi",
-      "description": "Profiliniz yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
-      "retry": "Tekrar dene"
+      "description": "Profiliniz yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz."
     },
     "edit": {
       "button": "Profili düzenle",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Fotoğrafı kaldır",
       "deleteConfirm": "Profil fotoğrafınız kaldırılsın mı? Varsayılan avatar kullanılacak.",
       "deleteSuccess": "Fotoğraf kaldırıldı",
-      "deleteError": "Fotoğraf kaldırılamadı. Lütfen tekrar deneyin.",
-      "cancel": "İptal",
-      "close": "Kapat"
+      "deleteError": "Fotoğraf kaldırılamadı. Lütfen tekrar deneyin."
     },
     "privacy": {
       "title": "Gizlilik",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Mevcut etkinliklerin görünürlüğü değiştirilsin mi?",
       "bulkVisibilityConfirmBody": "Bu, hesabınızdaki her mevcut etkinliği seçilen görünürlüğe günceller.",
       "bulkVisibilityConfirm": "Görünürlüğü değiştir",
-      "bulkVisibilityCancel": "İptal",
-      "bulkVisibilityClose": "Kapat",
       "bulkVisibilitySuccess": "Mevcut etkinliklerin görünürlüğü güncellendi",
       "bulkVisibilityError": "Mevcut etkinliklerin görünürlüğü güncellenemedi. Lütfen tekrar deneyin.",
       "hideTitle": "Paylaşılan etkinliklerden gizle",
@@ -1432,8 +1388,7 @@
       "saveError": "Varsayılan ekipman güncellenemedi. Lütfen tekrar deneyin.",
       "error": {
         "title": "Varsayılan ekipman yüklenemedi",
-        "description": "Ekipmanınız yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
-        "retry": "Tekrar dene"
+        "description": "Ekipmanınız yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz."
       },
       "shoeActivities": "Ayakkabı etkinlikleri",
       "bikeActivities": "Bisiklet etkinlikleri",
@@ -1496,8 +1451,7 @@
       "empty": "Kimseyi engellemedin.",
       "unblock": "Engeli kaldır",
       "unblockError": "Bu kullanıcının engeli kaldırılamadı. Lütfen tekrar dene.",
-      "loadError": "Engellenen kullanıcılar yüklenemedi.",
-      "retry": "Tekrar dene"
+      "loadError": "Engellenen kullanıcılar yüklenemedi."
     },
     "tabs": {
       "label": "Profil bölümleri",

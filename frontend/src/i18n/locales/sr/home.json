@@ -30,8 +30,7 @@
     "following": "Pratim",
     "error": {
       "title": "Učitavanje aktivnosti nije uspelo",
-      "description": "Nešto je pošlo naopako prilikom učitavanja prikaza.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja prikaza."
     },
     "empty": {
       "mine": {

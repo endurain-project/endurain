@@ -94,7 +94,7 @@ async function confirm(): Promise<void> {
         <template #action="{ retry }">
           <div class="flex flex-wrap items-center justify-center gap-3">
             <Button v-if="errorRetryable" variant="outline" @click="retry">{{
-              t('verifyEmail.retry')
+              t('app.error.retry')
             }}</Button>
             <Button as-child variant="ghost">
               <RouterLink :to="{ name: 'login' }">{{ t('verifyEmail.backToLogin') }}</RouterLink>

@@ -44,8 +44,7 @@
     },
     "error": {
       "title": "Používateľov sa nepodarilo načítať",
-      "description": "Pri načítavaní používateľov sa niečo pokazilo. Môžete to skúsiť znova.",
-      "retry": "Skúsiť znova"
+      "description": "Pri načítavaní používateľov sa niečo pokazilo. Môžete to skúsiť znova."
     },
     "empty": {
       "title": "Zatiaľ žiadni používatelia",
@@ -165,8 +164,6 @@
       "requiredField": "Povinné pole",
       "create": "Pridať používateľa",
       "save": "Uložiť zmeny",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "createSuccess": "Používateľ pridaný",
       "updateSuccess": "Používateľ aktualizovaný",
       "conflict": "Toto používateľské meno alebo e-mail sa už používa",
@@ -182,8 +179,6 @@
       "title": "Odstrániť používateľa",
       "body": "Naozaj chcete odstrániť „{name}“? Túto akciu nie je možné vrátiť späť.",
       "confirm": "Odstrániť",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "success": "Používateľ odstránený",
       "error": "Používateľa sa nepodarilo odstrániť. Skúste to znova.",
       "failed": "Odstránenie používateľa zlyhalo. Účet zostáva deaktivovaný; odstráňte ho znova a skúste to opäť."
@@ -198,8 +193,7 @@
       "ownSecurityManagedIn": "Vaše heslo a dvojfaktorové overovanie sa menia v nastaveniach zabezpečenia.",
       "error": {
         "title": "Používateľa sa nepodarilo načítať",
-        "description": "Pri načítavaní tohto používateľa sa niečo pokazilo. Môžete to skúsiť znova.",
-        "retry": "Skúsiť znova"
+        "description": "Pri načítavaní tohto používateľa sa niečo pokazilo. Môžete to skúsiť znova."
       }
     },
     "password": {
@@ -210,8 +204,6 @@
       "confirmLabel": "Potvrďte nové heslo",
       "required": "Heslo je povinné",
       "submit": "Obnoviť heslo",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "success": "Heslo aktualizované",
       "error": "Heslo sa nepodarilo aktualizovať. Skúste to znova."
     },
@@ -238,7 +230,6 @@
       "subtitle": "Zariadenia aktuálne prihlásené do tohto účtu",
       "empty": "Žiadne aktívne relácie",
       "error": "Relácie sa nepodarilo načítať",
-      "retry": "Skúsiť znova",
       "lastActive": "Naposledy aktívne {date}",
       "viaApp": "Prihlásené cez aplikáciu: {address}",
       "unknownApp": "Neznáma aplikácia",
@@ -261,7 +252,6 @@
       "subtitle": "Komentáre, ktoré tento používateľ zanechal pri aktivitách",
       "empty": "Tento používateľ nemá žiadne komentáre",
       "error": "Komentáre sa nepodarilo načítať",
-      "retry": "Skúsiť znova",
       "viewActivity": "Zobraziť aktivitu",
       "delete": "Odstrániť komentár",
       "deleteTitle": "Odstrániť komentár",
@@ -274,7 +264,6 @@
       "title": "API kľúče",
       "subtitle": "Kľúče API, ktoré tento používateľ vytvoril pre skripty a nástroje tretích strán",
       "error": "Kľúče API sa nepodarilo načítať",
-      "retry": "Skúsiť znova",
       "empty": "Tento používateľ nemá žiadne kľúče API",
       "revoke": "Zrušiť",
       "revokeTitle": "Zrušiť tento kľúč API?",
@@ -296,8 +285,6 @@
       "removeTitle": "Odstrániť fotku",
       "removeBody": "Odstrániť profilovú fotku pre {username}? Túto akciu nie je možné vrátiť späť.",
       "removeConfirm": "Odstrániť fotku",
-      "removeCancel": "Zrušiť",
-      "removeClose": "Zavrieť",
       "invalid": "Vyberte obrázok do 10 MB",
       "uploadSuccess": "Fotka aktualizovaná",
       "uploadError": "Fotku sa nepodarilo nahrať. Skúste to znova.",
@@ -316,24 +303,19 @@
       "rejectError": "Registráciu sa nepodarilo zamietnuť. Skúste to znova.",
       "rejectTitle": "Zamietnuť registráciu",
       "rejectBody": "Zamietnuť a odstrániť čakajúci účet pre {username}? Túto akciu nie je možné vrátiť späť.",
-      "rejectConfirm": "Zamietnuť registráciu",
-      "rejectCancel": "Zrušiť",
-      "rejectClose": "Zavrieť"
+      "rejectConfirm": "Zamietnuť registráciu"
     },
     "identityProviders": {
       "title": "Poskytovatelia identity",
       "subtitle": "Účty jednotného prihlásenia prepojené s týmto používateľom",
       "empty": "Žiadni prepojení poskytovatelia identity",
       "error": "Poskytovateľov identity sa nepodarilo načítať",
-      "retry": "Skúsiť znova",
       "linkedAt": "Prepojené {date}",
       "unknownProvider": "Poskytovateľ identity",
       "unlink": "Odpojiť poskytovateľa",
       "unlinkTitle": "Odpojiť poskytovateľa",
       "unlinkBody": "Odpojiť {provider} od tohto účtu? Už sa s ním nebudú môcť prihlásiť.",
       "unlinkConfirm": "Odpojiť",
-      "unlinkCancel": "Zrušiť",
-      "unlinkClose": "Zavrieť",
       "unlinkSuccess": "Poskytovateľ identity odpojený",
       "unlinkError": "Poskytovateľa sa nepodarilo odpojiť. Skúste to znova.",
       "unlinkLastError": "Toto je jediná metóda prihlásenia používateľa. Najprv nastavte heslo, potom odpojte."
@@ -369,13 +351,11 @@
       "title": "Odísť bez uloženia?",
       "description": "Máte neuložené zmeny. Ak stránku opustíte, stratia sa.",
       "confirm": "Odísť bez uloženia",
-      "stay": "Zostať na stránke",
-      "close": "Zavrieť"
+      "stay": "Zostať na stránke"
     },
     "loadError": {
       "title": "Nastavenia servera sa nepodarilo načítať",
-      "description": "Pri načítavaní nastavení servera sa niečo pokazilo. Môžete to skúsiť znova.",
-      "retry": "Skúsiť znova"
+      "description": "Pri načítavaní nastavení servera sa niečo pokazilo. Môžete to skúsiť znova."
     },
     "general": {
       "title": "Všeobecné",
@@ -538,9 +518,7 @@
       "deleteTitle": "Odstrániť prihlasovaciu fotku",
       "deleteConfirm": "Odstrániť vlastnú prihlasovaciu fotku? Použije sa predvolený obrázok.",
       "deleteSuccess": "Prihlasovacia fotka odstránená",
-      "deleteError": "Prihlasovaciu fotku sa nepodarilo odstrániť. Skúste to znova.",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť"
+      "deleteError": "Prihlasovaciu fotku sa nepodarilo odstrániť. Skúste to znova."
     },
     "logs": {
       "title": "Logy servera",
@@ -618,8 +596,7 @@
     },
     "error": {
       "title": "Poskytovateľov identity sa nepodarilo načítať",
-      "description": "Pri načítavaní poskytovateľov sa niečo pokazilo. Môžete to skúsiť znova.",
-      "retry": "Skúsiť znova"
+      "description": "Pri načítavaní poskytovateľov sa niečo pokazilo. Môžete to skúsiť znova."
     },
     "empty": {
       "title": "Zatiaľ žiadni poskytovatelia identity",
@@ -638,8 +615,6 @@
       "description": "Konfigurujte externého poskytovateľa pre jednotné prihlásenie",
       "create": "Pridať poskytovateľa",
       "save": "Uložiť zmeny",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "template": "Začať z predvoľby",
       "templateCustom": "Vlastné (bez predvoľby)",
       "name": "Názov",
@@ -747,8 +722,7 @@
     },
     "error": {
       "title": "Ciele sa nepodarilo načítať",
-      "description": "Pri načítavaní vašich cieľov sa niečo pokazilo. Môžete to skúsiť znova.",
-      "retry": "Skúsiť znova"
+      "description": "Pri načítavaní vašich cieľov sa niečo pokazilo. Môžete to skúsiť znova."
     },
     "empty": {
       "title": "Zatiaľ žiadne ciele",
@@ -758,8 +732,6 @@
       "title": "Odstrániť cieľ",
       "body": "Naozaj chcete odstrániť tento cieľ? Túto akciu nie je možné vrátiť späť.",
       "confirm": "Odstrániť",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "success": "Cieľ odstránený",
       "error": "Cieľ sa nepodarilo odstrániť. Skúste to znova."
     },
@@ -770,8 +742,6 @@
       "description": "Nastavte cieľ pre aktivitu počas opakujúceho sa obdobia",
       "create": "Pridať cieľ",
       "save": "Uložiť zmeny",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "interval": "Interval",
       "activityType": "Typ aktivity",
       "metric": "Typ cieľa",
@@ -809,9 +779,6 @@
   "security": {
     "title": "Zabezpečenie",
     "subtitle": "Spravujte svoje heslo, dvojfaktorové overovanie a aktívne relácie",
-    "retry": "Skúsiť znova",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "showPassword": "Zobraziť heslo",
     "hidePassword": "Skryť heslo",
     "mfaCode": "Overovací kód",
@@ -1103,9 +1070,6 @@
   "integrations": {
     "title": "Integrácie",
     "subtitle": "Pripojte Strava a Garmin Connect na import vašich aktivít a vybavenia",
-    "retry": "Skúsiť znova",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "connect": "Pripojiť",
     "connected": "Pripojené",
     "options": "Možnosti",
@@ -1299,7 +1263,6 @@
       "subtitle": "Pozrite si, čo každý import pridal, a vráťte ho späť.",
       "empty": "Zatiaľ žiadne importy",
       "error": "Vaše importy sa nepodarilo načítať.",
-      "retry": "Skúsiť znova",
       "running": "Prebieha",
       "failed": "Zlyhal",
       "filesFailed": "Zlyhalo: {count}",
@@ -1338,8 +1301,6 @@
       "keeps": "Zachová sa – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
       "final": "Túto akciu nemožno zvrátiť.",
       "confirm": "Odstrániť",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "progress": "Import sa vracia späť… Vymazané aktivity: {activities}.",
       "done": "Import bol vrátený späť. Vymazané – aktivity: {activities}, vybavenie: {gear}, komponenty: {components}, zdravotné záznamy: {health_records}.",
       "failed": "Vracanie sa zastavilo pred dokončením. Môžete to skúsiť znova.",
@@ -1355,8 +1316,7 @@
     "usernameManagedIn": "Vaše používateľské meno sa mení v nastaveniach zabezpečenia.",
     "error": {
       "title": "Váš profil sa nepodarilo načítať",
-      "description": "Pri načítavaní vášho profilu sa niečo pokazilo. Môžete to skúsiť znova.",
-      "retry": "Skúsiť znova"
+      "description": "Pri načítavaní vášho profilu sa niečo pokazilo. Môžete to skúsiť znova."
     },
     "edit": {
       "button": "Upraviť profil",
@@ -1375,9 +1335,7 @@
       "deleteTitle": "Odstrániť fotku",
       "deleteConfirm": "Odstrániť svoju profilovú fotku? Použije sa predvolený avatar.",
       "deleteSuccess": "Fotka odstránená",
-      "deleteError": "Fotku sa nepodarilo odstrániť. Skúste to znova.",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť"
+      "deleteError": "Fotku sa nepodarilo odstrániť. Skúste to znova."
     },
     "privacy": {
       "title": "Súkromie",
@@ -1393,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Zmeniť viditeľnosť existujúcich aktivít?",
       "bulkVisibilityConfirmBody": "Toto aktualizuje každú existujúcu aktivitu vo vašom účte na vybranú viditeľnosť.",
       "bulkVisibilityConfirm": "Zmeniť viditeľnosť",
-      "bulkVisibilityCancel": "Zrušiť",
-      "bulkVisibilityClose": "Zavrieť",
       "bulkVisibilitySuccess": "Viditeľnosť existujúcich aktivít aktualizovaná",
       "bulkVisibilityError": "Viditeľnosť existujúcich aktivít sa nepodarilo aktualizovať. Skúste to znova.",
       "hideTitle": "Skryť zo zdieľaných aktivít",
@@ -1432,8 +1388,7 @@
       "saveError": "Predvolené vybavenie sa nepodarilo aktualizovať. Skúste to znova.",
       "error": {
         "title": "Predvolené vybavenie sa nepodarilo načítať",
-        "description": "Pri načítavaní vášho vybavenia sa niečo pokazilo. Môžete to skúsiť znova.",
-        "retry": "Skúsiť znova"
+        "description": "Pri načítavaní vášho vybavenia sa niečo pokazilo. Môžete to skúsiť znova."
       },
       "shoeActivities": "Aktivity v topánkach",
       "bikeActivities": "Aktivity na bicykli",
@@ -1496,8 +1451,7 @@
       "empty": "Nikoho ste nezablokovali.",
       "unblock": "Odblokovať",
       "unblockError": "Tohto používateľa sa nepodarilo odblokovať. Skúste to znova.",
-      "loadError": "Blokovaných používateľov sa nepodarilo načítať.",
-      "retry": "Skúsiť znova"
+      "loadError": "Blokovaných používateľov sa nepodarilo načítať."
     },
     "tabs": {
       "label": "Sekcie profilu",

@@ -55,8 +55,7 @@
     },
     "error": {
       "title": "Tegevusi ei õnnestunud laadida",
-      "description": "Sinu tegevuste laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu tegevuste laadimisel läks midagi valesti. Palun proovi uuesti."
     }
   },
   "visibility": {
@@ -96,8 +95,7 @@
     },
     "error": {
       "title": "Soojuskaarti ei õnnestunud laadida",
-      "description": "Kontrolli ühendust ja proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Kontrolli ühendust ja proovi uuesti."
     }
   },
   "metrics": {
@@ -344,11 +342,8 @@
     "changeTitle": "Muuda varustust",
     "noGears": "Sobivat varustust ei leitud. Lisa esmalt varustus varustuse lehel.",
     "optionsError": "Varustust ei õnnestunud laadida.",
-    "retry": "Proovi uuesti",
     "unfitDropped": "Salvestamine eemaldab varustuse, mida see tegevuse tüüp ei kasuta.",
     "save": "Salvesta",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "saveSuccess": "Varustus uuendatud",
     "saveError": "Varustust ei õnnestunud uuendada",
     "removeTitle": "Eemalda varustus",
@@ -362,8 +357,6 @@
     "edit": "Muuda tegevust",
     "deleteTitle": "Kustuta tegevus",
     "deleteBody": "Kas kustutada „{name}“? Seda toimingut ei saa tagasi võtta.",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "deleteSuccess": "Tegevus kustutatud",
     "deleteError": "Tegevust ei õnnestunud kustutada",
     "deleteMultisportBody": "Kas kustutada \"{name}\" ja kõik selle etapid? Seda toimingut ei saa tagasi võtta.",
@@ -388,8 +381,6 @@
     "delete": "Kustuta",
     "deleteTitle": "Kustuta foto",
     "deleteBody": "Kas kustutada see foto? Seda ei saa tagasi võtta.",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "deleteSuccess": "Foto kustutatud",
     "deleteError": "Fotot ei õnnestunud kustutada",
     "expand": "Vaata täissuuruses",
@@ -415,8 +406,7 @@
     "dialog": {
       "description": "Selle tegevuse meeldimised ja kommentaarid.",
       "likesTab": "Meeldimised ({count})",
-      "commentsTab": "Kommentaarid ({count})",
-      "close": "Sulge"
+      "commentsTab": "Kommentaarid ({count})"
     },
     "comments": {
       "loadError": "Kommentaare ei õnnestunud laadida",
@@ -434,8 +424,6 @@
       "deleteTitle": "Kustuta kommentaar",
       "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
       "deleteConfirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "deleted": "Kommentaar kustutatud",
       "deleteError": "Kommentaari kustutamine ebaõnnestus"
     }
@@ -445,8 +433,6 @@
     "loading": "Tegevuse laadimine",
     "loadError": "Tegevust ei õnnestunud laadida",
     "save": "Salvesta muudatused",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "name": "Nimi",
     "nameRequired": "Sisesta tegevuse nimi",
     "type": "Tegevuse tüüp",
@@ -483,8 +469,6 @@
     "title": "Lisa tegevus käsitsi",
     "loading": "Vormi ettevalmistamine",
     "submit": "Lisa tegevus",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "success": "Tegevus lisatud",
     "error": "Tegevust ei õnnestunud lisada",
     "invalid": "Server lükkas ühe väärtuse tagasi. Kontrolli neid ja proovi uuesti.",
@@ -561,8 +545,7 @@
   },
   "error": {
     "title": "Seda tegevust ei õnnestunud laadida",
-    "description": "Tegevuse laadimisel läks midagi valesti. Palun proovi uuesti.",
-    "retry": "Proovi uuesti"
+    "description": "Tegevuse laadimisel läks midagi valesti. Palun proovi uuesti."
   },
   "notFound": {
     "title": "Tegevus pole saadaval",

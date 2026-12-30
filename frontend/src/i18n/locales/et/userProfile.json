@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profiili ei õnnestunud laadida",
-    "description": "Selle profiili laadimisel läks midagi valesti.",
-    "retry": "Proovi uuesti"
+    "description": "Selle profiili laadimisel läks midagi valesti."
   },
   "editProfile": "Muuda profiili",
   "activities": {
@@ -27,13 +26,11 @@
   },
   "activitiesError": {
     "title": "Tegevusi ei õnnestunud laadida",
-    "description": "Tegevuste laadimisel läks midagi valesti.",
-    "retry": "Proovi uuesti"
+    "description": "Tegevuste laadimisel läks midagi valesti."
   },
   "listError": {
     "title": "Loendit ei õnnestunud laadida",
-    "description": "Midagi läks valesti. Palun proovi uuesti.",
-    "retry": "Proovi uuesti"
+    "description": "Midagi läks valesti. Palun proovi uuesti."
   },
   "follow": {
     "follow": "Jälgi",
@@ -41,8 +38,6 @@
     "following": "Jälgid",
     "withdraw": "Võta taotlus tagasi",
     "unfollow": "Lõpeta jälgimine",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "followError": "Jälgimistaotlust ei õnnestunud saata.",
     "unfollowError": "Jälgimistaotlust ei õnnestunud uuendada.",
     "confirmCancelTitle": "Võta taotlus tagasi",
@@ -55,8 +50,6 @@
     "decline": "Keeldu",
     "remove": "Eemalda",
     "unfollow": "Lõpeta jälgimine",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "accepted": "Nõustutud",
     "pending": "Ootel",
     "acceptError": "Taotlust ei õnnestunud heaks kiita.",

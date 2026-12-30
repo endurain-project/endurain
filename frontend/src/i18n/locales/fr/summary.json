@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Impossible de charger le résumé",
-    "description": "Une erreur s'est produite lors du chargement de vos statistiques. Vérifiez votre connexion et réessayez.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite lors du chargement de vos statistiques. Vérifiez votre connexion et réessayez."
   }
 }

@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Bekræftelse af e-mail er ikke slået til på denne server.",
   "errorNotFound": "Vi kunne ikke finde en konto til dette link.",
   "errorGeneral": "Vi kunne ikke bekræfte din e-mail. Prøv venligst igen.",
-  "retry": "Prøv igen",
   "backToLogin": "Tilbage til login",
   "resendTitle": "Har du brug for et nyt link?",
   "resendBody": "Indtast den adresse, du tilmeldte dig med, så sender vi en ny bekræftelsesmail, hvis den stadig venter.",

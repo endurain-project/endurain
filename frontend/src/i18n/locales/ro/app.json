@@ -12,6 +12,8 @@
     "toast": "Ceva nu a mers bine. Te rugăm să încerci din nou."
   },
   "loadMore": "Încarcă mai multe",
+  "cancel": "Anulează",
+  "close": "Închide",
   "configError": {
     "title": "Eroare de configurare",
     "message": "Aplicația nu a putut contacta backendul Endurain. Acest lucru este cauzat de obicei de o variabilă de mediu ENDURAIN_HOST lipsă sau configurată greșit, ori de backendul care nu rulează.",
@@ -85,8 +87,6 @@
     "area": "Zona de decupare a fotografiei. Folosește săgețile pentru a muta fotografia și + sau - pentru zoom.",
     "zoom": "Zoom",
     "save": "Salvează fotografia",
-    "cancel": "Anulează",
-    "close": "Închide",
     "loadError": "Această imagine nu a putut fi deschisă. Alege o imagine JPEG, PNG sau WebP.",
     "exportError": "Fotografia nu a putut fi pregătită. Încearcă din nou.",
     "tooSmall": "Această fotografie este prea mică. Alege una de cel puțin {size} × {size} pixeli."

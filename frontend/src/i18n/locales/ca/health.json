@@ -71,8 +71,7 @@
     "labelNoData": "Sense dades",
     "measured": "Mesurat {when}",
     "errorTitle": "No s'han pogut carregar les teves dades de salut",
-    "errorDescription": "S'ha produït un error en carregar les teves estadístiques de salut diàries. Torna-ho a intentar.",
-    "retry": "Torna-ho a intentar"
+    "errorDescription": "S'ha produït un error en carregar les teves estadístiques de salut diàries. Torna-ho a intentar."
   },
   "weight": {
     "title": "Pes",
@@ -110,8 +109,6 @@
       "muscleMass": "Massa muscular",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Pes registrat.",
       "updateSuccess": "Entrada de pes actualitzada.",
       "saveError": "No s'ha pogut desar l'entrada de pes. Torna-ho a intentar."
@@ -122,8 +119,6 @@
       "weight": "Pes objectiu",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de pes actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu de pes. Torna-ho a intentar."
     },
@@ -133,15 +128,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de pes",
-      "description": "S'ha produït un error en carregar les teves entrades de pes. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades de pes. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada de pes",
       "body": "Aquesta entrada de pes s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada de pes eliminada.",
       "error": "No s'ha pogut eliminar l'entrada de pes. Torna-ho a intentar."
     }
@@ -169,8 +161,6 @@
       "stepsInvalid": "Introdueix un recompte de passos superior a zero.",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Passos registrats.",
       "updateSuccess": "Entrada de passos actualitzada.",
       "saveError": "No s'ha pogut desar l'entrada de passos. Torna-ho a intentar."
@@ -181,8 +171,6 @@
       "steps": "Passos diaris objectiu",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de passos actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu de passos. Torna-ho a intentar."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de passos",
-      "description": "S'ha produït un error en carregar les teves entrades de passos. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades de passos. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada de passos",
       "body": "Aquesta entrada de passos s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada de passos eliminada.",
       "error": "No s'ha pogut eliminar l'entrada de passos. Torna-ho a intentar."
     }
@@ -216,8 +201,7 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de FC en repòs",
-      "description": "S'ha produït un error en carregar les teves dades de FC en repòs. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves dades de FC en repòs. Torna-ho a intentar."
     }
   },
   "hrv": {
@@ -231,8 +215,7 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial d'HRV",
-      "description": "S'ha produït un error en carregar les teves dades d'HRV. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves dades d'HRV. Torna-ho a intentar."
     }
   },
   "sleep": {
@@ -358,8 +341,6 @@
       "stageDuration": "Durada",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Son registrat.",
       "updateSuccess": "Entrada de son actualitzada.",
       "saveError": "No s'ha pogut desar l'entrada de son. Torna-ho a intentar.",
@@ -375,8 +356,6 @@
       "minutes": "Minuts",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de son actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu de son. Torna-ho a intentar."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de son",
-      "description": "S'ha produït un error en carregar les teves entrades de son. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades de son. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada de son",
       "body": "Aquesta entrada de son s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada de son eliminada.",
       "error": "No s'ha pogut eliminar l'entrada de son. Torna-ho a intentar."
     }
@@ -422,8 +398,6 @@
       "amountInvalid": "Introdueix una quantitat superior a zero.",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Aigua registrada.",
       "updateSuccess": "Entrada d'aigua actualitzada.",
       "saveError": "No s'ha pogut desar l'entrada d'aigua. Torna-ho a intentar."
@@ -434,8 +408,6 @@
       "amount": "Objectiu diari",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu d'aigua actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu d'aigua. Torna-ho a intentar."
     },
@@ -445,15 +417,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial d'aigua",
-      "description": "S'ha produït un error en carregar les teves entrades d'aigua. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades d'aigua. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada d'aigua",
       "body": "Aquesta entrada d'aigua s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada d'aigua eliminada.",
       "error": "No s'ha pogut eliminar l'entrada d'aigua. Torna-ho a intentar."
     }
@@ -505,8 +474,6 @@
       },
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Moviment intestinal registrat.",
       "updateSuccess": "Moviment intestinal actualitzat.",
       "saveError": "No s'ha pogut desar la teva entrada. Torna-ho a intentar."
@@ -517,8 +484,6 @@
       "count": "Objectiu per dia",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de moviments intestinals actualitzat.",
       "saveError": "No s'ha pogut actualitzar el teu objectiu. Torna-ho a intentar."
     },
@@ -528,15 +493,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial",
-      "description": "S'ha produït un error en carregar les teves entrades. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada",
       "body": "Aquesta entrada s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada eliminada.",
       "error": "No s'ha pogut eliminar l'entrada. Torna-ho a intentar."
     }
@@ -601,8 +563,6 @@
       "notes": "Notes",
       "create": "Inicia",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Dejuni iniciat.",
       "updateSuccess": "Sessió de dejuni actualitzada.",
       "saveError": "No s'ha pogut desar la teva sessió de dejuni. Torna-ho a intentar.",
@@ -616,8 +576,6 @@
       "minutes": "Minuts",
       "hint": "Deixa tots dos buits per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de dejuni actualitzat.",
       "saveError": "No s'ha pogut actualitzar el teu objectiu de dejuni. Torna-ho a intentar."
     },
@@ -636,8 +594,7 @@
         "body": "El dejuni acaba ara i es desa com a cancel·lat. No es pot desfer.",
         "confirm": "Cancel·la el dejuni"
       },
-      "cancel": "Continua el dejuni",
-      "close": "Tanca"
+      "cancel": "Continua el dejuni"
     },
     "empty": {
       "title": "Encara no hi ha dejunis",
@@ -645,15 +602,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de dejunis",
-      "description": "S'ha produït un error en carregar les teves sessions de dejuni. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves sessions de dejuni. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina la sessió de dejuni",
       "body": "Aquesta sessió de dejuni s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Sessió de dejuni eliminada.",
       "error": "No s'ha pogut eliminar la sessió de dejuni. Torna-ho a intentar."
     }
@@ -666,8 +620,6 @@
     "noKey": "Sense clau",
     "count": "{count} font | {count} fonts",
     "save": "Desa",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "saveError": "No s'ha pogut desar el canvi. Torna-ho a intentar.",
     "dateTaken": "Ja tens una entrada per a aquest dia. Edita aquella entrada.",
     "label": {
@@ -701,8 +653,7 @@
     },
     "error": {
       "title": "No s'han pogut carregar les teves fonts de dades",
-      "description": "Alguna cosa ha anat malament en carregar les teves fonts de dades. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "Alguna cosa ha anat malament en carregar les teves fonts de dades. Torna-ho a intentar."
     }
   }
 }
