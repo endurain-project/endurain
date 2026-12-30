@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Ako ovu promenu niste izvršili vi, koristite dugme iznad u roku od {days} dana od zahteva. Ono vraća vašu prethodnu adresu ako je još slobodna, odjavljuje vaš nalog svuda i opoziva njegove API ključeve. Zatim resetujte lozinku, jer je neko drugi možda zna.",
   "security_change.greeting": "Zdravo {name},",
   "security_change.recovery_effects": "Svi API ključevi naloga su opozvani, pa kreirajte nove u Podešavanja → Bezbednost, a svaka promena emaila na čekanju je otkazana.",
+  "security_change.identity_links_removed": "Provajderi prijave povezani sa nalogom su uklonjeni. Mogu se ponovo povezati u Podešavanja → Bezbednost.",
   "security_change.security_label": "Bezbednosno obaveštenje:",
   "security_change.security_notice": "Ako ovu promenu niste izvršili vi, odmah resetujte lozinku i pregledajte bezbednosna podešavanja naloga, jer neko drugi možda ima pristup vašem nalogu.",
   "security_change.security_notice_admin": "Ako ovu promenu niste očekivali, odmah kontaktirajte svog Endurain administratora, jer neko drugi možda ima pristup vašem nalogu.",

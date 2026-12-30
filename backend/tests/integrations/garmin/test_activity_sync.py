@@ -12,6 +12,7 @@ from sqlalchemy import select
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.file_uploads as file_uploads
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_import.integration_service as file_import_integration
 import modules.gears.gear.models as gear_models
@@ -95,7 +96,7 @@ class TestStoringTheWindow:
         [activity] = _activities(committed_sessions, linked)
         assert [row.garminconnect_activity_id for row in stored] == [555]
         assert (activity.garminconnect_activity_id, activity.name) == (555, "Lunch run")
-        assert account.called("download_activity") == [(555,)]
+        assert account.called("download") == [(555,)]
 
     def test_an_activity_already_stored_is_not_downloaded_again(self, account, linked, rate_limits, committed_sessions):
         account.add_activity(555)
@@ -104,7 +105,7 @@ class TestStoringTheWindow:
 
         assert _sync(linked, rate_limits) is None
 
-        assert account.called("download_activity") == []
+        assert account.called("download") == []
         assert len(_activities(committed_sessions, linked)) == 1
 
     def test_an_activity_of_another_user_with_the_same_garmin_id_does_not_hide_this_ones(
@@ -192,13 +193,13 @@ class TestAnActivityThatFails:
     ):
         account.add_activity(1, name="Broken")
         account.add_activity(2, name="Fine")
-        account.fail("download_activity", RuntimeError("garmin 500"), key=1)
+        account.fail("download", RuntimeError("garmin 500"), key=1)
 
         with pytest.raises(RuntimeError, match="garmin 500"):
             _sync(linked, rate_limits)
 
         assert [row.garminconnect_activity_id for row in _activities(committed_sessions, linked)] == [2]
-        assert account.called("download_activity") == [(1,), (2,)]
+        assert account.called("download") == [(1,), (2,)]
 
     def test_a_failed_window_fetch_fails_the_sync(self, account, linked, rate_limits):
         account.fail("get_activities_by_date", RuntimeError("garmin 500"))
@@ -320,7 +321,7 @@ class TestAnActivityThatFails:
 
         assert _sync(linked, GarminRateLimitStore(UnavailableState())) is None
 
-        assert account.called("download_activity") == [(555,)]
+        assert account.called("download") == [(555,)]
 
     def test_a_new_activity_is_not_stored_while_the_shared_state_is_down(self, account, linked, committed_sessions):
         account.add_activity(555)
@@ -336,14 +337,14 @@ class TestAnActivityThatFails:
 
         _sync(linked, rate_limits)
 
-        assert account.called("download_activity") == [(555,)]
+        assert account.called("download") == [(555,)]
 
     def test_an_answer_of_none_for_the_window_is_no_new_activities(self, account, linked, rate_limits):
         account.activities = None
 
         assert _sync(linked, rate_limits) is None
 
-        assert account.called("download_activity") == []
+        assert account.called("download") == []
 
     def test_a_file_ingestion_refuses_is_skipped_and_does_not_fail_the_window(
         self, account, linked, rate_limits, committed_sessions
@@ -398,7 +399,7 @@ class TestRoundTripsHoldNoSession:
         assert {method for method, _ in checked_out} == {
             "get_activities_by_date",
             "get_activity_gear",
-            "download_activity",
+            "download",
         }
         assert {count for _, count in checked_out} == {0}
 
@@ -420,11 +421,11 @@ class TestRejectedToken:
     ):
         account.add_activity(1)
         account.add_activity(2)
-        account.fail("download_activity", garminconnect.GarminConnectAuthenticationError("401"))
+        account.fail("download", garminconnect.GarminConnectAuthenticationError("401"))
 
         _sync(linked, rate_limits)
 
-        assert account.called("download_activity") == [(1,)]
+        assert account.called("download") == [(1,)]
         assert stored_token(committed_sessions, linked.id) is None
         assert len(notifications_of(committed_sessions, linked.id)) == 1
         assert _activities(committed_sessions, linked) == []
@@ -449,12 +450,12 @@ class TestRateLimit:
     def test_a_rate_limited_download_stops_the_window(self, account, linked, rate_limits, committed_sessions):
         account.add_activity(1)
         account.add_activity(2)
-        account.fail("download_activity", garminconnect.GarminConnectTooManyRequestsError("429"))
+        account.fail("download", garminconnect.GarminConnectTooManyRequestsError("429"))
 
         with pytest.raises(core_exceptions.TooManyRequestsError):
             _sync(linked, rate_limits)
 
-        assert account.called("download_activity") == [(1,)]
+        assert account.called("download") == [(1,)]
         assert rate_limits.rate_limited_until(linked.id) is not None
 
     def test_a_limited_account_is_refused_before_garmin_is_called(self, account, linked, rate_limits):
@@ -465,6 +466,22 @@ class TestRateLimit:
 
         assert raised.value.retry_at == until
         assert account.clients == []
+
+
+class TestAnArchivePastTheCap:
+    def test_it_is_skipped_and_the_window_goes_on(
+        self, account, linked, rate_limits, committed_sessions, monkeypatch, caplog
+    ):
+        account.add_activity(1, name="Endless")
+        account.add_activity(2, name="Lunch run", start=garmin_factories.DEFAULT_ACTIVITY_START + timedelta(hours=3))
+        account.archives[1] = b"PK" + bytes(len(account.archives[2]) * 2)
+        limit = len(account.archives[2]) + 1
+        monkeypatch.setattr(file_uploads, "max_bytes_for", lambda _kind: limit)
+
+        stored = _sync(linked, rate_limits)
+
+        assert [row.garminconnect_activity_id for row in stored] == [2]
+        assert any(getattr(record, "activity_id", None) == 1 for record in caplog.records)
 
 
 class TestKeyLinkedAccount:

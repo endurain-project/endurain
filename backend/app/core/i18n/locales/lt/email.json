@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Jei šio pakeitimo nepadarėte Jūs, spustelėkite aukščiau esantį mygtuką per {days} d. nuo užklausos. Jis grąžina ankstesnį adresą, jei šis vis dar laisvas, atjungia Jūsų paskyrą visur ir atšaukia jos API raktus. Tada atstatykite slaptažodį, nes jį gali žinoti kažkas kitas.",
   "security_change.greeting": "Sveiki, {name},",
   "security_change.recovery_effects": "Visi paskyros API raktai buvo atšaukti, todėl sukurkite naujus skiltyje Nustatymai → Saugumas, o visi laukiantys el. pašto pakeitimai buvo atšaukti.",
+  "security_change.identity_links_removed": "Su paskyra susieti prisijungimo teikėjai buvo pašalinti. Juos galima vėl susieti skiltyje Nustatymai → Saugumas.",
   "security_change.security_label": "Saugumo pastaba:",
   "security_change.security_notice": "Jei šio pakeitimo nepadarėte Jūs, nedelsdami atstatykite slaptažodį ir peržiūrėkite paskyros saugumo nustatymus, nes kažkas kitas gali turėti prieigą prie Jūsų paskyros.",
   "security_change.security_notice_admin": "Jei šio pakeitimo nesitikėjote, nedelsdami susisiekite su Endurain administratoriumi, nes kažkas kitas gali turėti prieigą prie Jūsų paskyros.",

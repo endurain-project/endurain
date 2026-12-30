@@ -123,7 +123,7 @@ class TestTheRoute:
         downloaded = linked_me.client.get(f"{_FILE_URL}/{activity_id}/file")
         assert downloaded.status_code == 200
         assert original is not None and downloaded.content == original[1]
-        assert account.called("download_activity")[-1][0] == _RUN_ID
+        assert account.called("download")[-1][0] == _RUN_ID
 
     def test_another_users_activity_is_not_found_and_nothing_is_queued(
         self, account, linked, sign_in, make_linked, rate_limits, committed_sessions, sync_states
@@ -230,7 +230,7 @@ class TestTheJob:
         [parent_id] = parents
         assert parent_id is not None
         assert retained_file(parent_id, storage) == (".fit", TRIATHLON.read_bytes())
-        assert account.called("download_activity") == [(_TRIATHLON_ID,)]
+        assert account.called("download") == [(_TRIATHLON_ID,)]
 
     def test_a_file_that_does_not_record_the_activity_fails_the_job_and_keeps_nothing(
         self, account, linked, rate_limits, committed_sessions, storage, sync_states
@@ -252,14 +252,14 @@ class TestTheJob:
         garmin_sync_service.run_sync(_job(sync_states, unlinked, activity.id), sync_states, rate_limits)
 
         assert sync_states.get(unlinked.id, Kind.ACTIVITY_FILE).status == Status.FAILED
-        assert account.called("download_activity") == []
+        assert account.called("download") == []
 
     def test_a_rate_limited_download_fails_the_job_and_records_the_limit(
         self, account, linked, rate_limits, committed_sessions, storage, sync_states
     ):
         activity_id = _synced_run(account, linked, rate_limits, committed_sessions)
         _drop_file(committed_sessions, storage, [activity_id])
-        account.fail("download_activity", garminconnect.GarminConnectTooManyRequestsError("429"))
+        account.fail("download", garminconnect.GarminConnectTooManyRequestsError("429"))
 
         garmin_sync_service.run_sync(_job(sync_states, linked, activity_id), sync_states, rate_limits)
 

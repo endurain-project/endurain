@@ -573,9 +573,10 @@ def redispatch_deferred(
     """Queue again the syncs of a kind whose rate limit has cleared, from where they stopped.
 
     The list also holds the passes a full in-process pool handed over (:func:`hand_over_next_pass`), due at once.
-    Each due sync is taken off the list, set back to queued, announced so its client drops the wait, and handed to
-    ``requeue`` as the same job. A sync that could not be queued (a full pool, a failed publish) keeps its wait, if
-    it had one, and its place in the list, uncounted, for the next pass. A pass that starts takes its job off the list
+    Each due sync has its wait ended, announced so its client drops it, is taken off the list and handed to
+    ``requeue`` as the same job. One that a second delivery of its job started or deferred again meanwhile is left to
+    that run. A sync that could not be queued (a full pool, a failed publish) keeps its wait, if it had one, and its
+    place in the list, uncounted, for the next pass. A pass that starts takes its job off the list
     (:func:`run_recorded`), so an entry is a sync that waits; one whose state is gone, that is no longer queued (a
     removal at a pass's start failed, or it finished), or, for a ``ranged`` kind, that holds no range, is taken off
     the list.
@@ -606,9 +607,10 @@ def redispatch_deferred(
         ):
             states.remove_deferred(user_id, kind, job_id=job_id)
             continue
+        if not states.end_wait(user_id, kind, job_id=job_id, waiting=state):
+            continue
         # Off the list before the requeue: a worker that takes the sync at once and is deferred again lists it anew.
         states.remove_deferred(user_id, kind, job_id=job_id)
-        states.set_status(user_id, kind, _Status.QUEUED, job_id=job_id, announce=True)
         try:
             requeue(user_id, job_id, state)
         except (core_local_pool.PoolFullError, SQLAlchemyError) as err:

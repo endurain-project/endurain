@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Hvis du ikke gjorde denne endringen, bruk knappen over innen {days} dager etter forespørselen. Den setter tilbake den forrige adressen hvis den fortsatt er ledig, logger kontoen din ut overalt og tilbakekaller API-nøklene. Tilbakestill deretter passordet ditt, siden noen andre kan kjenne det.",
   "security_change.greeting": "Hei {name},",
   "security_change.recovery_effects": "Alle API-nøkler på kontoen ble tilbakekalt, så opprett nye under Innstillinger → Sikkerhet, og en eventuell ventende e-postendring ble avbrutt.",
+  "security_change.identity_links_removed": "Innloggingsleverandørene som var koblet til kontoen, ble fjernet. De kan kobles til igjen under Innstillinger → Sikkerhet.",
   "security_change.security_label": "Sikkerhetsmelding:",
   "security_change.security_notice": "Hvis du ikke gjorde denne endringen, tilbakestill passordet ditt med en gang og gå gjennom sikkerhetsinnstillingene for kontoen din, siden noen andre kan ha tilgang til kontoen din.",
   "security_change.security_notice_admin": "Hvis du ikke ventet denne endringen, kontakt Endurain-administratoren din med en gang, siden noen andre kan ha tilgang til kontoen din.",

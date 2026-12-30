@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Pencil, Plus } from '@lucide/vue'
 
@@ -142,6 +142,21 @@ const todayWeight = computed<WeightEntry | null>(() =>
 type QuickAction = 'water' | 'poop' | 'weight'
 
 const openDialog = ref<QuickAction | null>(null)
+
+/** Today's records as they were when a form was opened, so a save is checked against the copy the form shows. */
+const editingWater = shallowRef<WaterEntry | null>(null)
+const editingWeight = shallowRef<WeightEntry | null>(null)
+
+/**
+ * Opens a card's form, on today's record when it has one.
+ *
+ * @param action - The card's quick action.
+ */
+function openQuickAction(action: QuickAction): void {
+  editingWater.value = todayWater.value
+  editingWeight.value = todayWeight.value
+  openDialog.value = action
+}
 
 /**
  * The quick action's accessible name: editing today's record when it has one, logging otherwise.
@@ -461,7 +476,7 @@ const groups = computed<CardGroup[]>(() => {
                 size="icon-sm"
                 :aria-label="actionLabel(card.action)"
                 :data-testid="`quick-${card.action}`"
-                @click="openDialog = card.action"
+                @click="openQuickAction(card.action)"
               >
                 <component
                   :is="actionEdits(card.action) ? Pencil : Plus"
@@ -477,7 +492,7 @@ const groups = computed<CardGroup[]>(() => {
 
     <HealthWaterFormDialog
       v-model:open="isWaterOpen"
-      :entry="todayWater"
+      :entry="editingWater"
       :units="units"
       @success="(message) => toasts.success(message)"
       @error="(message) => toasts.error(message)"
@@ -489,7 +504,7 @@ const groups = computed<CardGroup[]>(() => {
     />
     <HealthWeightFormDialog
       v-model:open="isWeightOpen"
-      :entry="todayWeight"
+      :entry="editingWeight"
       :weight-units="weightUnits"
       @success="(message) => toasts.success(message)"
       @error="(message) => toasts.error(message)"

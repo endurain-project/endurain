@@ -39,6 +39,11 @@ def set_local_password_hash(user_id: uuid.UUID, password_hash: str, db: Session,
     credentials_service.set_local_password_hash(user_id, password_hash, db, change_required=change_required)
 
 
+def replace_verified_hash(user_id: uuid.UUID, verified_hash: str, password_hash: str, db: Session) -> None:
+    """Stage a new hash of a password that was just verified, unless another password was set since."""
+    credentials_service.replace_verified_hash(user_id, verified_hash, password_hash, db)
+
+
 def require_password_change(user_id: uuid.UUID, db: Session) -> None:
     """Stage the requirement that a user replace their password at the next sign-in, keeping the current one."""
     credentials_service.require_password_change(user_id, db)

@@ -210,11 +210,26 @@ class TestOtherEvents:
 
     def test_a_password_reset_is_announced(self, committed_sessions, user):
         _announce(
-            committed_sessions, lambda db: password_reset_publishers.publish_password_reset_completed(user.id, db)
+            committed_sessions,
+            lambda db: password_reset_publishers.publish_password_reset_completed(
+                user.id, db, identity_links_removed=False
+            ),
         )
 
         (message,) = sent_to(user.email)
         assert "password" in message.subject.lower()
+        assert "sign-in providers" not in message.text
+
+    def test_a_password_reset_that_removed_provider_links_says_so(self, committed_sessions, user):
+        _announce(
+            committed_sessions,
+            lambda db: password_reset_publishers.publish_password_reset_completed(
+                user.id, db, identity_links_removed=True
+            ),
+        )
+
+        (message,) = sent_to(user.email)
+        assert "sign-in providers linked to the account were removed" in message.text
 
     @pytest.mark.parametrize(
         ("publisher", "word"),

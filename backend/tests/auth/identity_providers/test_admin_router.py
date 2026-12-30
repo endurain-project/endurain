@@ -1,11 +1,13 @@
 """Administering identity providers over HTTP: listing, creating, deleting and the icon of a provider."""
 
 import io
+import socket
 import uuid
 from types import SimpleNamespace
 
 import jasil.runtime as platform_runtime
 import pytest
+import sqlalchemy as sa
 from PIL import Image
 
 import core.config as core_config
@@ -303,6 +305,42 @@ class TestUpdating:
 
         assert response.status_code == 403
         assert ctx.admin.client.get(f"{API}/identity-providers/{created['id']}").json()["name"] == "Acme"
+
+
+class TestTransactionDuringTheUrlCheck:
+    @pytest.mark.parametrize("edits", [False, True], ids=["create", "edit"])
+    def test_a_slow_resolver_holds_no_transaction_open(self, ctx, monkeypatch, edits):
+        created = _create(ctx, slug="acme").json() if edits else None
+        real = socket.getaddrinfo
+        lookups = []
+
+        def resolve(host, *args, **kwargs):
+            if host == "idp.example.com":
+                with ctx.sessions() as db:
+                    open_transactions = db.scalar(
+                        sa.text(
+                            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
+                            "AND state = 'idle in transaction'"
+                        )
+                    )
+                lookups.append(open_transactions)
+                return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+            return real(host, *args, **kwargs)
+
+        monkeypatch.setattr(socket, "getaddrinfo", resolve)
+        url = "https://idp.example.com/authorize"
+
+        if created is None:
+            response = _create(ctx, authorization_endpoint=url)
+        else:
+            response = ctx.admin.client.patch(
+                f"{API}/identity-providers/{created['id']}",
+                json={"authorization_endpoint": url, **STEP_UP},
+                headers={"If-Match": '"1"'},
+            )
+
+        assert response.is_success, response.text
+        assert set(lookups) == {0}
 
 
 class TestDeleting:

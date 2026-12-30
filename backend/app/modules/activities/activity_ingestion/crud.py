@@ -533,8 +533,30 @@ def get_bulk_import_state(job_id: uuid.UUID, db: Session) -> activity_ingestion_
     )
 
 
+def mark_packing(job_id: uuid.UUID, db: Session) -> bool:
+    """Stage a folder import as running while its folder is packed (not committed).
+
+    The job holds no claim: only the node that sees the folder packs it, and :func:`attach_bulk_archive` returns it
+    to ``pending`` for the worker that imports the archive.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+
+    Returns:
+        True when the job is open; False when it is gone or already ended, so there is nothing to pack for.
+    """
+    orm_job = _get_open_job_for_update(job_id, db)
+    if orm_job is None:
+        return False
+    orm_job.status = activity_ingestion_constants.IngestionJobStatus.PROCESSING.value
+    orm_job.updated_at = func.now()
+    db.flush()
+    return True
+
+
 def attach_bulk_archive(job_id: uuid.UUID, staged_key: str, files_total: int, db: Session) -> bool:
-    """Stage recording the archive a bulk import will read (not committed).
+    """Stage recording the archive a bulk import will read, which any worker may now claim (not committed).
 
     Args:
         job_id: The job identifier.
@@ -551,6 +573,7 @@ def attach_bulk_archive(job_id: uuid.UUID, staged_key: str, files_total: int, db
         return False
     orm_job.staged_key = staged_key
     orm_job.files_total = files_total
+    orm_job.status = activity_ingestion_constants.IngestionJobStatus.PENDING.value
     orm_job.updated_at = func.now()
     db.flush()
     return True
@@ -1088,9 +1111,10 @@ def fail_jobs_idle_since(
         limit: The most jobs to fail in one call; a failed job no longer matches, so the caller repeats
             until fewer than ``limit`` come back.
         db: Database session.
-        unstaged_bulk_cutoff: A bulk import still packing its folder (no staged archive yet) is failed
-            when last updated before this, which may be later than ``cutoff``: the packing node
-            touches the job while it works, so a quiet one has been lost.
+        unstaged_bulk_cutoff: A bulk import still packing its folder (running with no staged archive yet) is
+            failed when last updated before this, which may be later than ``cutoff``: the packing node
+            touches the job while it works, so a quiet one has been lost. One still waiting for a worker is
+            quiet too, so ``cutoff`` applies to it.
 
     Returns:
         ``(job id, staged key)`` for each failed job; the key is the staged upload
@@ -1109,6 +1133,8 @@ def fail_jobs_idle_since(
             and_(
                 activity_ingestion_models.ActivityIngestionJob.kind
                 == activity_ingestion_constants.IngestionJobKind.BULK_IMPORT.value,
+                activity_ingestion_models.ActivityIngestionJob.status
+                == activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
                 activity_ingestion_models.ActivityIngestionJob.staged_key.is_(None),
                 activity_ingestion_models.ActivityIngestionJob.updated_at < unstaged_bulk_cutoff,
             ),

@@ -29,7 +29,16 @@ export function isWebTokenAnswer(answer: unknown): answer is AuthTokenResponse {
   )
 }
 
+/** Raised when a refresh answers tokens of another session than the one this page holds. */
+export class SessionReplacedError extends Error {
+  constructor() {
+    super('Another sign-in replaced the session of this page')
+    this.name = 'SessionReplacedError'
+  }
+}
+
 let accessToken: string | null = null
+let sessionId: string | null = null
 
 /**
  * Returns the current in-memory bearer access token.
@@ -41,12 +50,24 @@ export function getAccessToken(): string | null {
 }
 
 /**
+ * Returns the session the in-memory access token belongs to. A refresh keeps the session, so an answer that names
+ * another one is for whoever signed in elsewhere in this browser, which shares one refresh cookie.
+ *
+ * @returns The session id, or `null` when unauthenticated.
+ */
+export function getSessionId(): string | null {
+  return sessionId
+}
+
+/**
  * Stores auth tokens in memory only.
  *
  * @param nextAccessToken - Bearer token returned by the backend.
+ * @param nextSessionId - The session the token belongs to.
  */
-export function setAuthTokens(nextAccessToken: string): void {
+export function setAuthTokens(nextAccessToken: string, nextSessionId: string): void {
   accessToken = nextAccessToken
+  sessionId = nextSessionId
 }
 
 /**
@@ -54,4 +75,5 @@ export function setAuthTokens(nextAccessToken: string): void {
  */
 export function clearAuthTokens(): void {
   accessToken = null
+  sessionId = null
 }

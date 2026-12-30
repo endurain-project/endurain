@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Ako niste napravili ovu promjenu, upotrijebite gumb iznad u roku od {days} dana od zahtjeva. On vraća vašu prethodnu adresu ako je još slobodna, odjavljuje vaš račun posvuda i opoziva njegove API ključeve. Zatim ponovno postavite lozinku jer je netko drugi možda zna.",
   "security_change.greeting": "Bok {name},",
   "security_change.recovery_effects": "API ključevi računa su opozvani pa stvorite nove u Postavke → Sigurnost, a svaka promjena e-pošte na čekanju je otkazana.",
+  "security_change.identity_links_removed": "Pružatelji prijave povezani s računom uklonjeni su. Mogu se ponovno povezati u Postavke → Sigurnost.",
   "security_change.security_label": "Sigurnosna napomena:",
   "security_change.security_notice": "Ako niste napravili ovu promjenu, odmah ponovno postavite lozinku i pregledajte sigurnosne postavke svog računa jer bi netko drugi mogao imati pristup vašem računu.",
   "security_change.security_notice_admin": "Ako niste očekivali ovu promjenu, odmah se obratite svom Endurain administratoru jer bi netko drugi mogao imati pristup vašem računu.",

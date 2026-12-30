@@ -222,6 +222,25 @@ class TestSleep:
         assert (row.sleep_start_time_gmt, row.total_sleep_seconds) == (None, 27000)
 
     @pytest.mark.parametrize(
+        ("day", "offset_hours", "start", "end"),
+        [
+            (date(2026, 3, 29), 0, datetime(2026, 3, 28, 22), datetime(2026, 3, 29, 7)),
+            (date(2026, 10, 25), 1, datetime(2026, 10, 24, 23), datetime(2026, 10, 25, 6)),
+            # Away from home: the day's own offset holds, whatever the clocks at home do.
+            (date(2026, 3, 29), -5, datetime(2026, 3, 28, 17), datetime(2026, 3, 29, 1)),
+        ],
+        ids=["spring", "autumn", "away"],
+    )
+    def test_the_night_the_clocks_change_ends_at_the_new_local_time(self, db, day, offset_hours, start, end):
+        user = make_user(db, height=None, timezone="Europe/Lisbon")
+        files = {_NIGHTS: [export_night(day)], _DAYS: [export_summary_day(day, offset_hours=offset_hours)]}
+
+        _import(db, user, files)
+
+        row = _one(db, sleep_models.HealthSleep)
+        assert (row.sleep_start_time_local, row.sleep_end_time_local) == (start, end)
+
+    @pytest.mark.parametrize(
         "day",
         [
             {"wellnessStartTimeLocal": None},

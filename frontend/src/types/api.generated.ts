@@ -487,10 +487,11 @@ export interface paths {
          * List Activity Best Efforts
          * @description Return one page of the activity's best efforts, with the matching total.
          *
-         *     A best effort is the fastest time over a distance or the highest mean power over a window within the activity; its
-         *     owner also gets the longest-distance and most-elevation records the activity took a place in, and the place each
-         *     row took when it was set. An activity older than the days its owner's account sees in detail answers an empty page,
-         *     with `detail_locked` true when it has any.
+         *     A best effort is the fastest time over a distance or the highest mean power over a window within the activity. The
+         *     longest-distance and most-elevation records are listed too when the activity took a place in them. Places are as
+         *     of when the activity was done and count only the activities you may see, so they can differ between viewers. An
+         *     activity older than the days its owner's account sees in detail answers an empty page, with `detail_locked` true
+         *     when it has any.
          */
         get: operations["list_activity_best_efforts"];
         put?: never;
@@ -4890,7 +4891,9 @@ export interface paths {
          *     to some record types (repeat the parameter); without it, every type the caller's scopes can read is walked:
          *     `activities:read` for activities, `health:read` for health records, `health-targets:read` for the targets and
          *     `gears:read` for gear and components. A type asked for without its scope is `403`. A cursor older than
-         *     90 days is `410` with `urn:endurain:error:sync-expired`: discard the local copy and sync from the start.
+         *     90 days is `410` with `urn:endurain:error:sync-expired`: discard the local copy and sync from the start. A cursor
+         *     counts its age from the last time `has_more` was false. It holds for the types it walked: with a type it did not
+         *     cover, the answer is the same `410`.
          *     Health records older than the days the account sees are left out; a cursor from before that limit was made longer
          *     or lifted is `410` too.
          *     Changes appear about two minutes after they happen, later while a long write on the server is still running.
@@ -5964,6 +5967,7 @@ export interface components {
          *         idp_name: Its name, or None when it was deleted since.
          *         access_type: The access type the account now has, for a role change.
          *         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+         *         identity_links_removed: Whether a reset or an administrator's password removed sign-in provider links.
          */
         AccountSecurityChangedNotificationOptions: {
             /**
@@ -5981,6 +5985,11 @@ export interface components {
              * @description Kind of security change
              */
             change: string;
+            /**
+             * Identity Links Removed
+             * @description Whether the new password also removed the account's sign-in provider links
+             */
+            identity_links_removed?: boolean | null;
             /**
              * Idp Id
              * @description ID of the identity provider concerned

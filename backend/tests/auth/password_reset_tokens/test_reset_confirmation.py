@@ -170,7 +170,7 @@ class TestWhatAResetSecures:
         assert _confirm(client, token).status_code == 204
 
         assert _generation(committed_sessions, user.id) == before + 1
-        assert [event.payload for event in seen] == [{"user_id": str(user.id)}]
+        assert [event.payload for event in seen] == [{"user_id": str(user.id), "identity_links_removed": False}]
 
     def test_it_revokes_the_users_api_keys_and_no_one_elses(self, client, committed_sessions):
         with committed_sessions() as db:
@@ -208,7 +208,7 @@ class TestWhatAResetSecures:
         with committed_sessions() as db:
             assert is_mfa_enabled_for_user(user.id, db) is False
         (row,) = _audited(committed_sessions)
-        assert row.details == {"unverified_account_cleaned": True}
+        assert row.details == {"unverified_account_cleaned": True, "identity_links_removed": 1}
 
     def test_an_unverified_account_without_a_second_factor_is_still_verified(self, client, committed_sessions):
         user, token = _with_token(committed_sessions, email_verified=False)
@@ -218,7 +218,7 @@ class TestWhatAResetSecures:
         with committed_sessions() as db:
             assert db.scalar(sa.select(users_models.Users.email_verified).where(users_models.Users.id == user.id))
 
-    def test_a_verified_account_keeps_its_links_and_factors(self, client, committed_sessions):
+    def test_a_verified_account_loses_its_links_and_keeps_its_factors(self, client, committed_sessions):
         with committed_sessions() as db:
             user = make_user(db, email_verified=True)
             idp = make_identity_provider(db, "trusted")
@@ -232,10 +232,24 @@ class TestWhatAResetSecures:
         from modules.auth.mfa.integration_service import is_mfa_enabled_for_user
 
         with committed_sessions() as db:
-            assert len(db.scalars(sa.select(identity_links_models.IdentityLink)).all()) == 1
+            assert db.scalars(sa.select(identity_links_models.IdentityLink)).all() == []
             assert is_mfa_enabled_for_user(user.id, db) is True
         (row,) = _audited(committed_sessions)
-        assert row.details == {"unverified_account_cleaned": False}
+        assert row.details == {"unverified_account_cleaned": False, "identity_links_removed": 1}
+
+    def test_no_one_elses_links_go_with_a_reset(self, client, committed_sessions):
+        with committed_sessions() as db:
+            user, bystander = make_user(db), make_user(db)
+            idp = make_identity_provider(db, "shared")
+            make_identity_link(db, user.id, idp, "mine")
+            make_identity_link(db, bystander.id, idp, "theirs")
+            token = make_reset_token(db, user)
+            db.commit()
+
+        assert _confirm(client, token).status_code == 204
+
+        with committed_sessions() as db:
+            assert db.scalars(sa.select(identity_links_models.IdentityLink.user_id)).all() == [bystander.id]
 
     def test_the_new_password_clears_the_change_required_flag(self, client, committed_sessions):
         user, token = _with_token(committed_sessions)

@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Dacă nu ai făcut tu această schimbare, folosește butonul de mai sus în {days} zile de la cerere. Acesta repune adresa anterioară dacă este încă liberă, deconectează contul tău peste tot și revocă cheile API ale lui. Apoi resetează-ți parola, deoarece altcineva ar putea să o știe.",
   "security_change.greeting": "Bună, {name},",
   "security_change.recovery_effects": "Toate cheile API ale contului au fost revocate, așa că creează altele noi în Setări → Securitate, iar orice schimbare de e-mail în așteptare a fost anulată.",
+  "security_change.identity_links_removed": "Furnizorii de autentificare asociați contului au fost eliminați. Pot fi asociați din nou în Setări → Securitate.",
   "security_change.security_label": "Notificare de securitate:",
   "security_change.security_notice": "Dacă nu ai făcut tu această schimbare, resetează-ți parola imediat și verifică setările de securitate ale contului, deoarece altcineva ar putea avea acces la contul tău.",
   "security_change.security_notice_admin": "Dacă nu te așteptai la această schimbare, contactează imediat administratorul Endurain, deoarece altcineva ar putea avea acces la contul tău.",

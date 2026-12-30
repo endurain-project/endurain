@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - main
+      - release/**
     paths:
       - backend/pyproject.toml
       - backend/uv.lock

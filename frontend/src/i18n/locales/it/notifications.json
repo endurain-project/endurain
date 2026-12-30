@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Password reimpostata",
-        "body": "La tua password è stata reimpostata tramite un link di reimpostazione. Se non sei stato tu, reimpostala di nuovo e controlla le impostazioni di sicurezza. Any API keys were revoked and any pending email change was cancelled."
+        "body": "La tua password è stata reimpostata tramite un link di reimpostazione. Se non sei stato tu, reimpostala di nuovo e controlla le impostazioni di sicurezza. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "La tua password è stata reimpostata tramite un link di reimpostazione. Se non sei stato tu, reimpostala di nuovo e controlla le impostazioni di sicurezza. Any API keys were revoked and any pending email change was cancelled. I provider di accesso collegati all'account sono stati rimossi. Possono essere collegati di nuovo in Impostazioni → Sicurezza."
       },
       "passwordSetByAdmin": {
         "title": "Password impostata da un amministratore",
-        "body": "Un amministratore ha impostato una nuova password per il tuo account. Se non te lo aspettavi, contatta il tuo amministratore. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Un amministratore ha impostato una nuova password per il tuo account. Se non te lo aspettavi, contatta il tuo amministratore. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Un amministratore ha impostato una nuova password per il tuo account. Se non te lo aspettavi, contatta il tuo amministratore. Any API keys were revoked and any pending email change was cancelled. I provider di accesso collegati all'account sono stati rimossi. Possono essere collegati di nuovo in Impostazioni → Sicurezza."
       },
       "mfaEnabled": {
         "title": "Autenticazione a due fattori attivata",

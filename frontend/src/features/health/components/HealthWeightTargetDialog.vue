@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { Schemas } from '@/types'
@@ -34,6 +34,12 @@ const { t } = useI18n()
 const { unitLabel } = useUnitFormat()
 
 const updateTargetMutation = useUpdateWeightTargetMutation()
+
+/**
+ * The targets the form was filled from, whose version goes out as `If-Match`. A newer copy that arrives
+ * while the dialog is open does not replace it, so a save that would overwrite that change is refused as stale.
+ */
+const source = shallowRef(props.targets)
 
 /** Smallest accepted target, one step of the field (0.1 in the viewer's unit). */
 const MIN_WEIGHT = 0.1
@@ -76,7 +82,7 @@ async function submitForm(values: TargetFormValues): Promise<void> {
   }
   try {
     await updateTargetMutation.mutateAsync({
-      version: props.targets.version,
+      version: source.value.version,
       weightKg: targetToKg(values.weight),
     })
     emit('success', t('health.weight.target.saveSuccess'))
@@ -102,6 +108,7 @@ const weightLabel = computed(() => `${t('health.weight.target.weight')} (${massU
 /** Seeds the field from the current target each time the dialog opens. */
 function populate(): void {
   reset()
+  source.value = props.targets
   values.weight = displayMassFromKg(props.targets.weightKg)
   markPristine()
 }

@@ -244,3 +244,19 @@ describe('ProfileFormDialog unchanged save', () => {
     expect(wrapper.emitted('update:open')?.slice(-1)[0]).toEqual([false])
   })
 })
+
+describe('ProfileFormDialog refetch while open', () => {
+  it('saves against the profile the form was filled from, not a newer copy', async () => {
+    // Regression: the save sent the refetched version, so it overwrote the change it had not shown.
+    vi.mocked(apiFetch).mockResolvedValue({ ...profile })
+    const wrapper = await mountDialog({ ...profile, units: 'imperial' })
+    await wrapper.setProps({
+      profile: { ...profile, units: 'imperial', version: 2, height: 180, city: 'Porto' },
+    })
+    await wrapper.find('input[name="name"]').setValue('Renamed')
+
+    expect(await saveBody(wrapper)).toMatchObject({ height: 172 })
+    const [, init] = vi.mocked(apiFetch).mock.calls.find(([, i]) => i?.method === 'PATCH')!
+    expect(new Headers(init?.headers).get('If-Match')).toBe('"1"')
+  })
+})

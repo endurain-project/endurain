@@ -135,10 +135,10 @@ def _delete_strava_data[T](
 ) -> tuple[int, T | None]:
     """Delete the activities and gear imported from Strava, then run ``finish`` in the last transaction.
 
-    The activities go in batches, one transaction each. The gear and what ``finish`` stages commit together
-    last, under the lock of the user's Strava rows, so an interrupted deletion still finds its marker and finishes
-    when it runs again, and gear a sync stores meanwhile is deleted with the rest. Every transaction asks
-    ``still_wanted`` before it deletes anything, and the deletion stops at the first no.
+    The activities go in batches, one transaction each. The gear, the activities a sync stored since the last batch
+    and what ``finish`` stages commit together last, under the lock of the user's Strava rows, so an interrupted
+    deletion still finds its marker and finishes when it runs again, and nothing a sync stores meanwhile is left.
+    Every transaction asks ``still_wanted`` before it deletes anything, and the deletion stops at the first no.
 
     Args:
         user_id: The user whose Strava data to delete.
@@ -154,10 +154,14 @@ def _delete_strava_data[T](
     if not completed:
         return deleted, None
     with core_database.SessionLocal() as db:
-        # Locked before the gear is read, so a gear sync storing gear meanwhile commits first and its gear goes too
+        # Locked before anything is read, so a sync storing meanwhile commits first and what it stored goes too
         strava_crud.lock_strava_rows(user_id, db)
         if not still_wanted(db):
             return deleted, None
+        while late := activity_integration.delete_all_strava_activities(
+            user_id, db, limit=strava_constants.UNLINK_DELETE_BATCH_SIZE
+        ):
+            deleted += late
         gears_integration.delete_all_strava_gear_for_user(user_id, db)
         result = finish(deleted, db)
         db.commit()

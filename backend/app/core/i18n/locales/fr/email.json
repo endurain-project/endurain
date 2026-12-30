@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Si vous n'êtes pas à l'origine de cette modification, utilisez le bouton ci-dessus dans les {days} jours suivant la demande. Il rétablit votre ancienne adresse si elle est toujours libre, déconnecte votre compte partout et révoque ses clés API. Réinitialisez ensuite votre mot de passe, car une autre personne le connaît peut-être.",
   "security_change.greeting": "Bonjour {name},",
   "security_change.recovery_effects": "Les clés API du compte ont été révoquées, créez-en donc de nouvelles dans Paramètres → Sécurité, et tout changement d'e-mail en attente a été annulé.",
+  "security_change.identity_links_removed": "Les fournisseurs de connexion associés au compte ont été supprimés. Ils peuvent être associés à nouveau dans Paramètres → Sécurité.",
   "security_change.security_label": "Avis de sécurité :",
   "security_change.security_notice": "Si vous n'êtes pas à l'origine de cette modification, réinitialisez immédiatement votre mot de passe et vérifiez les paramètres de sécurité de votre compte, car une autre personne pourrait y avoir accès.",
   "security_change.security_notice_admin": "Si vous ne vous attendiez pas à cette modification, contactez immédiatement votre administrateur Endurain, car une autre personne pourrait avoir accès à votre compte.",

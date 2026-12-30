@@ -181,12 +181,9 @@ def authenticate_user(
     if not is_password_valid:
         _refuse_credentials(username, user.id)
 
-    # Update user hash if applicable. A rehash replaces the hash of the same password, so whether the owner must
-    # change it stays as it was.
+    # Update user hash if applicable
     if updated_hash:
-        credentials_integration.set_local_password_hash(
-            user.id, updated_hash, db, change_required=credential.password_change_required
-        )
+        credentials_integration.replace_verified_hash(user.id, credential.password_hash, updated_hash, db)
 
     # Return the user if the password is correct
     return user

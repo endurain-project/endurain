@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "如果這不是您所做的變更，請在請求後 {days} 天內使用上方按鈕。如果先前的地址仍未被占用，它會還原該地址、使您的帳號在所有裝置上登出並撤銷其 API 金鑰。然後請重設密碼，因為其他人可能知道您的密碼。",
   "security_change.greeting": "{name}，您好：",
   "security_change.recovery_effects": "帳號上的所有 API 金鑰已被撤銷，請在 設定 → 安全性 中建立新的金鑰，且所有待處理的電子郵件變更已被取消。",
+  "security_change.identity_links_removed": "與該帳號連結的登入提供者已被移除。可在 設定 → 安全性 中重新連結。",
   "security_change.security_label": "安全提示：",
   "security_change.security_notice": "如果這不是您所做的變更，請立即重設密碼並檢查帳號的安全性設定，因為其他人可能已存取您的帳號。",
   "security_change.security_notice_admin": "如果這不在您的預期之內，請立即聯絡您的 Endurain 管理員，因為其他人可能已存取您的帳號。",

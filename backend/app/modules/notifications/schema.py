@@ -228,6 +228,7 @@ class AccountSecurityChangedNotificationOptions(NotificationOptions):
         idp_name: Its name, or None when it was deleted since.
         access_type: The access type the account now has, for a role change.
         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+        identity_links_removed: Whether a reset or an administrator's password removed sign-in provider links.
     """
 
     change: StrictStr = Field(..., description="Kind of security change")
@@ -235,6 +236,9 @@ class AccountSecurityChangedNotificationOptions(NotificationOptions):
     idp_name: StrictStr | None = Field(default=None, description="Name of the provider, when it still exists")
     access_type: StrictStr | None = Field(default=None, description="Access type the account now has")
     backup_codes_remaining: StrictInt | None = Field(default=None, description="Unused backup codes left")
+    identity_links_removed: StrictBool | None = Field(
+        default=None, description="Whether the new password also removed the account's sign-in provider links"
+    )
 
 
 class NewDeviceSignInNotificationOptions(NotificationOptions):

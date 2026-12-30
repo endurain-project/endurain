@@ -158,7 +158,7 @@ _TYPES: tuple[_TypeSources, ...] = (
 )
 
 #: The cursor format: the version of what a cursor encodes, so a cursor of an older shape is refused.
-_CURSOR_FORMAT = 4
+_CURSOR_FORMAT = 5
 
 #: The place of a change in the walk: ``(stamp, rank, id)``.
 _Order = tuple[datetime, int, uuid.UUID]
@@ -166,17 +166,21 @@ _Order = tuple[datetime, int, uuid.UUID]
 
 @dataclass(frozen=True)
 class _Cursor:
-    """Where a sync stopped, and when the server said so.
+    """Where a sync stopped, what it covered and since when it may miss a deletion.
 
     Attributes:
         position: The ``(stamp, rank, id)`` of the last change reported, or None before the first.
-        issued_at: When the cursor was issued; one older than the tombstone retention is refused.
+        issued_at: When the last walk that reached the end did so, or when the first one started. A walk still under
+            way keeps it, as the deletions it has yet to report may be that old; one older than the tombstone
+            retention is refused.
         health_days: How many days back health records were served when it was issued, or None for all of them.
+        types: The record types the position holds for; another type may have older records nobody reported.
     """
 
     position: _Order | None
     issued_at: datetime
     health_days: int | None
+    types: frozenset[sync_schema.SyncType]
 
     def misses_health_records(self, health_days: int | None) -> bool:
         """Tell whether a sync left out health records that are served now.
@@ -203,6 +207,7 @@ class _Cursor:
             "i": str(row_id) if row_id is not None else None,
             "t": self.issued_at.isoformat(),
             "h": self.health_days,
+            "c": sorted(self.types),
         }
         return core_cryptography.encrypt_token_fernet(json.dumps(raw))
 
@@ -214,6 +219,7 @@ class _RawCursor(BaseModel):
     i: str | None = None
     t: datetime
     h: int | None = None
+    c: frozenset[sync_schema.SyncType] = frozenset()
 
 
 def _check_rank(rank: int) -> None:
@@ -231,13 +237,13 @@ def _decode(cursor: str) -> _Cursor:
         logger.warning("Refused a sync cursor of an older format")
         raise core_exceptions.SyncExpiredError()
     if raw.s is None or raw.r is None or raw.i is None:
-        return _Cursor(None, raw.t, raw.h)
+        return _Cursor(None, raw.t, raw.h, raw.c)
     try:
         _check_rank(raw.r)
         row_id = uuid.UUID(raw.i)
     except ValueError as err:
         raise core_exceptions.InvalidInputError("Invalid sync cursor") from err
-    return _Cursor((raw.s, raw.r, row_id), raw.t, raw.h)
+    return _Cursor((raw.s, raw.r, row_id), raw.t, raw.h, raw.c)
 
 
 def _after(rank: int, position: _Order | None) -> core_sync.Position | None:
@@ -279,6 +285,31 @@ def _deletion_entries(source: _TypeSources, rank: int, deletions: Sequence[core_
     return entries
 
 
+def _refuse_expired(cursor: _Cursor, health_days: int | None, user_id: uuid.UUID, now: datetime) -> None:
+    """Refuse a cursor whose copy may miss a deletion or a health record that is served now.
+
+    Args:
+        cursor: The cursor the client sent.
+        health_days: How many days back health records are served now, or None for all of them.
+        user_id: The authenticated user.
+        now: The current instant.
+
+    Raises:
+        SyncExpiredError: When the client must start over.
+    """
+    if cursor.issued_at < now - core_sync.TOMBSTONE_RETENTION:
+        logger.warning(
+            "Refused a sync cursor older than the tombstone retention", extra=core_logger.context(user_id=user_id)
+        )
+        raise core_exceptions.SyncExpiredError()
+    if cursor.misses_health_records(health_days):
+        logger.info(
+            "Refused a sync cursor issued while fewer days of health records were served",
+            extra=core_logger.context(user_id=user_id),
+        )
+        raise core_exceptions.SyncExpiredError()
+
+
 def sync(
     user_id: uuid.UUID,
     scopes: Collection[str],
@@ -298,7 +329,7 @@ def sync(
         cursor: The cursor of the previous page or sync, or None to start from the beginning.
         types: The record types to sync, or None for every type the scopes allow.
         num_records: The most changes to return.
-        now: The current instant, which dates the cursor this page issues and the one it was sent.
+        now: The current instant, which the age of the cursor is measured by.
 
     Returns:
         The changes, the cursor to continue from and whether more are waiting.
@@ -307,21 +338,12 @@ def sync(
         InvalidInputError: When the cursor is not one this server issued.
         PermissionDeniedError: When a requested type needs a scope the caller lacks.
         SyncExpiredError: When the cursor is older than the deletions the server remembers, or left out health
-            records that are served now.
+            records that are served now or a type that is walked now.
     """
     health_days = users_integration.get_account_limits(user_id, db).health_detail_days
-    previous = _decode(cursor) if cursor else _Cursor(None, now, health_days)
-    if previous.issued_at < now - core_sync.TOMBSTONE_RETENTION:
-        logger.warning(
-            "Refused a sync cursor older than the tombstone retention", extra=core_logger.context(user_id=user_id)
-        )
-        raise core_exceptions.SyncExpiredError()
-    if previous.misses_health_records(health_days):
-        logger.info(
-            "Refused a sync cursor issued while fewer days of health records were served",
-            extra=core_logger.context(user_id=user_id),
-        )
-        raise core_exceptions.SyncExpiredError()
+    previous = _decode(cursor) if cursor else None
+    if previous is not None:
+        _refuse_expired(previous, health_days, user_id, now)
     if types is not None:
         missing = sorted({source.scope for source in _TYPES if source.sync_type in types} - set(scopes))
         if missing:
@@ -330,10 +352,21 @@ def sync(
                 extra=core_logger.context(user_id=user_id, missing=missing),
             )
             raise core_exceptions.PermissionDeniedError(f"Syncing these types needs {', '.join(missing)}")
+    walked = frozenset(
+        source.sync_type for source in _TYPES if source.scope in scopes and (types is None or source.sync_type in types)
+    )
+    if previous is None:
+        previous = _Cursor(None, now, health_days, walked)
+    elif not walked <= previous.types:
+        logger.info(
+            "Refused a sync cursor that does not cover every type walked now",
+            extra=core_logger.context(user_id=user_id, added=sorted(walked - previous.types)),
+        )
+        raise core_exceptions.SyncExpiredError()
     until = core_sync.settled_until(db, SETTLE)
     entries: list[_Entry] = []
     for index, source in enumerate(_TYPES):
-        if (types is not None and source.sync_type not in types) or source.scope not in scopes:
+        if source.sync_type not in walked:
             continue
         changed_rank, deleted_rank = 2 * index, 2 * index + 1
         changed = source.changed(user_id, _after(changed_rank, previous.position), until, num_records + 1, db)
@@ -343,10 +376,12 @@ def sync(
     entries.sort(key=lambda entry: entry.order)
     page = entries[:num_records]
     position = page[-1].order if page else previous.position
+    has_more = len(entries) > num_records
+    issued_at = previous.issued_at if has_more else now
     return sync_schema.SyncPage.model_validate(
         {
             "changes": [entry.change for entry in page],
-            "next_cursor": _Cursor(position, now, health_days).encode(),
-            "has_more": len(entries) > num_records,
+            "next_cursor": _Cursor(position, issued_at, health_days, walked).encode(),
+            "has_more": has_more,
         }
     )

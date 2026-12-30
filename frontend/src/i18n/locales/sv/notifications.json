@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Lösenordet återställdes",
-        "body": "Ditt lösenord återställdes med en återställningslänk. Om det inte var du, återställ lösenordet igen och granska dina säkerhetsinställningar. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Ditt lösenord återställdes med en återställningslänk. Om det inte var du, återställ lösenordet igen och granska dina säkerhetsinställningar. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Ditt lösenord återställdes med en återställningslänk. Om det inte var du, återställ lösenordet igen och granska dina säkerhetsinställningar. Any API keys were revoked and any pending email change was cancelled. Inloggningsleverantörerna som var kopplade till kontot togs bort. De kan kopplas igen i Inställningar → Säkerhet."
       },
       "passwordSetByAdmin": {
         "title": "Lösenord inställt av en administratör",
-        "body": "En administratör har ställt in ett nytt lösenord för ditt konto. Om du inte väntade dig det, kontakta din administratör. Any API keys were revoked and any pending email change was cancelled."
+        "body": "En administratör har ställt in ett nytt lösenord för ditt konto. Om du inte väntade dig det, kontakta din administratör. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "En administratör har ställt in ett nytt lösenord för ditt konto. Om du inte väntade dig det, kontakta din administratör. Any API keys were revoked and any pending email change was cancelled. Inloggningsleverantörerna som var kopplade till kontot togs bort. De kan kopplas igen i Inställningar → Säkerhet."
       },
       "mfaEnabled": {
         "title": "Tvåfaktorsautentisering aktiverad",

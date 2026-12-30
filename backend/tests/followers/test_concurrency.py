@@ -22,6 +22,7 @@ import modules.followers.constants as followers_constants
 import modules.followers.crud as followers_crud
 import modules.followers.models as followers_models
 import modules.followers.service as followers_service
+import modules.users.users.integration_service as users_integration
 from tests._factories.activities import make_activity
 from tests._factories.followers import make_follow
 from tests._factories.users import make_user
@@ -163,7 +164,8 @@ def test_a_block_that_loses_the_race_after_its_pre_check_reports_the_existing_on
 
     assert outcome == [False]
     with factory() as db:
-        assert followers_crud.list_blocked_user_ids(blocker, db) == [blocked]
+        visible = users_integration.select_publicly_visible_user_ids()
+        assert followers_crud.list_blocked_user_ids(blocker, visible, db, limit=10, offset=0) == [blocked]
 
 
 def test_blocking_a_user_that_does_not_exist_is_refused_by_the_database(factory, people):

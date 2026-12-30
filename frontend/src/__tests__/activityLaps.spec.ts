@@ -68,6 +68,18 @@ describe('normalizeLaps', () => {
     expect(result.map((entry) => entry.swimIsRest)).toEqual([true, false])
   })
 
+  it('does not take a swim lap for a rest when its owner hides its distance and time', () => {
+    const hidden = { totalDistance: null, totalElapsedTime: null, totalTimerTime: null }
+    const result = normalizeLaps(
+      [
+        makeLap({ id: activityUuid(1), ...hidden, enhancedAvgPace: null }),
+        makeLap({ id: activityUuid(2), ...hidden, enhancedAvgPace: null }),
+      ],
+      'lap_swimming',
+    )
+    expect(result.map((entry) => entry.isRest)).toEqual([false, false])
+  })
+
   it('never flags swim rests for non-swimming activities', () => {
     const result = normalizeLaps(
       [makeLap({ id: activityUuid(1), totalDistance: 0, enhancedAvgPace: null })],

@@ -452,6 +452,45 @@ class TestStoredSamples:
         assert _samples_of(activity.id) is None
 
 
+class TestAnUnlinkDuringTheSync:
+    def test_an_activity_being_fetched_is_not_stored(self, db, strava, rate_limits, monkeypatch):
+        user = _linked(db)
+        db.commit()
+        _list(strava, 1001)
+        _activity(strava, 1001)
+        parse = strava_activity_service.parse_activity
+
+        def parse_while_strava_is_unlinked(*args, **kwargs):
+            parsed = parse(*args, **kwargs)
+            with core_database.SessionLocal() as other:
+                strava_crud.unlink_strava_account(user.id, other)
+                other.commit()
+            return parsed
+
+        monkeypatch.setattr(strava_activity_service, "parse_activity", parse_while_strava_is_unlinked)
+
+        _sync(user, rate_limits)
+
+        assert _stored(user.id) == []
+
+    def test_a_listed_activity_is_not_fetched_or_attached(self, db, strava, rate_limits):
+        user = _linked(db)
+        db.commit()
+
+        def list_then_unlink(_call):
+            with core_database.SessionLocal() as other:
+                strava_crud.unlink_strava_account(user.id, other)
+                other.commit()
+            return strava_factories.ok([strava_factories.summary_activity(1001)])
+
+        strava.on("GET", "/athlete/activities", list_then_unlink)
+
+        _sync(user, rate_limits)
+
+        assert strava.made("GET", "/activities/1001") == []
+        assert _stored(user.id) == []
+
+
 class TestGearAndTimezone:
     def test_an_activity_gets_the_gear_the_user_synced_from_strava(self, db, strava, rate_limits):
         user = _linked(db, sync_gear=True)
@@ -755,11 +794,20 @@ class TestLaps:
             rate_limits,
             strava,
             [],
-            strava_factories.lap_payload(1, start_date_local=None),
+            strava_factories.lap_payload(1, start_date=None),
             strava_factories.lap_payload(2),
         )
 
         assert [lap["start_time"] for lap in laps] == ["2025-03-10T08:00:00"]
+
+    def test_a_lap_starts_at_its_utc_time_whatever_the_time_zone(self, context, strava, rate_limits):
+        payload = strava_factories.lap_payload(
+            start_date="2025-03-10T08:00:00Z", start_date_local="2025-03-10T10:00:00Z"
+        )
+
+        (lap,) = self._laps(context, rate_limits, strava, [], payload)
+
+        assert lap["start_time"] == "2025-03-10T08:00:00"
 
     def test_a_lap_without_stream_indexes_is_stored_without_stream_metrics(self, context, strava, rate_limits):
         cadence = [(True, _STREAM_TYPES.STREAM_TYPE_CADENCE, [{"time": 0, "cad": 80}])]
@@ -966,9 +1014,9 @@ class TestStravaStreamsThroughTheSharedAnalysis:
         streams = strava_factories.streams_payload(time=list(range(len(altitude))), altitude=altitude)
         last = len(altitude) - 1
         laps = [
-            strava_factories.lap_payload(1, start_index=0, end_index=40, start_date_local="2025-03-10T08:00:00Z"),
-            strava_factories.lap_payload(2, start_index=40, end_index=90, start_date_local="2025-03-10T08:00:40Z"),
-            strava_factories.lap_payload(3, start_index=90, end_index=last, start_date_local="2025-03-10T08:01:30Z"),
+            strava_factories.lap_payload(1, start_index=0, end_index=40, start_date="2025-03-10T08:00:00Z"),
+            strava_factories.lap_payload(2, start_index=40, end_index=90, start_date="2025-03-10T08:00:40Z"),
+            strava_factories.lap_payload(3, start_index=90, end_index=last, start_date="2025-03-10T08:01:30Z"),
         ]
 
         activity = self._stored_one(

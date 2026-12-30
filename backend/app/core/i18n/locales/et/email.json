@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Kui sa seda muudatust ei teinud, kasuta ülaltoodud nuppu {days} päeva jooksul alates taotlusest. See taastab sinu eelmise aadressi, kui see on veel vaba, logib sinu konto kõikjalt välja ja tühistab selle API-võtmed. Seejärel lähtesta oma parool, sest keegi teine võib seda teada.",
   "security_change.greeting": "Tere {name},",
   "security_change.recovery_effects": "Konto kõik API-võtmed tühistati, seega loo Seaded → Turvalisus uued, ja kõik ootel e-posti muutmised tühistati.",
+  "security_change.identity_links_removed": "Kontoga seotud sisselogimispakkujad eemaldati. Need saab uuesti siduda jaotises Seaded → Turvalisus.",
   "security_change.security_label": "Turvateade:",
   "security_change.security_notice": "Kui sa seda muudatust ei teinud, lähtesta oma parool kohe ja vaata üle oma konto turvaseaded, sest kellelgi teisel võib olla juurdepääs sinu kontole.",
   "security_change.security_notice_admin": "Kui sa seda muudatust ei oodanud, võta kohe ühendust oma Enduraini administraatoriga, sest kellelgi teisel võib olla juurdepääs sinu kontole.",

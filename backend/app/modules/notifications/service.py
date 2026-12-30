@@ -627,6 +627,7 @@ def create_account_security_changed_notification(
     *,
     access_type: str | None = None,
     backup_codes_remaining: int | None = None,
+    identity_links_removed: bool = False,
 ) -> tuple[notifications_schema.NotificationRead, str, bool]:
     """Record the notification that a security setting of the account changed.
 
@@ -641,6 +642,7 @@ def create_account_security_changed_notification(
         db: Database session.
         access_type: The access type the account now has, for a role change.
         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+        identity_links_removed: Whether a reset or an administrator's password removed identity-provider links.
 
     Returns:
         The notification, the websocket message type the caller should push, and
@@ -659,6 +661,8 @@ def create_account_security_changed_notification(
         options["access_type"] = access_type
     if backup_codes_remaining is not None:
         options["backup_codes_remaining"] = backup_codes_remaining
+    if identity_links_removed:
+        options["identity_links_removed"] = True
     return _record_event_notification(
         user_id,
         notifications_constants.NotificationType.ACCOUNT_SECURITY_CHANGED,

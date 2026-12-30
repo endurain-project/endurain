@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Heslo obnovené",
-        "body": "Vaše heslo bolo obnovené pomocou odkazu na obnovenie. Ak ste to neboli vy, obnovte heslo znova a skontrolujte nastavenia zabezpečenia. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Vaše heslo bolo obnovené pomocou odkazu na obnovenie. Ak ste to neboli vy, obnovte heslo znova a skontrolujte nastavenia zabezpečenia. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Vaše heslo bolo obnovené pomocou odkazu na obnovenie. Ak ste to neboli vy, obnovte heslo znova a skontrolujte nastavenia zabezpečenia. Any API keys were revoked and any pending email change was cancelled. Poskytovatelia prihlásenia prepojení s účtom boli odstránení. Znova ich možno prepojiť v Nastavenia → Zabezpečenie."
       },
       "passwordSetByAdmin": {
         "title": "Heslo nastavil správca",
-        "body": "Správca nastavil pre váš účet nové heslo. Ak ste to nečakali, kontaktujte správcu. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Správca nastavil pre váš účet nové heslo. Ak ste to nečakali, kontaktujte správcu. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Správca nastavil pre váš účet nové heslo. Ak ste to nečakali, kontaktujte správcu. Any API keys were revoked and any pending email change was cancelled. Poskytovatelia prihlásenia prepojení s účtom boli odstránení. Znova ich možno prepojiť v Nastavenia → Zabezpečenie."
       },
       "mfaEnabled": {
         "title": "Dvojfaktorové overovanie zapnuté",

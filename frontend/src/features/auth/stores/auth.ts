@@ -126,7 +126,7 @@ export const useAuthStore = defineStore('auth', () => {
    * @returns Authenticated result containing the current user.
    */
   async function completeTokenLogin(response: AuthTokenResponse): Promise<AuthCompletedResult> {
-    setAuthTokens(response.access_token)
+    setAuthTokens(response.access_token, response.session_id)
     sessionId.value = response.session_id
     let nextUser: User
     try {
@@ -138,6 +138,9 @@ export const useAuthStore = defineStore('auth', () => {
       clearLocalSession()
       throw error
     }
+    // A signed-out read of an activity is cached under the key a signed-in one uses, and holds less: a "not found"
+    // or the public view.
+    queryClient.removeQueries({ queryKey: queryKeys.activities.all() })
     // Seed the Query cache so useCurrentUser() resolves without a redundant
     // fetch; the store stays out of the server-state business beyond this.
     queryClient.setQueryData(queryKeys.currentUser(), nextUser)

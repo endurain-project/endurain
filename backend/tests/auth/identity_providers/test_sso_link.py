@@ -12,6 +12,7 @@ import modules.auth.security_generation.integration_service as security_generati
 import modules.auth.sessions.integration_service as sessions_integration
 import modules.users.users.models as users_models
 from tests._factories.identity_links import make_identity_link
+from tests._factories.tokens import make_reset_token
 from tests._factories.users import make_user
 from tests.auth.identity_providers.conftest import API, NATIVE
 from tests.auth.identity_providers.fake_provider import pkce_challenge
@@ -489,6 +490,25 @@ class TestCallbackRefusals:
         assert finished.query["idp_link"] == "error"
         assert links_of(committed_sessions, idp_id) == []
         assert _only(audit(committed_sessions, LINK)).details["reason"] == "security_changed"
+
+    def test_a_link_started_before_a_password_reset_cannot_complete(
+        self, user, link_browser, make_provider, client, committed_sessions
+    ):
+        idp_id = make_provider("acme")
+        mine = link_browser(user)
+        start = mine.start_link(idp_id)
+        with committed_sessions() as db:
+            token = make_reset_token(db, user)
+            db.commit()
+        reset = client.post(
+            f"{API}/public/password-reset/confirm", json={"token": token, "password": "The-Owners-New-Passphrase-41!"}
+        )
+
+        finished = mine.finish("acme", start.started, email="p@example.com", email_verified=True)
+
+        assert reset.status_code == 204
+        assert finished.query["idp_link"] == "error"
+        assert links_of(committed_sessions, idp_id) == []
 
     def test_a_link_whose_session_has_ended_cannot_complete(
         self, user, link_browser, make_provider, committed_sessions

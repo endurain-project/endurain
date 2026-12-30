@@ -50,7 +50,7 @@ A notification's `options` depend on its `type`, and the schema names each shape
 | `bulk_import_finished` | `import_source`: `generic`, `strava` or `garmin`; `outcome`: `succeeded` (also when some files failed) or `failed` (the import as a whole); `error_code`, the job's reason when it failed, otherwise `null`; `files_imported`, `files_skipped` (already stored) and `files_failed`, the number of files, all `0` for an import of health history alone |
 | `strava_token_expired` | `delete_on` (a date), only when Strava access was revoked |
 | `idp_linked` | `idp_id`, `idp_name` (null when the provider was deleted since) |
-| `account_security_changed` | `change`, and `idp_id` and `idp_name` for an unlink, `backup_codes_remaining` for a used backup code, `access_type` for a role change |
+| `account_security_changed` | `change`, and `idp_id` and `idp_name` for an unlink, `backup_codes_remaining` for a used backup code, `access_type` for a role change, `identity_links_removed` (`true`) when a password reset or an administrator's password also removed the account's identity-provider links |
 | `new_device_sign_in` | `browser`, `operating_system`, `ip_address` |
 
 ## Account limits

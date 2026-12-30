@@ -197,6 +197,60 @@ describe('step-up for the geocoding and tile server settings', () => {
   })
 })
 
+describe('the tile server API key', () => {
+  const keyed: Partial<ServerSettingsDto> = {
+    tileserver_url: 'https://tiles.test/light/{z}/{x}/{y}.png',
+    tileserver_api_key_set: true,
+  }
+  const OTHER_SERVER = 'https://other.test/{z}/{x}/{y}.png'
+
+  it('asks for the stored key again when the tile server changes', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm(keyed)
+
+    form.setFieldValue('tileserverUrl', OTHER_SERVER)
+    await form.handleSubmit()
+
+    expect(form.errors.value.tileserverApiKey).toBe(
+      i18n.global.t('settings.server.geocoding.apiKeyReenter'),
+    )
+    expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      'another style of the same server',
+      { tileserverUrl: 'https://Tiles.test/dark/{z}/{x}/{y}.png' },
+    ],
+    [
+      'another server with the key entered',
+      { tileserverUrl: OTHER_SERVER, tileserverApiKey: 'key' },
+    ],
+    [
+      'another server with the key removed',
+      { tileserverUrl: OTHER_SERVER, removeTileserverApiKey: true },
+    ],
+  ])('takes %s', async (_case, changes) => {
+    mutateAsync.mockReset()
+    const form = mountForm(keyed)
+
+    Object.assign(form.values, changes)
+    await form.handleSubmit()
+
+    expect(form.errors.value.tileserverApiKey).toBeFalsy()
+  })
+
+  it('takes another server while no key is stored', async () => {
+    mutateAsync.mockReset()
+    const form = mountForm({ ...keyed, tileserver_api_key_set: false })
+
+    form.setFieldValue('tileserverUrl', OTHER_SERVER)
+    await form.handleSubmit()
+
+    expect(form.errors.value.tileserverApiKey).toBeFalsy()
+  })
+})
+
 describe('the geocoding API key', () => {
   const hosted: Partial<ServerSettingsDto> = {
     geocoding_service: 'photon',

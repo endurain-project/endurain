@@ -236,17 +236,13 @@ def validate_password_reset_token(token: str, db: Session) -> None:
 def _stage_unverified_account_cleanup(
     user_id: uuid.UUID, server_settings: server_settings_schema.ServerSettingsRead, db: Session
 ) -> None:
-    """Stage the removal of the identity-provider links and second factors of an account and verify its email.
-
-    The sessions that signed in through a removed link are already gone with the reset's session deletion, and
-    their provider tokens are revoked from the sessions' revocation event.
+    """Stage the removal of an account's second factors and verify its email.
 
     Args:
         user_id: The account whose mailbox the reset proved.
         server_settings: Server config that decides whether approval is still required.
         db: Database session.
     """
-    identity_links_integration.delete_all_user_identity_providers(user_id, db)
     if mfa_integration.is_mfa_enabled_for_user(user_id, db):
         mfa_integration.disable_user_mfa(user_id, db)
     users_integration.stage_email_verification(user_id, server_settings, db)
@@ -255,10 +251,11 @@ def _stage_unverified_account_cleanup(
 def use_password_reset_token(token: str, new_password: str, db: Session) -> None:
     """Consume a valid reset token and atomically change the password and revoke sessions.
 
-    The reset also revokes the account's API keys. When the account's email was never verified, someone else may
-    have signed it up and attached an identity provider or a second factor, so the same transaction removes every
-    identity-provider link and second factor and marks the email verified: the reset proved control of the mailbox.
-    A verified account keeps its links and factors.
+    The reset also revokes the account's API keys and removes its identity-provider links: whoever held the old
+    password may have made a key or linked a provider account of their own, and either would let them back in. When
+    the account's email was never verified, someone else may have signed it up, so the same transaction also removes
+    its second factors and marks the email verified: the reset proved control of the mailbox. A verified account keeps
+    its second factors, so that access to the mailbox alone does not get around them.
 
     Args:
         token: The raw reset token.
@@ -312,6 +309,9 @@ def use_password_reset_token(token: str, new_password: str, db: Session) -> None
     sessions_integration.delete_sessions_by_user(token_user_id, db)
     # Whoever held the old password may hold a key, and the owner has just proved they hold the mailbox.
     api_keys_integration.revoke_user_api_keys(token_user_id, db)
+    # The sessions that signed in through a link are gone already, and their provider tokens are revoked from the
+    # sessions' revocation event.
+    links_removed = identity_links_integration.delete_all_user_identity_providers(token_user_id, db)
     unverified = not user.email_verified
     if unverified:
         _stage_unverified_account_cleanup(token_user_id, server_settings, db)
@@ -321,9 +321,13 @@ def use_password_reset_token(token: str, new_password: str, db: Session) -> None
         target_type="user",
         target_id=str(token_user_id),
         target_owner_id=str(token_user_id),
-        details=password_reset_audit_actions.PasswordResetDetails(unverified_account_cleaned=unverified),
+        details=password_reset_audit_actions.PasswordResetDetails(
+            unverified_account_cleaned=unverified, identity_links_removed=links_removed
+        ),
     )
-    password_reset_event_publishers.publish_password_reset_completed(token_user_id, db)
+    password_reset_event_publishers.publish_password_reset_completed(
+        token_user_id, db, identity_links_removed=links_removed > 0
+    )
     db.commit()
     authentication_integration.clear_account_login_lockout(token_user_id)
     lockout_integration.clear_step_up_account_lockout(token_user_id)

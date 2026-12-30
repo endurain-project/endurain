@@ -21,9 +21,24 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
 
+#: The step length of a lap, and the vertical pair that gives it. Speed is step length times cadence, so with one of
+#: the two it gives the other away.
+_STEP_LENGTH = ("avg_step_length", "avg_vertical_oscillation", "avg_vertical_ratio")
+
 #: Speed and pace answer to both flags because pace is the inverse of speed: the one left visible would give the
-#: hidden one away.
-_SPEED_AND_PACE = ("enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace")
+#: hidden one away. So would a lap's distance and time, which the start of the next lap tells as well, and its step
+#: length with its cadence.
+_SPEED_AND_PACE = (
+    "enhanced_avg_speed",
+    "enhanced_max_speed",
+    "enhanced_avg_pace",
+    "enhanced_max_pace",
+    "start_time",
+    "total_distance",
+    "total_elapsed_time",
+    "total_timer_time",
+    *_STEP_LENGTH,
+)
 
 #: The lap fields each parent ``hide_*`` flag withholds from a non-owner, matching what the flag
 #: clears on the activity itself. A lap repeats the activity's data, so serving it whole would
@@ -40,10 +55,7 @@ _FIELDS_BY_HIDE_FLAG: dict[str, tuple[str, ...]] = {
         "avg_fractional_cadence",
         "max_fractional_cadence",
         "total_cycles",
-        # A lap's speed over its step length is its cadence, and the vertical pair gives the step length.
-        "avg_step_length",
-        "avg_vertical_oscillation",
-        "avg_vertical_ratio",
+        *_STEP_LENGTH,
     ),
     "hide_speed": _SPEED_AND_PACE,
     "hide_pace": _SPEED_AND_PACE,

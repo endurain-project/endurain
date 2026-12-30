@@ -92,6 +92,7 @@ def send_security_changed_email_for_event(event: Event) -> None:
             core_config.settings.ENDURAIN_HOST,
             db,
             access_type=payload.access_type,
+            identity_links_removed=payload.identity_links_removed,
         ),
         mail,
     )
@@ -126,7 +127,12 @@ def send_password_reset_completed_email_for_event(event: Event) -> None:
         payload.user_id,
         change,
         lambda db: account_security_service.prepare_security_change_email(
-            payload.user_id, change, None, core_config.settings.ENDURAIN_HOST, db
+            payload.user_id,
+            change,
+            None,
+            core_config.settings.ENDURAIN_HOST,
+            db,
+            identity_links_removed=payload.identity_links_removed,
         ),
         mail,
     )

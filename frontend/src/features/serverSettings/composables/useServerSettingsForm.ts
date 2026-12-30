@@ -206,6 +206,16 @@ function geocodingServer(service: string, host: string, path: string): string {
 }
 
 /**
+ * Identifies the server a tile URL template names, which the tile API key is sent to.
+ *
+ * @param url - The tile URL template.
+ * @returns The scheme and host, or an empty string when the template has none.
+ */
+function tileServer(url: string): string {
+  return /^[^/]+:\/\/[^/?#]*/.exec(url.trim().toLowerCase())?.[0] ?? ''
+}
+
+/**
  * Validates the tile URL template: non-empty and containing the `{z}/{x}/{y}`
  * placeholders. The backend enforces the full rule set (HTTPS, blocked
  * schemes) authoritatively; this is fast client feedback for the common case.
@@ -250,6 +260,21 @@ export function useServerSettingsForm(props: {
   const isStepUpOpen = ref(false)
   const idpReauth = ref<IdpReauth | null>(null)
   const pendingResume = useSettingsStepUpResume()
+
+  /**
+   * Validates the tile server API key: a stored key is not carried over to another server.
+   *
+   * @param value - The typed key, empty to keep the stored one.
+   * @returns The error message, or `null` when valid.
+   */
+  function validateTileserverApiKey(value: string): string | null {
+    const keepsStoredKey =
+      props.settings.tileserverApiKeySet && !form.values.removeTileserverApiKey && !value.trim()
+    return keepsStoredKey &&
+      tileServer(form.values.tileserverUrl) !== tileServer(initialValues.tileserverUrl)
+      ? t('settings.server.geocoding.apiKeyReenter')
+      : null
+  }
 
   /**
    * Validates the geocoding path; a service with a fixed address has none.
@@ -531,6 +556,7 @@ export function useServerSettingsForm(props: {
         t('settings.server.maps.urlRequired'),
         t('settings.server.maps.urlInvalid'),
       ),
+      tileserverApiKey: validateTileserverApiKey,
       geocodingPath: validateGeocodingPath,
       geocodingApiKeyHeader: validateGeocodingApiKeyHeader,
       geocodingApiKey: validateGeocodingApiKey,

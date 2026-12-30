@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { HealthTargets } from '@/features/health/types'
@@ -29,6 +29,12 @@ const { t } = useI18n()
 
 const updateTargetMutation = useUpdateSleepTargetMutation()
 
+/**
+ * The targets the form was filled from, whose version goes out as `If-Match`. A newer copy that arrives
+ * while the dialog is open does not replace it, so a save that would overwrite that change is refused as stale.
+ */
+const source = shallowRef(props.targets)
+
 /** Form shape: hours and minutes are kept as strings and combined at submit. */
 interface TargetFormValues {
   hours: string
@@ -52,7 +58,7 @@ function targetToSeconds(formValues: TargetFormValues): number | null {
 async function submitForm(formValues: TargetFormValues): Promise<void> {
   try {
     await updateTargetMutation.mutateAsync({
-      version: props.targets.version,
+      version: source.value.version,
       sleepSeconds: targetToSeconds(formValues),
     })
     emit('success', t('health.sleep.target.saveSuccess'))
@@ -89,6 +95,7 @@ const { values, errors, isSubmitting, handleSubmit, reset } = useForm<TargetForm
 /** Seeds the fields from the current target each time the dialog opens. */
 function populate(): void {
   reset()
+  source.value = props.targets
   const seconds = props.targets.sleepSeconds
   if (seconds != null && seconds > 0) {
     const split = secondsToHoursMinutes(seconds)

@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Als u deze wijziging niet hebt gedaan, gebruik dan de knop hierboven binnen {days} dagen na het verzoek. Daarmee wordt uw vorige adres teruggezet als het nog vrij is, wordt uw account overal uitgelogd en worden de API-sleutels ingetrokken. Stel daarna uw wachtwoord opnieuw in, want iemand anders kent het mogelijk.",
   "security_change.greeting": "Hallo {name},",
   "security_change.recovery_effects": "Alle API-sleutels van het account zijn ingetrokken, dus maak nieuwe aan via Instellingen → Beveiliging, en een eventuele openstaande e-mailwijziging is geannuleerd.",
+  "security_change.identity_links_removed": "De inlogproviders die aan het account waren gekoppeld, zijn verwijderd. Ze kunnen opnieuw worden gekoppeld via Instellingen → Beveiliging.",
   "security_change.security_label": "Beveiligingsmelding:",
   "security_change.security_notice": "Als u deze wijziging niet hebt gedaan, stel dan onmiddellijk uw wachtwoord opnieuw in en controleer de beveiligingsinstellingen van uw account, want iemand anders heeft mogelijk toegang tot uw account.",
   "security_change.security_notice_admin": "Als u deze wijziging niet verwachtte, neem dan onmiddellijk contact op met uw Endurain-beheerder, want iemand anders heeft mogelijk toegang tot uw account.",

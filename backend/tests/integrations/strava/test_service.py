@@ -193,6 +193,49 @@ class TestUnlinkAccount:
         assert _activity_ids(user.id) == set()
         assert _integrations(user.id).access_token is None
 
+    def test_an_activity_a_sync_stores_after_the_last_batch_is_deleted_too(
+        self, committed_sessions, strava, rate_limits, monkeypatch
+    ):
+        with committed_sessions() as db:
+            user = _linked(db)
+            db.commit()
+        strava.on("POST", "/oauth/deauthorize", strava_factories.ok({}))
+        lock = strava_crud.lock_strava_rows
+
+        def lock_after_a_sync_stored(user_id, db):
+            with committed_sessions() as other:
+                make_activity(other, user.id, strava_activity_id=1001)
+                other.commit()
+            lock(user_id, db)
+
+        monkeypatch.setattr(strava_crud, "lock_strava_rows", lock_after_a_sync_stored)
+
+        assert strava_service.unlink_account(user.id, rate_limits) is True
+
+        assert _activity_ids(user.id) == set()
+
+    def test_an_unlink_waits_for_an_activity_being_stored(self, committed_sessions, monkeypatch):
+        with committed_sessions() as db:
+            user = _linked(db)
+            db.commit()
+
+        def store(db):
+            linked = strava_crud.hold_strava_link(user.id, db)
+            make_activity(db, user.id, strava_activity_id=1001)
+            db.commit()
+            return linked
+
+        def lock_and_count(db):
+            strava_crud.lock_strava_rows(user.id, db)
+            return len(_activity_ids(user.id))
+
+        storing, unlinking = run_while_held(
+            committed_sessions, monkeypatch, strava_crud, "hold_strava_link", store, lock_and_count
+        )
+
+        assert (storing.error, unlinking.error) == (None, None)
+        assert (storing.result, unlinking.result) == (True, 1)
+
 
 class TestDeleteRevokedData:
     def _revoked(self, db, ago):

@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Parole atiestatīta",
-        "body": "Jūsu parole tika atiestatīta, izmantojot atiestatīšanas saiti. Ja tas neesat bijis Jūs, atkal atiestatiet paroli un pārskatiet drošības iestatījumus. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Jūsu parole tika atiestatīta, izmantojot atiestatīšanas saiti. Ja tas neesat bijis Jūs, atkal atiestatiet paroli un pārskatiet drošības iestatījumus. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Jūsu parole tika atiestatīta, izmantojot atiestatīšanas saiti. Ja tas neesat bijis Jūs, atkal atiestatiet paroli un pārskatiet drošības iestatījumus. Any API keys were revoked and any pending email change was cancelled. Ar kontu saistītie pieteikšanās pakalpojumu sniedzēji tika noņemti. Tos var atkal piesaistīt sadaļā Iestatījumi → Drošība."
       },
       "passwordSetByAdmin": {
         "title": "Administrators iestatīja paroli",
-        "body": "Administrators iestatīja jūsu kontam jaunu paroli. Ja negaidījāt to, sazinieties ar administratoru. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administrators iestatīja jūsu kontam jaunu paroli. Ja negaidījāt to, sazinieties ar administratoru. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administrators iestatīja jūsu kontam jaunu paroli. Ja negaidījāt to, sazinieties ar administratoru. Any API keys were revoked and any pending email change was cancelled. Ar kontu saistītie pieteikšanās pakalpojumu sniedzēji tika noņemti. Tos var atkal piesaistīt sadaļā Iestatījumi → Drošība."
       },
       "mfaEnabled": {
         "title": "Divfaktoru autentifikācija ieslēgta",

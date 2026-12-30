@@ -39,6 +39,7 @@ import type {
   ActivityStreams,
   ActivitySocial,
   ActivitySummary,
+  WeekActivitiesPage,
   ActivitySummaryDto,
   ActivityTrack,
   ActivityTrackDto,
@@ -503,7 +504,7 @@ export async function fetchFollowersActivities(
 export const OLDEST_WEEK_BUCKET = 51
 
 /**
- * Fetches a user's activities for a single week, newest first. Week `0` is the
+ * Fetches a page of a user's activities for a single week, newest first. Week `0` is the
  * current week and each increment steps one week into the past. Weeks begin on the viewer's first day of the
  * week, using the viewer's local calendar; {@link OLDEST_WEEK_BUCKET} reaches
  * back without limit. Authenticated-only; the backend applies the viewer's
@@ -512,28 +513,31 @@ export const OLDEST_WEEK_BUCKET = 51
  * @param userId - The profile owner's user id.
  * @param week - Week offset (0 = this week).
  * @param firstDayOfWeek - The viewer's configured first weekday.
+ * @param page - The 1-based page to read.
  * @param signal - Optional abort signal for cancellation.
- * @returns That week's activities, mapped to the clean model.
+ * @returns The page's activities, mapped to the clean model, and the number of the page after it.
  * @throws {HttpError} When the request fails.
  */
 export async function fetchUserWeekActivities(
   userId: string,
   week: number,
   firstDayOfWeek: Schemas['WeekDay'],
+  page: number,
   signal?: AbortSignal,
-): Promise<ActivitySummary[]> {
+): Promise<WeekActivitiesPage> {
   const { start, end } = pastWeekRange(week, firstDayOfWeek)
   const params = new URLSearchParams()
   if (week < OLDEST_WEEK_BUCKET) {
     params.set('start_date', start)
   }
   params.set('end_date', end)
-  params.set('num_records', '200')
+  params.set('page_number', String(page))
+  params.set('num_records', String(MAX_PAGE_SIZE))
   const page_ = await apiFetch<Schemas['Page_ActivitySummaryRead_']>(
     `/users/${userId}/activities?${params.toString()}`,
     { signal },
   )
-  return (page_.items ?? []).map(mapActivitySummary)
+  return { items: (page_.items ?? []).map(mapActivitySummary), nextPage: page_.next ?? null }
 }
 
 /** Backend-validated sortable columns for the user activities list. */

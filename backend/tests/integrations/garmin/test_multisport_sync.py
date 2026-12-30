@@ -85,7 +85,7 @@ class TestSyncingAMultisportActivity:
 
         assert _sync(linked, rate_limits) is None
 
-        assert account.called("download_activity") == []
+        assert account.called("download") == []
         assert account.called("get_activity") == []
         assert len(_rows(committed_sessions, linked)) == 6
 
@@ -154,5 +154,5 @@ class TestRateLimitOnAChildsGear:
             _sync(linked, rate_limits)
 
         assert rate_limits.rate_limited_until(linked.id) is not None
-        assert account.called("download_activity") == []
+        assert account.called("download") == []
         assert _rows(committed_sessions, linked) == []

@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Geslo ponastavljeno",
-        "body": "Tvoje geslo je bilo ponastavljeno s povezavo za ponastavitev. Če to nisi bil ti, znova ponastavi geslo in preglej varnostne nastavitve. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Tvoje geslo je bilo ponastavljeno s povezavo za ponastavitev. Če to nisi bil ti, znova ponastavi geslo in preglej varnostne nastavitve. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Tvoje geslo je bilo ponastavljeno s povezavo za ponastavitev. Če to nisi bil ti, znova ponastavi geslo in preglej varnostne nastavitve. Any API keys were revoked and any pending email change was cancelled. Ponudniki prijave, povezani z računom, so bili odstranjeni. Znova jih je mogoče povezati v Nastavitve → Varnost."
       },
       "passwordSetByAdmin": {
         "title": "Geslo je nastavil skrbnik",
-        "body": "Skrbnik je nastavil novo geslo za tvoj račun. Če tega nisi pričakoval, se obrni na skrbnika. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Skrbnik je nastavil novo geslo za tvoj račun. Če tega nisi pričakoval, se obrni na skrbnika. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Skrbnik je nastavil novo geslo za tvoj račun. Če tega nisi pričakoval, se obrni na skrbnika. Any API keys were revoked and any pending email change was cancelled. Ponudniki prijave, povezani z računom, so bili odstranjeni. Znova jih je mogoče povezati v Nastavitve → Varnost."
       },
       "mfaEnabled": {
         "title": "Dvostopenjska avtentikacija vklopljena",

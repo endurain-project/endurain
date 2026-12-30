@@ -1,16 +1,26 @@
 """The activities' section of the profile export, on the real database and the platform's storage."""
 
+from datetime import UTC, datetime, timedelta
+
 import jasil.providers as platform_providers
 import pytest
+import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity.models as activity_models
 import modules.activities.activity_workout_steps.contracts as steps_contracts
 import modules.activities.activity_workout_steps.crud as steps_crud
 import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
-from tests._factories.activities import make_activity, make_activity_children, make_activity_media, store_media_file
+from tests._factories.activities import (
+    make_activity,
+    make_activity_at,
+    make_activity_children,
+    make_activity_media,
+    store_media_file,
+)
 from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 from tests.activities.activity_profile_transfer import support
@@ -44,6 +54,33 @@ class TestWhatTheArchiveHolds:
         assert sorted(row["name"] for row in listed) == ["Run 0", "Run 1", "Run 2"]
         assert {row["id"] for row in listed} == {str(activity.id) for activity in mine}
         assert exported.counts["activities"] == 3
+
+    def test_activities_deleted_and_added_while_it_runs_do_not_shift_the_others(self, db: Session, storage) -> None:
+        # Regression: the pages were counted from the newest activity, so a change to the list between two of them
+        # left an activity out or listed one twice.
+        owner = make_user(db)
+        first_day = datetime(2026, 7, 1, 9, tzinfo=UTC)
+        kept = [make_activity_at(db, owner.id, first_day + timedelta(days=day)) for day in range(6)]
+        deleted = make_activity_at(db, owner.id, first_day + timedelta(days=10))
+        pages = 0
+
+        def change_the_list(step: str) -> None:
+            nonlocal pages
+            if not step.startswith("activity batch"):
+                return
+            pages += 1
+            if pages == 1:
+                db.execute(sa.delete(activity_models.Activity).where(activity_models.Activity.id == deleted.id))
+            if pages == 2:
+                for day in (20, 21, 22):
+                    make_activity_at(db, owner.id, first_day + timedelta(days=day))
+
+        exported = support.export_activities(db, owner.id, storage, batch_size=2, check_memory=change_the_list)
+
+        listed = [row["id"] for row in exported.json("data/activities.json")]
+        assert pages > 2
+        assert len(listed) == len(set(listed))
+        assert {str(activity.id) for activity in kept} <= set(listed)
 
     def test_the_components_of_other_users_activities_are_left_out(self, db: Session, storage) -> None:
         owner = make_user(db)

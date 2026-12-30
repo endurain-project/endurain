@@ -404,13 +404,13 @@ class AttemptStateStore:
         self,
         subject: str,
         job_id: uuid.UUID,
-        state: BaseModel | Callable[[bytes], BaseModel],
+        state: BaseModel | Callable[[bytes], BaseModel | None],
         *,
         finished: bool,
         strict: bool = False,
         ttl_seconds: int | None = None,
         announce: bool = False,
-    ) -> None:
+    ) -> bool:
         """Record an attempt's progress or outcome, for the attempt that still owns the subject.
 
         An attempt owns its subject while the stored job and the claim are both its own. One whose claim
@@ -428,13 +428,17 @@ class AttemptStateStore:
             subject: What the attempt is for.
             job_id: The job the caller is running.
             state: The new state, or a function that builds it from the job's current state (its JSON, as the
-                feature's model validates it), so a change keeps what it does not name.
+                feature's model validates it), so a change keeps what it does not name; one that returns None leaves
+                the job as it is.
             finished: Whether the attempt is over.
             strict: Raise when the state cannot be recorded.
             ttl_seconds: How long the state, the job and a renewed claim last from now, when not the store's
                 lifetime: for an attempt that waits longer than that before it runs again.
             announce: Announce an attempt that is not finished, for a change its client shows at once, such as a
                 wait that starts or ends.
+
+        Returns:
+            True when the state was recorded.
 
         Raises:
             StateUnavailableError: When ``strict`` and storage is unavailable.
@@ -449,7 +453,7 @@ class AttemptStateStore:
                     "A superseded attempt recorded nothing",
                     extra=core_logger.context(namespace=self._namespace, name=self._name, job_id=job_id),
                 )
-                return
+                return False
             if stored is None:
                 logger.warning(
                     "An attempt has no job to record its state against",
@@ -460,6 +464,8 @@ class AttemptStateStore:
                 if finished and job.finished_at is None:
                     job = job.model_copy(update={"finished_at": datetime.now(UTC)})
                 new_state = state if isinstance(state, BaseModel) else state(stored.state_json())
+                if new_state is None:
+                    return False
                 self._write(StoredJob(job=job, state=new_state.model_dump(mode="json")), ttl_seconds)
             if finished:
                 self._state.delete_if_equals(self._claim_key(subject), claim_value)
@@ -475,9 +481,10 @@ class AttemptStateStore:
                 exc_info=err,
                 extra=core_logger.context(namespace=self._namespace, name=self._name),
             )
-            return
+            return False
         if (finished or announce) and job is not None and self._announce is not None:
             self._announce(job)
+        return job is not None
 
     def read_stored(self, subject: str) -> StoredJob | None:
         """Read an attempt's job and recorded state.
@@ -704,8 +711,7 @@ class SyncStateStore:
             job_id: The job the caller is running.
             cursor: The first day a ranged sync has still to fetch, once a part of its range is done.
             error_code: Why the sync failed, when ``status`` is ``FAILED`` and the feature records a reason.
-            announce: Announce a change that does not finish the sync, such as the end of a wait the redispatch
-                queues again.
+            announce: Announce a change that does not finish the sync.
         """
 
         def change(current: bytes) -> SyncState:
@@ -789,6 +795,29 @@ class SyncStateStore:
             self._state.index_add(self._deferred_key(kind), f"{user_id}|{job_id}", due_at.timestamp(), ttl_seconds)
         except StateBackendUnavailableError as err:
             raise_unavailable(f"defer {self._namespace}:sync", err)
+
+    def end_wait(self, user_id: uuid.UUID, kind: str, *, job_id: uuid.UUID, waiting: SyncState) -> bool:
+        """End a sync's wait for the redispatch, which queues it again, and announce it.
+
+        The state is compared as it is written, so a sync that a second delivery of its job started, or deferred
+        anew, since the caller read it keeps the state of that run.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+            job_id: The deferred job.
+            waiting: The state the caller read, queued and waiting.
+
+        Returns:
+            True when the wait ended; False when the sync no longer has that state or storage is unavailable.
+        """
+
+        def change(current: bytes) -> SyncState | None:
+            if SyncState.model_validate_json(current) != waiting:
+                return None
+            return waiting.model_copy(update={"retry_at": None})
+
+        return self._attempts.record(self._subject(user_id, kind), job_id, change, finished=False, announce=True)
 
     def list_deferred(self, kind: str) -> list[tuple[uuid.UUID, uuid.UUID, datetime]]:
         """List the syncs of a kind that wait for the redispatch, latest first.

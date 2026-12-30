@@ -1,6 +1,7 @@
 """Application logic for reading and editing server settings."""
 
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 import jasil.audit as jasil_audit
 from sqlalchemy.orm import Session
@@ -229,6 +230,35 @@ def _check_geocoding_key(
         raise core_exceptions.InvalidInputError("The geocoding API key can only be sent over HTTPS")
 
 
+def _tile_server(tile_url: str) -> tuple[str, str]:
+    """Return the scheme and host of a tile URL template: the server the requests, and with them the API key, go to."""
+    parts = urlsplit(tile_url.lower())
+    return (parts.scheme, parts.netloc)
+
+
+def _check_tile_key(
+    attributes: server_settings_schema.ServerSettingsEdit,
+    current: server_settings_schema.ServerSettingsRead,
+) -> None:
+    """Refuse a change of tile server that would send it the API key stored for another.
+
+    A stored key belongs to the server it was entered for, so a change of server needs it entered again or removed.
+
+    Args:
+        attributes: The request body.
+        current: The settings as stored.
+
+    Raises:
+        InvalidInputError: If a stored key would go to a server it was not entered for.
+    """
+    if not current.tileserver_api_key or server_settings_constants.API_KEY_FIELD in attributes.model_fields_set:
+        return
+    if _tile_server(attributes.tileserver_url) != _tile_server(current.tileserver_url):
+        raise core_exceptions.InvalidInputError(
+            "The stored tile API key was not entered for this server; enter the API key again or remove it"
+        )
+
+
 def _reject_unsafe_geocoding_host(attributes: server_settings_schema.ServerSettingsEdit) -> None:
     """Refuse a self-hosted geocoding host the server must not dial.
 
@@ -319,8 +349,8 @@ def edit_server_settings(
 
     Raises:
         StepUpFailedError: If a security-relevant setting changes and the step-up does not verify.
-        InvalidInputError: If the tile server URL or the geocoding host cannot be dialled safely, or the geocoding
-            API key is missing or would be sent where it must not go.
+        InvalidInputError: If the tile server URL or the geocoding host cannot be dialled safely, the stored tile API
+            key would go to another server, or the geocoding API key is missing or would be sent where it must not go.
         ConflictError: If the storage of activity photos as WebP is switched off.
         PreconditionFailedError: If the settings changed since the client read them.
         ServiceUnavailableError: If the settings row does not exist.
@@ -360,6 +390,8 @@ def edit_server_settings(
         db.rollback()
         return _to_admin_read(current)
 
+    if "tileserver_url" in changed_fields:
+        _check_tile_key(attributes, current)
     if changed_fields & server_settings_constants.GEOCODING_FIELDS:
         _check_geocoding_key(attributes, current)
     # An unchanged key keeps its stored token instead of being re-encrypted.

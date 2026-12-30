@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Ja šīs izmaiņas neveicāt Jūs, izmantojiet pogu augstāk {days} dienu laikā pēc pieprasījuma. Tā atjauno Jūsu iepriekšējo adresi, ja tā joprojām ir brīva, izraksta Jūsu kontu visur un atsauc tā API atslēgas. Pēc tam atiestatiet paroli, jo kāds cits to var zināt.",
   "security_change.greeting": "Sveiki, {name}!",
   "security_change.recovery_effects": "Visas konta API atslēgas tika atsauktas, tāpēc izveidojiet jaunas sadaļā Iestatījumi → Drošība, un visas gaidošās e-pasta maiņas tika atceltas.",
+  "security_change.identity_links_removed": "Ar kontu saistītie pieteikšanās pakalpojumu sniedzēji tika noņemti. Tos var atkal piesaistīt sadaļā Iestatījumi → Drošība.",
   "security_change.security_label": "Drošības paziņojums:",
   "security_change.security_notice": "Ja šīs izmaiņas neveicāt Jūs, nekavējoties atiestatiet paroli un pārskatiet konta drošības iestatījumus, jo kādam citam var būt piekļuve Jūsu kontam.",
   "security_change.security_notice_admin": "Ja šīs izmaiņas negaidījāt, nekavējoties sazinieties ar Endurain administratoru, jo kādam citam var būt piekļuve Jūsu kontam.",

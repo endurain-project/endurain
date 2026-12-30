@@ -352,7 +352,7 @@ def open_account(
         try:
             yield functools.partial(_fetch_window, session.client)
         except garmin_client_service.GarminAuthRejectedError as err:
-            garmin_service.handle_rejected_token(user_id, session, err)
+            garmin_service.handle_rejected_token(user_id, session, err, rate_limits)
             raise health_ingestion_contracts.HealthAccountUnavailableError from err
         except garmin_client_service.GarminRateLimitedError as err:
             raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err

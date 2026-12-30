@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Če te spremembe niste naredili vi, uporabite zgornji gumb v {days} dneh od zahteve. Vrne vaš prejšnji naslov, če je še prost, vaš račun odjavi povsod in prekliče njegove ključe API. Nato ponastavite geslo, saj ga morda pozna nekdo drug.",
   "security_change.greeting": "Pozdravljeni {name},",
   "security_change.recovery_effects": "Vsi ključi API računa so bili preklicani, zato ustvarite nove v Nastavitve → Varnost, morebitna čakajoča sprememba e-pošte pa je bila preklicana.",
+  "security_change.identity_links_removed": "Ponudniki prijave, povezani z računom, so bili odstranjeni. Znova jih je mogoče povezati v Nastavitve → Varnost.",
   "security_change.security_label": "Varnostno obvestilo:",
   "security_change.security_notice": "Če te spremembe niste naredili vi, takoj ponastavite geslo in preglejte varnostne nastavitve računa, saj ima do vašega računa morda dostop nekdo drug.",
   "security_change.security_notice_admin": "Če te spremembe niste pričakovali, se takoj obrnite na skrbnika Endurain, saj ima do vašega računa morda dostop nekdo drug.",

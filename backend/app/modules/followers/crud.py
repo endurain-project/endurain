@@ -342,6 +342,30 @@ def get_follower_for_user_id_and_target_user_id(
     return followers_serializers.to_read_schema(follower) if follower is not None else None
 
 
+def lock_follow(requester_id: uuid.UUID, target_id: uuid.UUID, db: Session) -> bool:
+    """Tell whether a follow, requested or accepted, still exists, locking it ``FOR SHARE`` until the transaction ends.
+
+    A removal or a block waits for this transaction, or this read waits for it to commit and finds the follow gone.
+
+    Args:
+        requester_id: The user who asked to follow.
+        target_id: The user the request is addressed to.
+        db: Database session, in the transaction that acts on the follow.
+
+    Returns:
+        True when the follow exists.
+    """
+    stmt = (
+        select(followers_models.Follower.id)
+        .where(
+            followers_models.Follower.follower_id == requester_id,
+            followers_models.Follower.followee_id == target_id,
+        )
+        .with_for_update(read=True)
+    )
+    return db.scalar(stmt) is not None
+
+
 def list_accepted_followee_ids(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
     """List the ids of users the given user follows with an accepted relationship.
 
@@ -694,19 +718,51 @@ def delete_block(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> N
     db.flush()
 
 
-def list_blocked_user_ids(blocker_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
-    """List the ids of the users a user has blocked, most recently blocked first.
+def list_blocked_user_ids(
+    blocker_id: uuid.UUID, visible_user_ids: Select[uuid.UUID], db: Session, *, limit: int, offset: int
+) -> list[uuid.UUID]:
+    """List one page of the ids of the users a user has blocked, most recently blocked first.
 
     Args:
         blocker_id: The user who blocked.
+        visible_user_ids: Query for the ids of the users who may be listed.
         db: Database session.
+        limit: Maximum number of ids to return.
+        offset: Number of ids to skip.
 
     Returns:
-        Every blocked user id.
+        The blocked user ids on the page.
     """
     stmt = (
         select(followers_models.FollowerBlock.blocked_id)
-        .where(followers_models.FollowerBlock.blocker_id == blocker_id)
+        .where(
+            followers_models.FollowerBlock.blocker_id == blocker_id,
+            followers_models.FollowerBlock.blocked_id.in_(visible_user_ids),
+        )
         .order_by(followers_models.FollowerBlock.created_at.desc(), followers_models.FollowerBlock.id.desc())
+        .limit(limit)
+        .offset(offset)
     )
     return list(db.scalars(stmt).all())
+
+
+def count_blocked_users(blocker_id: uuid.UUID, visible_user_ids: Select[uuid.UUID], db: Session) -> int:
+    """Count the users a user has blocked.
+
+    Args:
+        blocker_id: The user who blocked.
+        visible_user_ids: Query for the ids of the users who may be counted.
+        db: Database session.
+
+    Returns:
+        The number of blocked users.
+    """
+    stmt = (
+        select(func.count())
+        .select_from(followers_models.FollowerBlock)
+        .where(
+            followers_models.FollowerBlock.blocker_id == blocker_id,
+            followers_models.FollowerBlock.blocked_id.in_(visible_user_ids),
+        )
+    )
+    return db.scalar(stmt) or 0

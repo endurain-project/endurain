@@ -32,6 +32,8 @@ import modules.auth.mfa_backup_codes.events as backup_codes_events
 import modules.auth.password_reset_tokens.events as password_reset_events
 import modules.auth.sign_up_tokens.events as sign_up_events
 import modules.followers.events as followers_events
+import modules.followers.integration_service as followers_integration
+import modules.followers.service as followers_service
 import modules.notifications.constants as notifications_constants
 import modules.notifications.models as notifications_models
 import modules.notifications.subscriber_registry as notifications_subscriber_registry
@@ -49,6 +51,7 @@ from tests._factories.activities import (
     make_like,
     make_parsed_activity,
 )
+from tests._factories.followers import make_follow
 from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
@@ -154,6 +157,26 @@ _DELIVERIES = {
         _TYPES.ACCOUNT_SECURITY_CHANGED,
         _SECURITY,
         _change(_CHANGE.PASSWORD_RESET),
+    ),
+    "password-reset-completed-links-removed": Delivery(
+        password_reset_events.PASSWORD_RESET_COMPLETED,
+        notifications_subscribers.PASSWORD_RESET_COMPLETED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {"user_id": me, "identity_links_removed": True},
+        _TYPES.ACCOUNT_SECURITY_CHANGED,
+        _SECURITY,
+        _change(_CHANGE.PASSWORD_RESET, identity_links_removed=True),
+    ),
+    "password-set-by-admin-links-removed": Delivery(
+        account_security_events.ACCOUNT_SECURITY_CHANGED,
+        notifications_subscribers.ACCOUNT_SECURITY_CHANGED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "change": _CHANGE.PASSWORD_SET_BY_ADMIN.value,
+            "identity_links_removed": True,
+        },
+        _TYPES.ACCOUNT_SECURITY_CHANGED,
+        _SECURITY,
+        _change(_CHANGE.PASSWORD_SET_BY_ADMIN, identity_links_removed=True),
     ),
     "account-locked": Delivery(
         authentication_events.ACCOUNT_LOCKED,
@@ -338,7 +361,9 @@ class Scene:
 @pytest.fixture
 def scene(db) -> Scene:
     idp_id = make_identity_provider(db, "keycloak")
-    return Scene(make_user(db), make_user(db), idp_id, "Provider keycloak")
+    me, other = make_user(db), make_user(db)
+    make_follow(db, other.id, me.id, accepted=False)
+    return Scene(me, other, idp_id, "Provider keycloak")
 
 
 @pytest.fixture
@@ -578,6 +603,76 @@ class TestPersonalRecord:
 
         assert self._told(db) == []
         assert hints == []
+
+
+class TestFollowRequested:
+    """The target is told of a request, unless it was removed before the event is delivered."""
+
+    @staticmethod
+    def _event(requester_id: uuid.UUID, target_id: uuid.UUID) -> Event:
+        return new_event(
+            followers_events.FOLLOWER_REQUESTED,
+            {"requester_user_id": str(requester_id), "target_user_id": str(target_id)},
+            source="test",
+        )
+
+    @pytest.mark.parametrize(
+        "end",
+        [
+            lambda requester, target, db: followers_service.reject_follow_request(target, requester, db),
+            lambda requester, target, db: followers_service.block_user(target, requester, db),
+        ],
+        ids=["removed", "blocked"],
+    )
+    def test_a_request_removed_before_delivery_creates_nothing(self, db, hints, durable, end):
+        requester, target = make_user(db), make_user(db)
+        make_follow(db, requester.id, target.id, accepted=False)
+        end(requester.id, target.id, db)
+        hints.clear()
+
+        durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(requester.id, target.id)
+        )
+
+        assert _stored(db) == []
+        assert hints == []
+
+    def test_a_request_accepted_before_delivery_still_notifies_the_target(self, db, durable):
+        requester, target = make_user(db), make_user(db)
+        make_follow(db, requester.id, target.id, accepted=False)
+        followers_service.accept_follow_request(target.id, requester.id, db)
+
+        durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(requester.id, target.id)
+        )
+
+        assert [(row.user_id, row.type) for row in _stored(db)] == [(target.id, _TYPES.NEW_FOLLOWER_REQUEST.stored)]
+
+    def test_a_request_removed_while_it_is_notified_waits_and_finds_the_notification(
+        self, committed_sessions, durable, monkeypatch
+    ):
+        with committed_sessions() as db:
+            requester, target = make_user(db), make_user(db)
+            make_follow(db, requester.id, target.id, accepted=False)
+            db.commit()
+
+        def remove(db):
+            followers_service.reject_follow_request(target.id, requester.id, db)
+            return len(_stored(db))
+
+        notified, removed = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            followers_integration,
+            "lock_follow",
+            lambda _db: durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
+                self._event(requester.id, target.id)
+            ),
+            remove,
+        )
+
+        assert (notified.error, removed.error) == (None, None)
+        assert removed.result == 1
 
 
 class TestFollowRequestRemoved:

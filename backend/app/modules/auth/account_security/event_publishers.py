@@ -16,6 +16,7 @@ def publish_account_security_changed(
     *,
     idp_id: uuid.UUID | None = None,
     access_type: str | None = None,
+    identity_links_removed: bool = False,
 ) -> None:
     """Stage ``auth.account_security_changed`` in the caller's transaction.
 
@@ -25,9 +26,14 @@ def publish_account_security_changed(
         db: The producer's DB session; the event is published when it commits.
         idp_id: The identity provider concerned, for an unlink.
         access_type: The access type the user now has, for a role change.
+        identity_links_removed: Whether an administrator's password removed identity-provider links.
     """
     payload = account_security_events.AccountSecurityChangedPayload(
-        user_id=user_id, change=change, idp_id=idp_id, access_type=access_type
+        user_id=user_id,
+        change=change,
+        idp_id=idp_id,
+        access_type=access_type,
+        identity_links_removed=identity_links_removed,
     )
     platform_publisher.publish_on_commit(
         account_security_events.ACCOUNT_SECURITY_CHANGED,

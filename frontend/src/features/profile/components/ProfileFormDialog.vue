@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
@@ -52,6 +52,12 @@ const languageCodes = computed(() =>
 )
 
 const updateMutation = useUpdateProfileMutation()
+
+/**
+ * The profile the form was filled from, whose version goes out as `If-Match`. A newer copy that arrives
+ * while the dialog is open does not replace it, so a save that would overwrite that change is refused as stale.
+ */
+const source = shallowRef(props.profile)
 
 /** Form shape — the user's editable identity fields. Height is captured per unit. */
 interface ProfileFormValues {
@@ -125,7 +131,7 @@ async function submitForm(values: ProfileFormValues): Promise<void> {
     units: values.units,
     weightUnits: values.weightUnits === 'default' ? null : values.weightUnits,
     currency: values.currency,
-    height: resolveHeightCm(values, props.profile.height),
+    height: resolveHeightCm(values, source.value.height),
     // `v-model.number` leaves a stale '' in place instead of `null` when a
     // cleared field can't parse as a finite number.
     preferredLanguage: values.preferredLanguage,
@@ -135,7 +141,7 @@ async function submitForm(values: ProfileFormValues): Promise<void> {
     timezone: values.timezone || null,
   }
   try {
-    await updateMutation.mutateAsync({ input, version: props.profile.version })
+    await updateMutation.mutateAsync({ input, version: source.value.version })
     emit('success', t('settings.profile.edit.success'))
     open.value = false
   } catch (error) {
@@ -233,6 +239,7 @@ watch(
 function populate(): void {
   reset()
   const profile = props.profile
+  source.value = profile
   values.name = profile.name
   values.city = profile.city ?? ''
   values.birthdate = profile.birthdate ?? ''

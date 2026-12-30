@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Jeśli to nie Ty dokonałeś(-aś) tej zmiany, użyj przycisku powyżej w ciągu {days} dni od żądania. Przywróci on Twój poprzedni adres, jeśli jest nadal wolny, wyloguje Twoje konto wszędzie i unieważni jego klucze API. Następnie zresetuj hasło, ponieważ ktoś inny może je znać.",
   "security_change.greeting": "Cześć {name},",
   "security_change.recovery_effects": "Wszystkie klucze API na koncie zostały unieważnione, więc utwórz nowe w Ustawienia → Bezpieczeństwo, a oczekująca zmiana adresu e-mail została anulowana.",
+  "security_change.identity_links_removed": "Dostawcy logowania połączeni z kontem zostali usunięci. Można ich ponownie połączyć w Ustawienia → Bezpieczeństwo.",
   "security_change.security_label": "Informacja o bezpieczeństwie:",
   "security_change.security_notice": "Jeśli to nie Ty dokonałeś(-aś) tej zmiany, natychmiast zresetuj hasło i sprawdź ustawienia bezpieczeństwa konta, ponieważ ktoś inny może mieć dostęp do Twojego konta.",
   "security_change.security_notice_admin": "Jeśli nie spodziewałeś(-aś) się tej zmiany, natychmiast skontaktuj się z administratorem Endurain, ponieważ ktoś inny może mieć dostęp do Twojego konta.",

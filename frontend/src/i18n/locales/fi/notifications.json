@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Salasana nollattu",
-        "body": "Salasanasi nollattiin nollauslinkin avulla. Jos et tehnyt tätä itse, nollaa salasanasi uudelleen ja tarkista turvallisuusasetuksesi. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Salasanasi nollattiin nollauslinkin avulla. Jos et tehnyt tätä itse, nollaa salasanasi uudelleen ja tarkista turvallisuusasetuksesi. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Salasanasi nollattiin nollauslinkin avulla. Jos et tehnyt tätä itse, nollaa salasanasi uudelleen ja tarkista turvallisuusasetuksesi. Any API keys were revoked and any pending email change was cancelled. Tiliin linkitetyt kirjautumispalvelut poistettiin. Ne voi linkittää uudelleen kohdassa Asetukset → Tietoturva."
       },
       "passwordSetByAdmin": {
         "title": "Ylläpitäjä asetti salasanan",
-        "body": "Ylläpitäjä asetti tilillesi uuden salasanan. Jos et odottanut tätä, ota yhteyttä ylläpitäjääsi. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Ylläpitäjä asetti tilillesi uuden salasanan. Jos et odottanut tätä, ota yhteyttä ylläpitäjääsi. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Ylläpitäjä asetti tilillesi uuden salasanan. Jos et odottanut tätä, ota yhteyttä ylläpitäjääsi. Any API keys were revoked and any pending email change was cancelled. Tiliin linkitetyt kirjautumispalvelut poistettiin. Ne voi linkittää uudelleen kohdassa Asetukset → Tietoturva."
       },
       "mfaEnabled": {
         "title": "Kaksivaiheinen todennus otettu käyttöön",

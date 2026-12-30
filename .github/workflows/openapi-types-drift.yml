@@ -10,6 +10,7 @@ on:
     branches:
       - master
       - main
+      - release/**
     paths:
       - backend/**
       - frontend/src/types/api.generated.ts

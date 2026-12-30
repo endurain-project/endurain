@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { clearAuthTokens, getAccessToken, setAuthTokens } from '@/services/authTokens'
+import { clearAuthTokens, getAccessToken, getSessionId, setAuthTokens } from '@/services/authTokens'
 import { apiFetch, HttpError } from '@/services/http'
 import { onMfaEnrolmentRequired } from '@/services/mfaEnrolment'
 import { onSessionExpired } from '@/services/sessionExpiry'
+import { onSessionReplaced } from '@/services/sessionReplaced'
 import { onUpgradeInProgress } from '@/services/upgradeInProgress'
 
 vi.mock('@/services/runtime', () => ({
@@ -15,6 +16,7 @@ vi.mock('@/services/runtime', () => ({
 vi.mock('@/services/authTokens', async (importActual) => ({
   ...(await importActual<typeof import('@/services/authTokens')>()),
   getAccessToken: vi.fn<typeof getAccessToken>(() => 'access-old'),
+  getSessionId: vi.fn<typeof getSessionId>(() => null),
   setAuthTokens: vi.fn<typeof setAuthTokens>(),
   clearAuthTokens: vi.fn<typeof clearAuthTokens>(),
 }))
@@ -53,11 +55,13 @@ beforeEach(() => {
   vi.mocked(setAuthTokens).mockClear()
   vi.mocked(clearAuthTokens).mockClear()
   vi.mocked(getAccessToken).mockReturnValue('access-old')
+  vi.mocked(getSessionId).mockReturnValue(refreshTokenResponse.session_id)
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
   onSessionExpired(null)
+  onSessionReplaced(null)
   onMfaEnrolmentRequired(null)
   onUpgradeInProgress(null)
 })
@@ -126,7 +130,7 @@ describe('apiFetch', () => {
 
     expect(data).toEqual({ ok: true })
     expect(refreshCount).toBe(1)
-    expect(setAuthTokens).toHaveBeenCalledWith('access-new')
+    expect(setAuthTokens).toHaveBeenCalledWith('access-new', refreshTokenResponse.session_id)
   })
 
   describe('idempotent calls', () => {
@@ -273,6 +277,66 @@ describe('apiFetch', () => {
 
     await expect(apiFetch('/data')).rejects.toBeInstanceOf(HttpError)
     expect(onExpired).toHaveBeenCalledTimes(1)
+  })
+
+  describe('when the refresh cookie belongs to another session', () => {
+    const OTHER_SESSION = '00000000-0000-4000-8000-0000000000f2'
+
+    /**
+     * Makes every `/data` request answer an expired-token 401 and the refresh answer tokens of another session.
+     *
+     * @returns The URLs requested, in order.
+     */
+    function answerWithAnotherSession(): string[] {
+      const calls: string[] = []
+      fetchMock.mockImplementation((url: string) => {
+        calls.push(url)
+        return Promise.resolve(
+          url === '/auth/refresh'
+            ? jsonResponse({ ...refreshTokenResponse, session_id: OTHER_SESSION })
+            : jsonResponse({ type: INVALID_TOKEN }, 401),
+        )
+      })
+      return calls
+    }
+
+    it('does not replay the request, keeps the tokens and signals the replaced session', async () => {
+      const onReplaced = vi.fn<() => void>()
+      const onExpired = vi.fn<() => void>()
+      onSessionReplaced(onReplaced)
+      onSessionExpired(onExpired)
+      const calls = answerWithAnotherSession()
+
+      await expect(apiFetch('/data', { method: 'POST' })).rejects.toBeInstanceOf(Error)
+
+      expect(calls).toEqual(['/data', '/auth/refresh'])
+      expect(setAuthTokens).not.toHaveBeenCalled()
+      expect(clearAuthTokens).not.toHaveBeenCalled()
+      expect(onReplaced).toHaveBeenCalledTimes(1)
+      expect(onExpired).not.toHaveBeenCalled()
+    })
+
+    it('refuses a later request too, for as long as the page stays open', async () => {
+      const calls = answerWithAnotherSession()
+
+      await expect(apiFetch('/data', { method: 'POST' })).rejects.toBeInstanceOf(Error)
+      await expect(apiFetch('/data', { method: 'POST' })).rejects.toBeInstanceOf(Error)
+
+      expect(calls).toEqual(['/data', '/auth/refresh', '/data', '/auth/refresh'])
+      expect(setAuthTokens).not.toHaveBeenCalled()
+    })
+
+    it('accepts the session when the page holds none, as when it is loaded', async () => {
+      vi.mocked(getSessionId).mockReturnValue(null)
+      const onReplaced = vi.fn<() => void>()
+      onSessionReplaced(onReplaced)
+      answerWithAnotherSession()
+
+      await expect(apiFetch('/data')).rejects.toBeInstanceOf(HttpError)
+
+      expect(setAuthTokens).toHaveBeenCalledWith('access-new', OTHER_SESSION)
+      expect(onReplaced).not.toHaveBeenCalled()
+    })
   })
 
   describe('when the refresh fails for a reason other than a rejected session', () => {

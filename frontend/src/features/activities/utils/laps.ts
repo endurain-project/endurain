@@ -10,8 +10,9 @@ export interface NormalizedLap {
   lap: ActivityLap
   /**
    * Whether this lap is a swim rest (zero/null distance). Two rests in a row are
-   * treated as a drill rather than a rest. Kept
-   * separate from {@link isRest} so swim-only behaviour stays explicit.
+   * treated as a drill rather than a rest. A lap without a time either is one whose
+   * owner hides both, not a rest. Kept separate from {@link isRest} so swim-only
+   * behaviour stays explicit.
    */
   swimIsRest: boolean
   /**
@@ -61,7 +62,7 @@ export function normalizeLaps(laps: ActivityLap[], activityType: ActivityType): 
 
   const entries: NormalizedLap[] = laps.map((lap) => ({
     lap,
-    swimIsRest: isSwimming && (lap.totalDistance === null || lap.totalDistance === 0),
+    swimIsRest: isSwimming && !lap.totalDistance && lap.totalElapsedTime !== null,
     isRest: lap.intensity === REST_INTENSITY,
     normalizedScore: null,
   }))

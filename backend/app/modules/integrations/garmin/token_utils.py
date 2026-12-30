@@ -1,6 +1,7 @@
 """Garmin Connect token storage formats and the restore of a username and password session."""
 
 import json
+import re
 from typing import Any
 
 import garminconnect
@@ -10,6 +11,10 @@ import core.logger as core_logger
 import modules.integrations.garmin.constants as garmin_constants
 
 logger = core_logger.get_logger(__name__)
+
+#: The HTTP status garminconnect names in the error of a refresh Garmin Connect did not answer 200. The error is the
+#: same class for every status and carries it nowhere else.
+_REFRESH_STATUS = re.compile(r"DI token refresh failed: (\d{3})")
 
 
 def login_garminconnect_using_tokens(token: dict[str, Any]) -> garminconnect.Garmin | None:
@@ -58,15 +63,26 @@ def expires_soon(client: garminconnect.client.Client) -> bool:
 def refresh(client: garminconnect.client.Client) -> None:
     """Refresh a client's token with its refresh token, now.
 
-    Unlike the refresh the client does on its own, a failure is raised.
+    Unlike the refresh the client does on its own, a failure is raised, and a refused refresh token is told apart from
+    a token endpoint that is rate limiting or down.
 
     Args:
         client: The restored Garmin Connect client.
 
     Raises:
         GarminConnectAuthenticationError: When there is no refresh token or Garmin Connect refuses it.
+        GarminConnectTooManyRequestsError: When Garmin Connect rate limits the refresh.
+        GarminConnectConnectionError: When Garmin Connect could not answer the refresh.
     """
-    client._refresh_di_token()
+    try:
+        client._refresh_di_token()
+    except garminconnect.GarminConnectAuthenticationError as err:
+        failure = _REFRESH_STATUS.search(str(err))
+        if failure is None or failure[1] in ("400", "401"):
+            raise
+        if failure[1] == "429":
+            raise garminconnect.GarminConnectTooManyRequestsError(str(err)) from err
+        raise garminconnect.GarminConnectConnectionError(str(err)) from err
 
 
 def refreshed_token(token: dict[str, Any], client: garminconnect.client.Client) -> dict[str, Any] | None:

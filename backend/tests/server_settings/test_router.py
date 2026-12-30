@@ -541,6 +541,50 @@ class TestPrivacyDefaults:
         assert _stored(committed_sessions).version == 1
 
 
+class TestTheTileServerKey:
+    """A stored key belongs to the tile server it was entered for."""
+
+    _URL = "https://tiles.example.org/{z}/{x}/{y}.png"
+    _OTHER = "https://other.example.org/{z}/{x}/{y}.png"
+
+    @pytest.fixture(autouse=True)
+    def keyed_tile_server(self, admin_client, dns):
+        response = put_settings(admin_client, step_up=STEP_UP, tileserver_url=self._URL, tileserver_api_key="tile-key")
+        assert response.status_code == 200
+
+    @pytest.mark.parametrize(
+        "url",
+        [_OTHER, "https://tiles.example.org:8443/{z}/{x}/{y}.png", "https://other.example.org/style.json"],
+        ids=["host", "port", "style"],
+    )
+    def test_a_stored_key_does_not_follow_a_change_of_server(self, admin_client, committed_sessions, url):
+        refused = put_settings(admin_client, at=2, step_up=STEP_UP, tileserver_url=url)
+
+        assert refused.status_code == 400
+        assert "API key" in refused.text
+        stored = _stored(committed_sessions)
+        assert (stored.version, stored.tileserver_url) == (2, self._URL)
+
+    @pytest.mark.parametrize("key", ["tile-key", "new-key", None], ids=["the-same-key", "a-new-key", "removed"])
+    def test_a_change_of_server_with_the_key_entered_again_or_removed_is_saved(
+        self, admin_client, committed_sessions, key
+    ):
+        response = put_settings(admin_client, at=2, step_up=STEP_UP, tileserver_url=self._OTHER, tileserver_api_key=key)
+
+        assert response.status_code == 200
+        stored = _stored(committed_sessions)
+        assert stored.tileserver_url == self._OTHER
+        assert server_settings_change_utils.decrypt_secret(stored.tileserver_api_key, "key") == key
+
+    def test_a_stored_key_stays_with_another_map_of_the_same_server(self, admin_client):
+        response = put_settings(
+            admin_client, at=2, step_up=STEP_UP, tileserver_url="https://Tiles.example.org/dark/{z}/{x}/{y}.png"
+        )
+
+        assert response.status_code == 200
+        assert response.json()["tileserver_api_key_set"] is True
+
+
 class TestApiKeys:
     def test_a_new_api_key_is_stored_encrypted_and_never_returned(self, admin_client, committed_sessions):
         response = put_settings(admin_client, tileserver_api_key="tile-key")

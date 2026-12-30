@@ -489,19 +489,15 @@ def _active_time(session: activity_file_import_recording.Session, distance: floa
         timer: The session's timed seconds.
 
     Returns:
-        The seconds from the pool lengths or, without them, the split summaries; the timer otherwise.
+        The seconds from the pool lengths or, when they carry none, the split summaries; the timer otherwise.
     """
     if not distance or session.sport != _LAP_SWIMMING:
         return timer
-    if session.lengths:
-        return sum((length.total_timer_time or 0.0) for length in session.lengths if length.length_type == "active")
-    if session.split_summaries:
-        return sum(
-            split.total_timer_time
-            for split in session.split_summaries
-            if split.split_type != _REST_SPLIT and split.total_timer_time is not None
-        )
-    return timer
+    in_lengths = sum(length.total_timer_time or 0.0 for length in session.lengths if length.length_type == "active")
+    in_splits = sum(
+        split.total_timer_time or 0.0 for split in session.split_summaries if split.split_type != _REST_SPLIT
+    )
+    return in_lengths or in_splits or timer
 
 
 def _timezone_from_offset(offset_seconds: int, reference_date: datetime, athlete_timezone: str) -> str:

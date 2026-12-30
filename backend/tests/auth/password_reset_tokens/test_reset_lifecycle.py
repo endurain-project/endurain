@@ -69,7 +69,7 @@ class TestSingleUse:
 
         rows = audit_rows(committed_sessions, reset_audit_actions.PASSWORD_RESET)
         assert [(row.outcome, row.target_id) for row in rows] == [("success", str(user.id)), ("failure", None)]
-        assert rows[0].details == {"unverified_account_cleaned": False}
+        assert rows[0].details == {"unverified_account_cleaned": False, "identity_links_removed": 0}
 
     def test_validating_a_token_does_not_consume_it(self, client, committed_sessions):
         _, token = _user_with_token(committed_sessions)

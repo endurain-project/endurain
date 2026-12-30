@@ -4,6 +4,7 @@ Each way of reaching Garmin Connect implements :class:`GarminClient` and raises 
 sync handles a rejected credential and a rate limit the same way for every client.
 """
 
+import os
 from collections.abc import Iterable, Mapping
 from datetime import date
 from typing import Any, Protocol
@@ -48,16 +49,15 @@ class GarminClient(Protocol):
         """
         ...
 
-    def download_original(self, activity_id: int) -> bytes:
-        """Download the archive of an activity's original file.
+    def download_original(self, activity_id: int, destination: str | os.PathLike[str]) -> None:
+        """Download the archive of an activity's original file to disk, without holding it in memory.
 
         Args:
             activity_id: The Garmin Connect activity id.
-
-        Returns:
-            The ZIP bytes.
+            destination: The path to write the archive to.
 
         Raises:
+            PayloadTooLargeError: When the archive passes the size cap of a ZIP; the rest of it is not read.
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.
             GarminRateLimitedError: When Garmin Connect rate limits the account.
         """

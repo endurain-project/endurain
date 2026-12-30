@@ -92,7 +92,13 @@ const weekActivitiesQuery = useUserWeekActivitiesQuery(
   firstDayOfWeek,
   () => activeTab.value === 'activities',
 )
-const activities = computed(() => weekActivitiesQuery.data.value ?? [])
+const activities = computed(
+  () => weekActivitiesQuery.data.value?.pages.flatMap((page) => page.items) ?? [],
+)
+/** Whether the period itself could not be read; a further page that fails keeps the list and its button. */
+const activitiesFailed = computed(
+  () => weekActivitiesQuery.isError.value && !weekActivitiesQuery.isFetchNextPageError.value,
+)
 const activitiesEmpty = computed(
   () =>
     !weekActivitiesQuery.isPending.value &&
@@ -295,7 +301,7 @@ function refetchFollowers(): void {
           </div>
 
           <ErrorState
-            v-else-if="weekActivitiesQuery.isError.value"
+            v-else-if="activitiesFailed"
             :title="t('userProfile.activitiesError.title')"
             :description="t('userProfile.activitiesError.description')"
             @retry="refetchActivities"
@@ -329,6 +335,19 @@ function refetchFollowers(): void {
               :units="units"
               :current-user-id="currentUserId"
             />
+            <div v-if="weekActivitiesQuery.hasNextPage.value" class="flex justify-center">
+              <Button
+                variant="ghost"
+                :disabled="weekActivitiesQuery.isFetchingNextPage.value"
+                @click="weekActivitiesQuery.fetchNextPage()"
+              >
+                {{
+                  weekActivitiesQuery.isFetchingNextPage.value
+                    ? t('home.feed.loading')
+                    : t('home.feed.loadMore')
+                }}
+              </Button>
+            </div>
           </template>
         </TabsContent>
 

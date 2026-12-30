@@ -138,7 +138,29 @@ describe('profile import composables', () => {
     )
     expect(keys).toContain(JSON.stringify(queryKeys.activities.all()))
     expect(keys).toContain(JSON.stringify(queryKeys.profile.detail()))
+    expect(keys).toContain(JSON.stringify(queryKeys.health.all()))
+    expect(keys).toContain(JSON.stringify(queryKeys.goals.all()))
+    expect(keys).toContain(JSON.stringify(queryKeys.training.all()))
     expect(keys).not.toContain(JSON.stringify(queryKeys.profile.all()))
+  })
+
+  it('forgets a running import the server no longer knows', async () => {
+    vi.mocked(listJobs).mockResolvedValueOnce({ items: [running], num_records: 1 })
+    vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
+    vi.mocked(fetchJob).mockResolvedValueOnce(running)
+    vi.mocked(fetchJob).mockRejectedValue(
+      new HttpError(404, 'Not Found', null, 'urn:endurain:error:not-found'),
+    )
+    const queryClient = new QueryClient()
+    const { job } = mountComposables(queryClient)
+    await flushPromises()
+    expect(job.value?.status).toBe('running')
+
+    await queryClient.refetchQueries({ queryKey: queryKeys.jobs.detail(running.id) })
+    await flushPromises()
+
+    expect(job.value).toBeNull()
+    expect(listJobs).toHaveBeenCalledTimes(2)
   })
 
   it('does not refetch anything for an import that was already finished when the page loaded', async () => {

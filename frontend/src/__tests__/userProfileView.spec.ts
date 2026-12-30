@@ -7,6 +7,7 @@ import { ref } from 'vue'
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
 import UserProfileView from '@/features/users/views/UserProfileView.vue'
+import { activityUuid } from './fixtures/activity'
 import { authedPinia } from './fixtures/authedPinia'
 
 const { OWN_ID, route } = vi.hoisted(() => ({
@@ -109,6 +110,104 @@ describe('UserProfileView', () => {
       const wrapper = await mountProfile(OWN_ID)
 
       expect(recordRequests()).toEqual([`/users/${OWN_ID}/records?sport=run`])
+      wrapper.unmount()
+    })
+  })
+
+  describe('week browser', () => {
+    /** The activities of the period, two pages of one, and the page the viewer asks for next. */
+    function mountHistory(answerSecondPage: () => unknown) {
+      route.params = { id: OWN_ID }
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        if (path.includes('/overview')) {
+          return {
+            user: { id: OWN_ID, name: 'Own', username: 'own' },
+            week_stats: {},
+            month_stats: {},
+            month_activity_count: 0,
+          }
+        }
+        const params = new URLSearchParams(path.split('?')[1])
+        if (path.startsWith(`/users/${OWN_ID}/activities?`) && !params.has('start_date')) {
+          return params.get('page_number') === '1'
+            ? { items: [activityOf(1)], total: 2, page: 1, num_records: 1, next: 2 }
+            : answerSecondPage()
+        }
+        return { items: [], total: 0, next: null }
+      }) as never)
+      return mount(UserProfileView, {
+        global: {
+          plugins: [
+            i18n,
+            authedPinia(),
+            [
+              VueQueryPlugin,
+              { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+            ],
+          ],
+          stubs: {
+            HomeActivityCard: {
+              props: ['activity'],
+              template: '<article>{{ activity.name }}</article>',
+            },
+          },
+        },
+      })
+    }
+
+    const activityOf = (number: number) => ({
+      id: activityUuid(number),
+      user_id: OWN_ID,
+      name: `Ride ${number}`,
+      activity_type: 'ride',
+      start_time: '2020-01-01T10:00:00Z',
+      end_time: '2020-01-01T11:00:00Z',
+    })
+
+    const buttonNamed = (wrapper: ReturnType<typeof mountHistory>, name: string) =>
+      wrapper.findAll('button').find((button) => button.text() === name)
+
+    const cards = (wrapper: ReturnType<typeof mountHistory>) =>
+      wrapper.findAll('article').map((card) => card.text())
+
+    async function openOldest(answerSecondPage: () => unknown) {
+      const wrapper = mountHistory(answerSecondPage)
+      await flushPromises()
+      await buttonNamed(wrapper, i18n.global.t('userProfile.activities.oneYearAgo'))!.trigger(
+        'click',
+      )
+      await flushPromises()
+      return wrapper
+    }
+
+    it('reaches the activities past the first page of the oldest period', async () => {
+      const wrapper = await openOldest(() => ({
+        items: [activityOf(2)],
+        total: 2,
+        page: 2,
+        num_records: 1,
+        next: null,
+      }))
+      expect(cards(wrapper)).toEqual(['Ride 1'])
+
+      await buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))!.trigger('click')
+      await flushPromises()
+
+      expect(cards(wrapper)).toEqual(['Ride 1', 'Ride 2'])
+      expect(buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('keeps the activities it has when a further page fails, and can ask again', async () => {
+      const wrapper = await openOldest(() => {
+        throw new Error('offline')
+      })
+
+      await buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))!.trigger('click')
+      await flushPromises()
+
+      expect(cards(wrapper)).toEqual(['Ride 1'])
+      expect(buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))).toBeDefined()
       wrapper.unmount()
     })
   })

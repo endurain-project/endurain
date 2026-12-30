@@ -497,6 +497,8 @@ export const queryKeys = {
      * @returns A query key for the caller's newest job of that kind.
      */
     latest: (kind: Schemas['JobKind']) => ['jobs', 'latest', kind] as const,
+    /** Prefix of the caller's newest job of every kind. */
+    latestOfAnyKind: () => ['jobs', 'latest'] as const,
     /**
      * @param kind - What the jobs do.
      * @returns A query key for the caller's queued and running jobs of that kind.

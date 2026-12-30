@@ -961,6 +961,40 @@ class TestRedispatchDeferred:
         assert requeue.calls == []
         assert states.list_deferred(_Kinds.RANGE) == []
 
+    def test_a_sync_delivered_again_as_the_redispatch_queues_it_is_left_to_that_run(self, states, monkeypatch):
+        job, _retry_at = _deferred(states)
+        read = states.get
+
+        def read_just_before_the_run_starts(*args, **kwargs):
+            state = read(*args, **kwargs)
+            states.set_status(MOCK_USER_ID, _Kinds.RANGE, Status.RUNNING, job_id=job.id)
+            return state
+
+        monkeypatch.setattr(states, "get", read_just_before_the_run_starts)
+        requeue = Calls()
+
+        assert _redispatch(states, requeue) == 0
+
+        assert requeue.calls == []
+        assert read(MOCK_USER_ID, _Kinds.RANGE).status == Status.RUNNING
+
+    def test_a_sync_deferred_again_as_the_redispatch_queues_it_waits_for_its_new_time(self, states, monkeypatch):
+        job, _retry_at = _deferred(states)
+        later = platform_clock().now() + timedelta(minutes=15)
+        read = states.get
+
+        def read_just_before_the_new_wait(*args, **kwargs):
+            state = read(*args, **kwargs)
+            states.defer(MOCK_USER_ID, _Kinds.RANGE, job_id=job.id, retry_at=later, now=platform_clock().now())
+            return state
+
+        monkeypatch.setattr(states, "get", read_just_before_the_new_wait)
+
+        assert _redispatch(states, Calls()) == 0
+
+        assert states.list_deferred(_Kinds.RANGE) == [(MOCK_USER_ID, job.id, later)]
+        assert read(MOCK_USER_ID, _Kinds.RANGE).retry_at == later
+
     def test_a_pass_handed_over_is_queued_again_from_its_cursor(self, states):
         job = _ranged(states)
         states.set_status(MOCK_USER_ID, _Kinds.RANGE, Status.RUNNING, job_id=job.id, cursor=_CURSOR)

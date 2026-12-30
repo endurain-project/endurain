@@ -700,6 +700,27 @@ class TestLapSwimPace:
         assert activity.total_timer_time == 40.0
         assert activity.pace == 0.4
 
+    @pytest.mark.parametrize(
+        "untimed",
+        [
+            {"lengths": (recording.Length(length_type="active", total_timer_time=None),) * 2},
+            {"split_summaries": (recording.SplitSummary(split_type="interval_active", total_timer_time=None),)},
+        ],
+        ids=["lengths", "split-summaries"],
+    )
+    def test_a_swim_whose_parts_carry_no_timer_time_is_active_for_its_session_timer(self, untimed):
+        activity = self._swim(**untimed)
+
+        assert (activity.total_timer_time, activity.pace) == (50.0, 0.5)
+
+    def test_split_summaries_give_the_active_time_when_the_lengths_carry_none(self):
+        activity = self._swim(
+            lengths=(recording.Length(length_type="active", total_timer_time=None),),
+            split_summaries=(recording.SplitSummary(split_type="interval_active", total_timer_time=40.0),),
+        )
+
+        assert (activity.total_timer_time, activity.pace) == (40.0, 0.4)
+
     def test_only_active_lengths_with_timer_time_count(self):
         activity = self._swim(
             lengths=(

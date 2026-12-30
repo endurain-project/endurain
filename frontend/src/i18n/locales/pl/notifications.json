@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Hasło zostało zresetowane",
-        "body": "Twoje hasło zostało zresetowane za pomocą linku do resetowania. Jeśli to nie Ty, zresetuj hasło ponownie i sprawdź ustawienia zabezpieczeń. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Twoje hasło zostało zresetowane za pomocą linku do resetowania. Jeśli to nie Ty, zresetuj hasło ponownie i sprawdź ustawienia zabezpieczeń. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Twoje hasło zostało zresetowane za pomocą linku do resetowania. Jeśli to nie Ty, zresetuj hasło ponownie i sprawdź ustawienia zabezpieczeń. Any API keys were revoked and any pending email change was cancelled. Dostawcy logowania połączeni z kontem zostali usunięci. Można ich ponownie połączyć w Ustawienia → Bezpieczeństwo."
       },
       "passwordSetByAdmin": {
         "title": "Hasło ustawione przez administratora",
-        "body": "Administrator ustawił nowe hasło dla Twojego konta. Jeśli się tego nie spodziewasz, skontaktuj się z administratorem. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administrator ustawił nowe hasło dla Twojego konta. Jeśli się tego nie spodziewasz, skontaktuj się z administratorem. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administrator ustawił nowe hasło dla Twojego konta. Jeśli się tego nie spodziewasz, skontaktuj się z administratorem. Any API keys were revoked and any pending email change was cancelled. Dostawcy logowania połączeni z kontem zostali usunięci. Można ich ponownie połączyć w Ustawienia → Bezpieczeństwo."
       },
       "mfaEnabled": {
         "title": "Włączono uwierzytelnianie dwuskładnikowe",

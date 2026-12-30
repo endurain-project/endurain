@@ -72,11 +72,13 @@
       },
       "passwordReset": {
         "title": "Lozinka resetovana",
-        "body": "Vaša lozinka je resetovana pomoću linka za resetovanje. Ako to niste bili vi, ponovo resetujte lozinku i pregledajte svoja bezbednosna podešavanja. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Vaša lozinka je resetovana pomoću linka za resetovanje. Ako to niste bili vi, ponovo resetujte lozinku i pregledajte svoja bezbednosna podešavanja. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Vaša lozinka je resetovana pomoću linka za resetovanje. Ako to niste bili vi, ponovo resetujte lozinku i pregledajte svoja bezbednosna podešavanja. Any API keys were revoked and any pending email change was cancelled. Provajderi prijave povezani sa nalogom su uklonjeni. Mogu se ponovo povezati u Podešavanja → Bezbednost."
       },
       "passwordSetByAdmin": {
         "title": "Administrator je postavio lozinku",
-        "body": "Administrator je postavio novu lozinku za vaš nalog. Ako to niste očekivali, obratite se administratoru. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administrator je postavio novu lozinku za vaš nalog. Ako to niste očekivali, obratite se administratoru. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administrator je postavio novu lozinku za vaš nalog. Ako to niste očekivali, obratite se administratoru. Any API keys were revoked and any pending email change was cancelled. Provajderi prijave povezani sa nalogom su uklonjeni. Mogu se ponovo povezati u Podešavanja → Bezbednost."
       },
       "mfaEnabled": {
         "title": "Dvofaktorska autentifikacija uključena",

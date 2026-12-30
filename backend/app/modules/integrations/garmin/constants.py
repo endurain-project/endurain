@@ -53,6 +53,12 @@ BULK_IMPORT_START_TOLERANCE_SECONDS = 60
 #: The key of Garmin Connect's section of a profile archive, which holds the gear sync setting as ``data/<key>.json``.
 PROFILE_ARCHIVE_KEY = "garmin_integration"
 
+#: The path under which both link methods serve the archive of an activity's original file, by activity id.
+ORIGINAL_FILE_PATH = "/download-service/files/activity"
+
+#: How many bytes of a downloaded archive are held in memory at a time.
+DOWNLOAD_CHUNK_BYTES = 1024 * 1024
+
 #: The host of Garmin Connect's Personal API for accounts on garmin.com.
 PERSONAL_API_HOST = "https://personal.connectapi.garmin.com"
 
