@@ -56,6 +56,7 @@ def apply_privacy_defaults(
     activity.hide_laps = ups.hide_activity_laps or False
     activity.hide_workout_sets_steps = ups.hide_activity_workout_sets_steps or False
     activity.hide_gear = ups.hide_activity_gear or False
+    activity.hide_photos = ups.hide_activity_photos or False
 
 
 def resolve_gear_ids(

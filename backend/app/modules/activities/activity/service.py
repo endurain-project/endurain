@@ -409,25 +409,24 @@ def _to_summaries(activities: list[activity_schema.ActivityRead]) -> list[activi
 
 def with_media(
     activities: list[activity_schema.ActivityRead],
-    requester_user_id: uuid.UUID,
+    requester_user_id: uuid.UUID | None,
     db: Session,
 ) -> list[activity_schema.ActivityRead]:
-    """Set the media of the requester's own activities, in one query for the page.
+    """Set the media of the activities, in one query for the page.
 
-    Media is owner-only, as the per-activity media endpoint is, so activities owned by
-    anyone else keep an empty ``media``. Resolved through the registry because the media
-    package asks this one who owns an activity and so may not be imported from here.
+    The media package decides which photos the viewer may see and what of them, as its own endpoints do. Resolved
+    through the registry because that package asks this one who may read an activity and so may not be imported
+    from here.
 
     Args:
-        activities: Masked activities about to be returned to a client.
-        requester_user_id: The authenticated caller.
+        activities: Masked activities the viewer may read, about to be returned to a client.
+        requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
         db: Database session.
 
     Returns:
-        The same activities, with ``media`` set where the requester owns them and they have photos.
+        The same activities, with ``media`` set where they have photos and do not hide them from the viewer.
     """
-    owned_ids = [activity.id for activity in activities if activity.user_id == requester_user_id]
-    media = activities_contributor_registry.resolve_media(owned_ids, db)
+    media = activities_contributor_registry.resolve_media(activities, requester_user_id, db)
     for activity in activities:
         activity.media = list(media.get(activity.id, ()))
     return activities

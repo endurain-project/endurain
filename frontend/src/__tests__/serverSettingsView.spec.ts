@@ -102,6 +102,7 @@ function resetStored(): void {
     default_hide_activity_laps: false,
     default_hide_activity_workout_sets_steps: false,
     default_hide_activity_gear: false,
+    default_hide_activity_photos: false,
     default_hide_activity_calories: false,
     default_discoverable: true,
     default_goal_completions_shared: false,

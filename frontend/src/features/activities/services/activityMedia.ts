@@ -3,6 +3,7 @@ import { fetchAllPages } from '@/services/pagination'
 import { getBackendAssetUrl } from '@/services/runtime'
 
 import type { ActivityMedia, ActivityMediaDto } from '../types'
+import type { ActivityFetchContext } from './activities'
 
 /**
  * Maps a media DTO to the domain model. The backend returns a ready-to-use
@@ -17,24 +18,27 @@ export function mapActivityMedia(dto: ActivityMediaDto): ActivityMedia {
     id: dto.id,
     activityId: dto.activity_id,
     url: getBackendAssetUrl(dto.url),
+    latitude: dto.latitude,
+    longitude: dto.longitude,
+    takenAt: dto.taken_at,
   }
 }
 
 /**
- * Fetches all media attached to an activity. Authenticated-only — there is no
- * public media endpoint.
+ * Fetches all media attached to an activity.
  *
  * @param activityId - Activity identifier.
- * @param signal - Optional abort signal (e.g. TanStack Query cancellation).
+ * @param context - Endpoint selection and abort signal.
  * @returns The activity's media, oldest first, in the order the backend returns them.
  */
 export async function fetchActivityMedia(
   activityId: string,
-  signal?: AbortSignal,
+  context: ActivityFetchContext,
 ): Promise<ActivityMedia[]> {
-  const dtos = await fetchAllPages<ActivityMediaDto>(`/activities/${activityId}/media`, undefined, {
-    auth: true,
-    signal,
+  const path = `${context.authenticated ? '' : '/public'}/activities/${activityId}/media`
+  const dtos = await fetchAllPages<ActivityMediaDto>(path, undefined, {
+    auth: context.authenticated,
+    signal: context.signal,
   })
   return dtos.map(mapActivityMedia)
 }

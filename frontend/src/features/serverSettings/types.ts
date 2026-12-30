@@ -110,6 +110,7 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property defaultHideActivityLaps - Whether a new account starts with laps hidden from others.
  * @property defaultHideActivityWorkoutSetsSteps - Whether a new account starts with workout sets, steps and climbs hidden from others.
  * @property defaultHideActivityGear - Whether a new account starts with the gear used hidden from others.
+ * @property defaultHideActivityPhotos - Whether a new account starts with its photos hidden from others.
  * @property defaultHideActivityCalories - Whether a new account starts with calories hidden from others.
  * @property defaultDiscoverable - Whether a new account starts findable in other users' username search.
  * @property defaultGoalCompletionsShared - Whether a new account starts showing others which activities completed a goal.
@@ -174,6 +175,7 @@ export interface ServerSettings {
   defaultHideActivityLaps: boolean
   defaultHideActivityWorkoutSetsSteps: boolean
   defaultHideActivityGear: boolean
+  defaultHideActivityPhotos: boolean
   defaultHideActivityCalories: boolean
   defaultDiscoverable: boolean
   defaultGoalCompletionsShared: boolean

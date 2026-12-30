@@ -31,10 +31,11 @@ def list_activity_media(
     db: core_dependencies.DbSession,
     page: core_pagination.ChildPage,
 ) -> activity_media_schema.ActivityMediaPage:
-    """Return one page of the media attached to an activity owned by the user.
+    """Return one page of the media attached to an activity the caller may read.
 
-    The page is empty when the activity has no media or is not accessible to the
-    caller.
+    The page is empty when the activity has no media, hides its photos from the caller or is not
+    accessible to them. For anyone but the owner, where a photo was taken is null while the activity
+    hides its map or location, and when it was taken while the activity hides its start time.
     """
     return activity_media_service.list_activity_media(
         activity_id, token_user_id, db, page_number=page.page_number, num_records=page.num_records

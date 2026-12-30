@@ -96,6 +96,7 @@ def make_activity(
         "hide_laps": False,
         "hide_workout_sets_steps": False,
         "hide_gear": False,
+        "hide_photos": False,
     }
     values.update(overrides)
     provider_sources = [] if source is None else [source]
@@ -267,7 +268,7 @@ def make_activity_children(db: Session, activity: activity_schema.ActivityRead) 
 
 
 def make_activity_media(
-    db: Session, activity: activity_schema.ActivityRead, media_key: str
+    db: Session, activity: activity_schema.ActivityRead, media_key: str, *, content_hash: str | None = None
 ) -> activity_media_contracts.ActivityMediaRecord:
     """Stage a media record for an activity (flushed, not committed); no blob is stored.
 
@@ -275,11 +276,12 @@ def make_activity_media(
         db: Database session.
         activity: The parent activity.
         media_key: The storage key the record names.
+        content_hash: The hash of the photo as it was uploaded, when known.
 
     Returns:
         The staged record.
     """
-    return activity_media_crud.create_activity_media(activity.id, media_key, db)
+    return activity_media_crud.create_activity_media(activity.id, media_key, db, content_hash=content_hash)
 
 
 def store_media_file(

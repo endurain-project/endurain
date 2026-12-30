@@ -123,7 +123,7 @@ The [privacy settings](sharing-and-privacy.md) each new account starts with, how
 | Setting | Until you change it |
 | ------- | ------- |
 | Default activity visibility | Private. With **Public** or **Followers**, others see the activities of a new account from its first upload on, unless its owner changes the setting |
-| Hide from shared activities | Nothing is hidden |
+| Hide from shared activities | Nothing is hidden, photos included |
 | Let others find me in search | On |
 | Show others when I complete a goal | Off |
 

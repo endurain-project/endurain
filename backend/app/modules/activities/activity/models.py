@@ -82,6 +82,7 @@ class Activity(UpdatedAtMixin, Base):
         hide_laps: Hide laps from others.
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear from others.
+        hide_photos: Hide photos from others.
         tracker_manufacturer: Device manufacturer.
         tracker_model: Device model.
         heart_rate_source: The heart-rate sensors the file names, a stored ``HeartRateSource``; NULL when unknown.
@@ -385,6 +386,10 @@ class Activity(UpdatedAtMixin, Base):
     hide_gear: Mapped[bool] = mapped_column(
         nullable=False,
         comment="Hide activity gear",
+    )
+    hide_photos: Mapped[bool] = mapped_column(
+        nullable=False,
+        comment="Hide activity photos",
     )
     tracker_manufacturer: Mapped[str | None] = mapped_column(
         String(250),

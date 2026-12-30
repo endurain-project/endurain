@@ -150,6 +150,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     'settings.profile.privacy.hideWorkoutSetsSteps',
   ),
   field('privacyDefaults', 'privacy-default-hide-gear', 'settings.profile.privacy.hideGear'),
+  field('privacyDefaults', 'privacy-default-hide-photos', 'settings.profile.privacy.hidePhotos'),
   field(
     'privacyDefaults',
     'privacy-default-hide-calories',

@@ -56,6 +56,7 @@ const HIDE_FIELDS: { key: HideKey; labelKey: string }[] = [
   { key: 'hideLaps', labelKey: 'settings.profile.privacy.hideLaps' },
   { key: 'hideWorkoutSetsSteps', labelKey: 'settings.profile.privacy.hideWorkoutSetsSteps' },
   { key: 'hideGear', labelKey: 'settings.profile.privacy.hideGear' },
+  { key: 'hidePhotos', labelKey: 'settings.profile.privacy.hidePhotos' },
   { key: 'hideCalories', labelKey: 'settings.profile.privacy.hideCalories' },
 ]
 

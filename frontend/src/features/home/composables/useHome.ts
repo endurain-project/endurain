@@ -41,8 +41,8 @@ export const DEFAULT_FEED_PAGE_SIZE = 25
 
 /**
  * Seeds each activity's media query with the photos its list response embedded, so
- * a card's gallery makes no `/media` request of its own. An activity the viewer
- * does not own is seeded empty, which is what its media endpoint answers.
+ * a card's gallery makes no `/media` request of its own. An activity that hides its
+ * photos from the viewer is seeded empty, which is what its media endpoint answers.
  *
  * @param client - The query client holding the media queries.
  * @param activities - The mapped activities of one list response.

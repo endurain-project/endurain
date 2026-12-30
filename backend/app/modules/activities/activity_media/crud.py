@@ -163,17 +163,17 @@ def get_activities_media(
     return [activity_media_serializers.to_read_schema(media) for media in db.scalars(stmt).all()]
 
 
-def get_media_for_owned_activities(
+def get_media_for_visible_activities(
     activity_ids: list[uuid.UUID],
     db: Session,
 ) -> list[activity_media_contracts.ActivityMediaRecord]:
-    """Retrieve the media records of several activities the requester owns, oldest first, in one query.
+    """Retrieve the media records of several activities a viewer may see the photos of, oldest first, in one query.
 
-    Performs no access check: the activities service passes only IDs of activities the
-    requester owns, which is the rule :func:`get_media_for_activity` leaves to its caller.
+    Performs no access check: the media service passes only IDs of activities that do not hide
+    their photos from the viewer, which is the rule :func:`get_media_for_activity` leaves to its caller.
 
     Args:
-        activity_ids: The activities to read, already scoped to their owner.
+        activity_ids: The activities to read, already scoped to the viewer.
         db: Database session.
 
     Returns:
@@ -476,6 +476,7 @@ def create_activity_media(
     *,
     content_hash: str | None = None,
     size_bytes: int | None = None,
+    capture: activity_media_contracts.ActivityMediaCapture | None = None,
 ) -> activity_media_contracts.ActivityMediaRecord:
     """Stage a new activity media record (flushed, not committed).
 
@@ -487,6 +488,7 @@ def create_activity_media(
             later store of the same photo for this activity can be recognised
             as a duplicate instead of creating a second row.
         size_bytes: Bytes of the blob as stored, when known.
+        capture: Where and when the photo was taken, when known.
 
     Returns:
         The newly created media record.
@@ -503,6 +505,7 @@ def create_activity_media(
             content_hash=content_hash,
             size_bytes=size_bytes,
             created_at=datetime.now(UTC),
+            **(capture.model_dump() if capture is not None else {}),
         )
         db.add(db_activity_media)
         db.flush()
@@ -512,6 +515,22 @@ def create_activity_media(
         raise core_exceptions.ConflictError(
             "Duplicate entry error. Check if path/file name or content are unique."
         ) from integrity_error
+
+
+def set_media_capture(media_id: uuid.UUID, capture: activity_media_contracts.ActivityMediaCapture, db: Session) -> None:
+    """Stage where and when a stored photo was taken.
+
+    Args:
+        media_id: The media record.
+        capture: The place and the time.
+        db: Database session.
+    """
+    db.execute(
+        update(activity_media_models.ActivityMedia)
+        .where(activity_media_models.ActivityMedia.id == media_id)
+        .values(**capture.model_dump())
+    )
+    db.flush()
 
 
 def create_activity_medias(
@@ -535,6 +554,9 @@ def create_activity_medias(
                 media_path=media_item.media_path,
                 media_type=media_item.media_type.stored,
                 content_hash=media_item.content_hash,
+                latitude=media_item.latitude,
+                longitude=media_item.longitude,
+                taken_at=media_item.taken_at,
                 created_at=created_at + position * _PHOTO_SPACING,
             )
         )

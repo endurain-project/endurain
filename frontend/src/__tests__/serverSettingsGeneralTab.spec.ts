@@ -86,6 +86,7 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
     defaultHideActivityLaps: false,
     defaultHideActivityWorkoutSetsSteps: false,
     defaultHideActivityGear: false,
+    defaultHideActivityPhotos: false,
     defaultHideActivityCalories: false,
     defaultDiscoverable: true,
     defaultGoalCompletionsShared: false,

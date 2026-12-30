@@ -7,6 +7,9 @@ from PIL import Image, PngImagePlugin
 
 _ORIENTATION = 0x0112
 _GPS_IFD = 0x8825
+_EXIF_IFD = 0x8769
+_TAKEN = 0x9003
+_TAKEN_OFFSET = 0x9011
 
 
 def exif_with_gps(orientation: int = 1) -> Image.Exif:
@@ -27,6 +30,39 @@ def exif_with_gps(orientation: int = 1) -> Image.Exif:
     gps[3] = "W"
     gps[4] = (9.0, 8.0, 0.0)
     return exif
+
+
+def jpeg_taken(
+    *,
+    latitude: tuple[object, object] | None = None,
+    longitude: tuple[object, object] | None = None,
+    taken: str | None = None,
+    offset: str | None = None,
+) -> bytes:
+    """Return a JPEG whose EXIF says where and when it was taken, each tag only when given.
+
+    Args:
+        latitude: The hemisphere and the degrees, minutes and seconds, such as ``("N", (38.0, 42.0, 0.0))``.
+        longitude: The same for the longitude.
+        taken: The camera's local time, as EXIF writes it: ``2025:03:10 08:30:00``.
+        offset: The offset of that time from UTC, such as ``+01:00``.
+
+    Returns:
+        The JPEG bytes.
+    """
+    exif = Image.Exif()
+    gps = exif.get_ifd(_GPS_IFD)
+    for tag, position in ((1, latitude), (3, longitude)):
+        if position is not None:
+            gps[tag], gps[tag + 1] = position
+    details = exif.get_ifd(_EXIF_IFD)
+    if taken is not None:
+        details[_TAKEN] = taken
+    if offset is not None:
+        details[_TAKEN_OFFSET] = offset
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), (30, 200, 30)).save(buffer, "JPEG", exif=exif)
+    return buffer.getvalue()
 
 
 def jpeg_with_exif(size: tuple[int, int] = (40, 20), *, orientation: int = 1) -> bytes:

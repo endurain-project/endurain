@@ -149,6 +149,7 @@ _OPEN_ROUTES: dict[tuple[str, str], str] = {
     ("activities/activity_media/public_router.py", "read_activity_media_file"): _CONTENT,
     ("activities/activity_media/router.py", "delete_activity_media"): _DELETE,
     ("activities/activity_media/router.py", "list_activity_media"): _CONTENT,
+    ("activities/activity_media/shared_public_router.py", "list_public_activity_media"): _CONTENT,
     ("activities/activity_social/admin_comments_router.py", "delete_activity_comment_user"): _CONTENT,
     ("activities/activity_social/admin_comments_router.py", "list_activity_comments_user"): _CONTENT,
     ("activities/activity_social/router.py", "create_activity_like"): _CONTENT,

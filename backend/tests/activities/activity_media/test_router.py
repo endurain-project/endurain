@@ -15,6 +15,7 @@ from tests._helpers import images
 
 _AREA = media_constants.MEDIA_STORAGE_AREA
 _ROOT = core_config.ROOT_PATH
+_VISIBILITY = activity_constants.ActivityVisibility
 
 
 def _url(activity_id: uuid.UUID | str, media_id: uuid.UUID | str = "") -> str:
@@ -121,7 +122,15 @@ class TestList:
 
         assert [item["id"] for item in body["items"]] == [first["id"], second["id"]]
         assert (body["total"], body["page"], body["next"]) == (2, 1, None)
-        assert set(body["items"][0]) == {"id", "activity_id", "media_type", "url"}
+        assert set(body["items"][0]) == {
+            "id",
+            "activity_id",
+            "media_type",
+            "url",
+            "latitude",
+            "longitude",
+            "taken_at",
+        }
 
     def test_a_page_holds_its_slice_and_names_the_next_one(self, sign_in, people, activity):
         client = sign_in(people.owner).client
@@ -140,6 +149,28 @@ class TestList:
         missing = client.get(_url(uuid.uuid4())).json()
 
         assert refused == missing == {"items": [], "total": 0, "page": 1, "num_records": 200, "next": None}
+
+    def test_a_follower_sees_the_photos_of_a_followers_only_activity_and_a_stranger_does_not(
+        self, sign_in, people, make_owned_activity
+    ):
+        activity = make_owned_activity(visibility=_VISIBILITY.FOLLOWERS)
+        photo = _upload(sign_in(people.owner).client, activity.id, images.png_with_text(), "a.png").json()
+
+        followed = sign_in(people.follower).client.get(_url(activity.id)).json()
+        refused = sign_in(people.stranger).client.get(_url(activity.id)).json()
+
+        assert [item["id"] for item in followed["items"]] == [photo["id"]]
+        assert (refused["items"], refused["total"]) == ([], 0)
+
+    def test_hidden_photos_are_listed_for_the_owner_alone(self, sign_in, people, make_owned_activity):
+        activity = make_owned_activity(visibility=_VISIBILITY.PUBLIC, hide_photos=True)
+        owner = sign_in(people.owner).client
+        _upload(owner, activity.id, images.png_with_text(), "a.png")
+
+        hidden = sign_in(people.follower).client.get(_url(activity.id)).json()
+
+        assert (hidden["items"], hidden["total"]) == ([], 0)
+        assert owner.get(_url(activity.id)).json()["total"] == 1
 
     @pytest.mark.parametrize("params", [{"page_number": 0}, {"num_records": 0}, {"num_records": 201}])
     def test_a_paging_value_out_of_range_is_a_validation_error(self, sign_in, people, activity, params):

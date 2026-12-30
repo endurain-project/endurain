@@ -131,31 +131,32 @@ def register_media_resolver(resolver: activities_contributors.ActivityMediaResol
     """Install the resolver that reads the media of several activities at once.
 
     Args:
-        resolver: Callable resolving activity IDs to their media.
+        resolver: Callable resolving activities to the media a viewer may see.
     """
     global _media_resolver
     _media_resolver = resolver
 
 
 def resolve_media(
-    activity_ids: list[uuid.UUID], db: Session
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID | None, db: Session
 ) -> Mapping[uuid.UUID, Sequence[activity_schema.ActivityMediaEmbedded]]:
-    """Return the media of several activities in one batch.
+    """Return the media of several activities a viewer may see, in one batch.
 
     The seam that keeps the root ``activity`` package from importing
-    ``activity_media``, which itself asks the root who owns an activity.
+    ``activity_media``, which itself asks the root who may read an activity.
 
     Args:
-        activity_ids: IDs of the activities, already scoped to the requester.
+        activities: The activities, which the requester may read.
+        requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
         db: Database session.
 
     Returns:
-        The media keyed by activity ID, empty when there are no IDs or no installed
+        The media keyed by activity ID, empty when there are no activities or no installed
         media subsystem.
     """
-    if _media_resolver is None or not activity_ids:
+    if _media_resolver is None or not activities:
         return {}
-    return _media_resolver(activity_ids, db)
+    return _media_resolver(activities, requester_user_id, db)
 
 
 def register_social_resolver(resolver: activities_contributors.ActivitySocialResolver) -> None:

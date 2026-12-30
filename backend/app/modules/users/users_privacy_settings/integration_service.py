@@ -84,6 +84,7 @@ def create_privacy_settings(user_id: uuid.UUID, db: Session) -> users_privacy_se
         hide_activity_laps=defaults.default_hide_activity_laps,
         hide_activity_workout_sets_steps=defaults.default_hide_activity_workout_sets_steps,
         hide_activity_gear=defaults.default_hide_activity_gear,
+        hide_activity_photos=defaults.default_hide_activity_photos,
         discoverable=defaults.default_discoverable,
         goal_completions_shared=defaults.default_goal_completions_shared,
     )

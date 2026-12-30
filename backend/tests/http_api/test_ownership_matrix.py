@@ -372,6 +372,7 @@ REGISTER: dict[str, str] = {
     "GET /public/activities/{activity_id}/laps": "public share link",
     "GET /public/activities/{activity_id}/lengths": "public share link",
     "GET /public/activities/{activity_id}/legs": "public share link",
+    "GET /public/activities/{activity_id}/media": "public share link",
     "GET /public/activities/{activity_id}/sets": "public share link",
     "GET /public/activities/{activity_id}/climbs": "public share link",
     "GET /public/activities/{activity_id}/streams": "public share link",

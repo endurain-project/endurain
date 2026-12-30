@@ -112,6 +112,7 @@ def get_profile(
             "hide_activity_laps": privacy_settings.hide_activity_laps,
             "hide_activity_workout_sets_steps": privacy_settings.hide_activity_workout_sets_steps,
             "hide_activity_gear": privacy_settings.hide_activity_gear,
+            "hide_activity_photos": privacy_settings.hide_activity_photos,
             "discoverable": privacy_settings.discoverable,
             "goal_completions_shared": privacy_settings.goal_completions_shared,
             # Lets the frontend tell an account that signs in through an identity provider from one with a

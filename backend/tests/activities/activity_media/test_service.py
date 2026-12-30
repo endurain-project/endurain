@@ -13,11 +13,12 @@ from jasil.backends.storage_local import LocalStorage
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.hashing as core_hashing
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_media.constants as media_constants
 import modules.activities.activity_media.crud as media_crud
 import modules.activities.activity_media.service as media_service
 import modules.activities.activity_media.signing as media_signing
-from tests._factories.activities import make_activity, make_stored_media
+from tests._factories.activities import make_activity, make_activity_media, make_stored_media
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests._helpers import images
@@ -371,10 +372,87 @@ class TestList:
         make_stored_media(db, activity, images.png_with_text(), "a.png")
         bare = make_activity(db, owner.id, start_time=activity.start_time + timedelta(days=2))
 
-        listed = media_service.list_media_for_activities([activity.id, other.id, bare.id], db)
+        listed = media_service.list_media_for_activities([activity, other, bare], owner.id, db)
 
         assert set(listed) == {activity.id}
         assert len(listed[activity.id]) == 1
+
+    def test_a_batch_leaves_out_the_photos_another_viewer_may_not_see(self, db, owner, activity):
+        hidden = make_activity(db, owner.id, start_time=activity.start_time + timedelta(days=1), hide_photos=True)
+        make_stored_media(db, activity, images.png_with_text(), "a.png")
+        make_stored_media(db, hidden, images.png_with_text(), "a.png")
+
+        assert set(media_service.list_media_for_activities([activity, hidden], owner.id, db)) == {
+            activity.id,
+            hidden.id,
+        }
+        assert set(media_service.list_media_for_activities([activity, hidden], make_user(db).id, db)) == {activity.id}
+        assert set(media_service.list_media_for_activities([activity, hidden], None, db)) == {activity.id}
+
+
+#: A photo taken in Lisbon half an hour into the activity the factory makes.
+_TAKEN_PHOTO = images.jpeg_taken(
+    latitude=("N", (38.0, 42.0, 0.0)), longitude=("W", (9.0, 8.0, 0.0)), taken="2025:03:10 09:30:00", offset="+01:00"
+)
+_TAKEN_AT = datetime(2025, 3, 10, 8, 30, tzinfo=UTC)
+_LATITUDE, _LONGITUDE = pytest.approx(38.7), pytest.approx(-9.133333)
+
+
+class TestWhereAndWhen:
+    def _store(self, db, owner, activity, storage, data):
+        return media_service.store_activity_media(activity.id, owner.id, "a.jpg", lambda: data, storage, db)
+
+    def test_the_position_and_the_time_are_kept_and_the_file_still_loses_them(self, db, owner, activity, storage):
+        read = self._store(db, owner, activity, storage, _TAKEN_PHOTO)
+
+        assert (read.latitude, read.longitude, read.taken_at) == (_LATITUDE, _LONGITUDE, _TAKEN_AT)
+        [record] = media_crud.get_media_for_activity(activity.id, db)
+        assert not images.has_metadata(storage.get(_AREA, record.media_path))
+
+    @pytest.mark.parametrize(
+        ("timezone", "taken_at"), [("America/New_York", datetime(2025, 3, 10, 13, 30, tzinfo=UTC)), (None, None)]
+    )
+    def test_a_time_without_an_offset_is_read_in_the_activitys_zone(self, db, owner, storage, timezone, taken_at):
+        activity = make_activity(db, owner.id, timezone=timezone)
+
+        read = self._store(db, owner, activity, storage, images.jpeg_taken(taken="2025:03:10 09:30:00"))
+
+        assert (read.taken_at, read.latitude) == (taken_at, None)
+
+    def test_a_photo_that_says_nothing_is_stored_without_either(self, db, owner, activity, storage):
+        read = self._store(db, owner, activity, storage, images.jpeg_taken())
+
+        assert (read.latitude, read.longitude, read.taken_at) == (None, None, None)
+
+    def test_uploading_the_original_again_fills_in_a_photo_stored_before(self, db, owner, activity, storage):
+        make_activity_media(db, activity, "old.jpg", content_hash=core_hashing.sha256_hex(_TAKEN_PHOTO))
+
+        read = self._store(db, owner, activity, storage, _TAKEN_PHOTO)
+
+        [record] = media_crud.get_media_for_activity(activity.id, db)
+        assert (read.id, record.media_path) == (record.id, "old.jpg")
+        assert (record.latitude, record.longitude, record.taken_at) == (_LATITUDE, _LONGITUDE, _TAKEN_AT)
+
+    @pytest.mark.parametrize(
+        ("flags", "placed", "timed"),
+        [
+            ({}, True, True),
+            ({"hide_map": True}, False, True),
+            ({"hide_location": True}, False, True),
+            ({"hide_start_time": True}, True, False),
+        ],
+        ids=["nothing", "map", "location", "start time"],
+    )
+    def test_another_viewer_gets_neither_what_the_activity_hides(self, db, owner, storage, flags, placed, timed):
+        activity = make_activity(db, owner.id, visibility=activity_constants.ActivityVisibility.PUBLIC, **flags)
+        self._store(db, owner, activity, storage, _TAKEN_PHOTO)
+
+        [seen] = media_service.list_activity_media(activity.id, make_user(db).id, db).items
+        [own] = media_service.list_activity_media(activity.id, owner.id, db).items
+
+        assert (seen.latitude is not None, seen.longitude is not None) == (placed, placed)
+        assert (seen.taken_at is not None) is timed
+        assert None not in (own.latitude, own.longitude, own.taken_at)
 
 
 class TestDelete:

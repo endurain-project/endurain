@@ -1388,6 +1388,22 @@ def resolve_readable_parent(
     return activity_child_access_service.resolve_readable_parent(activity_id, requester_user_id, db)
 
 
+def is_hidden_from(
+    activity: activity_schema.ActivityRead, requester_user_id: uuid.UUID | None, *, hide_attr: str
+) -> bool:
+    """Return whether an activity's ``hide_*`` flag hides something of it from a viewer.
+
+    Args:
+        activity: The activity, as the viewer is allowed to see it.
+        requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
+        hide_attr: Name of the activity's boolean ``hide_*`` flag.
+
+    Returns:
+        True when the flag is set and the viewer is not the owner.
+    """
+    return activity_child_access_service.is_hidden_from(activity, requester_user_id, hide_attr=hide_attr)
+
+
 def resolve_public_parent(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:
     """Return the parent activity when it is publicly shareable.
 
@@ -1905,17 +1921,17 @@ def get_readable_activity(
 
 
 def with_media(
-    activity: activity_schema.ActivityRead, requester_user_id: uuid.UUID, db: Session
+    activity: activity_schema.ActivityRead, requester_user_id: uuid.UUID | None, db: Session
 ) -> activity_schema.ActivityRead:
-    """Set an activity's media as list responses do: the requester's own photos, empty for anyone else's.
+    """Set an activity's media as list responses do, empty when it hides its photos from the viewer.
 
     Args:
-        activity: A masked activity about to be returned to a client.
-        requester_user_id: The authenticated caller.
+        activity: A masked activity the viewer may read, about to be returned to a client.
+        requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
         db: Database session.
 
     Returns:
-        The same activity, with ``media`` set when the requester owns it and it has photos.
+        The same activity, with ``media`` set when it has photos the viewer may see.
     """
     return activity_service.with_media([activity], requester_user_id, db)[0]
 

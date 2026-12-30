@@ -98,6 +98,7 @@ function toFormValues(activity: ActivitySummary | Activity): EditFormValues {
     hideLaps: activity.privacy.hideLaps,
     hideWorkoutSetsSteps: activity.privacy.hideWorkoutSetsSteps,
     hideGear: activity.privacy.hideGear,
+    hidePhotos: activity.privacy.hidePhotos,
     hideCalories: activity.privacy.hideCalories,
   }
 }
@@ -257,6 +258,7 @@ const privacyFields = [
   { key: 'hideLaps', labelKey: 'activities.edit.hideLaps' },
   { key: 'hideWorkoutSetsSteps', labelKey: 'activities.edit.hideWorkoutSetsSteps' },
   { key: 'hideGear', labelKey: 'activities.edit.hideGear' },
+  { key: 'hidePhotos', labelKey: 'activities.edit.hidePhotos' },
   { key: 'hideCalories', labelKey: 'activities.edit.hideCalories' },
 ] as const
 

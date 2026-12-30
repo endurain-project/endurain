@@ -122,6 +122,7 @@ _PRIVACY_FLAGS = (
     "hide_laps",
     "hide_workout_sets_steps",
     "hide_gear",
+    "hide_photos",
 )
 
 #: The entries that hold one record per date and data source.
@@ -329,7 +330,12 @@ def _seed_activities(
         media_crud.create_activity_medias(
             [
                 media_contracts.ActivityMediaCreate(
-                    media_path=media_key, media_type=1, content_hash=core_hashing.sha256_hex(blob)
+                    media_path=media_key,
+                    media_type=1,
+                    content_hash=core_hashing.sha256_hex(blob),
+                    latitude=38.7 + index,
+                    longitude=-9.1,
+                    taken_at=datetime(2024, 1, 1 + index, 8, 5, tzinfo=UTC),
                 )
             ],
             activity_id,

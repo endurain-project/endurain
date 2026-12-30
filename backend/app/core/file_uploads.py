@@ -30,13 +30,16 @@ import gzip
 import hashlib
 import io
 import lzma
+import math
 import os
 import shutil
+import struct
 import tempfile
 import zipfile
 import zlib
 from collections.abc import Callable, Generator, Iterable, Mapping
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from enum import StrEnum
 from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -44,7 +47,7 @@ from types import MappingProxyType
 from typing import BinaryIO, ClassVar
 
 from fastapi import UploadFile
-from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
+from PIL import ExifTags, Image, ImageCms, ImageOps, UnidentifiedImageError
 from safeuploads import (
     ErrorCode,
     FileSecurityConfig,
@@ -793,6 +796,109 @@ def _open_upright_image(data: bytes) -> Generator[tuple[Image.Image, str, bytes 
         except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as err:
             raise core_exceptions.InvalidInputError("The image could not be read") from err
         yield image, image_format, icc_profile
+
+
+@dataclass(frozen=True)
+class PhotoCapture:
+    """Where and when a photo was taken, as its EXIF says; every field is ``None`` when it does not.
+
+    Attributes:
+        latitude: Latitude in degrees, set together with ``longitude``.
+        longitude: Longitude in degrees.
+        taken_at: When it was taken: in UTC when the EXIF gives the offset, otherwise the camera's local time, without
+            a time zone.
+    """
+
+    latitude: float | None = None
+    longitude: float | None = None
+    taken_at: datetime | None = None
+
+
+#: How EXIF writes a time.
+_EXIF_TIME_FORMAT = "%Y:%m:%d %H:%M:%S"
+
+#: What Pillow raises on a file that is no image and on damaged EXIF.
+_UNREADABLE_EXIF_ERRORS = (
+    Image.DecompressionBombError,
+    OSError,
+    SyntaxError,
+    ValueError,
+    TypeError,
+    KeyError,
+    struct.error,
+)
+
+
+def read_photo_capture(data: bytes) -> PhotoCapture:
+    """Read where and when a photo was taken from its EXIF, without decoding its pixels.
+
+    What is missing, damaged or impossible is left out: the metadata is a bonus, and the photo is as good without it.
+
+    Args:
+        data: The image bytes as uploaded, before :func:`strip_image_metadata` or :func:`encode_webp`.
+
+    Returns:
+        The position and the time, as far as the EXIF gives them.
+    """
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            exif = image.getexif()
+            gps = exif.get_ifd(ExifTags.IFD.GPSInfo)
+            details = exif.get_ifd(ExifTags.IFD.Exif)
+    except _UNREADABLE_EXIF_ERRORS:
+        return PhotoCapture()
+    latitude = _exif_degrees(gps, ExifTags.GPS.GPSLatitudeRef, ExifTags.GPS.GPSLatitude, sides="NS", limit=90)
+    longitude = _exif_degrees(gps, ExifTags.GPS.GPSLongitudeRef, ExifTags.GPS.GPSLongitude, sides="EW", limit=180)
+    # A camera without a fix may write zeros for both.
+    has_position = latitude is not None and longitude is not None and (latitude, longitude) != (0, 0)
+    return PhotoCapture(
+        latitude=latitude if has_position else None,
+        longitude=longitude if has_position else None,
+        taken_at=_exif_time(details),
+    )
+
+
+def _exif_degrees(gps: Mapping[int, object], side_tag: int, value_tag: int, *, sides: str, limit: int) -> float | None:
+    """Return a latitude or longitude in signed degrees, or ``None`` when the tags do not give one.
+
+    Args:
+        gps: The GPS tags.
+        side_tag: The tag of the hemisphere.
+        value_tag: The tag of the degrees, minutes and seconds.
+        sides: The letters of the positive and the negative hemisphere.
+        limit: The largest possible number of degrees.
+    """
+    side = gps.get(side_tag)
+    value = gps.get(value_tag)
+    if side not in tuple(sides) or not isinstance(value, tuple) or len(value) != 3:
+        return None
+    try:
+        degrees, minutes, seconds = (float(part) for part in value)
+    except TypeError, ValueError, ZeroDivisionError:
+        return None
+    total = degrees + minutes / 60 + seconds / 3600
+    if not math.isfinite(total) or not 0 <= total <= limit:
+        return None
+    return total if side == sides[0] else -total
+
+
+def _exif_time(details: Mapping[int, object]) -> datetime | None:
+    """Return when the photo was taken, in UTC with an offset and as local time without, or ``None``."""
+    taken = details.get(ExifTags.Base.DateTimeOriginal)
+    if not isinstance(taken, str):
+        return None
+    try:
+        local = datetime.strptime(taken, _EXIF_TIME_FORMAT)
+    except ValueError:
+        return None
+    try:
+        return datetime.strptime(
+            f"{taken}{details.get(ExifTags.Base.OffsetTimeOriginal)}", f"{_EXIF_TIME_FORMAT}%z"
+        ).astimezone(UTC)
+    except ValueError:
+        return local
+    except OverflowError:
+        return None
 
 
 def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> bytes:

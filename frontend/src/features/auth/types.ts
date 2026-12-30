@@ -96,6 +96,7 @@ export type ProfileDto = Schemas['UserMe']
  * @property hideLaps - Hide lap splits.
  * @property hideWorkoutSetsSteps - Hide workout sets and steps.
  * @property hideGear - Hide the gear used.
+ * @property hidePhotos - Hide the photos.
  * @property hideCalories - Hide calories, which can reveal body weight.
  * @property discoverable - Appear in other users' username search.
  * @property goalCompletionsShared - Show others which activities completed a goal.
@@ -116,6 +117,7 @@ export interface PrivacySettings {
   hideLaps: boolean
   hideWorkoutSetsSteps: boolean
   hideGear: boolean
+  hidePhotos: boolean
   hideCalories: boolean
   discoverable: boolean
   goalCompletionsShared: boolean

@@ -2,9 +2,9 @@
 
 Intentionally **unauthenticated** (mounted without the activities auth
 dependency) so it works in an ``<img src>`` tag; the capability is the signed
-``t`` token minted by :mod:`signing`, which only the activity owner ever
-receives, because the media list endpoint returns nothing for an activity the
-caller does not own.
+``t`` token minted by :mod:`signing`, which only a viewer the activity shows its
+photos to receives, because the media list endpoints return nothing to anyone
+else.
 """
 
 from typing import Annotated

@@ -190,6 +190,8 @@ class TestReadsForOtherModules:
 
         read = activity_integration.get_readable_activity(mine.id, other.id, db)
 
+        assert len(activity_integration.with_media(read, other.id, db).media) == 1
+        read.hide_photos = True
         assert activity_integration.with_media(read, other.id, db).media == []
         assert len(activity_integration.with_media(read, owner.id, db).media) == 1
         assert activity_integration.resolve_readable_parent(mine.id, other.id, db).id == mine.id

@@ -76,6 +76,7 @@ export async function updatePrivacySettings(privacy: PrivacySettings): Promise<v
     hide_activity_laps: privacy.hideLaps,
     hide_activity_workout_sets_steps: privacy.hideWorkoutSetsSteps,
     hide_activity_gear: privacy.hideGear,
+    hide_activity_photos: privacy.hidePhotos,
     hide_activity_calories: privacy.hideCalories,
     discoverable: privacy.discoverable,
     goal_completions_shared: privacy.goalCompletionsShared,

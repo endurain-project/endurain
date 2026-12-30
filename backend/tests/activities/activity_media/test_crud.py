@@ -46,7 +46,7 @@ class TestPhotoOrder:
         media_crud.create_activity_medias(_batch(*_KEYS), activity.id, db)
 
         stored = media_crud.get_activities_media([activity.id], db)
-        owned = media_crud.get_media_for_owned_activities([activity.id], db)
+        owned = media_crud.get_media_for_visible_activities([activity.id], db)
         paged = media_crud.get_media_for_activity(activity.id, db)
 
         assert [m.media_path for m in stored] == _KEYS
@@ -126,7 +126,7 @@ class TestRead:
             "b.jpg",
         }
         assert media_crud.get_activities_media([], db) == []
-        assert media_crud.get_media_for_owned_activities([], db) == []
+        assert media_crud.get_media_for_visible_activities([], db) == []
 
     def test_every_record_is_listed(self, db, activity):
         make_activity_media(db, activity, "a.jpg")

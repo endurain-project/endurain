@@ -41,6 +41,7 @@ _PRIVACY_FLAGS = (
     "hide_laps",
     "hide_workout_sets_steps",
     "hide_gear",
+    "hide_photos",
 )
 _ARCHIVED_ACTIVITY = uuid.UUID("00000000-0000-4000-8000-00000000a003")
 _ARCHIVED_GEAR = uuid.UUID("00000000-0000-4000-8000-00000000a001")
@@ -162,6 +163,18 @@ class TestRestoreProfile:
 
         [activity] = _restored(db, target.id)
         assert (activity.average_hr, activity.heart_rate_source) == (150, None)
+
+    def test_an_archive_that_does_not_say_whether_photos_are_hidden_is_restored_with_them_hidden(
+        self, db: Session, storage
+    ) -> None:
+        # Pins "Profile archive" of docs/integrate/changes-v0.22-to-v2027.1.md.
+        user = make_user(db)
+        row = _activity_row()
+        del row["hide_photos"]
+
+        support.import_activities(db, user.id, storage, {"data/activities.json": [row]})
+
+        assert [activity.hide_photos for activity in _restored(db, user.id)] == [True]
 
     def test_workout_step_names_are_restored_and_a_step_without_one_has_none(self, db: Session, storage) -> None:
         target = make_user(db)

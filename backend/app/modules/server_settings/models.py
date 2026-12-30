@@ -83,6 +83,7 @@ class ServerSettings(Base):
         default_hide_activity_laps: New accounts hide laps from others.
         default_hide_activity_workout_sets_steps: New accounts hide workout sets, steps and climbs from others.
         default_hide_activity_gear: New accounts hide gear from others.
+        default_hide_activity_photos: New accounts hide photos from others.
         default_discoverable: Whether a new account starts in other users' username search.
         default_goal_completions_shared: Whether a new account shows others which activities completed a goal.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
@@ -455,6 +456,12 @@ class ServerSettings(Base):
         server_default=false(),
         nullable=False,
         comment="Whether a new account hides gear from others (true - yes, false - no)",
+    )
+    default_hide_activity_photos: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides photos from others (true - yes, false - no)",
     )
     default_discoverable: Mapped[bool] = mapped_column(
         default=True,

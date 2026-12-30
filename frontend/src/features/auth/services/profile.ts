@@ -48,6 +48,7 @@ export function mapPrivacySettings(dto: ProfileDto): PrivacySettings {
     hideLaps: dto.hide_activity_laps ?? false,
     hideWorkoutSetsSteps: dto.hide_activity_workout_sets_steps ?? false,
     hideGear: dto.hide_activity_gear ?? false,
+    hidePhotos: dto.hide_activity_photos ?? false,
     hideCalories: dto.hide_activity_calories ?? false,
     discoverable: dto.discoverable ?? true,
     goalCompletionsShared: dto.goal_completions_shared ?? false,

@@ -130,6 +130,7 @@ function toFormValues(settings: ServerSettings): ServerSettingsFormValues {
     defaultHideActivityLaps: settings.defaultHideActivityLaps,
     defaultHideActivityWorkoutSetsSteps: settings.defaultHideActivityWorkoutSetsSteps,
     defaultHideActivityGear: settings.defaultHideActivityGear,
+    defaultHideActivityPhotos: settings.defaultHideActivityPhotos,
     defaultHideActivityCalories: settings.defaultHideActivityCalories,
     defaultDiscoverable: settings.defaultDiscoverable,
     defaultGoalCompletionsShared: settings.defaultGoalCompletionsShared,

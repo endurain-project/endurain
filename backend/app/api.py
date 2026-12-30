@@ -25,6 +25,7 @@ import modules.activities.activity_lengths.public_router as activity_lengths_pub
 import modules.activities.activity_lengths.router as activity_lengths_router
 import modules.activities.activity_media.public_router as activity_media_public_router
 import modules.activities.activity_media.router as activity_media_router
+import modules.activities.activity_media.shared_public_router as activity_media_shared_public_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
 import modules.activities.activity_sets.router as activity_sets_router
 import modules.activities.activity_social.admin_comments_router as activity_social_admin_comments_router
@@ -148,6 +149,7 @@ OPENAPI_TAGS = [
     {"name": "public_activity_detail", "description": "A publicly shared activity with its children."},
     {"name": "public_activity_climbs", "description": "Climbs of a publicly shared activity."},
     {"name": "public_activity_lengths", "description": "Pool lengths of a publicly shared activity."},
+    {"name": "public_activity_media", "description": "Photos of a publicly shared activity."},
     {"name": "public_activity_sets", "description": "Sets of a publicly shared activity."},
     {"name": "public_activity_streams", "description": "Streams of a publicly shared activity."},
     {"name": "public_activity_workout_steps", "description": "Workout steps of a publicly shared activity."},
@@ -629,6 +631,11 @@ router.include_router(
     activity_lengths_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/activities/{activity_id}",
     tags=["public_activity_lengths"],
+)
+router.include_router(
+    activity_media_shared_public_router.router,
+    prefix=core_config.ROOT_PATH + "/public/activities/{activity_id}",
+    tags=["public_activity_media"],
 )
 router.include_router(
     activity_sets_public_router.router,

@@ -64,6 +64,7 @@ export const FIELD_TABS: Record<keyof ServerSettingsFormValues, SettingsTab> = {
   defaultHideActivityLaps: 'access',
   defaultHideActivityWorkoutSetsSteps: 'access',
   defaultHideActivityGear: 'access',
+  defaultHideActivityPhotos: 'access',
   defaultHideActivityCalories: 'access',
   defaultDiscoverable: 'access',
   defaultGoalCompletionsShared: 'access',

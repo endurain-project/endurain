@@ -13,8 +13,10 @@ the token-gated route, not pinned to one node's disk.
 
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from datetime import UTC
 from pathlib import PurePosixPath
+from zoneinfo import ZoneInfo
 
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
@@ -27,6 +29,7 @@ import core.hashing as core_hashing
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_media.constants as activity_media_constants
 import modules.activities.activity_media.contracts as activity_media_contracts
 import modules.activities.activity_media.crud as activity_media_crud
@@ -36,6 +39,9 @@ import modules.server_settings.integration_service as server_settings_integratio
 import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
+
+#: The activity flag that hides its photos from everyone but its owner.
+_HIDE_ATTR = "hide_photos"
 
 # A stored key is ``{activity_id}_{suffix}`` with the canonical lowercase UUID layout; ``suffix`` is a flat file
 # name. Any other key never matches.
@@ -207,6 +213,60 @@ def _is_quota_reached(user_id: uuid.UUID, db: Session) -> bool:
     return quota is not None and get_used_bytes(user_id, db) >= quota
 
 
+def _read_capture(activity_id: uuid.UUID, data: bytes, db: Session) -> activity_media_contracts.ActivityMediaCapture:
+    """Read where and when a photo was taken, before its metadata is dropped.
+
+    A camera that writes no offset gives its local time, which is read in the zone the activity was recorded in; without
+    that zone the instant is unknown and left out.
+
+    Args:
+        activity_id: The activity the photo is attached to.
+        data: The image bytes as received.
+        db: Database session.
+
+    Returns:
+        The place and the time, as far as they are known.
+    """
+    capture = core_file_uploads.read_photo_capture(data)
+    taken_at = capture.taken_at
+    if taken_at is not None and taken_at.tzinfo is None:
+        activity = activity_integration.get_activity(activity_id, db)
+        zone = activity.timezone if activity is not None else None
+        taken_at = taken_at.replace(tzinfo=ZoneInfo(zone)).astimezone(UTC) if zone is not None else None
+    return activity_media_contracts.ActivityMediaCapture(
+        latitude=capture.latitude, longitude=capture.longitude, taken_at=taken_at
+    )
+
+
+def _fill_in_capture(
+    existing: activity_media_contracts.ActivityMediaRecord, data: bytes, db: Session
+) -> activity_media_contracts.ActivityMediaRecord:
+    """Stage where and when a stored photo was taken, when its original says so and the record does not.
+
+    A photo stored before this was kept has a file without metadata, so its original is the only source of it.
+
+    Args:
+        existing: The stored record.
+        data: The bytes of the original, received again.
+        db: Database session; the caller commits.
+
+    Returns:
+        The record as it is now.
+    """
+    if existing.latitude is not None or existing.taken_at is not None:
+        return existing
+    capture = _read_capture(existing.activity_id, data, db)
+    if capture.latitude is None and capture.taken_at is None:
+        return existing
+    activity_media_crud.set_media_capture(existing.id, capture, db)
+    activity_integration.touch_activity(existing.activity_id, db)
+    logger.info(
+        "Filled in where and when a stored photo was taken",
+        extra=core_logger.context(activity_id=existing.activity_id, media_id=existing.id),
+    )
+    return existing.model_copy(update=capture.model_dump())
+
+
 def _persist_media_bytes(
     activity_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -224,8 +284,9 @@ def _persist_media_bytes(
 
     The duplicate check and the recorded hash use the bytes as received, before the metadata is
     stripped, so a re-import of the same original photo is recognised, including one stored before
-    the strip existed. The blob holds the stripped bytes, as WebP when the server settings say so and the format can
-    hold the photo.
+    the strip existed. Where and when the photo was taken is kept on the row, and a photo stored without
+    it takes it from a repeat of its original. The blob holds the stripped bytes, as WebP when the server
+    settings say so and the format can hold the photo.
 
     The account's quota is checked once, before the photo is encoded, so its media may pass the quota by the photos
     that were let in.
@@ -252,7 +313,8 @@ def _persist_media_bytes(
     content_hash = core_hashing.sha256_hex(data)
     existing = activity_media_crud.get_activity_media_by_content_hash(activity_id, content_hash, db)
     if existing is not None:
-        # The duplicate check read; the caller may go on to file I/O, so it must not keep the connection.
+        existing = _fill_in_capture(existing, data, db)
+        # The caller may go on to file I/O, so the transaction must not keep the connection.
         db.commit()
         logger.debug(
             "Skipping re-store: identical media already stored for this activity",
@@ -268,6 +330,7 @@ def _persist_media_bytes(
         )
         raise core_exceptions.QuotaExceededError
     stores_webp = server_settings_integration.is_activity_photos_webp_enabled(db)
+    capture = _read_capture(activity_id, data, db)
     # The reads above hold a pooled connection until the transaction ends; encoding the photo takes seconds and the
     # write is slow on object storage, and the row is committed after them either way.
     db.commit()
@@ -280,7 +343,7 @@ def _persist_media_bytes(
 
     try:
         record = activity_media_crud.create_activity_media(
-            activity_id, storage_key, db, content_hash=content_hash, size_bytes=len(stored)
+            activity_id, storage_key, db, content_hash=content_hash, size_bytes=len(stored), capture=capture
         )
         activity_integration.touch_activity(activity_id, db)
         db.commit()
@@ -311,6 +374,9 @@ def _persist_media_bytes(
 
 def _to_read_model(
     record: activity_media_contracts.ActivityMediaRecord,
+    *,
+    with_place: bool = True,
+    with_time: bool = True,
 ) -> activity_media_schema.ActivityMediaRead:
     """Resolve a stored record to the client-facing read model.
 
@@ -321,6 +387,8 @@ def _to_read_model(
 
     Args:
         record: The persisted media record.
+        with_place: Whether the viewer may know where the photo was taken.
+        with_time: Whether the viewer may know when.
 
     Returns:
         The read model, with the servable URL resolved.
@@ -330,29 +398,87 @@ def _to_read_model(
         activity_id=record.activity_id,
         media_type=record.media_type,
         url=activity_media_signing.media_url(record.media_path, record.activity_id, record.id),
+        latitude=record.latitude if with_place else None,
+        longitude=record.longitude if with_place else None,
+        taken_at=record.taken_at if with_time else None,
     )
 
 
-def list_media_for_activities(
-    activity_ids: list[uuid.UUID],
-    db: Session,
-) -> dict[uuid.UUID, list[activity_media_schema.ActivityMediaRead]]:
-    """Resolve the media of several activities, oldest first, in one query.
+def _to_viewer_models(
+    records: Sequence[activity_media_contracts.ActivityMediaRecord],
+    activity: activity_schema.ActivityRead,
+    requester_user_id: uuid.UUID | None,
+) -> list[activity_media_schema.ActivityMediaRead]:
+    """Resolve an activity's records for one viewer, without what the activity hides from them.
 
-    Performs no ownership check: the caller passes only activities whose media the
-    requester may see, as :func:`list_activity_media` decides for one.
+    A photo's position is a point of the route and names the place, so either flag withholds it; its time is one
+    of the activity, so it goes with the start time.
 
     Args:
-        activity_ids: The activities to read, already scoped to the requester.
+        records: The activity's media records.
+        activity: The activity, which does not hide its photos from the viewer.
+        requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
+
+    Returns:
+        The read models.
+    """
+
+    def hides(flag: str) -> bool:
+        return activity_integration.is_hidden_from(activity, requester_user_id, hide_attr=flag)
+
+    with_place = not (hides("hide_map") or hides("hide_location"))
+    with_time = not hides("hide_start_time")
+    return [_to_read_model(record, with_place=with_place, with_time=with_time) for record in records]
+
+
+def list_media_for_activities(
+    activities: Sequence[activity_schema.ActivityRead],
+    requester_user_id: uuid.UUID | None,
+    db: Session,
+) -> dict[uuid.UUID, list[activity_media_schema.ActivityMediaRead]]:
+    """Resolve the media of several activities as one viewer sees it, oldest first, in one query.
+
+    Args:
+        activities: The activities, which the viewer may read.
+        requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
         db: Database session.
 
     Returns:
-        The read models keyed by activity ID; an activity without media has no entry.
+        The read models keyed by activity ID; an activity without media, or that hides it from the viewer, has no
+        entry.
     """
-    media: dict[uuid.UUID, list[activity_media_schema.ActivityMediaRead]] = {}
-    for record in activity_media_crud.get_media_for_owned_activities(activity_ids, db):
-        media.setdefault(record.activity_id, []).append(_to_read_model(record))
-    return media
+    shown = {
+        activity.id: activity
+        for activity in activities
+        if not activity_integration.is_hidden_from(activity, requester_user_id, hide_attr=_HIDE_ATTR)
+    }
+    records: dict[uuid.UUID, list[activity_media_contracts.ActivityMediaRecord]] = {}
+    for record in activity_media_crud.get_media_for_visible_activities(list(shown), db):
+        records.setdefault(record.activity_id, []).append(record)
+    return {
+        activity_id: _to_viewer_models(media, shown[activity_id], requester_user_id)
+        for activity_id, media in records.items()
+    }
+
+
+def _list_page(
+    activity: activity_schema.ActivityRead,
+    requester_user_id: uuid.UUID | None,
+    db: Session,
+    *,
+    page_number: int,
+    num_records: int,
+) -> activity_media_schema.ActivityMediaPage:
+    """Return one page of an activity's media for a viewer who may read the activity, empty when it hides its photos."""
+    if activity_integration.is_hidden_from(activity, requester_user_id, hide_attr=_HIDE_ATTR):
+        return activity_media_schema.ActivityMediaPage.build([], 0, page_number, num_records)
+    records = activity_media_crud.get_media_for_activity(
+        activity.id, db, page_number=page_number, num_records=num_records
+    )
+    total = activity_media_crud.count_media_for_activity(activity.id, db)
+    return activity_media_schema.ActivityMediaPage.build(
+        _to_viewer_models(records, activity, requester_user_id), total, page_number, num_records
+    )
 
 
 def list_activity_media(
@@ -363,7 +489,7 @@ def list_activity_media(
     page_number: int = 1,
     num_records: int = core_pagination.DEFAULT_CHILD_NUM_RECORDS,
 ) -> activity_media_schema.ActivityMediaPage:
-    """List one page of the media attached to one of the user's activities.
+    """List one page of the media attached to an activity the user may read.
 
     Args:
         activity_id: The activity whose media to list.
@@ -373,28 +499,46 @@ def list_activity_media(
         num_records: Page size.
 
     Returns:
-        The page envelope, empty when the activity is not the user's or has no
-        media. "You cannot see it" and "there is none" are deliberately
-        indistinguishable, so the endpoint cannot be used to probe which
-        activity ids exist.
+        The page envelope, empty when the user may not read the activity, when it hides its photos from
+        them or when it has none. The three are deliberately indistinguishable, so the endpoint cannot
+        be used to probe which activity ids exist.
     """
-    if not activity_integration.owns_activity(activity_id, requester_user_id, db):
+    activity = activity_integration.resolve_readable_parent(activity_id, requester_user_id, db)
+    if activity is None:
         logger.debug(
-            "Listing activity media for an activity the caller does not own; returning empty",
+            "Listing activity media for an activity the caller may not read; returning empty",
             extra=core_logger.context(activity_id=activity_id, requester_user_id=requester_user_id),
         )
         return activity_media_schema.ActivityMediaPage.build([], 0, page_number, num_records)
-    records = activity_media_crud.get_media_for_activity(
-        activity_id, db, page_number=page_number, num_records=num_records
-    )
-    total = activity_media_crud.count_media_for_activity(activity_id, db)
-    logger.debug(
-        "Listed activity media",
-        extra=core_logger.context(activity_id=activity_id, requester_user_id=requester_user_id, count=len(records)),
-    )
-    return activity_media_schema.ActivityMediaPage.build(
-        [_to_read_model(record) for record in records], total, page_number, num_records
-    )
+    return _list_page(activity, requester_user_id, db, page_number=page_number, num_records=num_records)
+
+
+def list_public_activity_media(
+    activity_id: uuid.UUID,
+    db: Session,
+    *,
+    page_number: int = 1,
+    num_records: int = core_pagination.DEFAULT_CHILD_NUM_RECORDS,
+) -> activity_media_schema.ActivityMediaPage:
+    """List one page of the media of a publicly shared activity for an anonymous viewer.
+
+    Args:
+        activity_id: The activity whose media to list.
+        db: Database session.
+        page_number: 1-based page number.
+        num_records: Page size.
+
+    Returns:
+        The page envelope, empty when the activity hides its photos or has none.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not publicly shareable, indistinguishable on
+            purpose since the route is unauthenticated.
+    """
+    activity = activity_integration.resolve_public_parent(activity_id, db)
+    if activity is None:
+        raise core_exceptions.NotFoundError("Activity not found")
+    return _list_page(activity, None, db, page_number=page_number, num_records=num_records)
 
 
 def read_activity_media_blob(
