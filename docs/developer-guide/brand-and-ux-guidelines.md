@@ -270,7 +270,9 @@ composable (`@custom-variant dark` in `main.css`).
 
 ## Page layouts
 
-Every page starts with a `PageHeader`. Below it, a page follows one of these:
+Every page starts with a `PageHeader`, except those with a layout of their own: on an
+activity or a user's profile the `h1` is its name in the first card, and on Home it is
+for screen readers only. Below the header, a page follows one of these:
 
 | Layout | When | Structure |
 |---|---|---|

@@ -10,10 +10,16 @@ import { PageHeader } from '@/components/ui/page-header'
 import ActivitiesView from '@/features/activities/views/ActivitiesView.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 import GlobalMapView from '@/features/activities/views/GlobalMapView.vue'
+import CalendarView from '@/features/calendar/views/CalendarView.vue'
 import GearDetailView from '@/features/gears/views/GearDetailView.vue'
 import HeatmapView from '@/features/heatmap/views/HeatmapView.vue'
+import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
+import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
+import HomeView from '@/features/home/views/HomeView.vue'
 import NotificationsView from '@/features/notifications/views/NotificationsView.vue'
 import SearchView from '@/features/search/views/SearchView.vue'
+import SummaryView from '@/features/summary/views/SummaryView.vue'
+import UserProfileView from '@/features/users/views/UserProfileView.vue'
 import { apiFetch, HttpError } from '@/services/http'
 import { authedPinia } from './fixtures/authedPinia'
 
@@ -76,6 +82,8 @@ describe('browsing pages', () => {
     ['activities.heatmap.title', HeatmapView],
     ['activities.globalMap.title', GlobalMapView],
     ['notifications.title', NotificationsView],
+    ['summary.title', SummaryView],
+    ['calendar.title', CalendarView],
   ])('%s starts with the page header', async (title, view) => {
     vi.mocked(apiFetch).mockReturnValue(new Promise(() => {}))
     const wrapper = await mountPage(view)
@@ -91,6 +99,10 @@ describe('browsing pages', () => {
     ['notifications', NotificationsView],
     ['gear', GearDetailView],
     ['activity', ActivityDetailView],
+    ['summary', SummaryView],
+    ['calendar', CalendarView],
+    ['home', HomeView],
+    ['profile', UserProfileView],
   ])('%s shows a failed read inside a card, with a retry', async (_name, view) => {
     vi.mocked(apiFetch).mockRejectedValue(new HttpError(400, 'Bad request'))
     const wrapper = await mountPage(view)
@@ -104,6 +116,39 @@ describe('browsing pages', () => {
     await wrapper.getComponent(ErrorState).get('button').trigger('click')
     await flushPromises()
     expect(vi.mocked(apiFetch).mock.calls.length).toBeGreaterThan(calls)
+  })
+
+  it('names the home page for a screen reader', async () => {
+    vi.mocked(apiFetch).mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountPage(HomeView)
+
+    expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual([t('nav.home')])
+  })
+
+  it('does not say there are no goals or no activity when they fail to load', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(new HttpError(400, 'Bad request'))
+    const wrapper = await mountPage(HomeView)
+    await vi.waitFor(() => expect(wrapper.findComponent(ErrorState).exists()).toBe(true))
+
+    expect(wrapper.text()).not.toContain(t('home.goals.empty.title'))
+    expect(wrapper.text()).not.toContain(t('home.stats.empty'))
+  })
+
+  it.each([
+    ['goals', UserGoalResults],
+    ['stats', UserDistanceStats],
+  ])('reads the %s of the home page again on retry', async (_name, card) => {
+    vi.mocked(apiFetch).mockRejectedValue(new HttpError(400, 'Bad request'))
+    const wrapper = await mountPage(HomeView)
+    await vi.waitFor(() =>
+      expect(wrapper.getComponent(card).findComponent(ErrorState).exists()).toBe(true),
+    )
+    vi.mocked(apiFetch).mockClear()
+
+    await wrapper.getComponent(card).getComponent(ErrorState).get('button').trigger('click')
+    await flushPromises()
+
+    expect(apiFetch).toHaveBeenCalled()
   })
 
   it('keeps the space between the parts of the notifications page', async () => {

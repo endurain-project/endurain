@@ -47,7 +47,12 @@ vi.mock('@/features/home/composables/useHome', async () => {
     fetchNextPage: vi.fn<() => void>(),
     refetch: vi.fn<() => void>(),
   })
-  const query = () => ({ data: ref(undefined), isLoading: ref(false) })
+  const query = () => ({
+    data: ref(undefined),
+    isLoading: ref(false),
+    isError: ref(false),
+    refetch: vi.fn<() => void>(),
+  })
   return {
     useActivityStatsQuery: query,
     useFollowersActivitiesFeed: feed,

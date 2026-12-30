@@ -85,6 +85,13 @@ describe('UserProfileView', () => {
       wrapper.unmount()
     })
 
+    it('has the name of the user as the title of the page', async () => {
+      const wrapper = await mountWithStreak(OTHER_ID, null)
+
+      expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Someone'])
+      wrapper.unmount()
+    })
+
     it('shows no streak when its owner does not share it', async () => {
       const wrapper = await mountWithStreak(OTHER_ID, null)
 

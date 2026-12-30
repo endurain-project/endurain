@@ -34,7 +34,7 @@ function reset(): void {
 <template>
   <div v-if="hasError" class="flex flex-col items-center gap-3 py-12 text-center" role="alert">
     <h2 class="text-card-heading">{{ t('app.error.title') }}</h2>
-    <p class="max-w-md text-body">{{ t('app.error.message') }}</p>
+    <p class="max-w-prose text-body">{{ t('app.error.message') }}</p>
     <Button @click="reset">{{ t('app.error.retry') }}</Button>
   </div>
   <slot v-else />

@@ -75,17 +75,15 @@ function toggle(recordType: RecordType): void {
         <Skeleton v-for="n in 6" :key="n" class="h-32 w-full rounded-card" />
       </div>
 
-      <Card v-else-if="query.isError.value">
-        <ErrorState :title="t('activities.records.error')" class="py-4">
-          <template #action>
-            <Button variant="outline" size="sm" @click="query.refetch()">
-              {{ t('activities.error.retry') }}
-            </Button>
-          </template>
-        </ErrorState>
+      <Card v-else-if="query.isError.value" padding="none">
+        <ErrorState
+          :title="t('activities.records.error')"
+          :retry-label="t('activities.error.retry')"
+          @retry="query.refetch()"
+        />
       </Card>
 
-      <Card v-else-if="isEmpty">
+      <Card v-else-if="isEmpty" padding="none">
         <EmptyState
           :title="
             own ? t('activities.records.empty.ownTitle') : t('activities.records.empty.otherTitle')

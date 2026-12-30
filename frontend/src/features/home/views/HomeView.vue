@@ -49,6 +49,12 @@ const currentUserId = computed(() => currentUser.value?.id ?? null)
 const weekStats = useActivityStatsQuery(currentUserId, 'week')
 const monthStats = useActivityStatsQuery(currentUserId, 'month')
 
+/** Refetches the stats of both periods after an error. */
+function refetchStats(): void {
+  void weekStats.refetch()
+  void monthStats.refetch()
+}
+
 // --- Weekly streak (right, or one line above the feed on small screens) ---
 const weeklyStreak = useMyWeeklyStreakQuery()
 
@@ -142,6 +148,8 @@ const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
 
 <template>
   <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+    <h1 class="sr-only">{{ t('nav.home') }}</h1>
+
     <!-- Left sidebar (hidden on small screens, where the bottom bar has the actions). -->
     <aside class="hidden flex-col gap-3 lg:col-span-3 lg:flex">
       <HomeProfileCard
@@ -176,6 +184,8 @@ const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
         :month-stats="monthStats.data.value"
         :units="units"
         :is-loading="weekStats.isLoading.value || monthStats.isLoading.value"
+        :is-error="weekStats.isError.value || monthStats.isError.value"
+        @retry="refetchStats"
       />
     </aside>
 
@@ -209,33 +219,34 @@ const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
       </div>
 
       <!-- Error -->
-      <ErrorState
-        v-else-if="isError"
-        :title="t('home.feed.error.title')"
-        :description="t('home.feed.error.description')"
-        @retry="refetchFeed"
-      >
-        <template #action="{ retry }">
-          <Button variant="outline" @click="retry">{{ t('home.feed.error.retry') }}</Button>
-        </template>
-      </ErrorState>
+      <Card v-else-if="isError" padding="none">
+        <ErrorState
+          :title="t('home.feed.error.title')"
+          :description="t('home.feed.error.description')"
+          :retry-label="t('home.feed.error.retry')"
+          @retry="refetchFeed"
+        />
+      </Card>
 
       <!-- Empty -->
-      <EmptyState
-        v-else-if="isEmpty && !showUploadPlaceholder"
-        :title="
-          scope === 'mine' ? t('home.feed.empty.mine.title') : t('home.feed.empty.following.title')
-        "
-        :description="
-          scope === 'mine'
-            ? t('home.feed.empty.mine.description')
-            : t('home.feed.empty.following.description')
-        "
-      >
-        <template #icon>
-          <ActivityIcon class="size-8" aria-hidden="true" />
-        </template>
-      </EmptyState>
+      <Card v-else-if="isEmpty && !showUploadPlaceholder" padding="none">
+        <EmptyState
+          :title="
+            scope === 'mine'
+              ? t('home.feed.empty.mine.title')
+              : t('home.feed.empty.following.title')
+          "
+          :description="
+            scope === 'mine'
+              ? t('home.feed.empty.mine.description')
+              : t('home.feed.empty.following.description')
+          "
+        >
+          <template #icon>
+            <ActivityIcon class="size-8" aria-hidden="true" />
+          </template>
+        </EmptyState>
+      </Card>
 
       <!-- Feed -->
       <template v-else>
@@ -268,6 +279,8 @@ const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
         :goals="goalResults.data.value ?? []"
         :units="units"
         :is-loading="goalResults.isLoading.value"
+        :is-error="goalResults.isError.value"
+        @retry="goalResults.refetch()"
       />
     </aside>
   </div>

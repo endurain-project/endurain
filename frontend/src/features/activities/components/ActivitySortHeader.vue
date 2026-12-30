@@ -6,13 +6,21 @@ import type { ActivitySortBy, ActivitySortOrder } from '@/features/activities/se
 
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
-import { ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
+import {
+  ACTIVITY_SORT_OPTIONS,
+  type ActivitySortOption,
+} from '@/features/activities/utils/activitySortOptions'
 
 /** The header of a list of activities: how many there are, and what they are sorted by. */
-defineProps<{
-  /** How many activities the list has, across all its pages. */
-  total: number
-}>()
+withDefaults(
+  defineProps<{
+    /** How many activities the list has, across all its pages. */
+    total: number
+    /** What the list can be sorted by. */
+    options?: readonly ActivitySortOption[]
+  }>(),
+  { options: () => ACTIVITY_SORT_OPTIONS },
+)
 const sortBy = defineModel<ActivitySortBy>('sortBy', { required: true })
 const sortOrder = defineModel<ActivitySortOrder>('sortOrder', { required: true })
 
@@ -29,7 +37,7 @@ function toggleSortOrder(): void {
     <p class="text-hint">{{ t('activities.list.resultCount', { count: total }) }}</p>
     <div class="flex items-center gap-2">
       <Select v-model="sortBy" class="w-auto" :aria-label="t('activities.list.sort.label')">
-        <option v-for="option in ACTIVITY_SORT_OPTIONS" :key="option.value" :value="option.value">
+        <option v-for="option in options" :key="option.value" :value="option.value">
           {{ t(option.labelKey) }}
         </option>
       </Select>

@@ -23,6 +23,17 @@ describe('ActivitySortHeader', () => {
     expect(wrapper.emitted('update:sortBy')).toEqual([['distance']])
   })
 
+  it('offers only the sort options it is given', async () => {
+    const wrapper = mountHeader('desc')
+    await wrapper.setProps({
+      options: [{ value: 'distance', labelKey: 'activities.list.sort.distance' }],
+    })
+
+    expect(wrapper.findAll('option').map((option) => option.text())).toEqual([
+      t('activities.list.sort.distance'),
+    ])
+  })
+
   it.each([
     ['desc', 'asc', 'descending'],
     ['asc', 'desc', 'ascending'],

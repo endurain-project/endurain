@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
 import { Input } from '@/components/ui/input'
+import { PageHeader } from '@/components/ui/page-header'
 import {
   parseIsoDateQuery,
   parseMonthQuery,
@@ -133,12 +134,8 @@ function goToToday(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-      <div class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('calendar.title') }}</h1>
-        <p class="text-body">{{ t('calendar.subtitle') }}</p>
-      </div>
-      <div class="flex flex-wrap items-end gap-2">
+    <PageHeader :title="t('calendar.title')" :description="t('calendar.subtitle')">
+      <template #actions>
         <PeriodStepper
           :at-latest="month >= maxMonth"
           @previous="month = shiftMonths(month, -1)"
@@ -153,8 +150,8 @@ function goToToday(): void {
           />
         </PeriodStepper>
         <Button variant="outline" @click="goToToday">{{ t('calendar.today') }}</Button>
-      </div>
-    </header>
+      </template>
+    </PageHeader>
 
     <div class="hidden flex-wrap items-center gap-2 lg:flex">
       <p class="text-body">
@@ -178,14 +175,13 @@ function goToToday(): void {
       @toggle="focused = $event"
     />
 
-    <Card v-if="activitiesQuery.isError.value">
-      <ErrorState :title="t('calendar.error.title')" :description="t('calendar.error.description')">
-        <template #action>
-          <Button variant="outline" size="sm" @click="activitiesQuery.refetch()">
-            {{ t('app.error.retry') }}
-          </Button>
-        </template>
-      </ErrorState>
+    <Card v-if="activitiesQuery.isError.value" padding="none">
+      <ErrorState
+        :title="t('calendar.error.title')"
+        :description="t('calendar.error.description')"
+        :retry-label="t('app.error.retry')"
+        @retry="activitiesQuery.refetch()"
+      />
     </Card>
 
     <template v-else>

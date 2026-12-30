@@ -13,7 +13,7 @@ const { t } = useI18n()
       404
     </p>
     <h1 class="text-2xl font-medium text-foreground">{{ t('app.notFound.title') }}</h1>
-    <p class="max-w-sm text-sm text-muted-foreground">{{ t('app.notFound.message') }}</p>
+    <p class="max-w-prose text-sm text-muted-foreground">{{ t('app.notFound.message') }}</p>
     <Button as-child>
       <RouterLink :to="{ name: 'home' }">{{ t('app.notFound.action') }}</RouterLink>
     </Button>

@@ -5,7 +5,6 @@ import { Trophy } from '@lucide/vue'
 
 import type { StreakTargetUnit, StreakWeek, WeeklyStreak } from '@/features/streaks/types'
 
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
 import { cn } from '@/lib/utils'
@@ -152,10 +151,12 @@ function weekClass(week: StreakWeek): string {
       <p class="border-t border-border pt-3 text-hint">{{ longestText }}</p>
     </template>
 
-    <ErrorState v-else class="py-4" :title="t('home.streak.loadError')" @retry="emit('retry')">
-      <template #action="{ retry }">
-        <Button variant="outline" @click="retry">{{ t('home.feed.error.retry') }}</Button>
-      </template>
-    </ErrorState>
+    <ErrorState
+      v-else
+      class="py-4"
+      :title="t('home.streak.loadError')"
+      :retry-label="t('home.feed.error.retry')"
+      @retry="emit('retry')"
+    />
   </Card>
 </template>

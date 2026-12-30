@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Units } from '@/features/activities/utils/format'
 import type { SummaryBreakdownRow, SummaryViewType } from '@/features/summary/types'
 
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { monthNameLabel, weekdayLabel } from '@/features/summary/utils/period'
 import {
@@ -48,9 +48,7 @@ function periodLabel(bucket: number): string {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <h2 class="text-item-title">{{ t('summary.breakdown.title') }}</h2>
-
+  <SectionCard :title="t('summary.breakdown.title')">
     <p v-if="rows.length === 0" class="text-hint">{{ t('summary.empty.description') }}</p>
 
     <div v-else class="overflow-x-auto">
@@ -99,5 +97,5 @@ function periodLabel(bucket: number): string {
         </tbody>
       </table>
     </div>
-  </Card>
+  </SectionCard>
 </template>

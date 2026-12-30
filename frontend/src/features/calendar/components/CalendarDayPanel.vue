@@ -75,7 +75,7 @@ const notes = computed(() => [
 
 <template>
   <Card
-    class="grid gap-4 lg:grid-cols-3"
+    class="grid gap-3 lg:grid-cols-3"
     data-testid="calendar-day-panel"
     role="region"
     :aria-label="title"
@@ -95,7 +95,7 @@ const notes = computed(() => [
     </div>
 
     <div
-      class="flex flex-col gap-3 border-t border-border pt-4 lg:col-span-2 lg:border-t-0 lg:pt-0"
+      class="flex flex-col gap-3 border-t border-border pt-3 lg:col-span-2 lg:border-t-0 lg:pt-0"
     >
       <dl v-if="tiles.length" class="grid grid-cols-3 gap-3 lg:grid-cols-5">
         <div v-for="tile in tiles" :key="tile.id" class="min-w-0">

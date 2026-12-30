@@ -10,6 +10,7 @@ import type { UnitKey } from '@/i18n'
 
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatNumber } from '@/utils/formatNumber'
@@ -28,6 +29,13 @@ const props = defineProps<{
   units: Units
   /** Whether the goal-results query is still loading. */
   isLoading?: boolean
+  /** Whether the goal-results query failed. */
+  isError?: boolean
+}>()
+
+const emit = defineEmits<{
+  /** The user asked to read the data again after a failure. */
+  retry: []
 }>()
 
 const { t } = useI18n()
@@ -109,6 +117,15 @@ function barWidth(percentage: number): string {
         <Skeleton class="h-2 w-full" />
       </div>
     </div>
+
+    <!-- Error -->
+    <ErrorState
+      v-else-if="isError"
+      class="py-4"
+      :title="t('app.error.title')"
+      :retry-label="t('app.error.retry')"
+      @retry="emit('retry')"
+    />
 
     <!-- Empty -->
     <EmptyState

@@ -169,27 +169,26 @@ function refetchFollowers(): void {
   </div>
 
   <!-- Error -->
-  <ErrorState
-    v-else-if="userQuery.isError.value"
-    :title="t('userProfile.error.title')"
-    :description="t('userProfile.error.description')"
-    @retry="refetchUser"
-  >
-    <template #action="{ retry }">
-      <Button variant="outline" @click="retry">{{ t('userProfile.error.retry') }}</Button>
-    </template>
-  </ErrorState>
+  <Card v-else-if="userQuery.isError.value" padding="none">
+    <ErrorState
+      :title="t('userProfile.error.title')"
+      :description="t('userProfile.error.description')"
+      :retry-label="t('userProfile.error.retry')"
+      @retry="refetchUser"
+    />
+  </Card>
 
   <!-- Not found -->
-  <EmptyState
-    v-else-if="!user"
-    :title="t('userProfile.notFound.title')"
-    :description="t('userProfile.notFound.description')"
-  >
-    <template #icon>
-      <UserX class="size-8" aria-hidden="true" />
-    </template>
-  </EmptyState>
+  <Card v-else-if="!user" padding="none">
+    <EmptyState
+      :title="t('userProfile.notFound.title')"
+      :description="t('userProfile.notFound.description')"
+    >
+      <template #icon>
+        <UserX class="size-8" aria-hidden="true" />
+      </template>
+    </EmptyState>
+  </Card>
 
   <!-- Profile -->
   <div v-else class="grid grid-cols-1 gap-3 lg:grid-cols-12">
@@ -246,6 +245,8 @@ function refetchFollowers(): void {
         :goals="goalResults.data.value ?? []"
         :units="units"
         :is-loading="goalResults.isLoading.value"
+        :is-error="goalResults.isError.value"
+        @retry="goalResults.refetch()"
       />
     </aside>
 
@@ -308,32 +309,29 @@ function refetchFollowers(): void {
             </Card>
           </div>
 
-          <ErrorState
-            v-else-if="activitiesFailed"
-            :title="t('userProfile.activitiesError.title')"
-            :description="t('userProfile.activitiesError.description')"
-            @retry="refetchActivities"
-          >
-            <template #action="{ retry }">
-              <Button variant="outline" @click="retry">
-                {{ t('userProfile.activitiesError.retry') }}
-              </Button>
-            </template>
-          </ErrorState>
+          <Card v-else-if="activitiesFailed" padding="none">
+            <ErrorState
+              :title="t('userProfile.activitiesError.title')"
+              :description="t('userProfile.activitiesError.description')"
+              :retry-label="t('userProfile.activitiesError.retry')"
+              @retry="refetchActivities"
+            />
+          </Card>
 
-          <EmptyState
-            v-else-if="activitiesEmpty"
-            :title="
-              isSelf
-                ? t('userProfile.empty.activities.ownTitle')
-                : t('userProfile.empty.activities.otherTitle')
-            "
-            :description="isSelf ? t('userProfile.empty.activities.ownDescription') : undefined"
-          >
-            <template #icon>
-              <ActivityIcon class="size-8" aria-hidden="true" />
-            </template>
-          </EmptyState>
+          <Card v-else-if="activitiesEmpty" padding="none">
+            <EmptyState
+              :title="
+                isSelf
+                  ? t('userProfile.empty.activities.ownTitle')
+                  : t('userProfile.empty.activities.otherTitle')
+              "
+              :description="isSelf ? t('userProfile.empty.activities.ownDescription') : undefined"
+            >
+              <template #icon>
+                <ActivityIcon class="size-8" aria-hidden="true" />
+              </template>
+            </EmptyState>
+          </Card>
 
           <template v-else>
             <HomeActivityCard
@@ -373,14 +371,9 @@ function refetchFollowers(): void {
               v-else-if="followingQuery.isError.value"
               :title="t('userProfile.listError.title')"
               :description="t('userProfile.listError.description')"
+              :retry-label="t('userProfile.listError.retry')"
               @retry="refetchFollowing"
-            >
-              <template #action="{ retry }">
-                <Button variant="outline" @click="retry">
-                  {{ t('userProfile.listError.retry') }}
-                </Button>
-              </template>
-            </ErrorState>
+            />
 
             <EmptyState
               v-else-if="followingEdges.length === 0"
@@ -422,14 +415,9 @@ function refetchFollowers(): void {
               v-else-if="followersQuery.isError.value"
               :title="t('userProfile.listError.title')"
               :description="t('userProfile.listError.description')"
+              :retry-label="t('userProfile.listError.retry')"
               @retry="refetchFollowers"
-            >
-              <template #action="{ retry }">
-                <Button variant="outline" @click="retry">
-                  {{ t('userProfile.listError.retry') }}
-                </Button>
-              </template>
-            </ErrorState>
+            />
 
             <EmptyState
               v-else-if="followerEdges.length === 0"

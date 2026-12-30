@@ -4,8 +4,6 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import {
   Activity as ActivityIcon,
-  ArrowDown,
-  ArrowUp,
   Calendar,
   CalendarDays,
   CalendarRange,
@@ -22,6 +20,7 @@ import type { ActivitySummaryParams } from '@/features/summary/services/summary'
 import type { SummaryViewType } from '@/features/summary/types'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivitySortHeader from '@/features/activities/components/ActivitySortHeader.vue'
 import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
@@ -33,13 +32,13 @@ import SummaryTotals from '@/features/summary/components/SummaryTotals.vue'
 import SummaryTypeBreakdownTable from '@/features/summary/components/SummaryTypeBreakdownTable.vue'
 import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
 import PeriodStepper from '@/components/PeriodStepper.vue'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -330,11 +329,6 @@ const isListEmpty = computed(
 // Any change to the period, type, or sort changes the result set: restart at page 1.
 watch([activityFilters, sortBy, sortOrder], resetPage)
 
-/** Flips the activities sort direction. */
-function toggleSortOrder(): void {
-  sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-}
-
 function refetchSummary(): void {
   void summaryQuery.refetch()
 }
@@ -346,10 +340,7 @@ function refetchList(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('summary.title') }}</h1>
-      <p class="text-body">{{ t('summary.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('summary.title')" :description="t('summary.subtitle')" />
 
     <WeeklyStreakCard
       :streak="weeklyStreak.data.value"
@@ -433,16 +424,13 @@ function refetchList(): void {
     </Card>
 
     <!-- Summary error / loading / content. -->
-    <Card v-if="isSummaryError">
+    <Card v-if="isSummaryError" padding="none">
       <ErrorState
         :title="t('summary.error.title')"
         :description="t('summary.error.description')"
+        :retry-label="t('summary.error.retry')"
         @retry="refetchSummary"
-      >
-        <template #action="{ retry }">
-          <Button variant="outline" size="sm" @click="retry">{{ t('summary.error.retry') }}</Button>
-        </template>
-      </ErrorState>
+      />
     </Card>
 
     <div v-else-if="isSummaryPending" class="flex flex-col gap-3" aria-busy="true">
@@ -469,88 +457,59 @@ function refetchList(): void {
     </template>
 
     <!-- Activities recorded in the selected period (hidden for lifetime). -->
-    <section v-if="showActivities" class="flex flex-col gap-3">
-      <h2 class="text-item-title">{{ t('summary.activities.title') }}</h2>
+    <ListPanel
+      v-if="showActivities"
+      v-model:page="page"
+      :is-loading="isListPending"
+      :is-error="isListError"
+      :is-empty="isListEmpty"
+      :error-title="t('activities.list.error.title')"
+      :error-description="t('activities.list.error.description')"
+      :retry-label="t('activities.list.error.retry')"
+      paginated
+      :total-pages="listTotalPages"
+      @retry="refetchList"
+    >
+      <template #header>
+        <div>
+          <h2 class="px-4 pt-3 text-card-heading">{{ t('summary.activities.title') }}</h2>
+          <ActivitySortHeader
+            v-model:sort-by="sortBy"
+            v-model:sort-order="sortOrder"
+            :total="totalCount"
+            :options="SUMMARY_ACTIVITY_SORT_OPTIONS"
+          />
+        </div>
+      </template>
 
-      <ListPanel
-        v-model:page="page"
-        :is-loading="isListPending"
-        :is-error="isListError"
-        :is-empty="isListEmpty"
-        :error-title="t('activities.list.error.title')"
-        :error-description="t('activities.list.error.description')"
-        :retry-label="t('activities.list.error.retry')"
-        paginated
-        :total-pages="listTotalPages"
-        @retry="refetchList"
-      >
-        <template #header>
-          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <p class="text-hint">{{ t('activities.list.resultCount', { count: totalCount }) }}</p>
-            <div class="flex items-center gap-2">
-              <Label for="summary-activity-sort" class="sr-only">{{
-                t('activities.list.sort.label')
-              }}</Label>
-              <Select
-                id="summary-activity-sort"
-                v-model="sortBy"
-                class="w-auto"
-                :aria-label="t('activities.list.sort.label')"
-              >
-                <option
-                  v-for="option in SUMMARY_ACTIVITY_SORT_OPTIONS"
-                  :key="option.value"
-                  :value="option.value"
-                >
-                  {{ t(option.labelKey) }}
-                </option>
-              </Select>
-              <Button
-                variant="outline"
-                size="icon"
-                :aria-label="
-                  sortOrder === 'desc'
-                    ? t('activities.list.sort.descending')
-                    : t('activities.list.sort.ascending')
-                "
-                @click="toggleSortOrder"
-              >
-                <ArrowDown v-if="sortOrder === 'desc'" class="size-4" aria-hidden="true" />
-                <ArrowUp v-else class="size-4" aria-hidden="true" />
-              </Button>
+      <template #loading>
+        <div class="divide-y divide-border" aria-busy="true">
+          <div v-for="n in 6" :key="n" class="flex items-center gap-3 px-4 py-3">
+            <Skeleton class="size-10 shrink-0 rounded-full" />
+            <div class="flex-1 space-y-2">
+              <Skeleton class="h-4 w-1/3" />
+              <Skeleton class="h-3 w-1/5" />
             </div>
+            <Skeleton class="hidden h-8 w-40 sm:block" />
           </div>
-        </template>
+        </div>
+      </template>
 
-        <template #loading>
-          <div class="divide-y divide-border" aria-busy="true">
-            <div v-for="n in 6" :key="n" class="flex items-center gap-3 px-4 py-3">
-              <Skeleton class="size-10 shrink-0 rounded-full" />
-              <div class="flex-1 space-y-2">
-                <Skeleton class="h-4 w-1/3" />
-                <Skeleton class="h-3 w-1/5" />
-              </div>
-              <Skeleton class="hidden h-8 w-40 sm:block" />
-            </div>
-          </div>
-        </template>
+      <template #empty>
+        <EmptyState :title="t('activities.list.empty.filteredTitle')" variant="filtered">
+          <template #icon>
+            <ActivityIcon class="size-8" aria-hidden="true" />
+          </template>
+        </EmptyState>
+      </template>
 
-        <template #empty>
-          <EmptyState :title="t('activities.list.empty.filteredTitle')" variant="filtered">
-            <template #icon>
-              <ActivityIcon class="size-8" aria-hidden="true" />
-            </template>
-          </EmptyState>
-        </template>
-
-        <ul class="divide-y divide-border">
-          <li v-for="activity in activities" :key="activity.id">
-            <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns">
-              <ActivitySocialBar :activity="activity" :current-user-id="userId" />
-            </ActivityListItem>
-          </li>
-        </ul>
-      </ListPanel>
-    </section>
+      <ul class="divide-y divide-border">
+        <li v-for="activity in activities" :key="activity.id">
+          <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns">
+            <ActivitySocialBar :activity="activity" :current-user-id="userId" />
+          </ActivityListItem>
+        </li>
+      </ul>
+    </ListPanel>
   </section>
 </template>

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Units } from '@/features/activities/utils/format'
 import type { SummaryTypeBreakdownRow } from '@/features/summary/types'
 
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { activityTypeIcon, presentActivityType } from '@/features/activities/utils/activityType'
 import {
@@ -32,9 +32,7 @@ function summaryDuration(seconds: number): string {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <h2 class="text-item-title">{{ t('summary.typeBreakdown.title') }}</h2>
-
+  <SectionCard :title="t('summary.typeBreakdown.title')">
     <p v-if="rows.length === 0" class="text-hint">{{ t('summary.empty.description') }}</p>
 
     <div v-else class="overflow-x-auto">
@@ -96,5 +94,5 @@ function summaryDuration(seconds: number): string {
         </tbody>
       </table>
     </div>
-  </Card>
+  </SectionCard>
 </template>
