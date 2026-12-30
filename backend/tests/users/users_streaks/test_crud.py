@@ -3,17 +3,22 @@
 import uuid
 
 import pytest
-from sqlalchemy import delete
+from sqlalchemy import delete, update
+from sqlalchemy.exc import IntegrityError
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.users.users.models as users_models
+import modules.users.users_streaks.constants as constants
 import modules.users.users_streaks.crud as crud
+import modules.users.users_streaks.models as models
 import modules.users.users_streaks.schema as schema
 from tests._factories.users import make_user
 
 _RUN = activity_constants.ActivityType.RUN
 _RIDE = activity_constants.ActivityType.RIDE
+_DAYS = constants.StreakTargetUnit.DAYS
+_ACTIVITIES = constants.StreakTargetUnit.ACTIVITIES
 
 
 @pytest.fixture
@@ -21,8 +26,8 @@ def user(db):
     return make_user(db)
 
 
-def _update(days=3, activity_types=()):
-    return schema.UserStreakSettingsUpdate(min_active_days_per_week=days, activity_types=list(activity_types))
+def _update(target=3, activity_types=(), *, unit=_DAYS):
+    return schema.UserStreakSettingsUpdate(target_unit=unit, min_per_week=target, activity_types=list(activity_types))
 
 
 class TestDefaults:
@@ -30,7 +35,8 @@ class TestDefaults:
         settings = crud.get_by_user_id(user.id, db)
 
         assert settings is not None
-        assert (settings.user_id, settings.min_active_days_per_week, settings.activity_types) == (user.id, 1, [])
+        assert (settings.user_id, settings.target_unit, settings.min_per_week) == (user.id, _DAYS, 1)
+        assert settings.activity_types == []
         assert settings.version == 1
 
     def test_a_user_without_settings_reads_none(self, db):
@@ -48,9 +54,9 @@ class TestDefaults:
 
 class TestEdit:
     def test_the_settings_are_replaced_and_the_version_moves(self, db, user):
-        updated = crud.edit_settings(user.id, _update(5, [_RIDE, _RUN]), db, if_match='"1"')
+        updated = crud.edit_settings(user.id, _update(12, [_RIDE, _RUN], unit=_ACTIVITIES), db, if_match='"1"')
 
-        assert updated.min_active_days_per_week == 5
+        assert (updated.target_unit, updated.min_per_week) == (_ACTIVITIES, 12)
         assert set(updated.activity_types) == {_RUN, _RIDE}
         assert updated.version == 2
         assert crud.get_by_user_id(user.id, db) == updated
@@ -63,13 +69,23 @@ class TestEdit:
 
         stored = crud.get_by_user_id(user.id, db)
         assert stored is not None
-        assert stored.min_active_days_per_week == 5
+        assert stored.min_per_week == 5
 
     def test_a_system_writer_overwrites_any_version(self, db, user):
         crud.edit_settings(user.id, _update(5), db, if_match="*")
 
-        assert crud.edit_settings(user.id, _update(2), db, if_match="*").min_active_days_per_week == 2
+        assert crud.edit_settings(user.id, _update(2), db, if_match="*").min_per_week == 2
 
     def test_missing_settings_are_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
             crud.edit_settings(uuid.uuid4(), _update(), db, if_match="*")
+
+
+@pytest.mark.parametrize(
+    ("unit", "target"), [("days", 0), ("days", 8), ("activities", 0), ("activities", 22), ("weeks", 1)]
+)
+def test_the_database_refuses_a_target_no_unit_allows(db, user, unit, target):
+    settings = models.UsersStreakSettings
+
+    with pytest.raises(IntegrityError):
+        db.execute(update(settings).where(settings.user_id == user.id).values(target_unit=unit, min_per_week=target))

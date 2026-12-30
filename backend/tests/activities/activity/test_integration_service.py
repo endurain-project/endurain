@@ -177,7 +177,7 @@ class TestReadsForOtherModules:
         )
 
         own, followers, strangers = (
-            activity_integration.count_weekly_active_days(
+            activity_integration.count_weekly_activity(
                 owner.id, requester.id, db, first_weekday_index=0, activity_types=[], started_by=_NOW
             )
             for requester in (owner, other, make_user(db))

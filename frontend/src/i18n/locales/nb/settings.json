@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Ukentlig rekke",
-      "subtitle": "Behold rekken ved å være aktiv på nok dager hver uke. Uker begynner på den første ukedagen i profilen din.",
-      "minActiveDays": "Aktive dager per uke",
-      "minActiveDaysHint": "Dager med minst én aktivitet. To aktiviteter samme dag teller som én dag.",
-      "minActiveDaysInvalid": "Skriv inn et heltall mellom 1 og {max}.",
+      "subtitle": "Behold rekken ved å nå det ukentlige målet ditt. Uker begynner på den første ukedagen i profilen din.",
+      "targetUnit": "Hva som teller",
+      "days": {
+        "label": "Aktive dager",
+        "perWeek": "Aktive dager per uke",
+        "hint": "Dager med minst én aktivitet. To aktiviteter samme dag teller som én dag."
+      },
+      "activities": {
+        "label": "Aktiviteter",
+        "perWeek": "Aktiviteter per uke",
+        "hint": "Hver aktivitet teller, også flere på samme dag. En multisportaktivitet teller som én."
+      },
+      "targetInvalid": "Skriv inn et heltall mellom 1 og {max}.",
       "allTypes": "Tell alle aktivitetstyper",
       "typesLegend": "Aktivitetstyper som teller ({count} valgt)",
       "typesRequired": "Velg minst én aktivitetstype, eller tell alle typer.",

@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Serie săptămânală",
-      "subtitle": "Păstrează-ți seria fiind activ în suficiente zile din fiecare săptămână. Săptămânile încep în prima zi a săptămânii din profilul tău.",
-      "minActiveDays": "Zile active pe săptămână",
-      "minActiveDaysHint": "Zile cu cel puțin o activitate. Două activități în aceeași zi contează ca o singură zi.",
-      "minActiveDaysInvalid": "Introdu un număr întreg între 1 și {max}.",
+      "subtitle": "Păstrează-ți seria atingându-ți obiectivul săptămânal. Săptămânile încep în prima zi a săptămânii din profilul tău.",
+      "targetUnit": "Ce contează",
+      "days": {
+        "label": "Zile active",
+        "perWeek": "Zile active pe săptămână",
+        "hint": "Zile cu cel puțin o activitate. Două activități în aceeași zi contează ca o singură zi."
+      },
+      "activities": {
+        "label": "Activități",
+        "perWeek": "Activități pe săptămână",
+        "hint": "Fiecare activitate contează, chiar și mai multe în aceeași zi. O activitate multisport contează ca una."
+      },
+      "targetInvalid": "Introdu un număr întreg între 1 și {max}.",
       "allTypes": "Ia în calcul toate tipurile de activitate",
       "typesLegend": "Tipuri de activitate luate în calcul ({count} selectate)",
       "typesRequired": "Selectează cel puțin un tip de activitate sau ia în calcul toate tipurile.",

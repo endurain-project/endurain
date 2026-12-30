@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Weekly streak",
-      "subtitle": "Keep your streak by being active on enough days every week. Weeks start on the first day of the week in your profile.",
-      "minActiveDays": "Active days per week",
-      "minActiveDaysHint": "Days with at least one activity. Two activities on the same day count as one day.",
-      "minActiveDaysInvalid": "Enter a whole number between 1 and {max}.",
+      "subtitle": "Keep your streak by reaching your weekly target. Weeks start on the first day of the week in your profile.",
+      "targetUnit": "What counts",
+      "days": {
+        "label": "Active days",
+        "perWeek": "Active days per week",
+        "hint": "Days with at least one activity. Two activities on the same day count as one day."
+      },
+      "activities": {
+        "label": "Activities",
+        "perWeek": "Activities per week",
+        "hint": "Every activity counts, also several on the same day. A multisport activity counts as one."
+      },
+      "targetInvalid": "Enter a whole number between 1 and {max}.",
       "allTypes": "Count every activity type",
       "typesLegend": "Activity types that count ({count} selected)",
       "typesRequired": "Select at least one activity type, or count every type.",

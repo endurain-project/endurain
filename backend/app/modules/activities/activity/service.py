@@ -337,7 +337,7 @@ def user_profile_summary(
     )
 
 
-def count_weekly_active_days(
+def count_weekly_activity(
     user_id: uuid.UUID,
     requester_user_id: uuid.UUID,
     db: Session,
@@ -346,7 +346,7 @@ def count_weekly_active_days(
     activity_types: Sequence[activity_constants.ActivityType],
     started_by: datetime,
 ) -> list[activity_contracts.ActiveWeek]:
-    """Count on how many days of each week a user was active, as far as the requester may see.
+    """Count the activities of each week of a user and the days they were active, as far as the requester may see.
 
     Args:
         user_id: The activities' owner.
@@ -360,7 +360,7 @@ def count_weekly_active_days(
         One entry per week with at least one activity that counts, oldest first.
     """
     is_owner = user_id == requester_user_id
-    return activity_crud.count_active_days_per_local_week(
+    return activity_crud.count_activity_per_local_week(
         user_id,
         db,
         first_weekday_index=first_weekday_index,

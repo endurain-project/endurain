@@ -3,7 +3,7 @@
 import uuid
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, ValidationInfo, field_validator
 
 import modules.activities.activity.constants as activity_constants
 import modules.users.users_streaks.constants as streaks_constants
@@ -13,15 +13,19 @@ class UserStreakSettingsBase(BaseModel):
     """What a week needs to keep a user's streak.
 
     Attributes:
-        min_active_days_per_week: The days a week that need an activity.
+        target_unit: What the target counts, days with an activity or activities.
+        min_per_week: The days or activities a week needs.
         activity_types: The activity types that count; empty when every type does.
     """
 
-    min_active_days_per_week: StrictInt = Field(
+    target_unit: streaks_constants.StreakTargetUnit = Field(
+        ..., description="What the weekly target counts: days with at least one activity, or activities"
+    )
+    min_per_week: StrictInt = Field(
         ...,
         ge=1,
-        le=streaks_constants.DAYS_PER_WEEK,
-        description="Days a week that need at least one activity to keep the streak",
+        le=max(streaks_constants.MAX_PER_WEEK.values()),
+        description="Days or activities a week needs to keep the streak; at most 7 days or 21 activities",
     )
     activity_types: list[activity_constants.ActivityType] = Field(
         ...,
@@ -37,6 +41,26 @@ class UserStreakSettingsUpdate(UserStreakSettingsBase):
 
     Inherits all attributes from UserStreakSettingsBase.
     """
+
+    @field_validator("min_per_week")
+    @classmethod
+    def _refuse_more_than_the_unit_allows(cls, value: int, info: ValidationInfo) -> int:
+        """Refuse a target above the highest one of its unit.
+
+        Args:
+            value: The target sent.
+            info: The fields validated so far; the unit is missing when it was refused itself.
+
+        Returns:
+            The target.
+
+        Raises:
+            ValueError: If the target is too high.
+        """
+        unit = info.data.get("target_unit")
+        if unit is not None and value > streaks_constants.MAX_PER_WEEK[unit]:
+            raise ValueError(f"Must be at most {streaks_constants.MAX_PER_WEEK[unit]} when counting {unit.value}")
+        return value
 
     @field_validator("activity_types")
     @classmethod
@@ -71,13 +95,13 @@ class UserStreakWeekRead(BaseModel):
 
     Attributes:
         start_date: First day of the week.
-        active_day_count: Days of the week with an activity that counts.
+        count: Days with an activity, or activities, of the week, as the target counts them.
         is_met: Whether the week reached the weekly target.
     """
 
     start_date: date = Field(..., description="First day of the week, in the owner's calendar")
-    active_day_count: StrictInt = Field(
-        ..., ge=0, le=streaks_constants.DAYS_PER_WEEK, description="Days of the week with an activity that counts"
+    count: StrictInt = Field(
+        ..., ge=0, description="Days with an activity, or activities, of the week, as the target counts them"
     )
     is_met: StrictBool = Field(..., description="Whether the week reached the weekly target")
 
@@ -94,10 +118,11 @@ class UserStreakRead(BaseModel):
         longest_streak_start_date: First day of the longest streak's first week, or None without one.
         longest_streak_end_date: First day of the longest streak's last week, or None without one.
         current_week_start_date: First day of the current week.
-        current_week_active_day_count: Days of the current week with an activity that counts.
+        current_week_count: Days with an activity, or activities, of the current week, as the target counts them.
         is_current_week_met: Whether the current week reached the target.
         is_at_risk: Whether a streak is running and the current week has not reached the target.
-        min_active_days_per_week: The owner's weekly target.
+        target_unit: What the owner's weekly target counts, days with an activity or activities.
+        min_per_week: The owner's weekly target.
         recent_weeks: The latest weeks, oldest first, ending with the current one.
     """
 
@@ -119,21 +144,21 @@ class UserStreakRead(BaseModel):
         ..., description="First day of the longest streak's last week, or null without one"
     )
     current_week_start_date: date = Field(..., description="First day of the current week, in the owner's calendar")
-    current_week_active_day_count: StrictInt = Field(
-        ...,
-        ge=0,
-        le=streaks_constants.DAYS_PER_WEEK,
-        description="Days of the current week with an activity that counts",
+    current_week_count: StrictInt = Field(
+        ..., ge=0, description="Days with an activity, or activities, of the current week, as the target counts them"
     )
     is_current_week_met: StrictBool = Field(..., description="Whether the current week reached the weekly target")
     is_at_risk: StrictBool = Field(
         ..., description="Whether a streak is running and the current week has not reached the weekly target"
     )
-    min_active_days_per_week: StrictInt = Field(
+    target_unit: streaks_constants.StreakTargetUnit = Field(
+        ..., description="What the weekly target counts: days with at least one activity, or activities"
+    )
+    min_per_week: StrictInt = Field(
         ...,
         ge=1,
-        le=streaks_constants.DAYS_PER_WEEK,
-        description="Days a week that need at least one activity to keep the streak",
+        le=max(streaks_constants.MAX_PER_WEEK.values()),
+        description="Days or activities a week needs to keep the streak; at most 7 days or 21 activities",
     )
     recent_weeks: list[UserStreakWeekRead] = Field(
         ...,

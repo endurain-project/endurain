@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Personīgais rekords",
     "loadError": "Neizdevās ielādēt jūsu sēriju",
-    "status": {
+    "days": {
       "met": "Šīs nedēļas mērķis sasniegts: {count} aktīvu dienu | Šīs nedēļas mērķis sasniegts: {count} aktīva diena | Šīs nedēļas mērķis sasniegts: {count} aktīvas dienas",
-      "progress": "{days} no {target} dienām šonedēļ | {days} no {target} dienas šonedēļ | {days} no {target} dienām šonedēļ",
-      "atRisk": "Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvu dienu | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīva diena | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvas dienas"
+      "progress": "{done} no {target} dienām šonedēļ | {done} no {target} dienas šonedēļ | {done} no {target} dienām šonedēļ",
+      "atRisk": "Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvu dienu | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīva diena | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvas dienas",
+      "weekMet": "Nedēļa no {date}: {count} aktīvu dienu, mērķis sasniegts | Nedēļa no {date}: {count} aktīva diena, mērķis sasniegts | Nedēļa no {date}: {count} aktīvas dienas, mērķis sasniegts",
+      "weekMissed": "Nedēļa no {date}: {count} aktīvu dienu | Nedēļa no {date}: {count} aktīva diena | Nedēļa no {date}: {count} aktīvas dienas"
+    },
+    "activities": {
+      "met": "Šīs nedēļas mērķis sasniegts: {count} aktivitātes | Šīs nedēļas mērķis sasniegts: {count} aktivitāte | Šīs nedēļas mērķis sasniegts: {count} aktivitātes",
+      "progress": "{done} no {target} aktivitātēm šonedēļ | {done} no {target} aktivitātes šonedēļ | {done} no {target} aktivitātēm šonedēļ",
+      "atRisk": "Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktivitātes | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktivitāte | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktivitātes",
+      "weekMet": "Nedēļa no {date}: {count} aktivitātes, mērķis sasniegts | Nedēļa no {date}: {count} aktivitāte, mērķis sasniegts | Nedēļa no {date}: {count} aktivitātes, mērķis sasniegts",
+      "weekMissed": "Nedēļa no {date}: {count} aktivitātes | Nedēļa no {date}: {count} aktivitāte | Nedēļa no {date}: {count} aktivitātes"
     },
     "longest": {
       "none": "Sērijas vēl nav. Reģistrējiet aktivitāti, lai to sāktu!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Pēdējās nedēļas",
-      "weeksAgo": "pirms {count} nedēļām",
-      "weekMet": "Nedēļa no {date}: {count} aktīvu dienu, mērķis sasniegts | Nedēļa no {date}: {count} aktīva diena, mērķis sasniegts | Nedēļa no {date}: {count} aktīvas dienas, mērķis sasniegts",
-      "weekMissed": "Nedēļa no {date}: {count} aktīvu dienu | Nedēļa no {date}: {count} aktīva diena | Nedēļa no {date}: {count} aktīvas dienas"
+      "weeksAgo": "pirms {count} nedēļām"
     }
   }
 }

@@ -482,7 +482,7 @@ def get_user_profile_summary(
     return activity_service.user_profile_summary(user_id, requester_user_id, db, anchor=anchor)
 
 
-def count_weekly_active_days(
+def count_weekly_activity(
     user_id: uuid.UUID,
     requester_user_id: uuid.UUID,
     db: Session,
@@ -491,7 +491,7 @@ def count_weekly_active_days(
     activity_types: Sequence[activity_constants.ActivityType],
     started_by: datetime,
 ) -> list[activity_contracts.ActiveWeek]:
-    """Count on how many days of each week a user was active.
+    """Count the activities of each week of a user and the days they were active.
 
     Another user counts only the activities they may see, without the ones that hide their start time.
 
@@ -506,7 +506,7 @@ def count_weekly_active_days(
     Returns:
         One entry per week with at least one activity that counts, oldest first.
     """
-    return activity_service.count_weekly_active_days(
+    return activity_service.count_weekly_activity(
         user_id,
         requester_user_id,
         db,

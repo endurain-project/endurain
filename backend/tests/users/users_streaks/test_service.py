@@ -9,6 +9,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.users.users.crud as users_crud
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as privacy_schema
+import modules.users.users_streaks.constants as constants
 import modules.users.users_streaks.integration_service as integration_service
 import modules.users.users_streaks.schema as schema
 import modules.users.users_streaks.service as service
@@ -19,6 +20,8 @@ from tests.users.users_streaks.conftest import NOW
 
 _TYPE = activity_constants.ActivityType
 _VISIBILITY = activity_constants.ActivityVisibility
+_DAYS = constants.StreakTargetUnit.DAYS
+_ACTIVITIES = constants.StreakTargetUnit.ACTIVITIES
 
 
 @pytest.fixture
@@ -37,8 +40,8 @@ def _run_on(db, user, *days, **fields):
         make_activity_at(db, user.id, datetime(2025, 3, day, 8, tzinfo=UTC), **fields)
 
 
-def _aim(db, user, days, activity_types=()):
-    update = schema.UserStreakSettingsUpdate(min_active_days_per_week=days, activity_types=list(activity_types))
+def _aim(db, user, target, activity_types=(), *, unit=_DAYS):
+    update = schema.UserStreakSettingsUpdate(target_unit=unit, min_per_week=target, activity_types=list(activity_types))
     return service.edit_settings(user.id, update, db, if_match="*")
 
 
@@ -56,7 +59,7 @@ class TestOwnStreak:
         streak = service.read_own_streak(user.id, db, now=NOW)
 
         assert (streak.current_streak_weeks, streak.current_streak_start_date) == (2, date(2025, 3, 3))
-        assert (streak.current_week_start_date, streak.current_week_active_day_count) == (date(2025, 3, 10), 1)
+        assert (streak.current_week_start_date, streak.current_week_count) == (date(2025, 3, 10), 1)
 
     def test_only_the_chosen_types_count(self, db, user):
         _run_on(db, user, 4)
@@ -70,7 +73,7 @@ class TestOwnStreak:
     def test_an_activity_that_has_not_started_does_not_count(self, db, user):
         make_activity_at(db, user.id, NOW + timedelta(hours=1))
 
-        assert service.read_own_streak(user.id, db, now=NOW).current_week_active_day_count == 0
+        assert service.read_own_streak(user.id, db, now=NOW).current_week_count == 0
 
     def test_an_activity_whose_week_began_before_the_owners_counts_in_the_current_week(self, db, user):
         # Sunday 16 March for the owner in UTC, and already Monday in Kiritimati (UTC+14), where the activity is.
@@ -80,7 +83,7 @@ class TestOwnStreak:
 
         streak = service.read_own_streak(user.id, db, now=sunday)
 
-        assert (streak.current_week_start_date, streak.current_week_active_day_count) == (date(2025, 3, 17), 1)
+        assert (streak.current_week_start_date, streak.current_week_count) == (date(2025, 3, 17), 1)
         assert streak.current_streak_weeks == 2
 
     def test_a_new_target_applies_to_the_past_weeks_at_once(self, db, user):
@@ -91,6 +94,18 @@ class TestOwnStreak:
 
         streak = service.read_own_streak(user.id, db, now=NOW)
         assert (streak.current_streak_weeks, streak.longest_streak_weeks) == (1, 1)
+
+    def test_changing_what_the_target_counts_applies_to_the_past_weeks_at_once(self, db, user):
+        # Two runs on the Monday of last week and two on the Monday of this one.
+        _run_on(db, user, 3, 3, 10, 10)
+        _aim(db, user, 2)
+        by_days = service.read_own_streak(user.id, db, now=NOW)
+
+        _aim(db, user, 2, unit=_ACTIVITIES)
+
+        by_activities = service.read_own_streak(user.id, db, now=NOW)
+        assert (by_days.current_streak_weeks, by_days.current_week_count) == (0, 1)
+        assert (by_activities.current_streak_weeks, by_activities.current_week_count) == (2, 2)
 
     def test_changing_the_first_day_of_the_week_regroups_the_past_weeks(self, db, user):
         # A Saturday, the Sunday after it and the Monday after that.
@@ -128,7 +143,7 @@ class TestAnotherUsersStreak:
         make_follow(db, follower.id, user.id, accepted=True)
 
         counts = [
-            integration_service.read_streak(user.id, reader.id, db, now=NOW).current_week_active_day_count
+            integration_service.read_streak(user.id, reader.id, db, now=NOW).current_week_count
             for reader in (viewer, follower, user)
         ]
 
@@ -142,33 +157,30 @@ class TestSettings:
         with pytest.raises(core_exceptions.PreconditionFailedError):
             service.edit_settings(
                 user.id,
-                schema.UserStreakSettingsUpdate(min_active_days_per_week=2, activity_types=[]),
+                schema.UserStreakSettingsUpdate(target_unit=_DAYS, min_per_week=2, activity_types=[]),
                 db,
                 if_match='"1"',
             )
 
-        assert service.get_settings(user.id, db).min_active_days_per_week == 4
+        assert service.get_settings(user.id, db).min_per_week == 4
 
 
 class TestProfileArchive:
     def test_the_exported_settings_replace_the_ones_of_the_importing_account(self, db, user, viewer):
-        _aim(db, user, 4, [_TYPE.RUN])
+        _aim(db, user, 12, [_TYPE.RUN], unit=_ACTIVITIES)
         records = [row.model_dump(mode="json") for row in integration_service.export_settings(user.id, db)]
 
         assert integration_service.restore_profile_records(records, viewer.id, {}, db) == 1
 
         restored = service.get_settings(viewer.id, db)
-        assert (restored.user_id, restored.min_active_days_per_week, restored.activity_types) == (
-            viewer.id,
-            4,
-            [_TYPE.RUN],
-        )
+        assert (restored.user_id, restored.activity_types) == (viewer.id, [_TYPE.RUN])
+        assert (restored.target_unit, restored.min_per_week) == (_ACTIVITIES, 12)
 
     @pytest.mark.parametrize(
         "record",
-        [{"min_active_days_per_week": 9, "activity_types": []}, {"min_active_days_per_week": 3}, {}],
+        [{"target_unit": "days", "min_per_week": 9, "activity_types": []}, {"min_per_week": 3}, {}],
         ids=["out of range", "missing field", "empty"],
     )
     def test_an_invalid_record_is_skipped(self, db, user, record):
         assert integration_service.restore_profile_records([record], user.id, {}, db) == 0
-        assert service.get_settings(user.id, db).min_active_days_per_week == 1
+        assert service.get_settings(user.id, db).min_per_week == 1

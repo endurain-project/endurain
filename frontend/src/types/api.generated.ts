@@ -3805,8 +3805,9 @@ export interface paths {
          * Read Profile Streak
          * @description Return the authenticated user's weekly streak.
          *
-         *     The streak is the number of weeks in a row with activities on at least as many days as the user's weekly target.
-         *     The answer has the current and the longest streak, the progress of the current week and the last 12 weeks.
+         *     The streak is the number of weeks in a row that reached the user's weekly target, which counts days with an
+         *     activity or activities. The answer has the current and the longest streak, the progress of the current week and
+         *     the last 12 weeks.
          */
         get: operations["read_profile_streak"];
         put?: never;
@@ -3826,7 +3827,7 @@ export interface paths {
         };
         /**
          * Read Profile Streak Settings
-         * @description Return what a week needs to keep the authenticated user's streak: its active days and the types that count.
+         * @description Return what a week needs to keep the authenticated user's streak: its target and the types that count.
          */
         get: operations["read_profile_streak_settings"];
         /**
@@ -17528,6 +17529,16 @@ export interface components {
             user_id: string;
         };
         /**
+         * StreakTargetUnit
+         * @description What a weekly target counts.
+         *
+         *     Attributes:
+         *         DAYS: Days with at least one activity.
+         *         ACTIVITIES: Activities, also several on a day.
+         * @enum {string}
+         */
+        StreakTargetUnit: "days" | "activities";
+        /**
          * SummaryPeriod
          * @description The periods an activity summary covers.
          *
@@ -20204,10 +20215,11 @@ export interface components {
          *         longest_streak_start_date: First day of the longest streak's first week, or None without one.
          *         longest_streak_end_date: First day of the longest streak's last week, or None without one.
          *         current_week_start_date: First day of the current week.
-         *         current_week_active_day_count: Days of the current week with an activity that counts.
+         *         current_week_count: Days with an activity, or activities, of the current week, as the target counts them.
          *         is_current_week_met: Whether the current week reached the target.
          *         is_at_risk: Whether a streak is running and the current week has not reached the target.
-         *         min_active_days_per_week: The owner's weekly target.
+         *         target_unit: What the owner's weekly target counts, days with an activity or activities.
+         *         min_per_week: The owner's weekly target.
          *         recent_weeks: The latest weeks, oldest first, ending with the current one.
          */
         UserStreakRead: {
@@ -20222,10 +20234,10 @@ export interface components {
              */
             current_streak_weeks: number;
             /**
-             * Current Week Active Day Count
-             * @description Days of the current week with an activity that counts
+             * Current Week Count
+             * @description Days with an activity, or activities, of the current week, as the target counts them
              */
-            current_week_active_day_count: number;
+            current_week_count: number;
             /**
              * Current Week Start Date
              * Format: date
@@ -20258,15 +20270,17 @@ export interface components {
              */
             longest_streak_weeks: number;
             /**
-             * Min Active Days Per Week
-             * @description Days a week that need at least one activity to keep the streak
+             * Min Per Week
+             * @description Days or activities a week needs to keep the streak; at most 7 days or 21 activities
              */
-            min_active_days_per_week: number;
+            min_per_week: number;
             /**
              * Recent Weeks
              * @description The latest weeks, oldest first, ending with the current week
              */
             recent_weeks: components["schemas"]["UserStreakWeekRead"][];
+            /** @description What the weekly target counts: days with at least one activity, or activities */
+            target_unit: components["schemas"]["StreakTargetUnit"];
         };
         /**
          * UserStreakSettingsRead
@@ -20290,10 +20304,12 @@ export interface components {
              */
             readonly id: string;
             /**
-             * Min Active Days Per Week
-             * @description Days a week that need at least one activity to keep the streak
+             * Min Per Week
+             * @description Days or activities a week needs to keep the streak; at most 7 days or 21 activities
              */
-            min_active_days_per_week: number;
+            min_per_week: number;
+            /** @description What the weekly target counts: days with at least one activity, or activities */
+            target_unit: components["schemas"]["StreakTargetUnit"];
             /**
              * User Id
              * Format: uuid
@@ -20319,10 +20335,12 @@ export interface components {
              */
             activity_types: components["schemas"]["ActivityType"][];
             /**
-             * Min Active Days Per Week
-             * @description Days a week that need at least one activity to keep the streak
+             * Min Per Week
+             * @description Days or activities a week needs to keep the streak; at most 7 days or 21 activities
              */
-            min_active_days_per_week: number;
+            min_per_week: number;
+            /** @description What the weekly target counts: days with at least one activity, or activities */
+            target_unit: components["schemas"]["StreakTargetUnit"];
         };
         /**
          * UserStreakWeekRead
@@ -20330,15 +20348,15 @@ export interface components {
          *
          *     Attributes:
          *         start_date: First day of the week.
-         *         active_day_count: Days of the week with an activity that counts.
+         *         count: Days with an activity, or activities, of the week, as the target counts them.
          *         is_met: Whether the week reached the weekly target.
          */
         UserStreakWeekRead: {
             /**
-             * Active Day Count
-             * @description Days of the week with an activity that counts
+             * Count
+             * @description Days with an activity, or activities, of the week, as the target counts them
              */
-            active_day_count: number;
+            count: number;
             /**
              * Is Met
              * @description Whether the week reached the weekly target

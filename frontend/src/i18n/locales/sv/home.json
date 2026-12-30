@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Personligt rekord",
     "loadError": "Kunde inte ladda din svit",
-    "status": {
+    "days": {
       "met": "Klart för den här veckan: {count} aktiv dag | Klart för den här veckan: {count} aktiva dagar",
-      "progress": "{days} av {target} dag den här veckan | {days} av {target} dagar den här veckan",
-      "atRisk": "För att behålla din svit behövs den här veckan: {remaining} aktiv dag till | För att behålla din svit behövs den här veckan: {remaining} aktiva dagar till"
+      "progress": "{done} av {target} dag den här veckan | {done} av {target} dagar den här veckan",
+      "atRisk": "För att behålla din svit behövs den här veckan: {remaining} aktiv dag till | För att behålla din svit behövs den här veckan: {remaining} aktiva dagar till",
+      "weekMet": "Veckan från {date}: {count} aktiv dag, målet nått | Veckan från {date}: {count} aktiva dagar, målet nått",
+      "weekMissed": "Veckan från {date}: {count} aktiv dag | Veckan från {date}: {count} aktiva dagar"
+    },
+    "activities": {
+      "met": "Klart för den här veckan: {count} aktivitet | Klart för den här veckan: {count} aktiviteter",
+      "progress": "{done} av {target} aktivitet den här veckan | {done} av {target} aktiviteter den här veckan",
+      "atRisk": "För att behålla din svit behövs den här veckan: {remaining} aktivitet till | För att behålla din svit behövs den här veckan: {remaining} aktiviteter till",
+      "weekMet": "Veckan från {date}: {count} aktivitet, målet nått | Veckan från {date}: {count} aktiviteter, målet nått",
+      "weekMissed": "Veckan från {date}: {count} aktivitet | Veckan från {date}: {count} aktiviteter"
     },
     "longest": {
       "none": "Ingen svit än. Logga en aktivitet för att starta en!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Senaste veckorna",
-      "weeksAgo": "för {count} veckor sedan",
-      "weekMet": "Veckan från {date}: {count} aktiv dag, målet nått | Veckan från {date}: {count} aktiva dagar, målet nått",
-      "weekMissed": "Veckan från {date}: {count} aktiv dag | Veckan från {date}: {count} aktiva dagar"
+      "weeksAgo": "för {count} veckor sedan"
     }
   }
 }

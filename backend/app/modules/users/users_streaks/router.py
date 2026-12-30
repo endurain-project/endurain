@@ -26,8 +26,9 @@ def read_profile_streak(
 ) -> streaks_schema.UserStreakRead:
     """Return the authenticated user's weekly streak.
 
-    The streak is the number of weeks in a row with activities on at least as many days as the user's weekly target.
-    The answer has the current and the longest streak, the progress of the current week and the last 12 weeks.
+    The streak is the number of weeks in a row that reached the user's weekly target, which counts days with an
+    activity or activities. The answer has the current and the longest streak, the progress of the current week and
+    the last 12 weeks.
     """
     return streaks_service.read_own_streak(token_user_id, db, now=clock.now())
 
@@ -42,7 +43,7 @@ def read_profile_streak_settings(
     db: core_dependencies.DbSession,
     response: Response,
 ) -> streaks_schema.UserStreakSettingsRead:
-    """Return what a week needs to keep the authenticated user's streak: its active days and the types that count."""
+    """Return what a week needs to keep the authenticated user's streak: its target and the types that count."""
     settings = streaks_service.get_settings(token_user_id, db)
     core_etag.set_etag(response, settings.version)
     return settings

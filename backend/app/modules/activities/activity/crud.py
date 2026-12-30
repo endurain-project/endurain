@@ -335,7 +335,7 @@ def count_user_activities(
     return count or 0
 
 
-def count_active_days_per_local_week(
+def count_activity_per_local_week(
     user_id: uuid.UUID,
     db: Session,
     *,
@@ -345,11 +345,11 @@ def count_active_days_per_local_week(
     user_is_owner: bool,
     followee_ids: Sequence[uuid.UUID] | None,
 ) -> list[activity_contracts.ActiveWeek]:
-    """Count on how many days of each week a user started an activity, in the database.
+    """Count the activities a user started in each week and the days they started them on, in the database.
 
-    The day of an activity is the one it started on in its own timezone, and several activities on a day count once.
-    A multisport activity counts under its own type and under the types of its legs. An activity hidden from everyone
-    counts for nobody, its owner included.
+    The day of an activity is the one it started on in its own timezone. A multisport activity counts under its own
+    type and under the types of its legs, and as one activity however many of them match. An activity hidden from
+    everyone counts for nobody, its owner included.
 
     Args:
         user_id: Owner user ID.
@@ -370,7 +370,11 @@ def count_active_days_per_local_week(
     local_start = activity_query.local_start_time_expression()
     # date_trunc starts a week on Monday, so the days are moved back to put the first weekday there, and forth again.
     week_start = func.date(func.date_trunc("week", local_start - shift) + shift).label("week_start")
-    stmt = select(week_start, func.count(distinct(func.date(local_start)))).where(
+    stmt = select(
+        week_start,
+        func.count(distinct(func.date(local_start))),
+        func.count(distinct(func.coalesce(activity.parent_activity_id, activity.id))),
+    ).where(
         activity.user_id == user_id,
         activity.is_hidden.is_(False),
         activity.start_time <= started_by,

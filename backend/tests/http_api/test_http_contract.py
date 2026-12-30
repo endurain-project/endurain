@@ -261,7 +261,7 @@ _VERSIONED = [
         "/profile/streak-settings",
         lambda c: "/profile/streak-settings",
         "PUT",
-        lambda c: {"min_active_days_per_week": 3, "activity_types": ["run"]},
+        lambda c: {"target_unit": "days", "min_per_week": 3, "activity_types": ["run"]},
     ),
     Versioned("profile", "/profile", lambda c: "/profile", "PATCH", lambda c: {"name": "Renamed"}),
     Versioned(

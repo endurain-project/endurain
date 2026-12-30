@@ -18,6 +18,7 @@ import core.logger as core_logger
 import modules.activities.activity.integration_service as activities_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
+import modules.users.users_streaks.constants as streaks_constants
 import modules.users.users_streaks.crud as streaks_crud
 import modules.users.users_streaks.schema as streaks_schema
 import modules.users.users_streaks.utils as streaks_utils
@@ -156,7 +157,7 @@ def _calculate(
     """Calculate a user's streak from the activities the requester may see."""
     settings = get_settings(user_id, db)
     user = users_integration.require_user(user_id, db)
-    weeks = activities_integration.count_weekly_active_days(
+    weeks = activities_integration.count_weekly_activity(
         user_id,
         requester_user_id,
         db,
@@ -164,8 +165,11 @@ def _calculate(
         activity_types=settings.activity_types,
         started_by=now,
     )
-    active_days = {week.week_start: week.active_day_count for week in weeks}
+    counts_days = settings.target_unit is streaks_constants.StreakTargetUnit.DAYS
+    counts = {week.week_start: week.active_day_count if counts_days else week.activity_count for week in weeks}
     owner_week = core_calendar.get_week_start(users_integration.local_today(user_id, db), user.first_day_of_week)
     # An activity started in a timezone ahead of the owner's may already be in the week after the owner's.
-    current_week = max([owner_week, *active_days])
-    return streaks_utils.calculate_weekly_streak(active_days, current_week, settings.min_active_days_per_week)
+    current_week = max([owner_week, *counts])
+    return streaks_utils.calculate_weekly_streak(
+        counts, current_week, target_unit=settings.target_unit, min_per_week=settings.min_per_week
+    )

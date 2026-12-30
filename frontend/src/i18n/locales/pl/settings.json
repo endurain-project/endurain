@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Seria tygodniowa",
-      "subtitle": "Utrzymuj serię, ćwicząc przez wystarczającą liczbę dni w każdym tygodniu. Tygodnie zaczynają się od pierwszego dnia tygodnia z Twojego profilu.",
-      "minActiveDays": "Aktywne dni w tygodniu",
-      "minActiveDaysHint": "Dni z co najmniej jedną aktywnością. Dwie aktywności tego samego dnia liczą się jako jeden dzień.",
-      "minActiveDaysInvalid": "Podaj liczbę całkowitą od 1 do {max}.",
+      "subtitle": "Utrzymuj serię, osiągając swój cel w każdym tygodniu. Tygodnie zaczynają się od pierwszego dnia tygodnia z Twojego profilu.",
+      "targetUnit": "Co się liczy",
+      "days": {
+        "label": "Aktywne dni",
+        "perWeek": "Aktywne dni w tygodniu",
+        "hint": "Dni z co najmniej jedną aktywnością. Dwie aktywności tego samego dnia liczą się jako jeden dzień."
+      },
+      "activities": {
+        "label": "Aktywności",
+        "perWeek": "Aktywności w tygodniu",
+        "hint": "Liczy się każda aktywność, także kilka tego samego dnia. Aktywność multisport liczy się jako jedna."
+      },
+      "targetInvalid": "Podaj liczbę całkowitą od 1 do {max}.",
       "allTypes": "Licz wszystkie typy aktywności",
       "typesLegend": "Typy aktywności, które się liczą (wybrano: {count})",
       "typesRequired": "Wybierz co najmniej jeden typ aktywności lub licz wszystkie typy.",

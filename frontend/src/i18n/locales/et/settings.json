@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Nädalaseeria",
-      "subtitle": "Hoia oma seeriat, olles igal nädalal piisavalt paljudel päevadel aktiivne. Nädalad algavad sinu profiilis määratud nädala esimesest päevast.",
-      "minActiveDays": "Aktiivseid päevi nädalas",
-      "minActiveDaysHint": "Päevad, kus on vähemalt üks tegevus. Kaks tegevust samal päeval loetakse üheks päevaks.",
-      "minActiveDaysInvalid": "Sisesta täisarv vahemikus 1 kuni {max}.",
+      "subtitle": "Hoia oma seeriat, täites igal nädalal oma eesmärgi. Nädalad algavad sinu profiilis määratud nädala esimesest päevast.",
+      "targetUnit": "Mis läheb arvesse",
+      "days": {
+        "label": "Aktiivsed päevad",
+        "perWeek": "Aktiivseid päevi nädalas",
+        "hint": "Päevad, kus on vähemalt üks tegevus. Kaks tegevust samal päeval loetakse üheks päevaks."
+      },
+      "activities": {
+        "label": "Tegevused",
+        "perWeek": "Tegevusi nädalas",
+        "hint": "Arvesse läheb iga tegevus, ka mitu samal päeval. Mitmeala tegevus loetakse üheks."
+      },
+      "targetInvalid": "Sisesta täisarv vahemikus 1 kuni {max}.",
       "allTypes": "Arvesta kõiki tegevuse tüüpe",
       "typesLegend": "Arvesse minevad tegevuse tüübid (valitud {count})",
       "typesRequired": "Vali vähemalt üks tegevuse tüüp või arvesta kõiki tüüpe.",

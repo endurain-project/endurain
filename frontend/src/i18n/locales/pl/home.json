@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Rekord życiowy",
     "loadError": "Nie udało się wczytać Twojej serii",
-    "status": {
+    "days": {
       "met": "Cel na ten tydzień osiągnięty: {count} aktywny dzień | Cel na ten tydzień osiągnięty: {count} aktywne dni | Cel na ten tydzień osiągnięty: {count} aktywnych dni",
-      "progress": "{days} z {target} dnia w tym tygodniu | {days} z {target} dni w tym tygodniu | {days} z {target} dni w tym tygodniu",
-      "atRisk": "Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywny dzień | Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywne dni | Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywnych dni"
+      "progress": "{done} z {target} dnia w tym tygodniu | {done} z {target} dni w tym tygodniu | {done} z {target} dni w tym tygodniu",
+      "atRisk": "Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywny dzień | Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywne dni | Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywnych dni",
+      "weekMet": "Tydzień od {date}: {count} aktywny dzień, cel osiągnięty | Tydzień od {date}: {count} aktywne dni, cel osiągnięty | Tydzień od {date}: {count} aktywnych dni, cel osiągnięty",
+      "weekMissed": "Tydzień od {date}: {count} aktywny dzień | Tydzień od {date}: {count} aktywne dni | Tydzień od {date}: {count} aktywnych dni"
+    },
+    "activities": {
+      "met": "Cel na ten tydzień osiągnięty: {count} aktywność | Cel na ten tydzień osiągnięty: {count} aktywności | Cel na ten tydzień osiągnięty: {count} aktywności",
+      "progress": "{done} z {target} aktywności w tym tygodniu | {done} z {target} aktywności w tym tygodniu | {done} z {target} aktywności w tym tygodniu",
+      "atRisk": "Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywność | Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywności | Aby utrzymać serię, w tym tygodniu brakuje: {remaining} aktywności",
+      "weekMet": "Tydzień od {date}: {count} aktywność, cel osiągnięty | Tydzień od {date}: {count} aktywności, cel osiągnięty | Tydzień od {date}: {count} aktywności, cel osiągnięty",
+      "weekMissed": "Tydzień od {date}: {count} aktywność | Tydzień od {date}: {count} aktywności | Tydzień od {date}: {count} aktywności"
     },
     "longest": {
       "none": "Brak serii. Zapisz aktywność, aby ją rozpocząć!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Ostatnie tygodnie",
-      "weeksAgo": "{count} tygodni temu",
-      "weekMet": "Tydzień od {date}: {count} aktywny dzień, cel osiągnięty | Tydzień od {date}: {count} aktywne dni, cel osiągnięty | Tydzień od {date}: {count} aktywnych dni, cel osiągnięty",
-      "weekMissed": "Tydzień od {date}: {count} aktywny dzień | Tydzień od {date}: {count} aktywne dni | Tydzień od {date}: {count} aktywnych dni"
+      "weeksAgo": "{count} tygodni temu"
     }
   }
 }

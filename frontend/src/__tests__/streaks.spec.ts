@@ -24,7 +24,8 @@ vi.mock('@/services/http', async (importOriginal) => ({
 const settingsDto = {
   id: '00000000-0000-4000-8000-000000000001',
   user_id: '00000000-0000-4000-8000-000000000002',
-  min_active_days_per_week: 3,
+  target_unit: 'days',
+  min_per_week: 3,
   activity_types: ['run'],
   version: 4,
 }
@@ -60,16 +61,17 @@ describe('streak service', () => {
       longestStreakWeeks: 9,
       longestStreakStartDate: '2024-09-02',
       longestStreakEndDate: '2024-10-28',
-      currentWeekActiveDayCount: 2,
+      currentWeekCount: 2,
       isCurrentWeekMet: false,
       isAtRisk: true,
-      minActiveDaysPerWeek: 3,
+      targetUnit: 'days',
+      minPerWeek: 3,
       recentWeeks: expect.any(Array) as unknown,
     })
     expect(streak.recentWeeks).toHaveLength(12)
     expect(streak.recentWeeks[11]).toEqual({
       startDate: '2025-03-10',
-      activeDayCount: 2,
+      count: 2,
       isMet: false,
     })
   })
@@ -78,7 +80,8 @@ describe('streak service', () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(settingsDto)
 
     expect(await fetchStreakSettings()).toEqual({
-      minActiveDaysPerWeek: 3,
+      targetUnit: 'days',
+      minPerWeek: 3,
       activityTypes: ['run'],
       version: 4,
     })
@@ -89,7 +92,8 @@ describe('streak service', () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ ...settingsDto, version: 5 })
 
     const stored = await updateStreakSettings({
-      minActiveDaysPerWeek: 3,
+      targetUnit: 'days',
+      minPerWeek: 3,
       activityTypes: ['run'],
       version: 4,
     })
@@ -98,7 +102,8 @@ describe('streak service', () => {
     expect(path).toBe('/profile/streak-settings')
     expect(options).toMatchObject({ method: 'PUT', headers: { 'If-Match': '"4"' } })
     expect(JSON.parse(options?.body as string)).toEqual({
-      min_active_days_per_week: 3,
+      target_unit: 'days',
+      min_per_week: 3,
       activity_types: ['run'],
     })
     expect(stored.version).toBe(5)
@@ -130,7 +135,7 @@ describe('WeeklyStreakCard', () => {
     const wrapper = mountCard({
       streak: mapWeeklyStreak(
         streakDto({
-          current_week_active_day_count: 5,
+          current_week_count: 5,
           is_current_week_met: true,
           is_at_risk: false,
         }),
@@ -142,6 +147,21 @@ describe('WeeklyStreakCard', () => {
     expect(wrapper.find('[data-testid="streak-week"]').text()).toBe(
       'Done for this week: 5 active days',
     )
+  })
+
+  it('words a streak that counts activities in activities', () => {
+    const wrapper = mountCard({
+      streak: mapWeeklyStreak(
+        streakDto({ target_unit: 'activities', min_per_week: 12, current_week_count: 10 }),
+      ),
+    })
+
+    expect(wrapper.find('[data-testid="streak-week"]').text()).toBe('10 of 12 activities this week')
+    expect(wrapper.find('[data-testid="streak-at-risk"]').text()).toBe(
+      '2 more activities this week keep your streak',
+    )
+    expect(wrapper.find('ol li:nth-child(11)').text()).toMatch(/3 activities, target reached$/)
+    expect(wrapper.find('[role="progressbar"]').attributes('aria-valuemax')).toBe('12')
   })
 
   it('marks a running streak that is the longest one', () => {
@@ -198,7 +218,7 @@ describe('WeeklyStreakLine', () => {
       streak: mapWeeklyStreak(
         streakDto({
           current_streak_weeks: 0,
-          current_week_active_day_count: 1,
+          current_week_count: 1,
           is_at_risk: false,
         }),
       ),

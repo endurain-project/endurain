@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Wochen-Serie",
-      "subtitle": "Halte deine Serie, indem du jede Woche an genügend Tagen aktiv bist. Wochen beginnen mit dem ersten Wochentag aus deinem Profil.",
-      "minActiveDays": "Aktive Tage pro Woche",
-      "minActiveDaysHint": "Tage mit mindestens einer Aktivität. Zwei Aktivitäten am selben Tag zählen als ein Tag.",
-      "minActiveDaysInvalid": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
+      "subtitle": "Halte deine Serie, indem du jede Woche dein Ziel erreichst. Wochen beginnen mit dem ersten Wochentag aus deinem Profil.",
+      "targetUnit": "Was zählt",
+      "days": {
+        "label": "Aktive Tage",
+        "perWeek": "Aktive Tage pro Woche",
+        "hint": "Tage mit mindestens einer Aktivität. Zwei Aktivitäten am selben Tag zählen als ein Tag."
+      },
+      "activities": {
+        "label": "Aktivitäten",
+        "perWeek": "Aktivitäten pro Woche",
+        "hint": "Jede Aktivität zählt, auch mehrere am selben Tag. Eine Multisport-Aktivität zählt als eine."
+      },
+      "targetInvalid": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
       "allTypes": "Alle Aktivitätstypen zählen",
       "typesLegend": "Aktivitätstypen, die zählen ({count} ausgewählt)",
       "typesRequired": "Wähle mindestens einen Aktivitätstyp oder zähle alle Typen.",

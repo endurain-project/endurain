@@ -4,19 +4,22 @@ export type WeeklyStreakDto = Schemas['UserStreakRead']
 export type StreakSettingsDto = Schemas['UserStreakSettingsRead']
 export type StreakSettingsUpdateDto = Schemas['UserStreakSettingsUpdate']
 
-/** The highest weekly target: an activity every day. */
-export const DAYS_PER_WEEK = 7
+/** What a weekly target counts: days with an activity, or activities. */
+export type StreakTargetUnit = Schemas['StreakTargetUnit']
+
+/** The highest weekly target of each unit, as the backend accepts it. */
+export const MAX_PER_WEEK: Record<StreakTargetUnit, number> = { days: 7, activities: 21 }
 
 /**
  * One week of a streak's history.
  *
  * @property startDate - First day of the week, as an ISO date.
- * @property activeDayCount - Days of the week with an activity that counts.
+ * @property count - Days with an activity, or activities, of the week, as the target counts them.
  * @property isMet - Whether the week reached the weekly target.
  */
 export interface StreakWeek {
   startDate: string
-  activeDayCount: number
+  count: number
   isMet: boolean
 }
 
@@ -27,10 +30,11 @@ export interface StreakWeek {
  * @property longestStreakWeeks - The longest run of weeks that reached the target.
  * @property longestStreakStartDate - First day of the longest streak's first week, or `null` without one.
  * @property longestStreakEndDate - First day of the longest streak's last week, or `null` without one.
- * @property currentWeekActiveDayCount - Days of the current week with an activity that counts.
+ * @property currentWeekCount - Days with an activity, or activities, of the current week, as the target counts them.
  * @property isCurrentWeekMet - Whether the current week reached the target.
  * @property isAtRisk - Whether a streak is running and the current week has not reached the target.
- * @property minActiveDaysPerWeek - The owner's weekly target, in days.
+ * @property targetUnit - What the owner's weekly target counts.
+ * @property minPerWeek - The owner's weekly target.
  * @property recentWeeks - The latest weeks, oldest first, ending with the current one.
  */
 export interface WeeklyStreak {
@@ -38,22 +42,25 @@ export interface WeeklyStreak {
   longestStreakWeeks: number
   longestStreakStartDate: string | null
   longestStreakEndDate: string | null
-  currentWeekActiveDayCount: number
+  currentWeekCount: number
   isCurrentWeekMet: boolean
   isAtRisk: boolean
-  minActiveDaysPerWeek: number
+  targetUnit: StreakTargetUnit
+  minPerWeek: number
   recentWeeks: StreakWeek[]
 }
 
 /**
  * What a week needs to keep the user's streak.
  *
- * @property minActiveDaysPerWeek - Days a week that need an activity.
+ * @property targetUnit - What the target counts.
+ * @property minPerWeek - The days or activities a week needs.
  * @property activityTypes - The activity types that count; empty when every type does.
  * @property version - The row version, sent back in `If-Match`.
  */
 export interface StreakSettings {
-  minActiveDaysPerWeek: number
+  targetUnit: StreakTargetUnit
+  minPerWeek: number
   activityTypes: Schemas['ActivityType'][]
   version: number
 }

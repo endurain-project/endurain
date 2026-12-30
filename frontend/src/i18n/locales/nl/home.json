@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Persoonlijk record",
     "loadError": "Je reeks kon niet worden geladen",
-    "status": {
+    "days": {
       "met": "Gehaald voor deze week: {count} actieve dag | Gehaald voor deze week: {count} actieve dagen",
-      "progress": "{days} van {target} dag deze week | {days} van {target} dagen deze week",
-      "atRisk": "Nog nodig deze week om je reeks te behouden: {remaining} actieve dag | Nog nodig deze week om je reeks te behouden: {remaining} actieve dagen"
+      "progress": "{done} van {target} dag deze week | {done} van {target} dagen deze week",
+      "atRisk": "Nog nodig deze week om je reeks te behouden: {remaining} actieve dag | Nog nodig deze week om je reeks te behouden: {remaining} actieve dagen",
+      "weekMet": "Week van {date}: {count} actieve dag, doel bereikt | Week van {date}: {count} actieve dagen, doel bereikt",
+      "weekMissed": "Week van {date}: {count} actieve dag | Week van {date}: {count} actieve dagen"
+    },
+    "activities": {
+      "met": "Gehaald voor deze week: {count} activiteit | Gehaald voor deze week: {count} activiteiten",
+      "progress": "{done} van {target} activiteit deze week | {done} van {target} activiteiten deze week",
+      "atRisk": "Nog nodig deze week om je reeks te behouden: {remaining} activiteit | Nog nodig deze week om je reeks te behouden: {remaining} activiteiten",
+      "weekMet": "Week van {date}: {count} activiteit, doel bereikt | Week van {date}: {count} activiteiten, doel bereikt",
+      "weekMissed": "Week van {date}: {count} activiteit | Week van {date}: {count} activiteiten"
     },
     "longest": {
       "none": "Nog geen reeks. Leg een activiteit vast om er een te beginnen!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Recente weken",
-      "weeksAgo": "{count} weken geleden",
-      "weekMet": "Week van {date}: {count} actieve dag, doel bereikt | Week van {date}: {count} actieve dagen, doel bereikt",
-      "weekMissed": "Week van {date}: {count} actieve dag | Week van {date}: {count} actieve dagen"
+      "weeksAgo": "{count} weken geleden"
     }
   }
 }

@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Ratxa setmanal",
-      "subtitle": "Mantén la ratxa sent actiu prou dies cada setmana. Les setmanes comencen el primer dia de la setmana del teu perfil.",
-      "minActiveDays": "Dies actius per setmana",
-      "minActiveDaysHint": "Dies amb almenys una activitat. Dues activitats el mateix dia compten com un sol dia.",
-      "minActiveDaysInvalid": "Introdueix un nombre enter entre 1 i {max}.",
+      "subtitle": "Mantén la ratxa assolint el teu objectiu setmanal. Les setmanes comencen el primer dia de la setmana del teu perfil.",
+      "targetUnit": "Què compta",
+      "days": {
+        "label": "Dies actius",
+        "perWeek": "Dies actius per setmana",
+        "hint": "Dies amb almenys una activitat. Dues activitats el mateix dia compten com un sol dia."
+      },
+      "activities": {
+        "label": "Activitats",
+        "perWeek": "Activitats per setmana",
+        "hint": "Compta cada activitat, també si n'hi ha diverses el mateix dia. Una activitat multiesport compta com una."
+      },
+      "targetInvalid": "Introdueix un nombre enter entre 1 i {max}.",
       "allTypes": "Compta tots els tipus d'activitat",
       "typesLegend": "Tipus d'activitat que compten ({count} seleccionats)",
       "typesRequired": "Selecciona almenys un tipus d'activitat o compta'ls tots.",

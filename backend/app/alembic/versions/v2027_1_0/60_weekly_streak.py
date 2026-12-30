@@ -1,7 +1,8 @@
 """Add the weekly streak settings and the switch that shares the streak
 
-Adds ``users_streak_settings``, one row per user: the days a week that need an activity and the activity types that
-count. Every existing user gets a row that needs one day a week and counts every type.
+Adds ``users_streak_settings``, one row per user: whether a week counts days with an activity or activities, how many it
+needs and the activity types that count. Every existing user gets a row that needs one day a week and counts every
+type.
 
 ``users_privacy_settings`` gains ``streak_shared`` and ``server_settings`` gains ``default_streak_shared``, the value a
 new account starts with. Both are off, so nobody's streak is shown to others until its owner chooses to.
@@ -34,11 +35,18 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False, comment="User ID that the settings belong to"),
         sa.Column(
-            "min_active_days_per_week",
+            "target_unit",
+            sa.String(length=20),
+            server_default="days",
+            nullable=False,
+            comment="What the weekly target counts (days, activities)",
+        ),
+        sa.Column(
+            "min_per_week",
             sa.SmallInteger(),
             server_default="1",
             nullable=False,
-            comment="Days a week that need an activity to keep the weekly streak",
+            comment="Days with an activity, or activities, that a week needs to keep the weekly streak",
         ),
         sa.Column(
             "activity_types",
@@ -55,8 +63,9 @@ def upgrade() -> None:
             comment="Optimistic-concurrency counter, surfaced to clients as the ETag",
         ),
         sa.CheckConstraint(
-            "min_active_days_per_week BETWEEN 1 AND 7",
-            name="ck_users_streak_settings_min_active_days_per_week",
+            "(target_unit = 'days' AND min_per_week BETWEEN 1 AND 7) "
+            "OR (target_unit = 'activities' AND min_per_week BETWEEN 1 AND 21)",
+            name="ck_users_streak_settings_target",
         ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),

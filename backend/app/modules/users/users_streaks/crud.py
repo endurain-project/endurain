@@ -78,7 +78,8 @@ def edit_settings(
     if row is None:
         raise core_exceptions.NotFoundError("Streak settings not found")
     core_etag.require_if_match(if_match, row.version, "streak settings")
-    row.min_active_days_per_week = settings.min_active_days_per_week
+    row.target_unit = settings.target_unit.value
+    row.min_per_week = settings.min_per_week
     row.activity_types = [activity_type.stored for activity_type in settings.activity_types]
     db.flush()
     db.refresh(row)

@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Personlig rekord",
     "loadError": "Kunne ikke laste rekken din",
-    "status": {
+    "days": {
       "met": "Klart for denne uken: {count} aktiv dag | Klart for denne uken: {count} aktive dager",
-      "progress": "{days} av {target} dag denne uken | {days} av {target} dager denne uken",
-      "atRisk": "For å beholde rekken trenger du denne uken: {remaining} aktiv dag til | For å beholde rekken trenger du denne uken: {remaining} aktive dager til"
+      "progress": "{done} av {target} dag denne uken | {done} av {target} dager denne uken",
+      "atRisk": "For å beholde rekken trenger du denne uken: {remaining} aktiv dag til | For å beholde rekken trenger du denne uken: {remaining} aktive dager til",
+      "weekMet": "Uken fra {date}: {count} aktiv dag, målet er nådd | Uken fra {date}: {count} aktive dager, målet er nådd",
+      "weekMissed": "Uken fra {date}: {count} aktiv dag | Uken fra {date}: {count} aktive dager"
+    },
+    "activities": {
+      "met": "Klart for denne uken: {count} aktivitet | Klart for denne uken: {count} aktiviteter",
+      "progress": "{done} av {target} aktivitet denne uken | {done} av {target} aktiviteter denne uken",
+      "atRisk": "For å beholde rekken trenger du denne uken: {remaining} aktivitet til | For å beholde rekken trenger du denne uken: {remaining} aktiviteter til",
+      "weekMet": "Uken fra {date}: {count} aktivitet, målet er nådd | Uken fra {date}: {count} aktiviteter, målet er nådd",
+      "weekMissed": "Uken fra {date}: {count} aktivitet | Uken fra {date}: {count} aktiviteter"
     },
     "longest": {
       "none": "Ingen rekke ennå. Registrer en aktivitet for å starte en!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Siste uker",
-      "weeksAgo": "for {count} uker siden",
-      "weekMet": "Uken fra {date}: {count} aktiv dag, målet er nådd | Uken fra {date}: {count} aktive dager, målet er nådd",
-      "weekMissed": "Uken fra {date}: {count} aktiv dag | Uken fra {date}: {count} aktive dager"
+      "weeksAgo": "for {count} uker siden"
     }
   }
 }

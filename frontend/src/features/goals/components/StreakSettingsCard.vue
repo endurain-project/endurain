@@ -4,12 +4,13 @@ import { useI18n } from 'vue-i18n'
 import { LoaderCircle } from '@lucide/vue'
 
 import type { ActivityType } from '@/features/activities/types'
-import type { StreakSettings } from '@/features/streaks/types'
+import type { StreakSettings, StreakTargetUnit } from '@/features/streaks/types'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { inputFieldClass } from '@/components/ui/input/fieldClasses'
+import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useForm } from '@/composables/useForm'
 import { useToasts } from '@/composables/useToasts'
@@ -23,7 +24,7 @@ import {
   sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
 import { useUpdateStreakSettingsMutation } from '@/features/streaks/composables/useStreaks'
-import { DAYS_PER_WEEK } from '@/features/streaks/types'
+import { MAX_PER_WEEK } from '@/features/streaks/types'
 
 /** Seeds its form once, so the parent keys it by the settings' version. */
 const props = defineProps<{
@@ -37,7 +38,8 @@ const updateMutation = useUpdateStreakSettingsMutation()
 
 /** The settings as the form edits them: the types are chosen only when not every type counts. */
 interface StreakFormValues {
-  minActiveDaysPerWeek: number
+  targetUnit: StreakTargetUnit
+  minPerWeek: number
   countAllTypes: boolean
   activityTypes: ActivityType[]
 }
@@ -54,18 +56,22 @@ const sections = computed(() =>
 
 const { values, errors, isSubmitting, handleSubmit, setErrors } = useForm<StreakFormValues>({
   initialValues: {
-    minActiveDaysPerWeek: props.settings.minActiveDaysPerWeek,
+    targetUnit: props.settings.targetUnit,
+    minPerWeek: props.settings.minPerWeek,
     countAllTypes: props.settings.activityTypes.length === 0,
     activityTypes: [...props.settings.activityTypes],
   },
   validators: {
-    minActiveDaysPerWeek: (value) =>
-      Number.isInteger(value) && value >= 1 && value <= DAYS_PER_WEEK
+    minPerWeek: (value): string | null =>
+      Number.isInteger(value) && value >= 1 && value <= maxPerWeek.value
         ? null
-        : t('settings.goals.streak.minActiveDaysInvalid', { max: DAYS_PER_WEEK }),
+        : t('settings.goals.streak.targetInvalid', { max: maxPerWeek.value }),
   },
   onSubmit: submitForm,
 })
+
+/** The highest target of the chosen unit. */
+const maxPerWeek = computed(() => MAX_PER_WEEK[values.targetUnit])
 
 /** Says that a type is needed, until one is chosen. */
 const typesError = computed(() =>
@@ -95,13 +101,14 @@ async function submitForm(form: StreakFormValues): Promise<void> {
   }
   try {
     await updateMutation.mutateAsync({
-      minActiveDaysPerWeek: form.minActiveDaysPerWeek,
+      targetUnit: form.targetUnit,
+      minPerWeek: form.minPerWeek,
       activityTypes: form.countAllTypes ? [] : form.activityTypes,
       version: props.settings.version,
     })
     toasts.success(t('settings.goals.streak.saveSuccess'))
   } catch (error) {
-    if (applyServerFieldErrors(error, setErrors, t, ['minActiveDaysPerWeek'])) {
+    if (applyServerFieldErrors(error, setErrors, t, ['minPerWeek'])) {
       return
     }
     toasts.error(isStaleWrite(error) ? t('app.staleError') : t('settings.goals.streak.saveError'))
@@ -122,22 +129,31 @@ async function submitForm(form: StreakFormValues): Promise<void> {
       <p class="text-body">{{ t('settings.goals.streak.subtitle') }}</p>
     </div>
 
+    <FormField class="sm:max-w-xs" :label="t('settings.goals.streak.targetUnit')" required>
+      <template #default="{ fieldId }">
+        <Select :id="fieldId" v-model="values.targetUnit" :disabled="isSubmitting">
+          <option value="days">{{ t('settings.goals.streak.days.label') }}</option>
+          <option value="activities">{{ t('settings.goals.streak.activities.label') }}</option>
+        </Select>
+      </template>
+    </FormField>
+
     <FormField
       class="sm:max-w-xs"
-      :label="t('settings.goals.streak.minActiveDays')"
-      :hint="t('settings.goals.streak.minActiveDaysHint')"
-      :error="errors.minActiveDaysPerWeek"
+      :label="t(`settings.goals.streak.${values.targetUnit}.perWeek`)"
+      :hint="t(`settings.goals.streak.${values.targetUnit}.hint`)"
+      :error="errors.minPerWeek"
       required
     >
       <template #default="{ fieldId, describedBy, invalid }">
         <input
           :id="fieldId"
-          v-model.number="values.minActiveDaysPerWeek"
+          v-model.number="values.minPerWeek"
           :class="inputFieldClass"
           type="number"
           inputmode="numeric"
           min="1"
-          :max="DAYS_PER_WEEK"
+          :max="maxPerWeek"
           step="1"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"

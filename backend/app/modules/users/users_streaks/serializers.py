@@ -4,6 +4,7 @@
 """
 
 import modules.activities.activity.constants as activity_constants
+import modules.users.users_streaks.constants as streaks_constants
 import modules.users.users_streaks.models as streaks_models
 import modules.users.users_streaks.schema as streaks_schema
 
@@ -20,7 +21,8 @@ def to_read_schema(settings: streaks_models.UsersStreakSettings) -> streaks_sche
     return streaks_schema.UserStreakSettingsRead(
         id=settings.id,
         user_id=settings.user_id,
-        min_active_days_per_week=settings.min_active_days_per_week,
+        target_unit=streaks_constants.StreakTargetUnit(settings.target_unit),
+        min_per_week=settings.min_per_week,
         activity_types=[activity_constants.ActivityType.from_stored(stored) for stored in settings.activity_types],
         version=settings.version,
     )

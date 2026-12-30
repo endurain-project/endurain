@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Weekreeks",
-      "subtitle": "Behoud je reeks door elke week op genoeg dagen actief te zijn. Weken beginnen op de eerste dag van de week in je profiel.",
-      "minActiveDays": "Actieve dagen per week",
-      "minActiveDaysHint": "Dagen met minstens één activiteit. Twee activiteiten op dezelfde dag tellen als één dag.",
-      "minActiveDaysInvalid": "Voer een geheel getal in tussen 1 en {max}.",
+      "subtitle": "Behoud je reeks door elke week je doel te halen. Weken beginnen op de eerste dag van de week in je profiel.",
+      "targetUnit": "Wat telt",
+      "days": {
+        "label": "Actieve dagen",
+        "perWeek": "Actieve dagen per week",
+        "hint": "Dagen met minstens één activiteit. Twee activiteiten op dezelfde dag tellen als één dag."
+      },
+      "activities": {
+        "label": "Activiteiten",
+        "perWeek": "Activiteiten per week",
+        "hint": "Elke activiteit telt, ook meerdere op dezelfde dag. Een multisportactiviteit telt als één."
+      },
+      "targetInvalid": "Voer een geheel getal in tussen 1 en {max}.",
       "allTypes": "Alle activiteitstypes meetellen",
       "typesLegend": "Activiteitstypes die meetellen ({count} geselecteerd)",
       "typesRequired": "Selecteer minstens één activiteitstype of tel alle types mee.",

@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Record personnel",
     "loadError": "Impossible de charger votre série",
-    "status": {
+    "days": {
       "met": "Objectif de la semaine atteint : {count} jour actif | Objectif de la semaine atteint : {count} jours actifs",
-      "progress": "{days} sur {target} jour cette semaine | {days} sur {target} jours cette semaine",
-      "atRisk": "Pour garder votre série, il manque cette semaine : {remaining} jour actif | Pour garder votre série, il manque cette semaine : {remaining} jours actifs"
+      "progress": "{done} sur {target} jour cette semaine | {done} sur {target} jours cette semaine",
+      "atRisk": "Pour garder votre série, il manque cette semaine : {remaining} jour actif | Pour garder votre série, il manque cette semaine : {remaining} jours actifs",
+      "weekMet": "Semaine du {date} : {count} jour actif, objectif atteint | Semaine du {date} : {count} jours actifs, objectif atteint",
+      "weekMissed": "Semaine du {date} : {count} jour actif | Semaine du {date} : {count} jours actifs"
+    },
+    "activities": {
+      "met": "Objectif de la semaine atteint : {count} activité | Objectif de la semaine atteint : {count} activités",
+      "progress": "{done} sur {target} activité cette semaine | {done} sur {target} activités cette semaine",
+      "atRisk": "Pour garder votre série, il manque cette semaine : {remaining} activité | Pour garder votre série, il manque cette semaine : {remaining} activités",
+      "weekMet": "Semaine du {date} : {count} activité, objectif atteint | Semaine du {date} : {count} activités, objectif atteint",
+      "weekMissed": "Semaine du {date} : {count} activité | Semaine du {date} : {count} activités"
     },
     "longest": {
       "none": "Pas encore de série. Enregistrez une activité pour en commencer une !",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Semaines récentes",
-      "weeksAgo": "il y a {count} semaines",
-      "weekMet": "Semaine du {date} : {count} jour actif, objectif atteint | Semaine du {date} : {count} jours actifs, objectif atteint",
-      "weekMissed": "Semaine du {date} : {count} jour actif | Semaine du {date} : {count} jours actifs"
+      "weeksAgo": "il y a {count} semaines"
     }
   }
 }

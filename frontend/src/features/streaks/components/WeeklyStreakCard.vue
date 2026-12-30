@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Flame, Trophy } from '@lucide/vue'
 
-import type { StreakWeek, WeeklyStreak } from '@/features/streaks/types'
+import type { StreakTargetUnit, StreakWeek, WeeklyStreak } from '@/features/streaks/types'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -38,8 +38,8 @@ const progressWidth = computed(() => {
   if (!props.streak) {
     return '0%'
   }
-  const { currentWeekActiveDayCount, minActiveDaysPerWeek } = props.streak
-  return `${Math.min(100, Math.round((currentWeekActiveDayCount / minActiveDaysPerWeek) * 100))}%`
+  const { currentWeekCount, minPerWeek } = props.streak
+  return `${Math.min(100, Math.round((currentWeekCount / minPerWeek) * 100))}%`
 })
 
 /** Whether the running streak is the longest one so far. */
@@ -63,12 +63,12 @@ const longestText = computed(() => {
   })
 })
 
-/** Describes one week of the history. */
-function weekLabel(week: StreakWeek): string {
+/** Describes one week of the history of a streak that counts the given unit. */
+function weekLabel(week: StreakWeek, unit: StreakTargetUnit): string {
   return t(
-    week.isMet ? 'home.streak.history.weekMet' : 'home.streak.history.weekMissed',
-    { date: formatDate(week.startDate, 'UTC'), count: week.activeDayCount },
-    week.activeDayCount,
+    `home.streak.${unit}.${week.isMet ? 'weekMet' : 'weekMissed'}`,
+    { date: formatDate(week.startDate, 'UTC'), count: week.count },
+    week.count,
   )
 }
 
@@ -77,7 +77,7 @@ function weekClass(week: StreakWeek): string {
   if (week.isMet) {
     return 'bg-goal'
   }
-  return week.activeDayCount > 0 ? 'bg-brand/40' : 'bg-muted-foreground/15'
+  return week.count > 0 ? 'bg-brand/40' : 'bg-muted-foreground/15'
 }
 </script>
 
@@ -121,9 +121,9 @@ function weekClass(week: StreakWeek): string {
           <div
             class="h-2 w-full overflow-hidden rounded-full bg-muted"
             role="progressbar"
-            :aria-valuenow="Math.min(streak.currentWeekActiveDayCount, streak.minActiveDaysPerWeek)"
+            :aria-valuenow="Math.min(streak.currentWeekCount, streak.minPerWeek)"
             aria-valuemin="0"
-            :aria-valuemax="streak.minActiveDaysPerWeek"
+            :aria-valuemax="streak.minPerWeek"
             :aria-valuetext="weekText"
             :aria-label="t('home.stats.thisWeek')"
           >
@@ -154,9 +154,9 @@ function weekClass(week: StreakWeek): string {
                   'ring-1 ring-foreground/40 ring-offset-1 ring-offset-card',
               )
             "
-            :title="weekLabel(week)"
+            :title="weekLabel(week, streak.targetUnit)"
           >
-            <span class="sr-only">{{ weekLabel(week) }}</span>
+            <span class="sr-only">{{ weekLabel(week, streak.targetUnit) }}</span>
           </li>
         </ol>
         <div class="flex justify-between text-micro text-muted-foreground" aria-hidden="true">

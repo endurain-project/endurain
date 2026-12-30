@@ -124,15 +124,17 @@ class CountedActivity:
 
 @dataclass(frozen=True)
 class ActiveWeek:
-    """On how many days of a week a user started an activity.
+    """How active a user was in a week.
 
     Attributes:
         week_start: The first day of the week.
         active_day_count: The days of the week with at least one activity, 1 to 7.
+        activity_count: The activities of the week, a multisport activity and its legs counted as one.
     """
 
     week_start: date
     active_day_count: int
+    activity_count: int
 
 
 @dataclass(frozen=True)

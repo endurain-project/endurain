@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Ugentlig stime",
-      "subtitle": "Hold din stime ved at være aktiv på nok dage hver uge. Uger begynder på den første ugedag i din profil.",
-      "minActiveDays": "Aktive dage pr. uge",
-      "minActiveDaysHint": "Dage med mindst én aktivitet. To aktiviteter samme dag tæller som én dag.",
-      "minActiveDaysInvalid": "Indtast et helt tal mellem 1 og {max}.",
+      "subtitle": "Hold din stime ved at nå dit ugentlige mål. Uger begynder på den første ugedag i din profil.",
+      "targetUnit": "Hvad der tæller",
+      "days": {
+        "label": "Aktive dage",
+        "perWeek": "Aktive dage pr. uge",
+        "hint": "Dage med mindst én aktivitet. To aktiviteter samme dag tæller som én dag."
+      },
+      "activities": {
+        "label": "Aktiviteter",
+        "perWeek": "Aktiviteter pr. uge",
+        "hint": "Hver aktivitet tæller, også flere på samme dag. En multisportaktivitet tæller som én."
+      },
+      "targetInvalid": "Indtast et helt tal mellem 1 og {max}.",
       "allTypes": "Tæl alle aktivitetstyper",
       "typesLegend": "Aktivitetstyper, der tæller ({count} valgt)",
       "typesRequired": "Vælg mindst én aktivitetstype, eller tæl alle typer.",

@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Serie settimanale",
-      "subtitle": "Mantieni la tua serie con abbastanza giorni attivi ogni settimana. Le settimane iniziano dal primo giorno della settimana del tuo profilo.",
-      "minActiveDays": "Giorni attivi a settimana",
-      "minActiveDaysHint": "Giorni con almeno un'attività. Due attività nello stesso giorno contano come un solo giorno.",
-      "minActiveDaysInvalid": "Inserisci un numero intero tra 1 e {max}.",
+      "subtitle": "Mantieni la tua serie raggiungendo il tuo obiettivo settimanale. Le settimane iniziano dal primo giorno della settimana del tuo profilo.",
+      "targetUnit": "Cosa conta",
+      "days": {
+        "label": "Giorni attivi",
+        "perWeek": "Giorni attivi a settimana",
+        "hint": "Giorni con almeno un'attività. Due attività nello stesso giorno contano come un solo giorno."
+      },
+      "activities": {
+        "label": "Attività",
+        "perWeek": "Attività a settimana",
+        "hint": "Ogni attività conta, anche più di una nello stesso giorno. Un'attività multisport conta come una."
+      },
+      "targetInvalid": "Inserisci un numero intero tra 1 e {max}.",
       "allTypes": "Conta tutti i tipi di attività",
       "typesLegend": "Tipi di attività che contano ({count} selezionati)",
       "typesRequired": "Seleziona almeno un tipo di attività o conta tutti i tipi.",

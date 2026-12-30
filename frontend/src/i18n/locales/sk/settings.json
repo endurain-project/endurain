@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Týždenná séria",
-      "subtitle": "Udržte sériu tým, že budete každý týždeň aktívni dostatok dní. Týždne sa začínajú prvým dňom týždňa z vášho profilu.",
-      "minActiveDays": "Aktívne dni za týždeň",
-      "minActiveDaysHint": "Dni s aspoň jednou aktivitou. Dve aktivity v ten istý deň sa počítajú ako jeden deň.",
-      "minActiveDaysInvalid": "Zadajte celé číslo od 1 do {max}.",
+      "subtitle": "Udržte sériu tým, že každý týždeň splníte svoj cieľ. Týždne sa začínajú prvým dňom týždňa z vášho profilu.",
+      "targetUnit": "Čo sa počíta",
+      "days": {
+        "label": "Aktívne dni",
+        "perWeek": "Aktívne dni za týždeň",
+        "hint": "Dni s aspoň jednou aktivitou. Dve aktivity v ten istý deň sa počítajú ako jeden deň."
+      },
+      "activities": {
+        "label": "Aktivity",
+        "perWeek": "Aktivity za týždeň",
+        "hint": "Počíta sa každá aktivita, aj viac v ten istý deň. Multišportová aktivita sa počíta ako jedna."
+      },
+      "targetInvalid": "Zadajte celé číslo od 1 do {max}.",
       "allTypes": "Počítať všetky typy aktivít",
       "typesLegend": "Typy aktivít, ktoré sa počítajú (vybrané: {count})",
       "typesRequired": "Vyberte aspoň jeden typ aktivity alebo počítajte všetky typy.",

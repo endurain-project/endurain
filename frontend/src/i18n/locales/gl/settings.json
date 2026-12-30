@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Racha semanal",
-      "subtitle": "Mantén a túa racha con suficientes días activos cada semana. As semanas comezan o primeiro día da semana do teu perfil.",
-      "minActiveDays": "Días activos por semana",
-      "minActiveDaysHint": "Días con polo menos unha actividade. Dúas actividades o mesmo día contan como un só día.",
-      "minActiveDaysInvalid": "Introduce un número enteiro entre 1 e {max}.",
+      "subtitle": "Mantén a túa racha acadando o teu obxectivo semanal. As semanas comezan o primeiro día da semana do teu perfil.",
+      "targetUnit": "Que conta",
+      "days": {
+        "label": "Días activos",
+        "perWeek": "Días activos por semana",
+        "hint": "Días con polo menos unha actividade. Dúas actividades o mesmo día contan como un só día."
+      },
+      "activities": {
+        "label": "Actividades",
+        "perWeek": "Actividades por semana",
+        "hint": "Conta cada actividade, tamén varias o mesmo día. Unha actividade multideporte conta como unha."
+      },
+      "targetInvalid": "Introduce un número enteiro entre 1 e {max}.",
       "allTypes": "Contar todos os tipos de actividade",
       "typesLegend": "Tipos de actividade que contan ({count} seleccionados)",
       "typesRequired": "Selecciona polo menos un tipo de actividade ou conta todos os tipos.",

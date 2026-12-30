@@ -21,13 +21,14 @@ export function mapWeeklyStreak(dto: WeeklyStreakDto): WeeklyStreak {
     longestStreakWeeks: dto.longest_streak_weeks,
     longestStreakStartDate: dto.longest_streak_start_date,
     longestStreakEndDate: dto.longest_streak_end_date,
-    currentWeekActiveDayCount: dto.current_week_active_day_count,
+    currentWeekCount: dto.current_week_count,
     isCurrentWeekMet: dto.is_current_week_met,
     isAtRisk: dto.is_at_risk,
-    minActiveDaysPerWeek: dto.min_active_days_per_week,
+    targetUnit: dto.target_unit,
+    minPerWeek: dto.min_per_week,
     recentWeeks: dto.recent_weeks.map((week) => ({
       startDate: week.start_date,
-      activeDayCount: week.active_day_count,
+      count: week.count,
       isMet: week.is_met,
     })),
   }
@@ -41,7 +42,8 @@ export function mapWeeklyStreak(dto: WeeklyStreakDto): WeeklyStreak {
  */
 export function mapStreakSettings(dto: StreakSettingsDto): StreakSettings {
   return {
-    minActiveDaysPerWeek: dto.min_active_days_per_week,
+    targetUnit: dto.target_unit,
+    minPerWeek: dto.min_per_week,
     activityTypes: dto.activity_types,
     version: rowVersion(dto.version),
   }
@@ -80,7 +82,8 @@ export async function fetchStreakSettings(signal?: AbortSignal): Promise<StreakS
  */
 export async function updateStreakSettings(settings: StreakSettings): Promise<StreakSettings> {
   const payload: StreakSettingsUpdateDto = {
-    min_active_days_per_week: settings.minActiveDaysPerWeek,
+    target_unit: settings.targetUnit,
+    min_per_week: settings.minPerWeek,
     activity_types: settings.activityTypes,
   }
   const dto = await apiFetch<StreakSettingsDto>('/profile/streak-settings', {

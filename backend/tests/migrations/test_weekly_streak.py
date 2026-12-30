@@ -43,11 +43,11 @@ def test_the_upgrade_gives_every_existing_user_the_default_settings_and_shares_n
 
     with upgrade_db.connect() as connection:
         rows = connection.execute(
-            sa.text("SELECT user_id, min_active_days_per_week, activity_types, version FROM users_streak_settings")
+            sa.text("SELECT user_id, target_unit, min_per_week, activity_types, version FROM users_streak_settings")
         ).all()
         shared = connection.execute(sa.text("SELECT streak_shared FROM users_privacy_settings")).scalars().all()
         default = connection.execute(sa.text("SELECT default_streak_shared FROM server_settings")).scalars().all()
-    assert sorted(tuple(row) for row in rows) == sorted((user_id, 1, [], 1) for user_id in users)
+    assert sorted(tuple(row) for row in rows) == sorted((user_id, "days", 1, [], 1) for user_id in users)
     assert shared == [False, False]
     assert default == [False]
 

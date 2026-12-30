@@ -1,4 +1,4 @@
-"""On how many days of each local week a user was active, against real PostgreSQL."""
+"""How active a user was in each local week, in days and in activities, against real PostgreSQL."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -21,11 +21,10 @@ def user(db):
     return make_user(db)
 
 
-def _weeks(
+def _read(
     db, user, *, first_weekday_index=_MONDAY, activity_types=(), started_by=_LATER, is_owner=True, followee_ids=None
 ):
-    """Return the active days of each week by the week's first day."""
-    weeks = activity_crud.count_active_days_per_local_week(
+    return activity_crud.count_activity_per_local_week(
         user.id,
         db,
         first_weekday_index=first_weekday_index,
@@ -34,7 +33,16 @@ def _weeks(
         user_is_owner=is_owner,
         followee_ids=followee_ids,
     )
-    return {week.week_start: week.active_day_count for week in weeks}
+
+
+def _weeks(db, user, **options):
+    """Return the active days of each week by the week's first day."""
+    return {week.week_start: week.active_day_count for week in _read(db, user, **options)}
+
+
+def _activities(db, user, **options):
+    """Return the activities of each week by the week's first day."""
+    return {week.week_start: week.activity_count for week in _read(db, user, **options)}
 
 
 class TestWeeks:
@@ -102,6 +110,29 @@ class TestDays:
         assert _weeks(db, user, activity_types=(_TYPE.HIKE,)) == {}
 
 
+class TestActivities:
+    def test_every_activity_of_a_day_counts(self, db, user):
+        for hour in (6, 12, 18):
+            make_activity_at(db, user.id, datetime(2026, 7, 20, hour, tzinfo=UTC))
+
+        assert _activities(db, user) == {date(2026, 7, 20): 3}
+
+    @pytest.mark.parametrize(
+        "activity_types", [(), (_TYPE.RUN,), (_TYPE.RUN, _TYPE.RIDE), (_TYPE.MULTISPORT,)], ids=len
+    )
+    def test_a_multisport_activity_is_one_activity_however_many_legs_match(self, db, user, activity_types):
+        make_multisport(db, user.id, start=datetime(2026, 7, 22, 8, tzinfo=UTC))
+
+        assert _activities(db, user, activity_types=activity_types) == {date(2026, 7, 20): 1}
+
+    def test_only_what_the_viewer_may_see_counts(self, db, user):
+        make_activity_at(db, user.id, datetime(2026, 7, 22, 8, tzinfo=UTC), visibility=_VISIBILITY.PUBLIC)
+        make_activity_at(db, user.id, datetime(2026, 7, 22, 12, tzinfo=UTC), visibility=_VISIBILITY.PRIVATE)
+
+        assert _activities(db, user, is_owner=False) == {date(2026, 7, 20): 1}
+        assert _activities(db, user) == {date(2026, 7, 20): 2}
+
+
 class TestWhatCounts:
     def test_a_hidden_activity_counts_for_nobody(self, db, user):
         make_activity_at(db, user.id, datetime(2026, 7, 22, 8, tzinfo=UTC), is_hidden=True)
@@ -150,16 +181,9 @@ class TestAnotherViewer:
 
 
 def test_a_week_is_read_as_a_contract(db, user):
-    make_activity_at(db, user.id, datetime(2026, 7, 22, 8, tzinfo=UTC))
+    for hour in (8, 12):
+        make_activity_at(db, user.id, datetime(2026, 7, 22, hour, tzinfo=UTC))
 
-    weeks = activity_crud.count_active_days_per_local_week(
-        user.id,
-        db,
-        first_weekday_index=_MONDAY,
-        activity_types=(),
-        started_by=_LATER,
-        user_is_owner=True,
-        followee_ids=None,
-    )
-
-    assert weeks == [activity_contracts.ActiveWeek(week_start=date(2026, 7, 20), active_day_count=1)]
+    assert _read(db, user) == [
+        activity_contracts.ActiveWeek(week_start=date(2026, 7, 20), active_day_count=1, activity_count=2)
+    ]

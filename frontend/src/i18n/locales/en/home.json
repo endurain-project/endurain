@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Personal best",
     "loadError": "Couldn't load your streak",
-    "status": {
+    "days": {
       "met": "Done for this week: {count} active day | Done for this week: {count} active days",
-      "progress": "{days} of {target} day this week | {days} of {target} days this week",
-      "atRisk": "{remaining} more active day this week keeps your streak | {remaining} more active days this week keep your streak"
+      "progress": "{done} of {target} day this week | {done} of {target} days this week",
+      "atRisk": "{remaining} more active day this week keeps your streak | {remaining} more active days this week keep your streak",
+      "weekMet": "Week of {date}: {count} active day, target reached | Week of {date}: {count} active days, target reached",
+      "weekMissed": "Week of {date}: {count} active day | Week of {date}: {count} active days"
+    },
+    "activities": {
+      "met": "Done for this week: {count} activity | Done for this week: {count} activities",
+      "progress": "{done} of {target} activity this week | {done} of {target} activities this week",
+      "atRisk": "{remaining} more activity this week keeps your streak | {remaining} more activities this week keep your streak",
+      "weekMet": "Week of {date}: {count} activity, target reached | Week of {date}: {count} activities, target reached",
+      "weekMissed": "Week of {date}: {count} activity | Week of {date}: {count} activities"
     },
     "longest": {
       "none": "No streak yet. Log an activity to start one!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Recent weeks",
-      "weeksAgo": "{count} weeks ago",
-      "weekMet": "Week of {date}: {count} active day, target reached | Week of {date}: {count} active days, target reached",
-      "weekMissed": "Week of {date}: {count} active day | Week of {date}: {count} active days"
+      "weeksAgo": "{count} weeks ago"
     }
   }
 }

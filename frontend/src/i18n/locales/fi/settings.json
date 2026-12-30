@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Viikkoputki",
-      "subtitle": "Pidä putki yllä olemalla aktiivinen riittävän monena päivänä joka viikko. Viikot alkavat profiilissasi valitusta viikon ensimmäisestä päivästä.",
-      "minActiveDays": "Aktiivisia päiviä viikossa",
-      "minActiveDaysHint": "Päivät, joina on vähintään yksi aktiviteetti. Kaksi aktiviteettia samana päivänä lasketaan yhdeksi päiväksi.",
-      "minActiveDaysInvalid": "Anna kokonaisluku väliltä 1–{max}.",
+      "subtitle": "Pidä putki yllä saavuttamalla viikkotavoitteesi. Viikot alkavat profiilissasi valitusta viikon ensimmäisestä päivästä.",
+      "targetUnit": "Mitä lasketaan",
+      "days": {
+        "label": "Aktiiviset päivät",
+        "perWeek": "Aktiivisia päiviä viikossa",
+        "hint": "Päivät, joina on vähintään yksi aktiviteetti. Kaksi aktiviteettia samana päivänä lasketaan yhdeksi päiväksi."
+      },
+      "activities": {
+        "label": "Aktiviteetit",
+        "perWeek": "Aktiviteetteja viikossa",
+        "hint": "Jokainen aktiviteetti lasketaan, myös useat samana päivänä. Monilajiaktiviteetti lasketaan yhdeksi."
+      },
+      "targetInvalid": "Anna kokonaisluku väliltä 1–{max}.",
       "allTypes": "Laske kaikki aktiviteettityypit",
       "typesLegend": "Laskettavat aktiviteettityypit ({count} valittu)",
       "typesRequired": "Valitse vähintään yksi aktiviteettityyppi tai laske kaikki tyypit.",

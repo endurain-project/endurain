@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Osobní rekord",
     "loadError": "Vaši sérii se nepodařilo načíst",
-    "status": {
+    "days": {
       "met": "Tento týden splněno: {count} aktivní den | Tento týden splněno: {count} aktivní dny | Tento týden splněno: {count} aktivních dnů",
-      "progress": "{days} z {target} dne tento týden | {days} ze {target} dnů tento týden | {days} z {target} dnů tento týden",
-      "atRisk": "K udržení série tento týden zbývá: {remaining} aktivní den | K udržení série tento týden zbývá: {remaining} aktivní dny | K udržení série tento týden zbývá: {remaining} aktivních dnů"
+      "progress": "{done} z {target} dne tento týden | {done} ze {target} dnů tento týden | {done} z {target} dnů tento týden",
+      "atRisk": "K udržení série tento týden zbývá: {remaining} aktivní den | K udržení série tento týden zbývá: {remaining} aktivní dny | K udržení série tento týden zbývá: {remaining} aktivních dnů",
+      "weekMet": "Týden od {date}: {count} aktivní den, cíl splněn | Týden od {date}: {count} aktivní dny, cíl splněn | Týden od {date}: {count} aktivních dnů, cíl splněn",
+      "weekMissed": "Týden od {date}: {count} aktivní den | Týden od {date}: {count} aktivní dny | Týden od {date}: {count} aktivních dnů"
+    },
+    "activities": {
+      "met": "Tento týden splněno: {count} aktivita | Tento týden splněno: {count} aktivity | Tento týden splněno: {count} aktivit",
+      "progress": "{done} z {target} aktivity tento týden | {done} ze {target} aktivit tento týden | {done} z {target} aktivit tento týden",
+      "atRisk": "K udržení série tento týden zbývá: {remaining} aktivita | K udržení série tento týden zbývá: {remaining} aktivity | K udržení série tento týden zbývá: {remaining} aktivit",
+      "weekMet": "Týden od {date}: {count} aktivita, cíl splněn | Týden od {date}: {count} aktivity, cíl splněn | Týden od {date}: {count} aktivit, cíl splněn",
+      "weekMissed": "Týden od {date}: {count} aktivita | Týden od {date}: {count} aktivity | Týden od {date}: {count} aktivit"
     },
     "longest": {
       "none": "Zatím žádná série. Zaznamenejte aktivitu a začněte!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Poslední týdny",
-      "weeksAgo": "před {count} týdny",
-      "weekMet": "Týden od {date}: {count} aktivní den, cíl splněn | Týden od {date}: {count} aktivní dny, cíl splněn | Týden od {date}: {count} aktivních dnů, cíl splněn",
-      "weekMissed": "Týden od {date}: {count} aktivní den | Týden od {date}: {count} aktivní dny | Týden od {date}: {count} aktivních dnů"
+      "weeksAgo": "před {count} týdny"
     }
   }
 }

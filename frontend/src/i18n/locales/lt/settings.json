@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Savaitinė serija",
-      "subtitle": "Išlaikykite seriją kiekvieną savaitę būdami aktyvūs pakankamai dienų. Savaitės prasideda pirmąja savaitės diena iš jūsų profilio.",
-      "minActiveDays": "Aktyvios dienos per savaitę",
-      "minActiveDaysHint": "Dienos, kai yra bent viena veikla. Dvi veiklos tą pačią dieną skaičiuojamos kaip viena diena.",
-      "minActiveDaysInvalid": "Įveskite sveikąjį skaičių nuo 1 iki {max}.",
+      "subtitle": "Išlaikykite seriją kiekvieną savaitę pasiekdami savo tikslą. Savaitės prasideda pirmąja savaitės diena iš jūsų profilio.",
+      "targetUnit": "Kas skaičiuojama",
+      "days": {
+        "label": "Aktyvios dienos",
+        "perWeek": "Aktyvios dienos per savaitę",
+        "hint": "Dienos, kai yra bent viena veikla. Dvi veiklos tą pačią dieną skaičiuojamos kaip viena diena."
+      },
+      "activities": {
+        "label": "Veiklos",
+        "perWeek": "Veiklos per savaitę",
+        "hint": "Skaičiuojama kiekviena veikla, net kelios tą pačią dieną. Kelių sporto šakų veikla skaičiuojama kaip viena."
+      },
+      "targetInvalid": "Įveskite sveikąjį skaičių nuo 1 iki {max}.",
       "allTypes": "Skaičiuoti visus veiklos tipus",
       "typesLegend": "Skaičiuojami veiklos tipai (pasirinkta: {count})",
       "typesRequired": "Pasirinkite bent vieną veiklos tipą arba skaičiuokite visus.",

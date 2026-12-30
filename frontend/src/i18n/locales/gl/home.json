@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Récord persoal",
     "loadError": "Non se puido cargar a túa racha",
-    "status": {
+    "days": {
       "met": "Feito por esta semana: {count} día activo | Feito por esta semana: {count} días activos",
-      "progress": "{days} de {target} día esta semana | {days} de {target} días esta semana",
-      "atRisk": "Para manter a túa racha, esta semana fáltache: {remaining} día activo | Para manter a túa racha, esta semana fáltache: {remaining} días activos"
+      "progress": "{done} de {target} día esta semana | {done} de {target} días esta semana",
+      "atRisk": "Para manter a túa racha, esta semana fáltache: {remaining} día activo | Para manter a túa racha, esta semana fáltache: {remaining} días activos",
+      "weekMet": "Semana do {date}: {count} día activo, obxectivo acadado | Semana do {date}: {count} días activos, obxectivo acadado",
+      "weekMissed": "Semana do {date}: {count} día activo | Semana do {date}: {count} días activos"
+    },
+    "activities": {
+      "met": "Feito por esta semana: {count} actividade | Feito por esta semana: {count} actividades",
+      "progress": "{done} de {target} actividade esta semana | {done} de {target} actividades esta semana",
+      "atRisk": "Para manter a túa racha, esta semana fáltache: {remaining} actividade | Para manter a túa racha, esta semana fáltache: {remaining} actividades",
+      "weekMet": "Semana do {date}: {count} actividade, obxectivo acadado | Semana do {date}: {count} actividades, obxectivo acadado",
+      "weekMissed": "Semana do {date}: {count} actividade | Semana do {date}: {count} actividades"
     },
     "longest": {
       "none": "Aínda non hai racha. Rexistra unha actividade para comezar unha!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Semanas recentes",
-      "weeksAgo": "hai {count} semanas",
-      "weekMet": "Semana do {date}: {count} día activo, obxectivo acadado | Semana do {date}: {count} días activos, obxectivo acadado",
-      "weekMissed": "Semana do {date}: {count} día activo | Semana do {date}: {count} días activos"
+      "weeksAgo": "hai {count} semanas"
     }
   }
 }

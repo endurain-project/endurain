@@ -16,7 +16,8 @@ vi.mock('@/services/http', async (importOriginal) => ({
 }))
 
 interface StoredSettings {
-  min_active_days_per_week: number
+  target_unit: 'days' | 'activities'
+  min_per_week: number
   activity_types: string[]
   version: number
 }
@@ -69,12 +70,13 @@ async function mountSettings() {
     }
     return found.find<HTMLInputElement>('input')
   }
+  const unit = () => form().find<HTMLSelectElement>('select')
   const target = () => form().find<HTMLInputElement>('input[type="number"]')
   const save = async () => {
     await form().trigger('submit')
     await flushPromises()
   }
-  return { wrapper, queryClient, form, toggle, target, save }
+  return { wrapper, queryClient, form, toggle, unit, target, save }
 }
 
 const messages = () => useToasts().toasts.value.map((toast) => toast.message)
@@ -87,7 +89,7 @@ describe('streak settings', () => {
   })
 
   it('shows the stored target and types', async () => {
-    serve({ min_active_days_per_week: 3, activity_types: ['run'], version: 1 })
+    serve({ target_unit: 'days', min_per_week: 3, activity_types: ['run'], version: 1 })
 
     const { target, toggle } = await mountSettings()
 
@@ -98,7 +100,7 @@ describe('streak settings', () => {
   })
 
   it('offers no types while every type counts', async () => {
-    serve({ min_active_days_per_week: 1, activity_types: [], version: 1 })
+    serve({ target_unit: 'days', min_per_week: 1, activity_types: [], version: 1 })
 
     const { form, toggle } = await mountSettings()
 
@@ -107,7 +109,7 @@ describe('streak settings', () => {
   })
 
   it('saves the target and the types under the version read, and refreshes the streaks', async () => {
-    serve({ min_active_days_per_week: 3, activity_types: ['run'], version: 4 })
+    serve({ target_unit: 'days', min_per_week: 3, activity_types: ['run'], version: 4 })
     const { queryClient, target, toggle, save } = await mountSettings()
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries')
 
@@ -118,7 +120,7 @@ describe('streak settings', () => {
     expect(writes()).toEqual([
       {
         headers: { 'If-Match': '"4"' },
-        body: { min_active_days_per_week: 5, activity_types: ['run', 'yoga'] },
+        body: { target_unit: 'days', min_per_week: 5, activity_types: ['run', 'yoga'] },
       },
     ])
     expect(messages()).toEqual(['Streak settings saved'])
@@ -129,17 +131,17 @@ describe('streak settings', () => {
   })
 
   it('sends no type when every type counts', async () => {
-    serve({ min_active_days_per_week: 3, activity_types: ['run'], version: 1 })
+    serve({ target_unit: 'days', min_per_week: 3, activity_types: ['run'], version: 1 })
     const { toggle, save } = await mountSettings()
 
     await toggle('Count every activity type').setValue(true)
     await save()
 
-    expect(writes()[0]!.body).toEqual({ min_active_days_per_week: 3, activity_types: [] })
+    expect(writes()[0]!.body).toEqual({ target_unit: 'days', min_per_week: 3, activity_types: [] })
   })
 
   it('asks for a type when not every type counts and none is chosen', async () => {
-    serve({ min_active_days_per_week: 3, activity_types: [], version: 1 })
+    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
     const { form, toggle, save } = await mountSettings()
 
     await toggle('Count every activity type').setValue(false)
@@ -155,7 +157,7 @@ describe('streak settings', () => {
   })
 
   it.each(['0', '8', '2.5', ''])('refuses a target of "%s"', async (value) => {
-    serve({ min_active_days_per_week: 3, activity_types: [], version: 1 })
+    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
     const { form, target, save } = await mountSettings()
 
     await target().setValue(value)
@@ -165,11 +167,49 @@ describe('streak settings', () => {
     expect(writes()).toEqual([])
   })
 
+  it('saves a target in activities, which may be higher than the days of a week', async () => {
+    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
+    const { form, unit, target, save } = await mountSettings()
+    expect(unit().element.value).toBe('days')
+    expect(form().text()).toContain('Active days per week')
+
+    await unit().setValue('activities')
+    await target().setValue(21)
+    expect(form().text()).toContain('Activities per week')
+    await save()
+
+    expect(writes()[0]!.body).toEqual({
+      target_unit: 'activities',
+      min_per_week: 21,
+      activity_types: [],
+    })
+  })
+
+  it('refuses more activities than allowed, and a number of activities that no week has in days', async () => {
+    serve({ target_unit: 'activities', min_per_week: 10, activity_types: [], version: 1 })
+    const { form, unit, target, save } = await mountSettings()
+
+    await target().setValue(22)
+    await save()
+    expect(form().find('[role="alert"]').text()).toBe('Enter a whole number between 1 and 21.')
+
+    await target().setValue(10)
+    await unit().setValue('days')
+    await save()
+    expect(form().find('[role="alert"]').text()).toBe('Enter a whole number between 1 and 7.')
+    expect(writes()).toEqual([])
+  })
+
   it('shows what was saved elsewhere after a stale write', async () => {
-    const stored = { min_active_days_per_week: 3, activity_types: [], version: 1 }
+    const stored: StoredSettings = {
+      target_unit: 'days',
+      min_per_week: 3,
+      activity_types: [],
+      version: 1,
+    }
     serve(stored, () => Promise.reject(new HttpError(412, 'Precondition Failed')))
     const { target, save } = await mountSettings()
-    Object.assign(stored, { min_active_days_per_week: 6, version: 2 })
+    Object.assign(stored, { min_per_week: 6, version: 2 })
 
     await target().setValue(4)
     await save()
@@ -179,7 +219,7 @@ describe('streak settings', () => {
   })
 
   it('keeps what was entered when a save fails for another reason', async () => {
-    serve({ min_active_days_per_week: 3, activity_types: [], version: 1 }, () =>
+    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 }, () =>
       Promise.reject(new HttpError(503, 'Unavailable')),
     )
     const { target, save } = await mountSettings()

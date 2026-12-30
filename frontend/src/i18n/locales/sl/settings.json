@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Tedenski niz",
-      "subtitle": "Ohrani niz tako, da si vsak teden aktiven dovolj dni. Tedni se začnejo s prvim dnem v tednu iz tvojega profila.",
-      "minActiveDays": "Aktivni dnevi na teden",
-      "minActiveDaysHint": "Dnevi z vsaj eno aktivnostjo. Dve aktivnosti na isti dan štejeta kot en dan.",
-      "minActiveDaysInvalid": "Vnesi celo število med 1 in {max}.",
+      "subtitle": "Ohrani niz tako, da vsak teden dosežeš svoj cilj. Tedni se začnejo s prvim dnem v tednu iz tvojega profila.",
+      "targetUnit": "Kaj šteje",
+      "days": {
+        "label": "Aktivni dnevi",
+        "perWeek": "Aktivni dnevi na teden",
+        "hint": "Dnevi z vsaj eno aktivnostjo. Dve aktivnosti na isti dan štejeta kot en dan."
+      },
+      "activities": {
+        "label": "Aktivnosti",
+        "perWeek": "Aktivnosti na teden",
+        "hint": "Šteje vsaka aktivnost, tudi več na isti dan. Multišport aktivnost šteje kot ena."
+      },
+      "targetInvalid": "Vnesi celo število med 1 in {max}.",
       "allTypes": "Upoštevaj vse vrste aktivnosti",
       "typesLegend": "Vrste aktivnosti, ki štejejo (izbrano: {count})",
       "typesRequired": "Izberi vsaj eno vrsto aktivnosti ali upoštevaj vse vrste.",

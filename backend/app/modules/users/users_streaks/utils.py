@@ -10,7 +10,11 @@ _ONE_WEEK = timedelta(days=streaks_constants.DAYS_PER_WEEK)
 
 
 def calculate_weekly_streak(
-    active_days: Mapping[date, int], current_week_start: date, min_active_days_per_week: int
+    counts: Mapping[date, int],
+    current_week_start: date,
+    *,
+    target_unit: streaks_constants.StreakTargetUnit,
+    min_per_week: int,
 ) -> streaks_schema.UserStreakRead:
     """Return the current and the longest run of weeks that reached the weekly target.
 
@@ -18,16 +22,16 @@ def calculate_weekly_streak(
     week ended, and it is at risk. A week after the current one counts in no streak.
 
     Args:
-        active_days: The active days of each week, by the first day of the week; a week without any may be left out.
+        counts: The active days or the activities of each week, by the first day of the week; a week without any may
+            be left out.
         current_week_start: The first day of the current week.
-        min_active_days_per_week: The active days a week needs.
+        target_unit: What ``counts`` and the target count.
+        min_per_week: How many a week needs.
 
     Returns:
         The streak.
     """
-    met_weeks = {
-        week for week, days in active_days.items() if days >= min_active_days_per_week and week <= current_week_start
-    }
+    met_weeks = {week for week, count in counts.items() if count >= min_per_week and week <= current_week_start}
 
     longest_weeks = 0
     longest_start: date | None = None
@@ -56,14 +60,13 @@ def calculate_weekly_streak(
         longest_streak_start_date=longest_start,
         longest_streak_end_date=longest_end,
         current_week_start_date=current_week_start,
-        current_week_active_day_count=active_days.get(current_week_start, 0),
+        current_week_count=counts.get(current_week_start, 0),
         is_current_week_met=is_current_week_met,
         is_at_risk=current_weeks > 0 and not is_current_week_met,
-        min_active_days_per_week=min_active_days_per_week,
+        target_unit=target_unit,
+        min_per_week=min_per_week,
         recent_weeks=[
-            streaks_schema.UserStreakWeekRead(
-                start_date=start, active_day_count=active_days.get(start, 0), is_met=start in met_weeks
-            )
+            streaks_schema.UserStreakWeekRead(start_date=start, count=counts.get(start, 0), is_met=start in met_weeks)
             for start in recent
         ],
     )

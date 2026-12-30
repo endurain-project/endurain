@@ -69,13 +69,14 @@ class TestReadStreak:
             "longest_streak_start_date": "2025-03-03",
             "longest_streak_end_date": "2025-03-10",
             "current_week_start_date": "2025-03-10",
-            "current_week_active_day_count": 1,
+            "current_week_count": 1,
             "is_current_week_met": True,
             "is_at_risk": False,
-            "min_active_days_per_week": 1,
+            "target_unit": "days",
+            "min_per_week": 1,
         }
         assert len(weeks) == 12
-        assert weeks[-1] == {"start_date": "2025-03-10", "active_day_count": 1, "is_met": True}
+        assert weeks[-1] == {"start_date": "2025-03-10", "count": 1, "is_met": True}
 
 
 class TestSettings:
@@ -84,25 +85,29 @@ class TestSettings:
 
         assert response.status_code == 200
         assert response.headers["ETag"] == '"1"'
-        assert (response.json()["min_active_days_per_week"], response.json()["activity_types"]) == (1, [])
+        assert (response.json()["target_unit"], response.json()["min_per_week"]) == ("days", 1)
+        assert response.json()["activity_types"] == []
 
     def test_the_settings_are_replaced_and_change_the_streak(self, me):
-        response = _put(me, {"min_active_days_per_week": 2, "activity_types": ["ride", "run", "ride"]})
+        response = _put(me, {"target_unit": "activities", "min_per_week": 9, "activity_types": ["ride", "run", "ride"]})
 
         assert response.status_code == 200
         assert response.headers["ETag"] == '"2"'
-        assert response.json()["min_active_days_per_week"] == 2
+        assert (response.json()["target_unit"], response.json()["min_per_week"]) == ("activities", 9)
         assert sorted(response.json()["activity_types"]) == ["ride", "run"]
         assert me.client.get(_STREAK_URL).json()["current_streak_weeks"] == 0
 
     @pytest.mark.parametrize(
         "body",
         [
-            {"min_active_days_per_week": 0, "activity_types": []},
-            {"min_active_days_per_week": 8, "activity_types": []},
-            {"min_active_days_per_week": 3},
-            {"activity_types": []},
-            {"min_active_days_per_week": 3, "activity_types": ["unknown"]},
+            {"target_unit": "days", "min_per_week": 0, "activity_types": []},
+            {"target_unit": "days", "min_per_week": 8, "activity_types": []},
+            {"target_unit": "activities", "min_per_week": 22, "activity_types": []},
+            {"target_unit": "weeks", "min_per_week": 3, "activity_types": []},
+            {"min_per_week": 3, "activity_types": []},
+            {"target_unit": "days", "min_per_week": 3},
+            {"target_unit": "days", "activity_types": []},
+            {"target_unit": "days", "min_per_week": 3, "activity_types": ["unknown"]},
         ],
     )
     def test_an_invalid_body_is_refused_and_nothing_changes(self, me, committed_sessions, body):
@@ -111,7 +116,7 @@ class TestSettings:
         with committed_sessions() as db:
             stored = crud.get_by_user_id(me.user.id, db)
         assert stored is not None
-        assert (stored.min_active_days_per_week, stored.version) == (1, 1)
+        assert (stored.min_per_week, stored.version) == (1, 1)
 
 
 class TestProfileOverview:

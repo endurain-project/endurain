@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Osebni rekord",
     "loadError": "Tvojega niza ni bilo mogoče naložiti",
-    "status": {
+    "days": {
       "met": "Ta teden opravljeno: {count} aktiven dan | Ta teden opravljeno: {count} aktivna dneva | Ta teden opravljeno: {count} aktivni dnevi | Ta teden opravljeno: {count} aktivnih dni",
-      "progress": "{days} od {target} dneva ta teden | {days} od {target} dni ta teden | {days} od {target} dni ta teden | {days} od {target} dni ta teden",
-      "atRisk": "Za ohranitev niza ta teden še manjka: {remaining} aktiven dan | Za ohranitev niza ta teden še manjka: {remaining} aktivna dneva | Za ohranitev niza ta teden še manjka: {remaining} aktivni dnevi | Za ohranitev niza ta teden še manjka: {remaining} aktivnih dni"
+      "progress": "{done} od {target} dneva ta teden | {done} od {target} dni ta teden | {done} od {target} dni ta teden | {done} od {target} dni ta teden",
+      "atRisk": "Za ohranitev niza ta teden še manjka: {remaining} aktiven dan | Za ohranitev niza ta teden še manjka: {remaining} aktivna dneva | Za ohranitev niza ta teden še manjka: {remaining} aktivni dnevi | Za ohranitev niza ta teden še manjka: {remaining} aktivnih dni",
+      "weekMet": "Teden od {date}: {count} aktiven dan, cilj dosežen | Teden od {date}: {count} aktivna dneva, cilj dosežen | Teden od {date}: {count} aktivni dnevi, cilj dosežen | Teden od {date}: {count} aktivnih dni, cilj dosežen",
+      "weekMissed": "Teden od {date}: {count} aktiven dan | Teden od {date}: {count} aktivna dneva | Teden od {date}: {count} aktivni dnevi | Teden od {date}: {count} aktivnih dni"
+    },
+    "activities": {
+      "met": "Ta teden opravljeno: {count} aktivnost | Ta teden opravljeno: {count} aktivnosti | Ta teden opravljeno: {count} aktivnosti | Ta teden opravljeno: {count} aktivnosti",
+      "progress": "{done} od {target} aktivnosti ta teden | {done} od {target} aktivnosti ta teden | {done} od {target} aktivnosti ta teden | {done} od {target} aktivnosti ta teden",
+      "atRisk": "Za ohranitev niza ta teden še manjka: {remaining} aktivnost | Za ohranitev niza ta teden še manjka: {remaining} aktivnosti | Za ohranitev niza ta teden še manjka: {remaining} aktivnosti | Za ohranitev niza ta teden še manjka: {remaining} aktivnosti",
+      "weekMet": "Teden od {date}: {count} aktivnost, cilj dosežen | Teden od {date}: {count} aktivnosti, cilj dosežen | Teden od {date}: {count} aktivnosti, cilj dosežen | Teden od {date}: {count} aktivnosti, cilj dosežen",
+      "weekMissed": "Teden od {date}: {count} aktivnost | Teden od {date}: {count} aktivnosti | Teden od {date}: {count} aktivnosti | Teden od {date}: {count} aktivnosti"
     },
     "longest": {
       "none": "Niza še ni. Zabeleži aktivnost in ga začni!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Zadnji tedni",
-      "weeksAgo": "pred {count} tedni",
-      "weekMet": "Teden od {date}: {count} aktiven dan, cilj dosežen | Teden od {date}: {count} aktivna dneva, cilj dosežen | Teden od {date}: {count} aktivni dnevi, cilj dosežen | Teden od {date}: {count} aktivnih dni, cilj dosežen",
-      "weekMissed": "Teden od {date}: {count} aktiven dan | Teden od {date}: {count} aktivna dneva | Teden od {date}: {count} aktivni dnevi | Teden od {date}: {count} aktivnih dni"
+      "weeksAgo": "pred {count} tedni"
     }
   }
 }

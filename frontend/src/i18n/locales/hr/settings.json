@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Tjedni niz",
-      "subtitle": "Održite niz tako da ste svaki tjedan aktivni dovoljno dana. Tjedni počinju prvim danom u tjednu iz vašeg profila.",
-      "minActiveDays": "Aktivni dani tjedno",
-      "minActiveDaysHint": "Dani s barem jednom aktivnošću. Dvije aktivnosti istog dana broje se kao jedan dan.",
-      "minActiveDaysInvalid": "Unesite cijeli broj od 1 do {max}.",
+      "subtitle": "Održite niz ostvarujući svoj tjedni cilj. Tjedni počinju prvim danom u tjednu iz vašeg profila.",
+      "targetUnit": "Što se broji",
+      "days": {
+        "label": "Aktivni dani",
+        "perWeek": "Aktivni dani tjedno",
+        "hint": "Dani s barem jednom aktivnošću. Dvije aktivnosti istog dana broje se kao jedan dan."
+      },
+      "activities": {
+        "label": "Aktivnosti",
+        "perWeek": "Aktivnosti tjedno",
+        "hint": "Broji se svaka aktivnost, i više njih istog dana. Multisport aktivnost broji se kao jedna."
+      },
+      "targetInvalid": "Unesite cijeli broj od 1 do {max}.",
       "allTypes": "Broji sve vrste aktivnosti",
       "typesLegend": "Vrste aktivnosti koje se broje (odabrano: {count})",
       "typesRequired": "Odaberite barem jednu vrstu aktivnosti ili brojite sve vrste.",

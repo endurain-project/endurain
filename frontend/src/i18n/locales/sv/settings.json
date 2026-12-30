@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Veckosvit",
-      "subtitle": "Behåll din svit genom att vara aktiv tillräckligt många dagar varje vecka. Veckor börjar på den första veckodagen i din profil.",
-      "minActiveDays": "Aktiva dagar per vecka",
-      "minActiveDaysHint": "Dagar med minst en aktivitet. Två aktiviteter samma dag räknas som en dag.",
-      "minActiveDaysInvalid": "Ange ett heltal mellan 1 och {max}.",
+      "subtitle": "Behåll din svit genom att nå ditt veckomål. Veckor börjar på den första veckodagen i din profil.",
+      "targetUnit": "Vad som räknas",
+      "days": {
+        "label": "Aktiva dagar",
+        "perWeek": "Aktiva dagar per vecka",
+        "hint": "Dagar med minst en aktivitet. Två aktiviteter samma dag räknas som en dag."
+      },
+      "activities": {
+        "label": "Aktiviteter",
+        "perWeek": "Aktiviteter per vecka",
+        "hint": "Varje aktivitet räknas, även flera samma dag. En multisportaktivitet räknas som en."
+      },
+      "targetInvalid": "Ange ett heltal mellan 1 och {max}.",
       "allTypes": "Räkna alla aktivitetstyper",
       "typesLegend": "Aktivitetstyper som räknas ({count} valda)",
       "typesRequired": "Välj minst en aktivitetstyp eller räkna alla typer.",

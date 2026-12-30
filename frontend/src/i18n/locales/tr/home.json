@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Kişisel rekor",
     "loadError": "Seriniz yüklenemedi",
-    "status": {
+    "days": {
       "met": "Bu hafta tamamlandı: {count} aktif gün | Bu hafta tamamlandı: {count} aktif gün",
-      "progress": "Bu hafta {days}/{target} gün | Bu hafta {days}/{target} gün",
-      "atRisk": "Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha | Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha"
+      "progress": "Bu hafta {done}/{target} gün | Bu hafta {done}/{target} gün",
+      "atRisk": "Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha | Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha",
+      "weekMet": "{date} haftası: {count} aktif gün, hedefe ulaşıldı | {date} haftası: {count} aktif gün, hedefe ulaşıldı",
+      "weekMissed": "{date} haftası: {count} aktif gün | {date} haftası: {count} aktif gün"
+    },
+    "activities": {
+      "met": "Bu hafta tamamlandı: {count} etkinlik | Bu hafta tamamlandı: {count} etkinlik",
+      "progress": "Bu hafta {done}/{target} etkinlik | Bu hafta {done}/{target} etkinlik",
+      "atRisk": "Serinizi korumak için bu hafta gereken: {remaining} etkinlik daha | Serinizi korumak için bu hafta gereken: {remaining} etkinlik daha",
+      "weekMet": "{date} haftası: {count} etkinlik, hedefe ulaşıldı | {date} haftası: {count} etkinlik, hedefe ulaşıldı",
+      "weekMissed": "{date} haftası: {count} etkinlik | {date} haftası: {count} etkinlik"
     },
     "longest": {
       "none": "Henüz seri yok. Başlatmak için bir etkinlik kaydedin!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Son haftalar",
-      "weeksAgo": "{count} hafta önce",
-      "weekMet": "{date} haftası: {count} aktif gün, hedefe ulaşıldı | {date} haftası: {count} aktif gün, hedefe ulaşıldı",
-      "weekMissed": "{date} haftası: {count} aktif gün | {date} haftası: {count} aktif gün"
+      "weeksAgo": "{count} hafta önce"
     }
   }
 }

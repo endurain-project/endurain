@@ -27,11 +27,10 @@ export function useStreakStatus(streak: MaybeRefOrGetter<WeeklyStreak | null | u
     if (!shown) {
       return ''
     }
-    const count = shown.currentWeekActiveDayCount
-    const target = shown.minActiveDaysPerWeek
+    const { currentWeekCount: count, minPerWeek: target, targetUnit } = shown
     return shown.isCurrentWeekMet
-      ? t('home.streak.status.met', { count }, count)
-      : t('home.streak.status.progress', { days: count, target }, target)
+      ? t(`home.streak.${targetUnit}.met`, { count }, count)
+      : t(`home.streak.${targetUnit}.progress`, { done: count, target }, target)
   })
 
   /** What the current week still needs to keep a streak at risk, or `null` when none is. */
@@ -40,8 +39,8 @@ export function useStreakStatus(streak: MaybeRefOrGetter<WeeklyStreak | null | u
     if (!shown?.isAtRisk) {
       return null
     }
-    const remaining = shown.minActiveDaysPerWeek - shown.currentWeekActiveDayCount
-    return t('home.streak.status.atRisk', { remaining }, remaining)
+    const remaining = shown.minPerWeek - shown.currentWeekCount
+    return t(`home.streak.${shown.targetUnit}.atRisk`, { remaining }, remaining)
   })
 
   return { flameClass, weekText, atRiskText }

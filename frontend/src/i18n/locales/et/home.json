@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Isiklik rekord",
     "loadError": "Sinu seeriat ei õnnestunud laadida",
-    "status": {
+    "days": {
       "met": "Selle nädala eesmärk on täidetud: {count} aktiivne päev | Selle nädala eesmärk on täidetud: {count} aktiivset päeva",
-      "progress": "{days}/{target} päev sel nädalal | {days}/{target} päeva sel nädalal",
-      "atRisk": "Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivne päev | Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivset päeva"
+      "progress": "{done}/{target} päev sel nädalal | {done}/{target} päeva sel nädalal",
+      "atRisk": "Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivne päev | Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivset päeva",
+      "weekMet": "Nädal alates {date}: {count} aktiivne päev, eesmärk täidetud | Nädal alates {date}: {count} aktiivset päeva, eesmärk täidetud",
+      "weekMissed": "Nädal alates {date}: {count} aktiivne päev | Nädal alates {date}: {count} aktiivset päeva"
+    },
+    "activities": {
+      "met": "Selle nädala eesmärk on täidetud: {count} tegevus | Selle nädala eesmärk on täidetud: {count} tegevust",
+      "progress": "{done}/{target} tegevus sel nädalal | {done}/{target} tegevust sel nädalal",
+      "atRisk": "Seeria hoidmiseks on sel nädalal veel vaja: {remaining} tegevus | Seeria hoidmiseks on sel nädalal veel vaja: {remaining} tegevust",
+      "weekMet": "Nädal alates {date}: {count} tegevus, eesmärk täidetud | Nädal alates {date}: {count} tegevust, eesmärk täidetud",
+      "weekMissed": "Nädal alates {date}: {count} tegevus | Nädal alates {date}: {count} tegevust"
     },
     "longest": {
       "none": "Seeriat veel pole. Lisa tegevus, et seda alustada!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Viimased nädalad",
-      "weeksAgo": "{count} nädalat tagasi",
-      "weekMet": "Nädal alates {date}: {count} aktiivne päev, eesmärk täidetud | Nädal alates {date}: {count} aktiivset päeva, eesmärk täidetud",
-      "weekMissed": "Nädal alates {date}: {count} aktiivne päev | Nädal alates {date}: {count} aktiivset päeva"
+      "weeksAgo": "{count} nädalat tagasi"
     }
   }
 }

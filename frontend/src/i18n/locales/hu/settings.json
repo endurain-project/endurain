@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Heti sorozat",
-      "subtitle": "Tartsd meg a sorozatodat azzal, hogy minden héten elég napon vagy aktív. A hetek a profilodban megadott első napon kezdődnek.",
-      "minActiveDays": "Aktív napok hetente",
-      "minActiveDaysHint": "Napok, amelyeken legalább egy tevékenység van. Ugyanazon a napon két tevékenység egy napnak számít.",
-      "minActiveDaysInvalid": "Adj meg egy egész számot 1 és {max} között.",
+      "subtitle": "Tartsd meg a sorozatodat a heti célod elérésével. A hetek a profilodban megadott első napon kezdődnek.",
+      "targetUnit": "Mi számít",
+      "days": {
+        "label": "Aktív napok",
+        "perWeek": "Aktív napok hetente",
+        "hint": "Napok, amelyeken legalább egy tevékenység van. Ugyanazon a napon két tevékenység egy napnak számít."
+      },
+      "activities": {
+        "label": "Tevékenységek",
+        "perWeek": "Tevékenységek hetente",
+        "hint": "Minden tevékenység számít, akár több is ugyanazon a napon. Egy multisport tevékenység egynek számít."
+      },
+      "targetInvalid": "Adj meg egy egész számot 1 és {max} között.",
       "allTypes": "Minden tevékenységtípus számít",
       "typesLegend": "Beszámító tevékenységtípusok ({count} kiválasztva)",
       "typesRequired": "Válassz legalább egy tevékenységtípust, vagy számíts be minden típust.",

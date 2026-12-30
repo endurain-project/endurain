@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "Haftalık seri",
-      "subtitle": "Her hafta yeterli sayıda gün aktif olarak serinizi koruyun. Haftalar, profilinizdeki haftanın ilk gününde başlar.",
-      "minActiveDays": "Haftalık aktif gün",
-      "minActiveDaysHint": "En az bir etkinlik olan günler. Aynı gündeki iki etkinlik bir gün sayılır.",
-      "minActiveDaysInvalid": "1 ile {max} arasında bir tam sayı girin.",
+      "subtitle": "Haftalık hedefinize ulaşarak serinizi koruyun. Haftalar, profilinizdeki haftanın ilk gününde başlar.",
+      "targetUnit": "Ne sayılır",
+      "days": {
+        "label": "Aktif günler",
+        "perWeek": "Haftalık aktif gün",
+        "hint": "En az bir etkinlik olan günler. Aynı gündeki iki etkinlik bir gün sayılır."
+      },
+      "activities": {
+        "label": "Etkinlikler",
+        "perWeek": "Haftalık etkinlik",
+        "hint": "Aynı gün birden fazla olsa da her etkinlik sayılır. Çoklu spor etkinliği bir etkinlik sayılır."
+      },
+      "targetInvalid": "1 ile {max} arasında bir tam sayı girin.",
       "allTypes": "Tüm etkinlik türlerini say",
       "typesLegend": "Sayılan etkinlik türleri ({count} seçili)",
       "typesRequired": "En az bir etkinlik türü seçin veya tüm türleri sayın.",

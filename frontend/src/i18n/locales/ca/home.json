@@ -93,10 +93,19 @@
     "line": "{streak} · {week}",
     "personalBest": "Rècord personal",
     "loadError": "No s'ha pogut carregar la teva ratxa",
-    "status": {
+    "days": {
       "met": "Fet per aquesta setmana: {count} dia actiu | Fet per aquesta setmana: {count} dies actius",
-      "progress": "{days} de {target} dia aquesta setmana | {days} de {target} dies aquesta setmana",
-      "atRisk": "Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} dia actiu | Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} dies actius"
+      "progress": "{done} de {target} dia aquesta setmana | {done} de {target} dies aquesta setmana",
+      "atRisk": "Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} dia actiu | Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} dies actius",
+      "weekMet": "Setmana del {date}: {count} dia actiu, objectiu assolit | Setmana del {date}: {count} dies actius, objectiu assolit",
+      "weekMissed": "Setmana del {date}: {count} dia actiu | Setmana del {date}: {count} dies actius"
+    },
+    "activities": {
+      "met": "Fet per aquesta setmana: {count} activitat | Fet per aquesta setmana: {count} activitats",
+      "progress": "{done} de {target} activitat aquesta setmana | {done} de {target} activitats aquesta setmana",
+      "atRisk": "Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} activitat | Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} activitats",
+      "weekMet": "Setmana del {date}: {count} activitat, objectiu assolit | Setmana del {date}: {count} activitats, objectiu assolit",
+      "weekMissed": "Setmana del {date}: {count} activitat | Setmana del {date}: {count} activitats"
     },
     "longest": {
       "none": "Encara no hi ha cap ratxa. Registra una activitat per començar-ne una!",
@@ -104,9 +113,7 @@
     },
     "history": {
       "label": "Setmanes recents",
-      "weeksAgo": "fa {count} setmanes",
-      "weekMet": "Setmana del {date}: {count} dia actiu, objectiu assolit | Setmana del {date}: {count} dies actius, objectiu assolit",
-      "weekMissed": "Setmana del {date}: {count} dia actiu | Setmana del {date}: {count} dies actius"
+      "weeksAgo": "fa {count} setmanes"
     }
   }
 }

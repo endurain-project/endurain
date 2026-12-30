@@ -2,10 +2,11 @@
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger
+from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, String
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
+import modules.users.users_streaks.constants as streaks_constants
 from core.database import Base
 
 
@@ -15,7 +16,8 @@ class UsersStreakSettings(Base):
     Attributes:
         id: Primary key, a random UUID.
         user_id: Foreign key to the users table (unique).
-        min_active_days_per_week: The days a week that need an activity.
+        target_unit: What the target counts, days with an activity or activities.
+        min_per_week: The days or activities a week needs.
         activity_types: The stored activity types that count; empty when every type does.
         version: Optimistic-concurrency counter.
     """
@@ -23,8 +25,9 @@ class UsersStreakSettings(Base):
     __tablename__ = "users_streak_settings"
     __table_args__ = (
         CheckConstraint(
-            "min_active_days_per_week BETWEEN 1 AND 7",
-            name="ck_users_streak_settings_min_active_days_per_week",
+            "(target_unit = 'days' AND min_per_week BETWEEN 1 AND 7) "
+            "OR (target_unit = 'activities' AND min_per_week BETWEEN 1 AND 21)",
+            name="ck_users_streak_settings_target",
         ),
     )
 
@@ -36,12 +39,19 @@ class UsersStreakSettings(Base):
         index=True,
         comment="User ID that the settings belong to",
     )
-    min_active_days_per_week: Mapped[int] = mapped_column(
+    target_unit: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        server_default=streaks_constants.StreakTargetUnit.DAYS.value,
+        default=streaks_constants.StreakTargetUnit.DAYS.value,
+        comment="What the weekly target counts (days, activities)",
+    )
+    min_per_week: Mapped[int] = mapped_column(
         SmallInteger,
         nullable=False,
         server_default="1",
         default=1,
-        comment="Days a week that need an activity to keep the weekly streak",
+        comment="Days with an activity, or activities, that a week needs to keep the weekly streak",
     )
     activity_types: Mapped[list[int]] = mapped_column(
         ARRAY(SmallInteger),

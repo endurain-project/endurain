@@ -784,10 +784,19 @@
     },
     "streak": {
       "title": "每周连续记录",
-      "subtitle": "每周在足够多的日子里保持活跃，即可延续连续记录。每周从你个人资料中设置的每周第一天开始。",
-      "minActiveDays": "每周活跃天数",
-      "minActiveDaysHint": "至少有一项活动的日子。同一天的两项活动只算一天。",
-      "minActiveDaysInvalid": "请输入 1 到 {max} 之间的整数。",
+      "subtitle": "每周达成目标，即可延续连续记录。每周从你个人资料中设置的每周第一天开始。",
+      "targetUnit": "计算方式",
+      "days": {
+        "label": "活跃天数",
+        "perWeek": "每周活跃天数",
+        "hint": "至少有一项活动的日子。同一天的两项活动只算一天。"
+      },
+      "activities": {
+        "label": "活动数量",
+        "perWeek": "每周活动数",
+        "hint": "每项活动都计入，同一天的多项活动也分别计算。多项运动活动只算一个。"
+      },
+      "targetInvalid": "请输入 1 到 {max} 之间的整数。",
       "allTypes": "计入所有活动类型",
       "typesLegend": "计入的活动类型（已选 {count} 个）",
       "typesRequired": "请至少选择一种活动类型，或计入所有类型。",

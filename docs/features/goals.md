@@ -67,16 +67,20 @@ Only you see these banners, unless you [share them](sharing-and-privacy.md#compl
 
 ## Weekly streak
 
-The weekly streak counts how many weeks in a row you were active on enough days. It appears on Home, on the Summary page and on your profile page, with your longest streak, the days of this week and the last 12 weeks.
+The weekly streak counts how many weeks in a row you reached your weekly target, in active days or in activities. It appears on Home, on the Summary page and on your profile page, with your longest streak, the progress of this week and the last 12 weeks.
 
 Set it up under **Settings → My goals and streak**:
 
 | Setting | Choices | At the start |
 | ------- | ------- | ------------ |
-| Active days per week | 1 to 7 days | 1 day |
+| What counts | Active days, or activities | Active days |
+| Active days or activities per week | 1 to 7 days, or 1 to 21 activities | 1 |
 | Activity types that count | Every type, or the ones you choose | Every type |
 
-A week counts days, not activities: two runs on Monday are one active day. A multisport activity counts for its own type and for the types of its legs. An activity you [hid from everyone](activities.md#visibility-and-hiding-details) does not count.
+- **Active days:** the days with at least one activity. Two runs on Monday are one active day.
+- **Activities:** every activity, also several on a day. Two runs on Monday are two activities.
+
+A multisport activity counts for its own type and for the types of its legs, and always as one activity. An activity you [hid from everyone](activities.md#visibility-and-hiding-details) does not count.
 
 The current week joins the streak as soon as it reaches your target. Until then your streak stands as it was at the end of last week and shows as at risk; it ends only when the week is over.
 
@@ -87,9 +91,9 @@ The current week joins the streak as soon as it reaches your target. Until then 
 
 ### When past weeks change
 
-The streak is worked out from your activities each time it is shown, so it follows every change: an imported, edited or deleted activity, another target or other activity types. Your current and longest streaks can go up or down.
+The streak is worked out from your activities each time it is shown, so it follows every change: an imported, edited or deleted activity, another target, a change between days and activities, or other activity types. Your current and longest streaks can go up or down.
 
-Changing the first day of the week regroups past weeks too. Say you aim for 3 days and were active on a Saturday, the Sunday after it and the Monday after that:
+Changing the first day of the week regroups past weeks too. Say you aim for 3 active days and were active on a Saturday, the Sunday after it and the Monday after that:
 
 | First day of the week | Weeks | Result |
 | --------------------- | ----- | ------ |
