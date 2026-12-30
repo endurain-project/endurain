@@ -93,6 +93,19 @@ describe('ActivityEditDialog type', () => {
   })
 })
 
+describe('ActivityEditDialog privacy', () => {
+  it('titles the hide switches like the field labels', async () => {
+    const wrapper = await openDialog()
+    const legend = wrapper
+      .findAll('legend')
+      .find((element) => element.text() === i18n.global.t('activities.edit.privacyTitle'))
+
+    expect(legend?.classes()).toEqual(
+      expect.arrayContaining(wrapper.get('[data-slot="label"]').classes()),
+    )
+  })
+})
+
 describe('ActivityEditDialog from a list row', () => {
   /** The full read of the activity: it carries the private notes and a newer version. */
   const fullDto = {

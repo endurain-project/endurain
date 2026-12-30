@@ -118,8 +118,10 @@ const HIDE_FIELDS: {
       </template>
     </FormField>
 
-    <div class="flex flex-col gap-1">
-      <p class="text-caption">{{ t('settings.profile.privacy.hideTitle') }}</p>
+    <fieldset>
+      <legend class="mb-1 text-meta font-medium text-foreground">
+        {{ t('settings.profile.privacy.hideTitle') }}
+      </legend>
       <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
         <Switch
           v-for="field in HIDE_FIELDS"
@@ -131,7 +133,7 @@ const HIDE_FIELDS: {
           {{ t(field.labelKey) }}
         </Switch>
       </div>
-    </div>
+    </fieldset>
 
     <Switch
       v-model="values.defaultDiscoverable"

@@ -76,4 +76,19 @@ describe('PrivacySettingsCard', () => {
     expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ [field]: !initial }))
     wrapper.unmount()
   })
+
+  it('titles the hide switches like the field labels and shows no hint as a caption', () => {
+    const wrapper = mount(PrivacySettingsCard, {
+      props: { privacy },
+      global: { plugins: [i18n], stubs: { ConfirmDialog: true } },
+    })
+
+    const legend = wrapper.get('fieldset legend')
+    expect(legend.text()).toBe(i18n.global.t('settings.profile.privacy.hideTitle'))
+    expect(legend.classes()).toEqual(
+      expect.arrayContaining(wrapper.get('[data-slot="label"]').classes()),
+    )
+    expect(wrapper.find('.text-caption').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })

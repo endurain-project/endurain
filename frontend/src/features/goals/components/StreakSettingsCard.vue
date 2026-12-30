@@ -183,7 +183,7 @@ async function submitForm(form: StreakFormValues): Promise<void> {
         v-if="!values.countAllTypes"
         class="flex flex-col gap-2 rounded-input border border-border p-3"
       >
-        <legend class="px-1 text-caption">
+        <legend class="px-1 text-meta font-medium text-foreground">
           {{ t('settings.goals.streak.typesLegend', { count: values.activityTypes.length }) }}
         </legend>
         <div class="flex max-h-80 flex-col gap-3 overflow-y-auto">

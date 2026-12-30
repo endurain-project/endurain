@@ -89,6 +89,21 @@ describe('streak settings', () => {
     toasts.value.forEach((toast) => dismiss(toast.id))
   })
 
+  it('titles the activity types like the field labels', async () => {
+    serve({
+      enabled: true,
+      target_unit: 'days',
+      min_per_week: 3,
+      activity_types: ['run'],
+      version: 1,
+    })
+    const { form } = await mountSettings()
+
+    expect(form().get('legend').classes()).toEqual(
+      expect.arrayContaining(form().get('[data-slot="label"]').classes()),
+    )
+  })
+
   it('shows the stored target and types', async () => {
     serve({
       enabled: true,

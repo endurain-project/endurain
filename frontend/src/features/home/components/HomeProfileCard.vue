@@ -17,7 +17,7 @@ defineProps<{
     <UserAvatar :src="avatarUrl" :alt="name" size-class="size-20" icon-class="size-10" />
     <div class="min-w-0">
       <p class="truncate text-card-heading">{{ name }}</p>
-      <p class="truncate text-caption">@{{ username }}</p>
+      <p class="truncate text-hint">@{{ username }}</p>
     </div>
   </Card>
 </template>

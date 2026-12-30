@@ -161,8 +161,10 @@ const { values, isSubmitting, handleSubmit } = useForm<PrivacySettings>({
       </div>
     </div>
 
-    <div class="flex flex-col gap-1">
-      <p class="text-caption">{{ t('settings.profile.privacy.hideTitle') }}</p>
+    <fieldset>
+      <legend class="mb-1 text-meta font-medium text-foreground">
+        {{ t('settings.profile.privacy.hideTitle') }}
+      </legend>
       <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
         <Switch
           v-for="field in HIDE_FIELDS"
@@ -173,27 +175,27 @@ const { values, isSubmitting, handleSubmit } = useForm<PrivacySettings>({
           {{ t(field.labelKey) }}
         </Switch>
       </div>
-    </div>
+    </fieldset>
 
     <div class="flex flex-col gap-1">
       <Switch v-model="values.discoverable" :disabled="isSubmitting">
         {{ t('settings.profile.privacy.discoverable') }}
       </Switch>
-      <p class="text-caption">{{ t('settings.profile.privacy.discoverableHint') }}</p>
+      <p class="text-hint">{{ t('settings.profile.privacy.discoverableHint') }}</p>
     </div>
 
     <div class="flex flex-col gap-1">
       <Switch v-model="values.goalCompletionsShared" :disabled="isSubmitting">
         {{ t('settings.profile.privacy.goalCompletionsShared') }}
       </Switch>
-      <p class="text-caption">{{ t('settings.profile.privacy.goalCompletionsSharedHint') }}</p>
+      <p class="text-hint">{{ t('settings.profile.privacy.goalCompletionsSharedHint') }}</p>
     </div>
 
     <div class="flex flex-col gap-1">
       <Switch v-model="values.streakShared" :disabled="isSubmitting">
         {{ t('settings.profile.privacy.streakShared') }}
       </Switch>
-      <p class="text-caption">{{ t('settings.profile.privacy.streakSharedHint') }}</p>
+      <p class="text-hint">{{ t('settings.profile.privacy.streakSharedHint') }}</p>
     </div>
 
     <div class="flex justify-begin">

@@ -338,7 +338,7 @@ watch(open, (isOpen) => {
           <div class="flex flex-col gap-2">
             <div v-for="(_, index) in values.edges" :key="index" class="flex items-end gap-2">
               <label class="flex flex-1 flex-col gap-1">
-                <span class="text-caption">
+                <span class="text-meta font-medium text-foreground">
                   {{
                     t('training.zones.form.edgeLabel', {
                       from: zoneLabel(matchedPreset, index + 1).label,

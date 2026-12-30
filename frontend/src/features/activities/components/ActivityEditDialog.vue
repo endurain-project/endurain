@@ -523,22 +523,26 @@ async function submit(): Promise<void> {
         t('activities.edit.isHidden')
       }}</Switch>
 
-      <div class="flex flex-col gap-2 border-t border-border pt-4">
-        <p class="text-caption">{{ t('activities.edit.privacyTitle') }}</p>
-        <p v-if="isLeg" class="text-hint">{{ t('activities.edit.legPrivacyNote') }}</p>
-        <p v-else-if="isMultisport" class="text-hint">
-          {{ t('activities.edit.multisportPrivacyNote') }}
-        </p>
-        <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-          <Switch
-            v-for="field in privacyFields"
-            :key="field.key"
-            v-model="form[field.key]"
-            :disabled="isSaving || isLeg"
-          >
-            {{ t(field.labelKey) }}
-          </Switch>
-        </div>
+      <div class="border-t border-border pt-4">
+        <fieldset class="flex flex-col gap-2">
+          <legend class="mb-1 text-meta font-medium text-foreground">
+            {{ t('activities.edit.privacyTitle') }}
+          </legend>
+          <p v-if="isLeg" class="text-hint">{{ t('activities.edit.legPrivacyNote') }}</p>
+          <p v-else-if="isMultisport" class="text-hint">
+            {{ t('activities.edit.multisportPrivacyNote') }}
+          </p>
+          <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+            <Switch
+              v-for="field in privacyFields"
+              :key="field.key"
+              v-model="form[field.key]"
+              :disabled="isSaving || isLeg"
+            >
+              {{ t(field.labelKey) }}
+            </Switch>
+          </div>
+        </fieldset>
       </div>
     </div>
   </FormDialog>

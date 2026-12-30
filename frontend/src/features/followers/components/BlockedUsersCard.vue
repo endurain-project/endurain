@@ -76,7 +76,7 @@ function unblock(userId: string): void {
             <p class="truncate text-item-title">
               <bdi>{{ user.name }}</bdi>
             </p>
-            <p class="truncate text-caption">@{{ user.username }}</p>
+            <p class="truncate text-hint">@{{ user.username }}</p>
           </div>
         </RouterLink>
         <Button

@@ -113,6 +113,31 @@ describe('ZoneKindCard', () => {
     expect(text.split(t('units.bpm')).length - 1).toBe(1)
   })
 
+  it('shows the method as a hint, not in capitals', async () => {
+    serveEffective({
+      all: {
+        heart_rate: {
+          method: 'percent_max_hr',
+          edges_percent: [60, 70, 80, 90],
+          is_default: true,
+          zone_set_id: null,
+          edges: [108, 126, 144, 162],
+        },
+      },
+    })
+
+    const wrapper = await mountCard('heart_rate')
+    const method = wrapper
+      .findAll('p')
+      .find(
+        (element) =>
+          element.text() ===
+          t('training.zones.card.method', { method: t('training.zones.method.percent_max_hr') }),
+      )
+
+    expect(method?.classes()).toContain('text-hint')
+  })
+
   it('shows the preset name, not Default, for a saved set that matches a preset', async () => {
     serveEffective({
       all: {
@@ -668,6 +693,15 @@ describe('ZoneSetFormDialog', () => {
   beforeEach(() => {
     vi.mocked(apiFetch).mockReset()
     serveDialog()
+  })
+
+  it('labels each edge input like the other fields', async () => {
+    const wrapper = await mountDialog()
+    const edge = wrapper.get('input[type="number"]').element.closest('label')!
+
+    expect([...edge.querySelector('span')!.classList]).toEqual(
+      expect.arrayContaining(wrapper.get('[data-slot="label"]').classes()),
+    )
   })
 
   it('offers the methods of the kind that the sport allows', async () => {

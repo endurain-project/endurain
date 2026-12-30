@@ -155,7 +155,7 @@ function edit(): void {
 
       <template v-else>
         <div class="flex flex-wrap items-center gap-2">
-          <p class="text-caption">
+          <p class="text-hint">
             {{
               t('training.zones.card.method', {
                 method: t(`training.zones.method.${entry.method}`),

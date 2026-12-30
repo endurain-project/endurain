@@ -89,7 +89,7 @@ function sendTest(): void {
               : t('settings.server.email.send')
           }}
         </Button>
-        <p class="text-meta">{{ t('settings.server.email.sendHint') }}</p>
+        <p class="text-hint">{{ t('settings.server.email.sendHint') }}</p>
       </div>
 
       <Alert v-if="testMutation.isError.value" kind="error">
