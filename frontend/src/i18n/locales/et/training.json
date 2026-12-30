@@ -279,6 +279,7 @@
     "updating": "Uuendatakse sinu viimaste muudatustega…",
     "activityTitle": "Treeningkoormus",
     "load": "Koormus",
+    "loadHint": "100 on üks tund sinu lävel",
     "intensityFactor": "Intensiivsustegur",
     "methodLabel": "Põhineb",
     "method": {

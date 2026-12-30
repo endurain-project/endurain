@@ -279,6 +279,7 @@
     "updating": "Atnaujinama pagal naujausius jūsų pakeitimus…",
     "activityTitle": "Treniruočių apkrova",
     "load": "Apkrova",
+    "loadHint": "100 yra viena valanda ties jūsų slenksčiu",
     "intensityFactor": "Intensyvumo koeficientas",
     "methodLabel": "Pagrįsta",
     "method": {

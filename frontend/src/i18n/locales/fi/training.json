@@ -279,6 +279,7 @@
     "updating": "Päivitetään viimeisimmillä muutoksillasi…",
     "activityTitle": "Harjoituskuorma",
     "load": "Kuormitus",
+    "loadHint": "100 on yksi tunti kynnykselläsi",
     "intensityFactor": "Intensiteettikerroin",
     "methodLabel": "Perustuu",
     "method": {

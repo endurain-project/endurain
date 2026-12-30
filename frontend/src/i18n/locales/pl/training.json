@@ -279,6 +279,7 @@
     "updating": "Aktualizowanie po ostatnich zmianach…",
     "activityTitle": "Obciążenie treningowe",
     "load": "Obciążenie",
+    "loadHint": "100 to godzina na Twoim progu",
     "intensityFactor": "Współczynnik intensywności",
     "methodLabel": "Oparte na",
     "method": {

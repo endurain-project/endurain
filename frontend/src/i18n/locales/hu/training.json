@@ -279,6 +279,7 @@
     "updating": "Frissítés a legutóbbi módosításaid alapján…",
     "activityTitle": "Edzésterhelés",
     "load": "Terhelés",
+    "loadHint": "A 100 egy óra a küszöbödön",
     "intensityFactor": "Intenzitástényező",
     "methodLabel": "Alapja",
     "method": {

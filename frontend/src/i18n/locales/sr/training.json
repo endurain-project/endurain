@@ -279,6 +279,7 @@
     "updating": "Ažurira se prema vašim najnovijim promenama…",
     "activityTitle": "Opterećenje treninga",
     "load": "Opterećenje",
+    "loadHint": "100 je jedan sat na vašem pragu",
     "intensityFactor": "Faktor intenziteta",
     "methodLabel": "Zasnovano na",
     "method": {

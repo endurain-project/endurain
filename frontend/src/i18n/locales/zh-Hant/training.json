@@ -279,6 +279,7 @@
     "updating": "正在根據你的最新變更進行更新…",
     "activityTitle": "訓練負荷",
     "load": "負荷",
+    "loadHint": "100 相當於以閾值強度運動一小時",
     "intensityFactor": "強度係數",
     "methodLabel": "依據",
     "method": {

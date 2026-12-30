@@ -279,6 +279,7 @@
     "updating": "Mise à jour avec vos dernières modifications…",
     "activityTitle": "Charge d'entraînement",
     "load": "Charge",
+    "loadHint": "100 correspond à une heure à votre seuil",
     "intensityFactor": "Facteur d'intensité",
     "methodLabel": "Basé sur",
     "method": {

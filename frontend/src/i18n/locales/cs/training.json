@@ -279,6 +279,7 @@
     "updating": "Aktualizuje se podle vašich posledních změn…",
     "activityTitle": "Tréninková zátěž",
     "load": "Zátěž",
+    "loadHint": "100 je hodina na vašem prahu",
     "intensityFactor": "Faktor intenzity",
     "methodLabel": "Založeno na",
     "method": {

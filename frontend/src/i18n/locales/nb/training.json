@@ -279,6 +279,7 @@
     "updating": "Oppdaterer med de siste endringene dine…",
     "activityTitle": "Treningsbelastning",
     "load": "Belastning",
+    "loadHint": "100 er én time ved terskelen din",
     "intensityFactor": "Intensitetsfaktor",
     "methodLabel": "Basert på",
     "method": {

@@ -279,6 +279,7 @@
     "updating": "Aggiornamento con le tue ultime modifiche…",
     "activityTitle": "Carico di allenamento",
     "load": "Carico",
+    "loadHint": "100 è un'ora alla tua soglia",
     "intensityFactor": "Fattore di intensità",
     "methodLabel": "Basato su",
     "method": {

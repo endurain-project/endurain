@@ -279,6 +279,7 @@
     "updating": "Se actualizează cu ultimele tale modificări…",
     "activityTitle": "Încărcare de antrenament",
     "load": "Încărcare",
+    "loadHint": "100 înseamnă o oră la pragul tău",
     "intensityFactor": "Factor de intensitate",
     "methodLabel": "Bazat pe",
     "method": {

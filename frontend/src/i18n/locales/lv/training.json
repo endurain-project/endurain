@@ -279,6 +279,7 @@
     "updating": "Tiek atjaunināts ar jūsu jaunākajām izmaiņām…",
     "activityTitle": "Treniņa slodze",
     "load": "Slodze",
+    "loadHint": "100 ir viena stunda pie jūsu sliekšņa",
     "intensityFactor": "Intensitātes faktors",
     "methodLabel": "Pamatojoties uz",
     "method": {
