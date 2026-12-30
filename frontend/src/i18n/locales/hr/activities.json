@@ -13,7 +13,7 @@
   "list": {
     "title": "Aktivnosti",
     "subtitle": "Pregledavajte, filtrirajte i sortirajte sve svoje aktivnosti.",
-    "searchPlaceholder": "Pretraži po nazivu ili lokaciji",
+    "searchPlaceholder": "Naziv ili lokacija",
     "clearSearch": "Očisti pretraživanje",
     "resultCount": "{count} aktivnost | {count} aktivnosti | {count} aktivnosti",
     "filters": {

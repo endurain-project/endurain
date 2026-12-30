@@ -13,7 +13,7 @@
   "list": {
     "title": "Aktivitātes",
     "subtitle": "Pārlūkojiet, filtrējiet un kārtojiet visas savas aktivitātes.",
-    "searchPlaceholder": "Meklēt pēc nosaukuma vai atrašanās vietas",
+    "searchPlaceholder": "Nosaukums vai vieta",
     "clearSearch": "Notīrīt meklēšanu",
     "resultCount": "{count} aktivitātes | {count} aktivitāte | {count} aktivitātes",
     "filters": {

@@ -13,7 +13,7 @@
   "list": {
     "title": "Aktiviteter",
     "subtitle": "Bla gjennom, filtrer og sorter alle aktivitetene dine.",
-    "searchPlaceholder": "Søk etter navn eller sted",
+    "searchPlaceholder": "Navn eller sted",
     "clearSearch": "Tøm søk",
     "resultCount": "{count} aktivitet | {count} aktiviteter",
     "filters": {

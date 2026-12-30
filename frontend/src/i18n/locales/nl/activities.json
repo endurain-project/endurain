@@ -13,7 +13,7 @@
   "list": {
     "title": "Activiteiten",
     "subtitle": "Blader, filter en sorteer al je activiteiten.",
-    "searchPlaceholder": "Zoek op naam of locatie",
+    "searchPlaceholder": "Naam of locatie",
     "clearSearch": "Zoekterm wissen",
     "resultCount": "{count} activiteit | {count} activiteiten",
     "filters": {

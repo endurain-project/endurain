@@ -13,7 +13,7 @@
   "list": {
     "title": "Activitats",
     "subtitle": "Explora, filtra i ordena totes les teves activitats.",
-    "searchPlaceholder": "Cerca per nom o ubicació",
+    "searchPlaceholder": "Nom o ubicació",
     "clearSearch": "Esborra la cerca",
     "resultCount": "{count} activitat | {count} activitats",
     "filters": {

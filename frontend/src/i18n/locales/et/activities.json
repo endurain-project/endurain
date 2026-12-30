@@ -13,7 +13,7 @@
   "list": {
     "title": "Tegevused",
     "subtitle": "Sirvi, filtreeri ja sorteeri kõiki oma tegevusi.",
-    "searchPlaceholder": "Otsi nime või asukoha järgi",
+    "searchPlaceholder": "Nimi või asukoht",
     "clearSearch": "Tühjenda otsing",
     "resultCount": "{count} tegevus | {count} tegevust",
     "filters": {

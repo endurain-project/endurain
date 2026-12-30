@@ -13,7 +13,7 @@
   "list": {
     "title": "Veiklos",
     "subtitle": "Naršykite, filtruokite ir rūšiuokite visas savo veiklas.",
-    "searchPlaceholder": "Ieškoti pagal pavadinimą ar vietą",
+    "searchPlaceholder": "Pavadinimas ar vieta",
     "clearSearch": "Išvalyti paiešką",
     "resultCount": "{count} veikla | {count} veiklos | {count} veiklų",
     "filters": {

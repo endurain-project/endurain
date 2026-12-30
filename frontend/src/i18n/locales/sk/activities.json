@@ -13,7 +13,7 @@
   "list": {
     "title": "Aktivity",
     "subtitle": "Prehliadajte, filtrujte a zoraďte všetky svoje aktivity.",
-    "searchPlaceholder": "Hľadať podľa názvu alebo miesta",
+    "searchPlaceholder": "Názov alebo miesto",
     "clearSearch": "Vymazať hľadanie",
     "resultCount": "{count} aktivita | {count} aktivity | {count} aktivít",
     "filters": {

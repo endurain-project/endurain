@@ -13,7 +13,7 @@
   "list": {
     "title": "Etkinlikler",
     "subtitle": "Tüm etkinliklerinize göz atın, filtreleyin ve sıralayın.",
-    "searchPlaceholder": "Ada veya konuma göre ara",
+    "searchPlaceholder": "Ad veya konum",
     "clearSearch": "Aramayı temizle",
     "resultCount": "{count} etkinlik | {count} etkinlik",
     "filters": {

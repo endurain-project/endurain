@@ -13,7 +13,7 @@
   "list": {
     "title": "活動",
     "subtitle": "瀏覽、篩選並排序您的所有活動。",
-    "searchPlaceholder": "依名稱或地點搜尋",
+    "searchPlaceholder": "名稱或地點",
     "clearSearch": "清除搜尋",
     "resultCount": "{count} 筆活動",
     "filters": {

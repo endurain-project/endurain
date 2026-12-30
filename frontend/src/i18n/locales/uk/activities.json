@@ -13,7 +13,7 @@
   "list": {
     "title": "Активності",
     "subtitle": "Переглядайте, фільтруйте та сортуйте всі свої активності.",
-    "searchPlaceholder": "Пошук за назвою або місцем",
+    "searchPlaceholder": "Назва або місце",
     "clearSearch": "Очистити пошук",
     "resultCount": "{count} активність | {count} активності | {count} активностей",
     "filters": {

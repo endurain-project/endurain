@@ -13,7 +13,7 @@
   "list": {
     "title": "Aktiviteetit",
     "subtitle": "Selaa, suodata ja lajittele kaikki aktiviteettisi.",
-    "searchPlaceholder": "Hae nimen tai sijainnin mukaan",
+    "searchPlaceholder": "Nimi tai sijainti",
     "clearSearch": "Tyhjennä haku",
     "resultCount": "{count} aktiviteetti | {count} aktiviteettia",
     "filters": {

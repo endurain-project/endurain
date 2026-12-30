@@ -13,7 +13,7 @@
   "list": {
     "title": "Tevékenységek",
     "subtitle": "Böngészd, szűrd és rendezd az összes tevékenységedet.",
-    "searchPlaceholder": "Keresés név vagy hely szerint",
+    "searchPlaceholder": "Név vagy hely",
     "clearSearch": "Keresés törlése",
     "resultCount": "{count} tevékenység | {count} tevékenység",
     "filters": {

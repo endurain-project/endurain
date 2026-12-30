@@ -13,7 +13,7 @@
   "list": {
     "title": "Activities",
     "subtitle": "Browse, filter, and sort all your activities.",
-    "searchPlaceholder": "Search by name or location",
+    "searchPlaceholder": "Name or location",
     "clearSearch": "Clear search",
     "resultCount": "{count} activity | {count} activities",
     "filters": {
