@@ -166,7 +166,7 @@ describe('profile service requests', () => {
   })
 
   it.each([30, null])(
-    'fetchAccountLimits reads how far back health data goes (%s)',
+    'fetchAccountLimits reads how far back activity detail and health data go (%s)',
     async (days) => {
       vi.mocked(apiFetch).mockResolvedValue({
         activity_detail_days: 7,
@@ -176,7 +176,10 @@ describe('profile service requests', () => {
         bulk_import_allowed: true,
       })
 
-      await expect(fetchAccountLimits()).resolves.toEqual({ healthDetailDays: days })
+      await expect(fetchAccountLimits()).resolves.toEqual({
+        activityDetailDays: 7,
+        healthDetailDays: days,
+      })
       expect(apiFetch).toHaveBeenCalledWith('/profile/limits', { signal: undefined })
     },
   )

@@ -127,12 +127,13 @@ export function useDayMetricValues(
         : chartQueries.value[charts.value.indexOf(source.chart)]
     const values =
       source.read === 'fasting' ? fastingValues.value : chartValues.value.get(source.chart)
+    // Without the limits, a day without a value may be one the server leaves out, and a week may lack such days.
+    const isLimitUnknown = limitsQuery.isLoadingError.value
     return {
       metric,
-      // Until the limits are known, a day without a value may be one the server leaves out.
       isPending: limitsQuery.isPending.value || (query?.isPending ?? true),
-      isError: query?.isError ?? false,
-      values: values ?? new Map(),
+      isError: isLimitUnknown || (query?.isError ?? false),
+      values: isLimitUnknown ? new Map() : (values ?? new Map()),
       locked: healthLocked.value,
     }
   }
@@ -147,6 +148,7 @@ export function useDayMetricValues(
     }
     if (loadQuery.isError.value) void loadQuery.refetch()
     if (fastingQuery.isError.value) void fastingQuery.refetch()
+    if (limitsQuery.isLoadingError.value) void limitsQuery.refetch()
   }
 
   return { metrics, updating, retry }

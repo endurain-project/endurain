@@ -5,11 +5,13 @@ import { useI18n } from 'vue-i18n'
 import type { ActivitySummary } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
 import type { DayMetricValues } from '@/features/calendar/composables/useDayMetricValues'
+import type { ActivityTrainingLoad } from '@/features/training/types'
 
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import CalendarActivityRow from '@/features/calendar/components/CalendarActivityRow.vue'
 import { useDayMetricFormat } from '@/features/calendar/composables/useDayMetricFormat'
+import { useAccountLimitsQuery } from '@/features/profile/composables/useProfile'
 import { parseIsoDate } from '@/utils/datetime'
 
 /** The selected day in full: every activity and every metric. */
@@ -17,14 +19,15 @@ const props = defineProps<{
   /** The day as `YYYY-MM-DD`. */
   day: string
   activities: readonly ActivitySummary[]
-  /** The training load of each activity that has one, by activity id. */
-  loads: ReadonlyMap<string, number | null>
+  /** The training load of each activity, by activity id; none until they are read. */
+  loads: ReadonlyMap<string, ActivityTrainingLoad>
   metrics: readonly DayMetricValues[]
   units: Units
 }>()
 
 const { t, locale } = useI18n()
 const { metricLabel, metricValue } = useDayMetricFormat()
+const { data: limits } = useAccountLimitsQuery()
 
 const title = computed(() =>
   new Intl.DateTimeFormat(locale.value, {
@@ -51,8 +54,22 @@ const tiles = computed(() =>
       }
     }),
 )
+/**
+ * An activity is locked by its UTC day and a metric by the user's own, so on the first day served an activity can be
+ * locked while the metrics are not.
+ */
+const lockedActivityNotes = computed(() => {
+  const days = limits.value?.activityDetailDays ?? null
+  const isAnyLocked = props.activities.some(({ id }) => props.loads.get(id)?.detailLocked)
+  return isAnyLocked && days !== null
+    ? [t('activities.alerts.detailDays', { count: days }, days)]
+    : []
+})
 const notes = computed(() => [
-  ...new Set(props.metrics.filter(isLocked).map(({ locked }) => locked!.message)),
+  ...new Set([
+    ...props.metrics.filter(isLocked).map(({ locked }) => locked!.message),
+    ...lockedActivityNotes.value,
+  ]),
 ])
 </script>
 
@@ -70,7 +87,7 @@ const notes = computed(() => [
           v-for="activity in activities"
           :key="activity.id"
           :activity="activity"
-          :load="loads.get(activity.id) ?? null"
+          :load="loads.get(activity.id)"
           :units="units"
         />
       </ul>

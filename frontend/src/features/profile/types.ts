@@ -11,6 +11,8 @@ export type AccountLimitsDto = Schemas['AccountLimitsRead']
 
 /** What an administrator limits on the user's account. */
 export interface AccountLimits {
+  /** How many days back the detail of activities is served, or `null` without a limit. */
+  activityDetailDays: number | null
   /** How many days back health data is served, or `null` without a limit. */
   healthDetailDays: number | null
 }

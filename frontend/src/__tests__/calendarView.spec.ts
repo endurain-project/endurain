@@ -10,6 +10,7 @@ import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
 import CalendarView from '@/features/calendar/views/CalendarView.vue'
 import { activityUuid, userUuid } from '@/__tests__/fixtures/activity'
+import { shiftDays } from '@/utils/datetime'
 
 const { route, replace } = vi.hoisted(() => ({
   route: { query: {} as Record<string, unknown> },
@@ -63,6 +64,9 @@ function activity(n: number, start: string, overrides: Partial<ActivityDto> = {}
 
 let activities: ActivityDto[]
 let healthDetailDays: number | null
+/** The first day the training load is served from, with how many days that is. */
+let trainingLimit: { firstDay: string; days: number } | null
+let lockedActivity: string | null
 let failing: string | null
 let fasts: Partial<Schemas['HealthFastingRead']>[]
 
@@ -86,20 +90,28 @@ function answer(path: string): Promise<unknown> {
     return Promise.resolve({ items, next, total: activities.length })
   }
   if (route_ === '/training/load') {
+    const days = [
+      { date: '2026-12-22', load: 80, fitness: 57, fatigue: 65, form: -6.4 },
+      { date: '2026-12-24', load: 70, fitness: 58, fatigue: 66, form: -8 },
+    ]
+    const firstDay = trainingLimit?.firstDay
     return Promise.resolve({
       start_date: query.get('start_date'),
       end_date: '2026-12-30',
-      days: [{ date: '2026-12-22', load: 80, fitness: 57, fatigue: 65, form: -6.4 }],
+      days: firstDay ? days.filter(({ date }) => date >= firstDay) : days.slice(0, 1),
       updating: false,
-      locked_through: null,
-      detail_days: null,
+      locked_through: firstDay ? shiftDays(firstDay, -1) : null,
+      detail_days: trainingLimit?.days ?? null,
     })
   }
   if (route_ === '/profile') {
     return Promise.resolve({ timezone: 'Asia/Tokyo', privacy: {} })
   }
   if (route_ === '/profile/limits') {
-    return Promise.resolve({ health_detail_days: healthDetailDays, activity_detail_days: null })
+    return Promise.resolve({
+      health_detail_days: healthDetailDays,
+      activity_detail_days: trainingLimit?.days ?? null,
+    })
   }
   if (route_ === '/health/sleep/chart') {
     return Promise.resolve({ bucket: 'day', points: [{ date: '2026-12-22', value: 28800 }] })
@@ -111,7 +123,13 @@ function answer(path: string): Promise<unknown> {
       { activity_id: activityUuid(2), detail_locked: false, load: 36, missing_thresholds: [] },
       { activity_id: activityUuid(1), detail_locked: false, load: 44, missing_thresholds: [] },
     ]
-    return Promise.resolve({ items, next: null, total: items.length })
+    return Promise.resolve({
+      items: items.map((item) =>
+        item.activity_id === lockedActivity ? { ...item, detail_locked: true, load: null } : item,
+      ),
+      next: null,
+      total: items.length,
+    })
   }
   return Promise.reject(new Error(`unexpected read of ${path}`))
 }
@@ -140,6 +158,8 @@ beforeEach(() => {
   replace.mockClear()
   activities = [activity(1, '2026-12-22T07:00:00Z'), activity(2, '2026-12-22T18:00:00Z')]
   healthDetailDays = null
+  trainingLimit = null
+  lockedActivity = null
   failing = null
   fasts = []
   vi.mocked(apiFetch).mockReset().mockImplementation(answer)
@@ -284,6 +304,55 @@ describe('CalendarView', () => {
     expect(day(view, '2026-12-23').find('[data-state="locked"]').exists()).toBe(false)
     await day(view, '2026-12-22').get('button').trigger('click')
     expect(panel(view).text()).toContain('Health data is available for the last 7 days')
+  })
+
+  it('locks the training load of the days outside the limit and the total of their week', async () => {
+    trainingLimit = { firstDay: '2026-12-23', days: 7 }
+    lockedActivity = activityUuid(1)
+    const view = await mountCalendar()
+
+    expect(day(view, '2026-12-22').findAll('[data-state="locked"]')).toHaveLength(2)
+    expect(day(view, '2026-12-22').text()).not.toContain('80')
+    expect(day(view, '2026-12-24').find('[data-state="locked"]').exists()).toBe(false)
+    expect(day(view, '2026-12-24').text()).toContain('70')
+    const weeks = view.findAll('[data-testid="calendar-week"]')
+    expect(weeks[3]!.text()).toMatch(/Training load\s*Not available for this day/)
+    expect(weeks[4]!.text()).not.toContain('Not available for this day')
+
+    await day(view, '2026-12-22').get('button').trigger('click')
+    expect(panel(view).text().split('Detail is available for the last 7 days')).toHaveLength(2)
+  })
+
+  it('says that the load of an activity is out of reach on a day that is served', async () => {
+    trainingLimit = { firstDay: '2026-12-22', days: 8 }
+    lockedActivity = activityUuid(1)
+    const view = await mountCalendar()
+    await day(view, '2026-12-22').get('button').trigger('click')
+
+    const rows = panel(view).findAll('li')
+    expect(rows[0]!.text()).toMatch(/Load: Not available for this day/)
+    expect(rows[1]!.text()).toContain('36')
+    expect(rows[1]!.text()).not.toContain('Not available')
+    expect(panel(view).text()).toContain('80')
+    expect(panel(view).text()).toContain('Detail is available for the last 8 days')
+  })
+
+  it('does not pass off health days as empty when the limits could not be read', async () => {
+    healthDetailDays = 7
+    failing = '/profile/limits'
+    const view = await mountCalendar()
+
+    const alert = view.get('[data-testid="calendar-metrics-error"]')
+    expect(alert.text()).toContain('Sleep')
+    expect(alert.text()).not.toContain('Training load')
+    expect(day(view, '2026-12-22').text()).toContain('80')
+
+    failing = null
+    await alert.get('button').trigger('click')
+    await flushPromises()
+
+    expect(view.find('[data-testid="calendar-metrics-error"]').exists()).toBe(false)
+    expect(day(view, '2026-12-22').find('[data-state="locked"]').exists()).toBe(true)
   })
 
   it('names the metrics it could not load and keeps the rest', async () => {

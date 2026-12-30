@@ -90,7 +90,7 @@ const activitiesQuery = useActivitiesInRangeQuery(range)
 const activitiesByDay = computed(() => groupByDay(activitiesQuery.data.value ?? []))
 const activityLoadsQuery = useActivityTrainingLoadsQuery(range)
 const activityLoads = computed(
-  () => new Map(activityLoadsQuery.data.value?.map(({ activityId, load }) => [activityId, load])),
+  () => new Map(activityLoadsQuery.data.value?.map((load) => [load.activityId, load])),
 )
 const { metrics, updating, retry } = useDayMetricValues(
   range,

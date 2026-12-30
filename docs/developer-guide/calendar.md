@@ -34,7 +34,7 @@ The metrics shown by default are `DEFAULT_SHOWN` in `useCalendarMetrics.ts`. A n
 
 ## Days that are not served
 
-An [account limit](account-limits.md) can leave days out of a metric. Such a day is shown as locked, never as empty, and the day panel says how many days are available. A week that has a locked day shows no total for that metric. A new source sets `locked` in `useDayMetricValues` when it follows a limit.
+An [account limit](account-limits.md) can leave days out of a metric. Such a day is shown as locked, never as empty, and the day panel says how many days are available. A week that has a locked day shows no total for that metric. A new source sets `locked` in `useDayMetricValues` when it follows a limit. While the limits cannot be read, the health metrics count as not loaded, because a missing day could be a locked one.
 
 ## What the test catches
 

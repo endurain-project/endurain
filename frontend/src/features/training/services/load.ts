@@ -50,6 +50,7 @@ export function mapActivityTrainingLoad(dto: ActivityTrainingLoadDto): ActivityT
   const { threshold_metric: metric, threshold_value: value, threshold_source: source } = dto
   return {
     activityId: dto.activity_id,
+    detailLocked: dto.detail_locked,
     load: dto.load ?? null,
     intensityFactor: dto.intensity_factor ?? null,
     method: dto.method ?? null,

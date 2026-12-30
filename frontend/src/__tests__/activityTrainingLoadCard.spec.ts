@@ -20,6 +20,7 @@ const router = createRouter({
 
 const base: ActivityTrainingLoad = {
   activityId: 'a',
+  detailLocked: false,
   load: null,
   intensityFactor: null,
   method: null,

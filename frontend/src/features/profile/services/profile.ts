@@ -19,7 +19,10 @@ import { ifMatchHeaders } from '@/services/ifMatch'
  */
 export async function fetchAccountLimits(signal?: AbortSignal): Promise<AccountLimits> {
   const dto = await apiFetch<AccountLimitsDto>('/profile/limits', { signal })
-  return { healthDetailDays: dto.health_detail_days }
+  return {
+    activityDetailDays: dto.activity_detail_days,
+    healthDetailDays: dto.health_detail_days,
+  }
 }
 
 /**

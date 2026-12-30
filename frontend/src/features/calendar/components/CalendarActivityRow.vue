@@ -2,9 +2,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import { Lock } from '@lucide/vue'
 
 import type { ActivitySummary } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
+import type { ActivityTrainingLoad } from '@/features/training/types'
 
 import { activityBadgeClasses } from '@/components/ui/activity-type-badge'
 import { useUnitFormat } from '@/composables/useUnitFormat'
@@ -20,8 +22,8 @@ import { secondsToHoursMinutes } from '@/utils/datetime'
 /** One activity of the selected day, with its distance, time and training load. */
 const props = defineProps<{
   activity: ActivitySummary
-  /** Its training load, or `null` when it has none to show. */
-  load: number | null
+  /** Its training load; absent until it is read. */
+  load?: ActivityTrainingLoad
   units: Units
 }>()
 
@@ -64,8 +66,12 @@ const details = computed(() => {
       </RouterLink>
       <p class="text-hint">{{ details }}</p>
     </div>
-    <p v-if="load !== null" class="shrink-0 text-end">
-      <span class="block text-item-title">{{ formatNumber(load) }}</span>
+    <p v-if="load?.detailLocked" class="shrink-0">
+      <Lock class="size-4 text-muted-foreground" aria-hidden="true" />
+      <span class="sr-only">{{ t('training.load.load') }}: {{ t('calendar.locked') }}</span>
+    </p>
+    <p v-else-if="load && load.load !== null" class="shrink-0 text-end">
+      <span class="block text-item-title">{{ formatNumber(load.load) }}</span>
       <span class="block text-hint">{{ t('training.load.load') }}</span>
     </p>
   </li>

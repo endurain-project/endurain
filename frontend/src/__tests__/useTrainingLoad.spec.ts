@@ -41,6 +41,7 @@ beforeEach(() => {
   })
   vi.mocked(fetchActivityTrainingLoad).mockReset().mockResolvedValue({
     activityId: 'a',
+    detailLocked: false,
     load: null,
     intensityFactor: null,
     method: null,

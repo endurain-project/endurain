@@ -86,6 +86,7 @@ describe('mapActivityTrainingLoad', () => {
 
     expect(load).toEqual({
       activityId,
+      detailLocked: false,
       load: 72.5,
       intensityFactor: 0.85,
       method: 'power',

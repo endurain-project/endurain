@@ -147,6 +147,7 @@ export interface ActivityLoadThreshold {
  * The training load of one activity and how it was computed.
  *
  * @property activityId - The activity.
+ * @property detailLocked - Whether the activity is older than the days the account sees in detail, so nothing else is set.
  * @property load - The load, measured or estimated; `null` only when no method measures it and the activity has no
  *   active time to estimate it over, or for a multisport sum none of whose legs has a load.
  * @property intensityFactor - Intensity as a fraction of the threshold, `null` for heart rate, an estimate, a multisport sum or no load.
@@ -156,6 +157,7 @@ export interface ActivityLoadThreshold {
  */
 export interface ActivityTrainingLoad {
   activityId: string
+  detailLocked: boolean
   load: number | null
   intensityFactor: number | null
   method: TrainingLoadMethod | null
