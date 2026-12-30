@@ -12,7 +12,7 @@ An activity outside its owner's detail window is served as one without samples, 
 viewer alike.
 
 The samples are read whole and masked, then optionally averaged into ``max_points`` buckets, so a client can ask for a
-chart-sized series of a long activity. The heart-rate, power and pace zones always count every sample. A viewer other
+chart-sized series of a long activity. The zones and the aerobic decoupling always count every sample. A viewer other
 than the owner gets the time in each zone without its bounds, as the bounds give the owner's thresholds away.
 """
 
@@ -31,6 +31,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.decoupling as activity_streams_decoupling
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
@@ -59,6 +60,13 @@ _CHANNEL_HIDE_FLAGS: dict[str, tuple[str, ...]] = {
 
 #: Every channel the response carries: the stored ones, and pace derived from speed.
 _SERVED_CHANNELS = (*activity_streams_constants.SAMPLE_CHANNELS, "pace")
+
+#: The channels the aerobic decoupling is made from, by the output it compares the heart rate with. Any one hidden
+#: withholds it.
+_DECOUPLING_CHANNELS: dict[activity_streams_decoupling.DecouplingOutput, frozenset[str]] = {
+    activity_streams_decoupling.DecouplingOutput.POWER: frozenset({"heart_rate", "power"}),
+    activity_streams_decoupling.DecouplingOutput.SPEED: frozenset({"heart_rate", "speed", "elevation"}),
+}
 
 
 def _is_channel_hidden(activity: activity_schema.ActivityRead, channel: str) -> bool:
@@ -197,6 +205,31 @@ def _zones_of(
     return zones
 
 
+def _decoupling_of(
+    samples: activity_streams_contracts.ParsedSamples, activity: activity_schema.ActivityRead, hidden: set[str]
+) -> float | None:
+    """Return the aerobic decoupling of an activity's samples, in percent with two decimals.
+
+    Args:
+        samples: Every sample of the activity.
+        activity: The parent activity, for its type.
+        hidden: The served channels the viewer may not read.
+
+    Returns:
+        The percentage, or ``None`` when the activity has none or hides a channel it is made from.
+    """
+    stored_type = activity.activity_type.stored
+    output = activity_streams_decoupling.output_of(
+        samples, is_run=activity_constants.SPORT_BY_ACTIVITY_TYPE.get(stored_type) == "run"
+    )
+    if output is None or hidden & _DECOUPLING_CHANNELS[output]:
+        return None
+    percent = activity_streams_decoupling.decoupling_percent(
+        samples, output, on_foot=activity_constants.is_step_cadence_type(stored_type)
+    )
+    return None if percent is None else round(percent, 2)
+
+
 def _serve(
     activity: activity_schema.ActivityRead,
     *,
@@ -233,6 +266,7 @@ def _serve(
         heart_rate_zones=zones["heart_rate_zones"],
         power_zones=zones["power_zones"],
         pace_zones=zones["pace_zones"],
+        decoupling_percent=_decoupling_of(samples, activity, hidden),
         **{name: None if name in hidden else values for name, values in channels.items()},
     )
 

@@ -737,7 +737,7 @@ describe('ActivityDetailView', () => {
 
   describe('chart axis', () => {
     /** The streams answer: a heart rate over three samples, with the distance channel given. */
-    function streams(distance: (number | null)[] | null) {
+    function streams(distance: (number | null)[] | null, decoupling: number | null = null) {
       return {
         offsets_ms: [0, 1000, 2000],
         latitude: null,
@@ -753,10 +753,14 @@ describe('ActivityDetailView', () => {
         heart_rate_zones: null,
         power_zones: null,
         pace_zones: null,
+        decoupling_percent: decoupling,
       }
     }
 
-    async function mountWithStreams(distance: (number | null)[] | null) {
+    async function mountWithStreams(
+      distance: (number | null)[] | null,
+      decoupling: number | null = null,
+    ) {
       const id = activityUuid(1)
       vi.mocked(fetchActivityDetail).mockResolvedValue({
         activity: makeActivity({ id }),
@@ -780,13 +784,24 @@ describe('ActivityDetailView', () => {
         },
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) =>
-        path.split('?')[0]?.endsWith('/streams') ? streams(distance) : []) as never)
+        path.split('?')[0]?.endsWith('/streams') ? streams(distance, decoupling) : []) as never)
       route.params = { id }
       return mountView()
     }
 
     beforeEach(() => {
       localStorage.clear()
+    })
+
+    it('shows the decoupling of a long, steady effort with what it means', async () => {
+      const hint = i18n.global.t('activities.metrics.decouplingHint')
+
+      const wrapper = await mountWithStreams([0, 5, 10], 4.76)
+      expect(wrapper.text()).toContain(i18n.global.t('activities.metrics.decoupling'))
+      expect(wrapper.text()).toContain('4.8%')
+      expect(wrapper.text()).toContain(hint)
+
+      expect((await mountWithStreams([0, 5, 10])).text()).not.toContain(hint)
     })
 
     it('offers distance and time when the streams carry a distance', async () => {
@@ -837,6 +852,7 @@ describe('ActivityDetailView', () => {
         heart_rate_zones: breakdown('percent_max_hr', 150),
         power_zones: breakdown('percent_ftp', 250),
         pace_zones: breakdown('percent_threshold_pace', 3.5),
+        decoupling_percent: null,
       }
     }
 

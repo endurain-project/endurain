@@ -40,6 +40,7 @@ function samples(channels: Partial<ActivityStreams>): ActivityStreams {
     hrZones: null,
     powerZones: null,
     paceZones: null,
+    decouplingPercent: null,
     ...channels,
   }
 }
@@ -67,6 +68,66 @@ describe('buildStreamChart', () => {
       { labelKey: 'activities.metrics.avgHr', value: '150', unit: 'bpm' },
       { labelKey: 'activities.metrics.maxHr', value: '175', unit: 'bpm' },
     ])
+  })
+
+  it('adds the aerobic decoupling, with what it means, to the heart-rate stats', () => {
+    const decoupling = (percent: number | null) =>
+      buildStreamChart(
+        samples({ heartRate: [120, 130], decouplingPercent: percent }),
+        'hr',
+        makeActivity(),
+        'metric',
+        unitLabel,
+        'time',
+      )?.stats.find((stat) => stat.labelKey === 'activities.metrics.decoupling')
+
+    expect(decoupling(4.76)).toEqual({
+      labelKey: 'activities.metrics.decoupling',
+      value: '4.8%',
+      unit: null,
+      hintKey: 'activities.metrics.decouplingHint',
+    })
+    expect(decoupling(-3.2)?.value).toBe('-3.2%')
+    expect(decoupling(-0.01)?.value).toBe('0.0%')
+    expect(decoupling(0)?.value).toBe('0.0%')
+    expect(decoupling(null)).toBeUndefined()
+  })
+
+  it('adds the variability index and the efficiency factor to the power stats', () => {
+    const chart = buildStreamChart(
+      samples({ power: [200, 220] }),
+      'power',
+      makeActivity({ averagePower: 200, maxPower: 400, normalizedPower: 210, averageHr: 140 }),
+      'metric',
+      unitLabel,
+      'time',
+    )
+
+    expect(chart?.stats.slice(3)).toEqual([
+      { labelKey: 'activities.metrics.variabilityIndex', value: '1.05', unit: null },
+      { labelKey: 'activities.metrics.efficiencyFactor', value: '1.50', unit: null },
+    ])
+  })
+
+  it.each([
+    [{ normalizedPower: null, averagePower: 200, averageHr: 140 }, []],
+    [{ normalizedPower: 210, averagePower: null, averageHr: 140 }, ['efficiencyFactor']],
+    [{ normalizedPower: 210, averagePower: 200, averageHr: null }, ['variabilityIndex']],
+    [{ normalizedPower: 0, averagePower: 0, averageHr: 0 }, []],
+  ])('leaves out a power ratio without both of its values: %o', (values, shown) => {
+    const chart = buildStreamChart(
+      samples({ power: [200, 220] }),
+      'power',
+      makeActivity(values),
+      'metric',
+      unitLabel,
+      'time',
+    )
+    const labels = chart?.stats.map((stat) => stat.labelKey.replace('activities.metrics.', ''))
+
+    expect(
+      labels?.filter((label) => ['variabilityIndex', 'efficiencyFactor'].includes(label)),
+    ).toEqual(shown)
   })
 
   it('renders every unit through the supplied resolver', () => {

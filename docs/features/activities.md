@@ -44,6 +44,7 @@ While an activity is only a manual entry you can also change its distance, start
 | Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded, and the average SWOLF of a pool swim with the length of its pool |
 | Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
 | Zones | Time spent in each heart-rate, power and pace zone |
+| Efficiency | Under the power chart, the [variability index and the efficiency factor](#aerobic-decoupling-and-efficiency); under the heart-rate chart of a long, steady effort, its [aerobic decoupling](#aerobic-decoupling-and-efficiency) |
 | Lengths | The lengths of a pool swim, when its .fit file records them: a bar for each, its seconds and strokes stacked so that its height is its SWOLF, then the number of lengths, the strokes, the strokes per length and the stroke |
 | Laps | A table of laps. A pool swim also shows the SWOLF and the stroke of each lap |
 | Climbs | The climbs of a climbing activity, when its .fit file records them: how many, how many you completed and the hardest completed grade of each scale, then a table with the grade, result, duration and falls of each climb |
@@ -85,6 +86,26 @@ What the device recorded wins: distance, timer time, ascent and descent, average
 - **Laps.** The device's laps when it recorded any; otherwise one lap per kilometre (per mile when you use imperial units) of moving distance, over the whole activity, so the laps add up to the activity.
 
 Activities that recorded no calories get their estimate in the background after startup and are checked again once a day. An activity whose original file was removed by the [retention setting](server-settings.md#data-retention) keeps its values and is not recomputed by later versions.
+
+### Aerobic decoupling and efficiency
+
+Three values compare how hard you worked with how hard your heart worked:
+
+- **Variability index** is the normalized power over the average power. The closer to 1, the steadier the effort.
+- **Efficiency factor** is the normalized power over the average heart rate. Compare it between similar efforts: a value that rises over the weeks means more power for the same heart rate.
+- **Aerobic decoupling** is the share of your output per heartbeat that you lost from the first half of an effort to the second. Your heart rate rises over a long effort at the same power or pace, and rises less the better your endurance. Below 5 % is usually good, which is a coaching rule of thumb and not a limit. A negative value means the second half gave more per heartbeat. Heat, dehydration and a lack of food raise it too, so compare efforts in similar conditions.
+
+The output is the normalized power when the activity has power. For a run without power it is the speed, adjusted for the slope and normalized in the same way as for the [training load](training.md#training-load). Other activities without power have no decoupling: the speed of a ride, for example, depends on the wind as well.
+
+Decoupling says something only about a long, steady effort, so Endurain shows it only when:
+
+- at least 60 minutes with both a heart rate and an output remain after the first 10 minutes, which are left out as a warm-up. Pauses do not count, and neither does standing still on a run without power;
+- the effort is steady: over that time, the normalized output is at most 1.10 times the average;
+- the heart rate is usable, by the same rules as for the training load.
+
+There is no standard for these limits, and other apps use their own or none, so their values can differ from Endurain's.
+
+When you hide the heart rate from others, they see neither the efficiency factor nor the decoupling. Hiding the power hides all three, and the decoupling of a run without power is also hidden with the speed, the pace or the elevation.
 
 ### Workout step and set names
 
