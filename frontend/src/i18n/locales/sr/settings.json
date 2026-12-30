@@ -5,8 +5,8 @@
     "label": "Odeljci podešavanja",
     "account": "Nalog",
     "administration": "Administracija",
-    "profile": "Moj profil",
-    "goals": "Moji ciljevi i niz",
+    "profile": "Profil",
+    "goals": "Ciljevi i niz",
     "security": "Bezbednost",
     "integrations": "Integracije",
     "import": "Uvoz",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Moji ciljevi i niz",
+    "title": "Ciljevi i niz",
     "subtitle": "Postavite ciljeve za svoje aktivnosti, pratite svoj napredak i izaberite šta održava vaš nedeljni niz",
     "buttonAdd": "Dodaj cilj",
     "count": "Ukupno je {count} cilj: | Ukupno su {count} cilja: | Ukupno je {count} ciljeva:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Moj profil",
+    "title": "Profil",
     "subtitle": "Upravljajte detaljima svog naloga i privatnošću",
     "notSet": "Nije podešeno",
     "emailManagedIn": "Vaša e-pošta se menja u bezbednosnim podešavanjima.",

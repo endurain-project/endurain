@@ -92,7 +92,7 @@ const summary = computed(
     <div class="flex shrink-0 items-center gap-1">
       <button
         type="button"
-        class="inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="inline-flex size-11 lg:size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         :aria-label="t('settings.goals.list.edit', { name: activityLabel })"
         @click="emit('edit', goal)"
       >
@@ -100,7 +100,7 @@ const summary = computed(
       </button>
       <button
         type="button"
-        class="inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-destructive/30"
+        class="inline-flex size-11 lg:size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-destructive/30"
         :aria-label="t('settings.goals.list.delete', { name: activityLabel })"
         @click="emit('delete', goal)"
       >

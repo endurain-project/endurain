@@ -49,6 +49,7 @@ describe('MenuMobileView', () => {
       'Search',
       'Training',
       'Activities',
+      'Gear',
       'Account',
       'Preferences',
     ])
@@ -63,5 +64,13 @@ describe('MenuMobileView', () => {
       .map((link) => (link.props('to') as { name: string }).name)
 
     expect(targets).toContain('training')
+  })
+
+  it('links Gear to its settings zone', () => {
+    const targets = mountMenu()
+      .findAllComponents(RouterLinkStub)
+      .map((link) => (link.props('to') as { name: string }).name)
+
+    expect(targets).toContain('settings-gears')
   })
 })

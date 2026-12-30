@@ -306,7 +306,7 @@ async function confirmDelete(): Promise<void> {
           <button
             v-if="isOwner"
             type="button"
-            class="absolute right-2 bottom-2 z-10 flex size-9 items-center justify-center rounded-full bg-card/80 text-destructive backdrop-blur transition-colors hover:bg-destructive/10"
+            class="absolute right-2 bottom-2 z-10 flex size-11 lg:size-9 items-center justify-center rounded-full bg-card/80 text-destructive backdrop-blur transition-colors hover:bg-destructive/10"
             :aria-label="t('activities.media.deleteTitle')"
             @click="requestDelete(slide.media)"
           >
@@ -319,7 +319,7 @@ async function confirmDelete(): Promise<void> {
     <template v-if="slides.length > 1">
       <button
         type="button"
-        class="absolute left-2 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
+        class="absolute left-2 top-1/2 z-10 flex size-11 lg:size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
         :disabled="current === 0"
         :aria-label="t('activities.gallery.previous')"
         @click="go(current - 1)"
@@ -328,7 +328,7 @@ async function confirmDelete(): Promise<void> {
       </button>
       <button
         type="button"
-        class="absolute right-2 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
+        class="absolute right-2 top-1/2 z-10 flex size-11 lg:size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
         :disabled="current === slides.length - 1"
         :aria-label="t('activities.gallery.next')"
         @click="go(current + 1)"
@@ -385,7 +385,7 @@ async function confirmDelete(): Promise<void> {
         <template v-if="photoSlides.length > 1">
           <button
             type="button"
-            class="absolute left-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
+            class="absolute left-4 top-1/2 flex size-11 lg:size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
             :disabled="lightboxIndex === 0"
             :aria-label="t('activities.gallery.previous')"
             @click="lightboxGo(lightboxIndex - 1)"
@@ -394,7 +394,7 @@ async function confirmDelete(): Promise<void> {
           </button>
           <button
             type="button"
-            class="absolute right-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
+            class="absolute right-4 top-1/2 flex size-11 lg:size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
             :disabled="lightboxIndex === photoSlides.length - 1"
             :aria-label="t('activities.gallery.next')"
             @click="lightboxGo(lightboxIndex + 1)"

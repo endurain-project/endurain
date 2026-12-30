@@ -20,7 +20,7 @@ Whatever the source, an activity goes through the same steps, so duplicates are 
 
 ## Adding an activity by hand
 
-For a workout with no recording, such as a swim you did not time with a device, open **Add activity** on the home page and choose **Manual entry**. Fill in:
+For a workout with no recording, such as a swim you did not time with a device, open **Add activity** on the home page (the **+** button in the bottom bar on a small screen) and choose **Manual entry**. Fill in:
 
 | Field | Notes |
 | ----- | ----- |
@@ -66,7 +66,7 @@ Photos added before v2027.1 have no place yet. Add the same original file to the
 
 ### Date and time format
 
-Dates and times follow your language until you choose a format under **Settings → My profile → Edit profile**. **Date format** writes dates in numbers, the same in every language: `28/12/2026`, `12/28/2026` or `2026-12-28`. **Time format** sets a 12-hour or 24-hour clock. The two are independent, and **Follow language** goes back to the language's own way. An administrator can set both for another user in the user's edit form.
+Dates and times follow your language until you choose a format under **Settings → Profile → Edit profile**. **Date format** writes dates in numbers, the same in every language: `28/12/2026`, `12/28/2026` or `2026-12-28`. **Time format** sets a 12-hour or 24-hour clock. The two are independent, and **Follow language** goes back to the language's own way. An administrator can set both for another user in the user's edit form.
 
 Month names, such as "December 2026", always follow the language. A visitor who is not signed in sees every date the way the language writes it. The time axis of the sleep stages stays on a 24-hour clock until you choose a time format. Date and time fields in forms follow your browser.
 
@@ -189,7 +189,7 @@ You can also **add a photo** (images only; an administrator can [limit how much 
 
 ### Visibility and hiding details
 
-New activities take your defaults from **Settings → My profile → Privacy**. To change every activity you already have at once, use **Existing activities visibility** there. The defaults and the per-activity switches are described in [Sharing, privacy and followers](sharing-and-privacy.md).
+New activities take your defaults from **Settings → Profile → Privacy**. To change every activity you already have at once, use **Existing activities visibility** there. The defaults and the per-activity switches are described in [Sharing, privacy and followers](sharing-and-privacy.md).
 
 ### Saving over someone else's edit
 

@@ -5,8 +5,8 @@
     "label": "Sekcje ustawień",
     "account": "Konto",
     "administration": "Administracja",
-    "profile": "Mój profil",
-    "goals": "Moje cele i seria",
+    "profile": "Profil",
+    "goals": "Cele i seria",
     "security": "Bezpieczeństwo",
     "integrations": "Integracje",
     "import": "Import",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Moje cele i seria",
+    "title": "Cele i seria",
     "subtitle": "Ustaw cele dla swoich aktywności, śledź swoje postępy i wybierz, co podtrzymuje Twoją serię tygodniową",
     "buttonAdd": "Dodaj cel",
     "count": "Łącznie jest {count} cel: | Łącznie są {count} cele: | Łącznie jest {count} celów:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Mój profil",
+    "title": "Profil",
     "subtitle": "Zarządzaj danymi konta i prywatnością",
     "notSet": "Nie ustawiono",
     "emailManagedIn": "Twój e-mail zmieniasz w ustawieniach zabezpieczeń.",

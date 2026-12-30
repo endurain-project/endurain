@@ -83,7 +83,7 @@ function confirmDelete(): void {
     {
       onSuccess: () => {
         toasts.success(t('gears.delete.success'))
-        void router.push({ name: 'gears' })
+        void router.push({ name: 'settings-gears' })
       },
       onError: (error) => toasts.error(t(deleteGearErrorKey(error))),
     },
@@ -97,8 +97,8 @@ function confirmDelete(): void {
     <Button
       variant="ghost"
       size="sm"
-      class="self-start lg:hidden"
-      @click="router.push({ name: 'gears' })"
+      class="self-start"
+      @click="router.push({ name: 'settings-gears' })"
     >
       <ArrowLeft class="size-4" aria-hidden="true" />
       {{ t('gears.detail.back') }}
@@ -185,7 +185,7 @@ function confirmDelete(): void {
       :description="t('gears.detail.notFoundDescription')"
     >
       <template #action>
-        <Button variant="outline" @click="router.push({ name: 'gears' })">
+        <Button variant="outline" @click="router.push({ name: 'settings-gears' })">
           {{ t('gears.detail.back') }}
         </Button>
       </template>

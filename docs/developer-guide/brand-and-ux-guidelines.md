@@ -236,6 +236,12 @@ specific primitives below.
 Compose these via the `button` primitive rather than re-styling raw `<button>`
 elements.
 
+### Touch targets
+
+Below `lg`, controls are 44px high (`h-11`, `size-11` or `min-h-11`); from `lg` up
+they take their compact size (`lg:h-9`). The `ui/` primitives do this, so a raw
+control follows the same pattern.
+
 ## Dark mode
 
 Dark mode is driven by a `dark` class on `<html>`, toggled by the `useTheme`

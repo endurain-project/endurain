@@ -5,8 +5,8 @@
     "label": "Secțiuni de setări",
     "account": "Cont",
     "administration": "Administrare",
-    "profile": "Profilul meu",
-    "goals": "Obiectivele și seria mea",
+    "profile": "Profil",
+    "goals": "Obiective și serie",
     "security": "Securitate",
     "integrations": "Integrări",
     "import": "Import",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Obiectivele și seria mea",
+    "title": "Obiective și serie",
     "subtitle": "Setează ținte pentru activitățile tale, urmărește-ți progresul și alege ce îți menține seria săptămânală",
     "buttonAdd": "Adaugă obiectiv",
     "count": "Există un total de {count} obiectiv: | Există un total de {count} obiective: | Există un total de {count} de obiective:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Profilul meu",
+    "title": "Profil",
     "subtitle": "Gestionează-ți detaliile contului și confidențialitatea",
     "notSet": "Nesetat",
     "emailManagedIn": "E-mailul se schimbă din setările de Securitate.",

@@ -8,8 +8,8 @@ import { useUpdateCheck } from '@/features/core/composables/useUpdateCheck'
 
 /**
  * Settings shell. Renders the page heading and a two-column layout — the zone
- * sidebar beside the active zone (a nested child route) — mirroring the gears
- * list shell. Below `lg` the sidebar collapses to the top of the flow so the
+ * sidebar beside the active zone (a nested child route) — mirroring the
+ * training shell. Below `lg` the sidebar collapses to the top of the flow so the
  * same content appears at every breakpoint.
  */
 const { t } = useI18n()

@@ -247,6 +247,8 @@ export const queryKeys = {
     comments: (id: string) => ['activities', 'detail', id, 'comments'] as const,
     /** Mutation key of a like or unlike, so a settling one can tell whether another is still pending. */
     toggleLike: () => ['activities', 'toggle-like'] as const,
+    /** Mutation key of a file upload, so any component can tell whether one is running. */
+    upload: () => ['activities', 'upload'] as const,
     /** The format of one activity's original file, which only its detail read carries. */
     originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
     /** Whether one activity's streams and files are served, which only its detail read carries. */

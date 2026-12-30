@@ -5,8 +5,8 @@
     "label": "Beállítások szakaszai",
     "account": "Fiók",
     "administration": "Adminisztráció",
-    "profile": "Saját profil",
-    "goals": "Saját célok és sorozat",
+    "profile": "Profil",
+    "goals": "Célok és sorozat",
     "security": "Biztonság",
     "integrations": "Integrációk",
     "import": "Importálás",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Saját célok és sorozat",
+    "title": "Célok és sorozat",
     "subtitle": "Állíts be célokat a tevékenységeidhez, kövesd nyomon a haladásodat, és válaszd ki, mi tartja meg a heti sorozatodat",
     "buttonAdd": "Cél hozzáadása",
     "count": "Összesen {count} cél van: | Összesen {count} cél van:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Saját profil",
+    "title": "Profil",
     "subtitle": "Kezeld a fiókod adatait és adatvédelmét",
     "notSet": "Nincs beállítva",
     "emailManagedIn": "Az e-mail-címedet a Biztonság beállításokban módosíthatod.",

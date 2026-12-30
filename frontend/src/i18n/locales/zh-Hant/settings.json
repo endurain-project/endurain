@@ -5,8 +5,8 @@
     "label": "設定區段",
     "account": "帳戶",
     "administration": "管理",
-    "profile": "我的個人資料",
-    "goals": "我的目標與連續紀錄",
+    "profile": "個人資料",
+    "goals": "目標與連續紀錄",
     "security": "安全性",
     "integrations": "整合",
     "import": "匯入",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "我的目標與連續紀錄",
+    "title": "目標與連續紀錄",
     "subtitle": "設定活動目標、追蹤您的進度，並選擇如何保持每週連續紀錄",
     "buttonAdd": "新增目標",
     "count": "共有 {count} 個目標：",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "我的個人資料",
+    "title": "個人資料",
     "subtitle": "管理您的帳戶詳細資訊和隱私設定",
     "notSet": "未設定",
     "emailManagedIn": "您的電子郵件需在安全性設定中變更。",

@@ -134,7 +134,7 @@ const {
             id="server-map-bg-color"
             v-model="values.mapBackgroundColor"
             type="color"
-            class="h-9 w-16 cursor-pointer rounded-input border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-60"
+            class="h-11 w-16 lg:h-9 cursor-pointer rounded-input border border-input bg-background p-1 disabled:cursor-not-allowed disabled:opacity-60"
             :disabled="isSubmitting || !isCustomTemplate"
           />
           <span class="text-body tabular-nums">{{ values.mapBackgroundColor }}</span>

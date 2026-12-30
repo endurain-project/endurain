@@ -18,6 +18,7 @@ const { uploadMutation } = await vi.hoisted(async () => {
 
 vi.mock('@/features/upload/composables/useUpload', () => ({
   uploadErrorMessage: () => '',
+  useIsUploading: () => uploadMutation.isPending,
   useUploadActivityFileMutation: () => uploadMutation,
 }))
 

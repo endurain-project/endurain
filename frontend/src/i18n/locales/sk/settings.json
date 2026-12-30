@@ -5,8 +5,8 @@
     "label": "Sekcie nastavení",
     "account": "Účet",
     "administration": "Administrácia",
-    "profile": "Môj profil",
-    "goals": "Moje ciele a séria",
+    "profile": "Profil",
+    "goals": "Ciele a séria",
     "security": "Zabezpečenie",
     "integrations": "Integrácie",
     "import": "Import",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Moje ciele a séria",
+    "title": "Ciele a séria",
     "subtitle": "Nastavte ciele pre svoje aktivity, sledujte svoj pokrok a vyberte, čo udrží vašu týždennú sériu",
     "buttonAdd": "Pridať cieľ",
     "count": "Celkovo je {count} cieľ: | Celkovo sú {count} ciele: | Celkovo je {count} cieľov:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Môj profil",
+    "title": "Profil",
     "subtitle": "Spravujte detaily svojho účtu a súkromie",
     "notSet": "Nenastavené",
     "emailManagedIn": "Váš e-mail sa mení v nastaveniach zabezpečenia.",

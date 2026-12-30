@@ -5,8 +5,8 @@
     "label": "Seccións de configuración",
     "account": "Conta",
     "administration": "Administración",
-    "profile": "O meu perfil",
-    "goals": "Os meus obxectivos e racha",
+    "profile": "Perfil",
+    "goals": "Obxectivos e racha",
     "security": "Seguridade",
     "integrations": "Integracións",
     "import": "Importar",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Os meus obxectivos e racha",
+    "title": "Obxectivos e racha",
     "subtitle": "Establece obxectivos para as túas actividades, rexistra o teu progreso e escolle que mantén a túa racha semanal",
     "buttonAdd": "Engadir obxectivo",
     "count": "Hai un total de {count} obxectivo: | Hai un total de {count} obxectivos:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "O meu perfil",
+    "title": "Perfil",
     "subtitle": "Xestiona os detalles da túa conta e privacidade",
     "notSet": "Non establecido",
     "emailManagedIn": "O teu correo electrónico cámbiase na configuración de Seguridade.",

@@ -5,8 +5,8 @@
     "label": "Indstillingssektioner",
     "account": "Konto",
     "administration": "Administration",
-    "profile": "Min profil",
-    "goals": "Mine mål og stime",
+    "profile": "Profil",
+    "goals": "Mål og stime",
     "security": "Sikkerhed",
     "integrations": "Integrationer",
     "import": "Importér",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Mine mål og stime",
+    "title": "Mål og stime",
     "subtitle": "Sæt mål for dine aktiviteter, følg dine fremskridt, og vælg, hvad der holder din ugentlige stime",
     "buttonAdd": "Tilføj mål",
     "count": "Der er i alt {count} mål: | Der er i alt {count} mål:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Min profil",
+    "title": "Profil",
     "subtitle": "Administrér dine kontooplysninger og privatliv",
     "notSet": "Ikke angivet",
     "emailManagedIn": "Din e-mail ændres i sikkerhedsindstillingerne.",

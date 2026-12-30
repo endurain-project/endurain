@@ -5,8 +5,8 @@
     "label": "Nustatymų skiltys",
     "account": "Paskyra",
     "administration": "Administravimas",
-    "profile": "Mano profilis",
-    "goals": "Mano tikslai ir serija",
+    "profile": "Profilis",
+    "goals": "Tikslai ir serija",
     "security": "Saugumas",
     "integrations": "Integracijos",
     "import": "Importavimas",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Mano tikslai ir serija",
+    "title": "Tikslai ir serija",
     "subtitle": "Nustatykite savo veiklų tikslus, stebėkite pažangą ir pasirinkite, kas išlaiko jūsų savaitinę seriją",
     "buttonAdd": "Pridėti tikslą",
     "count": "Iš viso yra {count} tikslas: | Iš viso yra {count} tikslai: | Iš viso yra {count} tikslų:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Mano profilis",
+    "title": "Profilis",
     "subtitle": "Tvarkykite savo paskyros detales ir privatumą",
     "notSet": "Nenustatyta",
     "emailManagedIn": "Jūsų el. paštas keičiamas saugumo nustatymuose.",

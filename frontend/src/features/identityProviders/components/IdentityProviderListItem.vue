@@ -67,7 +67,7 @@ function providerTypeLabel(type: string): string {
       />
       <button
         type="button"
-        class="inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="inline-flex size-11 lg:size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         :aria-label="t('settings.idp.list.edit', { name: provider.name })"
         @click="emit('edit', provider)"
       >
@@ -75,7 +75,7 @@ function providerTypeLabel(type: string): string {
       </button>
       <button
         type="button"
-        class="inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-destructive/30"
+        class="inline-flex size-11 lg:size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-destructive/30"
         :aria-label="t('settings.idp.list.delete', { name: provider.name })"
         @click="emit('delete', provider)"
       >

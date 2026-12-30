@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Filter, Plus, Search, UserX, X } from '@lucide/vue'
+import { Filter, Plus, UserX } from '@lucide/vue'
 
 import type { ManagedUser, UserFilters } from '@/features/users/types'
 
@@ -13,9 +13,9 @@ import UserPasswordDialog from '@/features/users/components/UserPasswordDialog.v
 import { Button } from '@/components/ui/button'
 import { CountBadge } from '@/components/ui/count-badge'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SearchInput } from '@/components/ui/search-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
@@ -281,28 +281,12 @@ watch(
       </Button>
     </div>
 
-    <div class="relative">
-      <Search
-        class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden="true"
-      />
-      <Input
-        v-model="searchTerm"
-        type="search"
-        :placeholder="t('settings.users.searchPlaceholder')"
-        :aria-label="t('settings.users.searchPlaceholder')"
-        class="w-full pl-9 pr-9"
-      />
-      <button
-        v-if="searchTerm"
-        type="button"
-        class="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-        :aria-label="t('settings.users.clearSearch')"
-        @click="clearSearch"
-      >
-        <X class="size-4" aria-hidden="true" />
-      </button>
-    </div>
+    <SearchInput
+      v-model="searchTerm"
+      :placeholder="t('settings.users.searchPlaceholder')"
+      :clear-label="t('settings.users.clearSearch')"
+      @clear="clearSearch"
+    />
 
     <ListPanel
       v-model:page="page"

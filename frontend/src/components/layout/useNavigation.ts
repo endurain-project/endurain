@@ -2,7 +2,6 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Activity,
-  Bike,
   Calendar,
   Flame,
   Gauge,
@@ -56,7 +55,6 @@ export function useNavigation() {
               { name: 'globalmap', label: t('nav.map'), icon: Map },
             ],
           },
-          { name: 'gears', label: t('nav.gear'), icon: Bike },
           { name: 'health', label: t('nav.health'), icon: Heart },
           { name: 'training', label: t('nav.training'), icon: Gauge },
           { name: 'search', label: t('nav.search'), icon: Search },

@@ -2,7 +2,18 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Calendar, Flame, Gauge, List, LogOut, Map, Search, Settings, User } from '@lucide/vue'
+import {
+  Bike,
+  Calendar,
+  Flame,
+  Gauge,
+  List,
+  LogOut,
+  Map,
+  Search,
+  Settings,
+  User,
+} from '@lucide/vue'
 
 import LocaleSwitcher from '@/components/layout/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -112,6 +123,22 @@ const profileRoute = computed<RouteLocationRaw>(() =>
           >
             <Map class="size-4" />
             <span>{{ t('nav.map') }}</span>
+          </RouterLink>
+        </Card>
+      </div>
+
+      <!-- Gear -->
+      <div class="flex flex-col">
+        <p class="mb-1 px-1 text-caption">
+          {{ t('nav.gear') }}
+        </p>
+        <Card padding="none" class="overflow-hidden">
+          <RouterLink
+            :to="{ name: 'settings-gears' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Bike class="size-4" />
+            <span>{{ t('nav.gear') }}</span>
           </RouterLink>
         </Card>
       </div>

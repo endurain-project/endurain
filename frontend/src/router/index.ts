@@ -134,10 +134,7 @@ const router = createRouter({
     },
     {
       path: '/gears',
-      name: 'gears',
-      component: () => import('@/features/gears/views/GearsView.vue'),
-      // Cardless: the view supplies its own list/card surfaces.
-      meta: { requiresAuth: true, cardless: true },
+      redirect: { name: 'settings-gears' },
     },
     {
       path: '/gear/:id',
@@ -284,6 +281,11 @@ const router = createRouter({
           path: 'goals',
           name: 'settings-goals',
           component: () => import('@/features/goals/views/GoalsSettingsView.vue'),
+        },
+        {
+          path: 'gears',
+          name: 'settings-gears',
+          component: () => import('@/features/gears/views/GearsSettingsView.vue'),
         },
         {
           path: 'security',

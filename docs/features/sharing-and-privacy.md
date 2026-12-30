@@ -12,7 +12,7 @@ Every activity has a **visibility**:
 | Followers | You and the users whose follow request you accepted. |
 | Private | Only you. |
 
-Set the default for new activities in **Settings → My profile → Privacy → Default activity visibility**. It is Private for new accounts, unless your administrator chose another default. It applies to new activities only. To change the activities you already have, use **Existing activities visibility**, which updates every activity in your account after a confirmation. You can also change one activity from its edit dialog.
+Set the default for new activities in **Settings → Profile → Privacy → Default activity visibility**. It is Private for new accounts, unless your administrator chose another default. It applies to new activities only. To change the activities you already have, use **Existing activities visibility**, which updates every activity in your account after a confirmation. You can also change one activity from its edit dialog.
 
 ## Hiding details
 
@@ -93,7 +93,7 @@ Following is by request:
 2. You accept or reject the request. Until you accept, the request is pending and they see nothing extra.
 3. Accepted followers can see your activities with visibility Followers or Public, with your hidden details removed.
 
-You can block a user from their profile or from **Settings → My profile → Blocked users**: they can no longer ask to follow you, every follow between you is removed and they are not told. After you decline a follow request, the same person cannot ask again for 7 days. You can remove a follower at any time. Your follower and following lists are visible only to you and to your accepted followers, and nobody else can list them.
+You can block a user from their profile or from **Settings → Profile → Blocked users**: they can no longer ask to follow you, every follow between you is removed and they are not told. After you decline a follow request, the same person cannot ask again for 7 days. You can remove a follower at any time. Your follower and following lists are visible only to you and to your accepted followers, and nobody else can list them.
 
 ## Likes and comments
 

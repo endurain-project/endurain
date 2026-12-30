@@ -43,8 +43,8 @@ const approveBlocked = computed(
 </script>
 
 <template>
-  <div class="flex items-center justify-between gap-3 px-4 py-3">
-    <div class="flex min-w-0 items-center gap-3">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+    <div class="flex min-w-0 flex-1 basis-40 items-center gap-3">
       <span
         class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground"
       >
@@ -66,7 +66,7 @@ const approveBlocked = computed(
         <UserStatusBadges :user="user" :is-self="isSelf" class="mt-1" />
       </div>
     </div>
-    <div class="flex shrink-0 items-center gap-1">
+    <div class="ms-auto flex shrink-0 items-center gap-1">
       <template v-if="user.pendingAdminApproval">
         <Button
           variant="ghost"

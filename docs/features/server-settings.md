@@ -128,7 +128,7 @@ The [privacy settings](sharing-and-privacy.md) each new account starts with, how
 | Show others when I complete a goal | Off |
 | Show others my weekly streak | Off |
 
-A change applies to the accounts created after it. Existing accounts keep their settings, and every user can change their own under **Settings → My profile → Privacy**. A [profile import](export-import.md) brings its own privacy settings with it.
+A change applies to the accounts created after it. Existing accounts keep their settings, and every user can change their own under **Settings → Profile → Privacy**. A [profile import](export-import.md) brings its own privacy settings with it.
 
 ### Maps
 

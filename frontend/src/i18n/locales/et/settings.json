@@ -5,8 +5,8 @@
     "label": "Seadete jaotised",
     "account": "Konto",
     "administration": "Haldus",
-    "profile": "Minu profiil",
-    "goals": "Minu eesmärgid ja seeria",
+    "profile": "Profiil",
+    "goals": "Eesmärgid ja seeria",
     "security": "Turvalisus",
     "integrations": "Integratsioonid",
     "import": "Import",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Minu eesmärgid ja seeria",
+    "title": "Eesmärgid ja seeria",
     "subtitle": "Sea oma tegevustele sihid, jälgi oma edenemist ja vali, mis hoiab sinu nädalaseeriat",
     "buttonAdd": "Lisa eesmärk",
     "count": "Kokku on {count} eesmärk: | Kokku on {count} eesmärki:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Minu profiil",
+    "title": "Profiil",
     "subtitle": "Halda oma konto üksikasju ja privaatsust",
     "notSet": "Määramata",
     "emailManagedIn": "Sinu e-posti muudetakse turvaseadetes.",

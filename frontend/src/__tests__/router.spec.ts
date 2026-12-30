@@ -53,6 +53,15 @@ describe('routes', () => {
     expect(router.resolve({ name: 'globalmap' }).path).toBe('/globalmap')
   })
 
+  it('serves the gear list under the settings shell, and sends its former address there', () => {
+    const gears = router.resolve({ name: 'settings-gears' })
+
+    expect(gears.path).toBe('/settings/gears')
+    expect(gears.matched[0]!.path).toBe('/settings')
+    expect(gears.meta).toMatchObject({ requiresAuth: true, cardless: true })
+    expect(router.resolve('/gears').matched[0]!.redirect).toEqual({ name: 'settings-gears' })
+  })
+
   it('serves each training zone under the training shell, each with a view of its own', async () => {
     const zones = ['dashboard', 'load', 'thresholds', 'zones'].map((zone) =>
       router.resolve({ name: `training-${zone}` }),

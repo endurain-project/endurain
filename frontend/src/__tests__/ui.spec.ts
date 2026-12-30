@@ -68,12 +68,12 @@ describe('Select', () => {
 
   it('applies a custom class to the wrapper so it can size the control', () => {
     const wrapper = mount(Select, {
-      props: { modelValue: 'a', class: 'h-8 w-full' },
+      props: { modelValue: 'a', class: 'lg:h-8 w-full' },
       slots: options,
     })
     const className = wrapper.attributes('class') ?? ''
-    expect(className).toContain('h-8')
-    expect(className).not.toContain('h-9')
+    expect(className).toContain('lg:h-8')
+    expect(className).not.toContain('lg:h-9')
     expect(className).toContain('w-full')
   })
 })

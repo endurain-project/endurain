@@ -29,4 +29,13 @@ describe('useNavigation', () => {
     expect(training?.label).toBe('Training')
     expect(training?.children).toBeUndefined()
   })
+
+  it('leaves gear to the settings', () => {
+    expect(primaryLinks().map((link) => link.name)).toEqual([
+      'activities',
+      'health',
+      'training',
+      'search',
+    ])
+  })
 })

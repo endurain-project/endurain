@@ -104,7 +104,7 @@ function onActivate(): void {
       <button
         v-if="!notification.read"
         type="button"
-        class="inline-flex size-8 shrink-0 items-center justify-center rounded-input text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="inline-flex size-11 lg:size-8 shrink-0 items-center justify-center rounded-input text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         :aria-label="t('notifications.markRead')"
         @click.stop.prevent="emit('markRead', notification.id)"
       >

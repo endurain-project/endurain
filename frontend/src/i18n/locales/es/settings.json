@@ -5,8 +5,8 @@
     "label": "Secciones de ajustes",
     "account": "Cuenta",
     "administration": "Administración",
-    "profile": "Mi perfil",
-    "goals": "Mis objetivos y racha",
+    "profile": "Perfil",
+    "goals": "Objetivos y racha",
     "security": "Seguridad",
     "integrations": "Integraciones",
     "import": "Importar",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Mis objetivos y racha",
+    "title": "Objetivos y racha",
     "subtitle": "Establece objetivos para tus actividades, sigue tu progreso y elige qué mantiene tu racha semanal",
     "buttonAdd": "Añadir objetivo",
     "count": "Hay un total de {count} objetivo: | Hay un total de {count} objetivos:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Mi perfil",
+    "title": "Perfil",
     "subtitle": "Gestiona los detalles de tu cuenta y privacidad",
     "notSet": "Sin definir",
     "emailManagedIn": "Tu correo se cambia en los ajustes de seguridad.",

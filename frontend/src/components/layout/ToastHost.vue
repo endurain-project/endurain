@@ -38,7 +38,7 @@ const { toasts, dismiss } = useToasts()
       <span class="flex-1">{{ toast.message }}</span>
       <button
         type="button"
-        class="inline-flex size-5 shrink-0 items-center justify-center rounded-input opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="relative inline-flex size-5 shrink-0 items-center justify-center rounded-input opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 after:absolute after:-inset-3 lg:after:hidden"
         :aria-label="t('app.dismiss')"
         @click="dismiss(toast.id)"
       >

@@ -5,8 +5,8 @@
     "label": "Sekce nastavení",
     "account": "Účet",
     "administration": "Administrace",
-    "profile": "Můj profil",
-    "goals": "Moje cíle a série",
+    "profile": "Profil",
+    "goals": "Cíle a série",
     "security": "Zabezpečení",
     "integrations": "Integrace",
     "import": "Import",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Moje cíle a série",
+    "title": "Cíle a série",
     "subtitle": "Nastavte si cíle pro své aktivity, sledujte svůj pokrok a zvolte, co udrží vaši týdenní sérii",
     "buttonAdd": "Přidat cíl",
     "count": "Celkem je {count} cíl: | Celkem jsou {count} cíle: | Celkem je {count} cílů:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Můj profil",
+    "title": "Profil",
     "subtitle": "Spravujte podrobnosti svého účtu a soukromí",
     "notSet": "Nenastaveno",
     "emailManagedIn": "Váš e-mail se mění v nastavení zabezpečení.",

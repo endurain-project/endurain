@@ -2,7 +2,7 @@
 
 Gear is the equipment you use for activities: a bike, shoes, a wetsuit and so on. Endurain adds up how much each piece has been used, and lets you track the parts fitted to it (a chain, a tire, a string) so you know when to replace them.
 
-Manage gear on the **Gear** pages.
+Manage gear under **Settings → Gear**; each piece has a page of its own.
 
 ## Gear
 
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Default gear
 
-Under **Settings → My profile → Default gear** you can choose gear for every activity type that takes gear, one piece of each gear type it takes, such as shoes and a treadmill for a treadmill run. A new activity of that type gets the gear automatically, whether you upload it or it comes from a sync. Gear that Strava, Garmin Connect or a Strava export recorded for the activity is used instead of the default gear of the same type, and the default fills in the other types: a treadmill run synced with shoes gets those shoes and your default treadmill. Recorded gear the activity type does not take, such as a bike on a run, is left out.
+Under **Settings → Profile → Default gear** you can choose gear for every activity type that takes gear, one piece of each gear type it takes, such as shoes and a treadmill for a treadmill run. A new activity of that type gets the gear automatically, whether you upload it or it comes from a sync. Gear that Strava, Garmin Connect or a Strava export recorded for the activity is used instead of the default gear of the same type, and the default fills in the other types: a treadmill run synced with shoes gets those shoes and your default treadmill. Recorded gear the activity type does not take, such as a bike on a run, is left out.
 
 ## Gear from Strava and Garmin Connect
 

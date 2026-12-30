@@ -2,7 +2,7 @@
 
 You can download a copy of your data and restore it later, on the same server or on another one. This is useful for backups, for moving to a new instance, and for keeping your own archive.
 
-Open **Settings → My profile** and find the **Your data** card. It has an **Export data** and an **Import data** button.
+Open **Settings → Profile** and find the **Your data** card. It has an **Export data** and an **Import data** button.
 
 ## Export
 

@@ -15,8 +15,8 @@ async function onChange(value: string): Promise<void> {
 <template>
   <div class="flex items-center gap-2">
     <label class="sr-only" for="locale-select">{{ t('app.language') }}</label>
-    <!-- h-8 matches the icon-sm ThemeToggle it sits beside. -->
-    <Select id="locale-select" :model-value="locale" class="h-8" @update:model-value="onChange">
+    <!-- The height matches the icon-sm ThemeToggle it sits beside. -->
+    <Select id="locale-select" :model-value="locale" class="lg:h-8" @update:model-value="onChange">
       <option v-for="option in availableLocales" :key="option.code" :value="option.code">
         {{ option.label }}
       </option>

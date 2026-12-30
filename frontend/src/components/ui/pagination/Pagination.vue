@@ -41,6 +41,7 @@ function go(page: number): void {
     <Button
       variant="outline"
       size="icon-sm"
+      class="min-w-0 max-w-11 flex-1 lg:flex-none"
       :disabled="page <= 1"
       :aria-label="t('app.pagination.previous')"
       @click="go(page - 1)"
@@ -52,11 +53,12 @@ function go(page: number): void {
       v-for="(item, index) in items"
       :key="typeof item === 'number' ? item : `gap-${index}`"
     >
-      <span v-if="item === PAGINATION_ELLIPSIS" class="px-2 text-hint" aria-hidden="true">{{
+      <span v-if="item === PAGINATION_ELLIPSIS" class="px-1 text-hint lg:px-2" aria-hidden="true">{{
         item
       }}</span>
       <Button
         v-else
+        class="min-w-0 max-w-11 flex-1 lg:flex-none"
         :variant="item === page ? 'default' : 'outline'"
         size="icon-sm"
         :aria-current="item === page ? 'page' : undefined"
@@ -70,6 +72,7 @@ function go(page: number): void {
     <Button
       variant="outline"
       size="icon-sm"
+      class="min-w-0 max-w-11 flex-1 lg:flex-none"
       :disabled="page >= totalPages"
       :aria-label="t('app.pagination.next')"
       @click="go(page + 1)"

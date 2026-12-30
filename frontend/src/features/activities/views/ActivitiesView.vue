@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { Activity as ActivityIcon, ArrowDown, ArrowUp, Search, X } from '@lucide/vue'
+import { Activity as ActivityIcon, ArrowDown, ArrowUp } from '@lucide/vue'
 
 import type {
   ActivityListFilters,
@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ListPanel } from '@/components/ui/list-panel'
+import { SearchInput } from '@/components/ui/search-input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
@@ -93,7 +94,7 @@ const visibleColumns = computed(() => {
 const { recordsPerPage } = useRecordsPerPage()
 
 // Debounce the name/location search so typing doesn't fire a request per
-// keystroke (mirrors GearsView).
+// keystroke (mirrors GearsSettingsView).
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 watch(searchTerm, (value) => {
   if (searchTimer) {
@@ -218,28 +219,12 @@ useRouteQueryReplacement(activitiesQueryState)
       <!-- Controls rail: name search + type + date range filters. -->
       <aside class="lg:sticky lg:top-6">
         <Card class="flex flex-col gap-3">
-          <div class="relative">
-            <Search
-              class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              v-model="searchTerm"
-              type="search"
-              :placeholder="t('activities.list.searchPlaceholder')"
-              :aria-label="t('activities.list.searchPlaceholder')"
-              class="w-full pl-9 pr-9"
-            />
-            <button
-              v-if="searchTerm"
-              type="button"
-              class="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-              :aria-label="t('activities.list.clearSearch')"
-              @click="clearSearch"
-            >
-              <X class="size-4" aria-hidden="true" />
-            </button>
-          </div>
+          <SearchInput
+            v-model="searchTerm"
+            :placeholder="t('activities.list.searchPlaceholder')"
+            :clear-label="t('activities.list.clearSearch')"
+            @clear="clearSearch"
+          />
 
           <div class="flex flex-col gap-1.5">
             <Label for="activity-type-filter">{{ t('activities.list.filters.type') }}</Label>

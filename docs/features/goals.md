@@ -1,6 +1,6 @@
 # Goals
 
-A goal is a target for a period, such as "run 40 km every week" or "ride 4 times a month". Endurain measures it against your activities and shows how far along you are. Manage goals under **Settings → My goals and streak**; progress also appears on your profile page.
+A goal is a target for a period, such as "run 40 km every week" or "ride 4 times a month". Endurain measures it against your activities and shows how far along you are. Manage goals under **Settings → Goals and streak**; progress also appears on your profile page.
 
 ## What a goal is made of
 
@@ -69,7 +69,7 @@ Only you see these banners, unless you [share them](sharing-and-privacy.md#compl
 
 The weekly streak counts how many weeks in a row you reached your weekly target, in active days or in activities. It is off until you turn it on. Then it appears on Home, on the Summary page and on your profile page, with your longest streak, this week day by day and the last 12 weeks. On a phone, Home shows the streak and this week only. Only you see it, unless you [share it](sharing-and-privacy.md#weekly-streak).
 
-Set it up under **Settings → My goals and streak**:
+Set it up under **Settings → Goals and streak**:
 
 | Setting | Choices | At the start |
 | ------- | ------- | ------------ |

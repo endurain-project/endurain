@@ -5,8 +5,8 @@
     "label": "Secções de definições",
     "account": "Conta",
     "administration": "Administração",
-    "profile": "O meu perfil",
-    "goals": "Os meus objetivos e série",
+    "profile": "Perfil",
+    "goals": "Objetivos e série",
     "security": "Segurança",
     "integrations": "Integrações",
     "import": "Importar",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Os meus objetivos e série",
+    "title": "Objetivos e série",
     "subtitle": "Define metas para as tuas atividades, acompanha o progresso e escolhe o que mantém a tua série semanal",
     "buttonAdd": "Adicionar objetivo",
     "count": "Há um total de {count} objetivo: | Há um total de {count} objetivos:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "O meu perfil",
+    "title": "Perfil",
     "subtitle": "Gere os detalhes da tua conta e privacidade",
     "notSet": "Não definido",
     "emailManagedIn": "O teu email é alterado nas definições de Segurança.",

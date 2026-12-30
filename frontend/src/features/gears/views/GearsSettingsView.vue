@@ -1,20 +1,19 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Filter, Plus, Search, Wrench, X } from '@lucide/vue'
+import { Filter, Plus, Wrench } from '@lucide/vue'
 
 import type { Gear } from '@/features/gears/types'
 
 import GearFormDialog from '@/features/gears/components/GearFormDialog.vue'
 import GearListItem from '@/features/gears/components/GearListItem.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import GearDeleteDialog from '@/features/gears/components/GearDeleteDialog.vue'
 import { CountBadge } from '@/components/ui/count-badge'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SearchInput } from '@/components/ui/search-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
@@ -196,129 +195,98 @@ function confirmDelete(): void {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('gears.title') }}</h1>
-      <p class="text-body">{{ t('gears.subtitle') }}</p>
-    </header>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-col gap-1">
+        <h1 class="text-page-title">{{ t('gears.title') }}</h1>
+        <p class="text-body">{{ t('gears.subtitle') }}</p>
+      </div>
+      <Button class="w-full sm:w-auto" @click="openAdd">
+        <Plus class="size-4" aria-hidden="true" />
+        {{ t('gears.buttonAddGear') }}
+      </Button>
+    </div>
 
-    <!--
-      Two-column shell on lg+: a controls rail beside the list. Below lg the rail
-      collapses to the top of the normal flow, so the same content appears at every
-      breakpoint (no desktop-only sidebar that disappears on mobile).
-    -->
-    <div class="grid gap-3 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
-      <!-- Controls rail: add + nickname search. -->
-      <aside class="lg:sticky lg:top-6">
-        <Card class="flex flex-col gap-3">
-          <Button class="w-full" @click="openAdd">
-            <Plus class="size-4" aria-hidden="true" />
-            {{ t('gears.buttonAddGear') }}
-          </Button>
+    <SearchInput
+      v-model="searchTerm"
+      :placeholder="t('gears.searchPlaceholder')"
+      :clear-label="t('gears.clearSearch')"
+      @clear="clearSearch"
+    />
 
-          <div class="relative">
-            <Search
-              class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              v-model="searchTerm"
-              type="search"
-              :placeholder="t('gears.searchPlaceholder')"
-              :aria-label="t('gears.searchPlaceholder')"
-              class="w-full pl-9 pr-9"
-            />
-            <button
-              v-if="searchTerm"
-              type="button"
-              class="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-              :aria-label="t('gears.clearSearch')"
-              @click="clearSearch"
-            >
-              <X class="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        </Card>
-      </aside>
+    <ListPanel
+      v-model:page="page"
+      :is-loading="isPending"
+      :is-error="isError"
+      :is-empty="isEmpty"
+      :show-header="!isError && !isSearching"
+      :error-title="t('gears.error.title')"
+      :error-description="t('gears.error.description')"
+      :retry-label="t('gears.error.retry')"
+      :paginated="!isSearching"
+      :total-pages="totalPages"
+      @retry="refetchActive"
+    >
+      <template #header>
+        <div class="flex items-center justify-end px-4 py-3">
+          <Popover v-model:open="isFilterOpen">
+            <PopoverTrigger as-child>
+              <Button variant="outline" size="sm">
+                <Filter class="size-4" aria-hidden="true" />
+                {{ t('gears.filters') }}
+                <CountBadge :count="activeFilterCount" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" class="w-56">
+              <Switch v-model="showInactive" class="w-full">
+                {{ t('gears.showInactive') }}
+              </Switch>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </template>
 
-      <!--
-        Main panel: the filters header, the list/states, and the pager share one
-        surface so their backgrounds align.
-      -->
-      <ListPanel
-        v-model:page="page"
-        :is-loading="isPending"
-        :is-error="isError"
-        :is-empty="isEmpty"
-        :show-header="!isError && !isSearching"
-        :error-title="t('gears.error.title')"
-        :error-description="t('gears.error.description')"
-        :retry-label="t('gears.error.retry')"
-        :paginated="!isSearching"
-        :total-pages="totalPages"
-        @retry="refetchActive"
-      >
-        <template #header>
-          <div class="flex items-center justify-end px-4 py-3">
-            <Popover v-model:open="isFilterOpen">
-              <PopoverTrigger as-child>
-                <Button variant="outline" size="sm">
-                  <Filter class="size-4" aria-hidden="true" />
-                  {{ t('gears.filters') }}
-                  <CountBadge :count="activeFilterCount" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" class="w-56">
-                <Switch v-model="showInactive" class="w-full">
-                  {{ t('gears.showInactive') }}
-                </Switch>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </template>
-
-        <template #loading>
-          <div class="divide-y divide-border" aria-busy="true">
-            <div v-for="n in 6" :key="n" class="flex items-center gap-3 px-4 py-3">
-              <Skeleton class="size-10 shrink-0 rounded-full" />
-              <div class="flex-1 space-y-2">
-                <Skeleton class="h-4 w-1/3" />
-                <Skeleton class="h-3 w-1/5" />
-              </div>
+      <template #loading>
+        <div class="divide-y divide-border" aria-busy="true">
+          <div v-for="n in 6" :key="n" class="flex items-center gap-3 px-4 py-3">
+            <Skeleton class="size-10 shrink-0 rounded-full" />
+            <div class="flex-1 space-y-2">
+              <Skeleton class="h-4 w-1/3" />
+              <Skeleton class="h-3 w-1/5" />
             </div>
           </div>
-        </template>
+        </div>
+      </template>
 
-        <template #empty>
-          <EmptyState
-            :title="emptyState.title"
-            :description="emptyState.description"
-            :variant="emptyState.variant"
-          >
-            <template #icon>
-              <Wrench class="size-8" aria-hidden="true" />
-            </template>
-            <template v-if="emptyState.variant === 'first-time'" #action>
-              <Button @click="openAdd">
-                <Plus class="size-4" aria-hidden="true" />
-                {{ t('gears.buttonAddGear') }}
-              </Button>
-            </template>
-          </EmptyState>
-        </template>
+      <template #empty>
+        <EmptyState
+          :title="emptyState.title"
+          :description="emptyState.description"
+          :variant="emptyState.variant"
+        >
+          <template #icon>
+            <Wrench class="size-8" aria-hidden="true" />
+          </template>
+          <template v-if="emptyState.variant === 'first-time'" #action>
+            <Button @click="openAdd">
+              <Plus class="size-4" aria-hidden="true" />
+              {{ t('gears.buttonAddGear') }}
+            </Button>
+          </template>
+        </EmptyState>
+      </template>
 
-        <ul class="divide-y divide-border">
-          <li v-for="gear in displayedGears" :key="gear.id">
-            <GearListItem
-              :gear="gear"
-              :deleting="gear.id === deletingGearId"
-              @edit="openEdit"
-              @delete="openDelete"
-            />
-          </li>
-        </ul>
-      </ListPanel>
-    </div>
+      <ul class="divide-y divide-border">
+        <li v-for="gear in displayedGears" :key="gear.id">
+          <GearListItem
+            :gear="gear"
+            :deleting="gear.id === deletingGearId"
+            @edit="openEdit"
+            @delete="openDelete"
+          />
+        </li>
+      </ul>
+    </ListPanel>
 
     <GearFormDialog
       v-model:open="isFormOpen"
@@ -334,5 +302,5 @@ function confirmDelete(): void {
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />
-  </section>
+  </div>
 </template>

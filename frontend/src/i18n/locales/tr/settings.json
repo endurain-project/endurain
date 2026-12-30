@@ -5,8 +5,8 @@
     "label": "Ayar bölümleri",
     "account": "Hesap",
     "administration": "Yönetim",
-    "profile": "Profilim",
-    "goals": "Hedeflerim ve serim",
+    "profile": "Profil",
+    "goals": "Hedefler ve seri",
     "security": "Güvenlik",
     "integrations": "Entegrasyonlar",
     "import": "İçe aktar",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Hedeflerim ve serim",
+    "title": "Hedefler ve seri",
     "subtitle": "Etkinlikleriniz için hedefler belirleyin, ilerlemenizi takip edin ve haftalık serinizi neyin koruyacağını seçin",
     "buttonAdd": "Hedef ekle",
     "count": "Toplam {count} hedef var: | Toplam {count} hedef var:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Profilim",
+    "title": "Profil",
     "subtitle": "Hesap ayrıntılarınızı ve gizliliğinizi yönetin",
     "notSet": "Ayarlanmadı",
     "emailManagedIn": "E-postanız Güvenlik ayarlarından değiştirilir.",

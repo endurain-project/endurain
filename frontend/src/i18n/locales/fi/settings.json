@@ -5,8 +5,8 @@
     "label": "Asetusosiot",
     "account": "Tili",
     "administration": "Hallinta",
-    "profile": "Oma profiili",
-    "goals": "Omat tavoitteet ja putki",
+    "profile": "Profiili",
+    "goals": "Tavoitteet ja putki",
     "security": "Tietoturva",
     "integrations": "Integraatiot",
     "import": "Tuonti",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Omat tavoitteet ja putki",
+    "title": "Tavoitteet ja putki",
     "subtitle": "Aseta tavoitteita aktiviteeteillesi, seuraa edistymistäsi ja valitse, mikä pitää viikkoputkesi yllä",
     "buttonAdd": "Lisää tavoite",
     "count": "Tavoitteita on yhteensä {count}: | Tavoitteita on yhteensä {count}:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Oma profiili",
+    "title": "Profiili",
     "subtitle": "Hallitse tilisi tietoja ja yksityisyyttä",
     "notSet": "Ei asetettu",
     "emailManagedIn": "Sähköpostisi vaihdetaan turvallisuusasetuksissa.",

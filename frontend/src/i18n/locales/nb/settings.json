@@ -5,8 +5,8 @@
     "label": "Innstillingsseksjoner",
     "account": "Konto",
     "administration": "Administrasjon",
-    "profile": "Min profil",
-    "goals": "Mine mål og rekke",
+    "profile": "Profil",
+    "goals": "Mål og rekke",
     "security": "Sikkerhet",
     "integrations": "Integrasjoner",
     "import": "Importer",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Mine mål og rekke",
+    "title": "Mål og rekke",
     "subtitle": "Sett mål for aktivitetene dine, følg fremgangen din og velg hva som holder den ukentlige rekken din i gang",
     "buttonAdd": "Legg til mål",
     "count": "Det er totalt {count} mål: | Det er totalt {count} mål:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Min profil",
+    "title": "Profil",
     "subtitle": "Administrer kontodetaljene og personvernet ditt",
     "notSet": "Ikke satt",
     "emailManagedIn": "E-posten din endres i sikkerhetsinnstillingene.",

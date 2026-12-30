@@ -8,7 +8,6 @@ import {
   Search,
   Users as UsersIcon,
   Wrench,
-  X,
 } from '@lucide/vue'
 import type { LucideIcon } from '@lucide/vue'
 
@@ -23,6 +22,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ListPanel } from '@/components/ui/list-panel'
+import { SearchInput } from '@/components/ui/search-input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -144,28 +144,12 @@ const scopeModel = computed<string>({
         </option>
       </Select>
 
-      <div class="relative">
-        <Search
-          class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          v-model="searchTerm"
-          type="search"
-          :placeholder="t('search.placeholder')"
-          :aria-label="t('search.placeholder')"
-          class="w-full pl-9 pr-9"
-        />
-        <button
-          v-if="searchTerm"
-          type="button"
-          class="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-          :aria-label="t('search.clear')"
-          @click="clearSearch"
-        >
-          <X class="size-4" aria-hidden="true" />
-        </button>
-      </div>
+      <SearchInput
+        v-model="searchTerm"
+        :placeholder="t('search.placeholder')"
+        :clear-label="t('search.clear')"
+        @clear="clearSearch"
+      />
     </Card>
 
     <!--

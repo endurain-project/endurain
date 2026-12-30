@@ -5,8 +5,8 @@
     "label": "Iestatījumu sadaļas",
     "account": "Konts",
     "administration": "Administrēšana",
-    "profile": "Mans profils",
-    "goals": "Mani mērķi un sērija",
+    "profile": "Profils",
+    "goals": "Mērķi un sērija",
     "security": "Drošība",
     "integrations": "Integrācijas",
     "import": "Imports",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Mani mērķi un sērija",
+    "title": "Mērķi un sērija",
     "subtitle": "Iestatiet mērķus savām aktivitātēm, izsekojiet savu progresu un izvēlieties, kas uztur jūsu nedēļas sēriju",
     "buttonAdd": "Pievienot mērķi",
     "count": "Kopā ir {count} mērķi: | Kopā ir {count} mērķis: | Kopā ir {count} mērķi:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Mans profils",
+    "title": "Profils",
     "subtitle": "Pārvaldiet sava konta detaļas un privātumu",
     "notSet": "Nav iestatīts",
     "emailManagedIn": "Jūsu e-pasts tiek mainīts drošības iestatījumos.",

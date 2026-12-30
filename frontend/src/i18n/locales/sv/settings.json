@@ -5,8 +5,8 @@
     "label": "Inställningssektioner",
     "account": "Konto",
     "administration": "Administration",
-    "profile": "Min profil",
-    "goals": "Mina mål och svit",
+    "profile": "Profil",
+    "goals": "Mål och svit",
     "security": "Säkerhet",
     "integrations": "Integrationer",
     "import": "Importera",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Mina mål och svit",
+    "title": "Mål och svit",
     "subtitle": "Sätt mål för dina aktiviteter, spåra dina framsteg och välj vad som håller din veckosvit vid liv",
     "buttonAdd": "Lägg till mål",
     "count": "Det finns totalt {count} mål: | Det finns totalt {count} mål:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Min profil",
+    "title": "Profil",
     "subtitle": "Hantera dina kontouppgifter och sekretess",
     "notSet": "Inte angivet",
     "emailManagedIn": "Din e-post ändras i säkerhetsinställningarna.",

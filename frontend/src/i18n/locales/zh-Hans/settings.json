@@ -5,8 +5,8 @@
     "label": "设置分区",
     "account": "账户",
     "administration": "管理",
-    "profile": "我的个人资料",
-    "goals": "我的目标与连续记录",
+    "profile": "个人资料",
+    "goals": "目标与连续记录",
     "security": "安全",
     "integrations": "集成",
     "import": "导入",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "我的目标与连续记录",
+    "title": "目标与连续记录",
     "subtitle": "设置活动目标、跟踪进度，并选择如何保持每周连续记录",
     "buttonAdd": "添加目标",
     "count": "共有 {count} 个目标：",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "我的个人资料",
+    "title": "个人资料",
     "subtitle": "管理您的账户详情和隐私",
     "notSet": "未设置",
     "emailManagedIn": "您的电子邮件需在安全设置中更改。",

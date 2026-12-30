@@ -5,8 +5,8 @@
     "label": "Sezioni impostazioni",
     "account": "Account",
     "administration": "Amministrazione",
-    "profile": "Il mio profilo",
-    "goals": "I miei obiettivi e la mia serie",
+    "profile": "Profilo",
+    "goals": "Obiettivi e serie",
     "security": "Sicurezza",
     "integrations": "Integrazioni",
     "import": "Importa",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "I miei obiettivi e la mia serie",
+    "title": "Obiettivi e serie",
     "subtitle": "Imposta obiettivi per le tue attività, monitora i progressi e scegli cosa mantiene la tua serie settimanale",
     "buttonAdd": "Aggiungi obiettivo",
     "count": "C'è un totale di {count} obiettivo: | Ci sono in totale {count} obiettivi:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Il mio profilo",
+    "title": "Profilo",
     "subtitle": "Gestisci i dettagli del tuo account e la privacy",
     "notSet": "Non impostato",
     "emailManagedIn": "La tua e-mail si cambia nelle impostazioni di sicurezza.",

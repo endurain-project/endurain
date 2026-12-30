@@ -5,8 +5,8 @@
     "label": "Instellingsonderdelen",
     "account": "Account",
     "administration": "Beheer",
-    "profile": "Mijn profiel",
-    "goals": "Mijn doelen en reeks",
+    "profile": "Profiel",
+    "goals": "Doelen en reeks",
     "security": "Beveiliging",
     "integrations": "Integraties",
     "import": "Importeren",
@@ -705,7 +705,7 @@
     }
   },
   "goals": {
-    "title": "Mijn doelen en reeks",
+    "title": "Doelen en reeks",
     "subtitle": "Stel targets in voor je activiteiten, volg je voortgang en kies wat je weekreeks in stand houdt",
     "buttonAdd": "Doel toevoegen",
     "count": "Er is in totaal {count} doel: | Er zijn in totaal {count} doelen:",
@@ -1350,7 +1350,7 @@
     }
   },
   "profile": {
-    "title": "Mijn profiel",
+    "title": "Profiel",
     "subtitle": "Beheer je accountgegevens en privacy",
     "notSet": "Niet ingesteld",
     "emailManagedIn": "Je e-mailadres wijzig je in de beveiligingsinstellingen.",
