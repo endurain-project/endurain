@@ -529,6 +529,15 @@
       "dateTime": "Date & time",
       "dateTimeRequired": "Please choose a date and time.",
       "bristolType": "Bristol stool type",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Separate hard lumps",
+        "type_2": "Bristol 2: Lumpy, sausage-shaped",
+        "type_3": "Bristol 3: Sausage-shaped with cracks",
+        "type_4": "Bristol 4: Smooth, soft sausage",
+        "type_5": "Bristol 5: Soft blobs with clear edges",
+        "type_6": "Bristol 6: Mushy, ragged edges",
+        "type_7": "Bristol 7: Liquid, no solid pieces"
+      },
       "color": "Color",
       "notes": "Notes",
       "none": "None",

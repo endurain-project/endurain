@@ -529,6 +529,15 @@
       "dateTime": "Tarih ve saat",
       "dateTimeRequired": "Lütfen bir tarih ve saat seçin.",
       "bristolType": "Bristol dışkı türü",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Ayrı ayrı sert topaklar",
+        "type_2": "Bristol 2: Sosis şeklinde, topaklı",
+        "type_3": "Bristol 3: Sosis şeklinde, çatlaklı",
+        "type_4": "Bristol 4: Pürüzsüz, yumuşak sosis",
+        "type_5": "Bristol 5: Kenarları belirgin yumuşak parçalar",
+        "type_6": "Bristol 6: Lapa gibi, kenarları düzensiz",
+        "type_7": "Bristol 7: Sıvı, katı parça yok"
+      },
       "color": "Renk",
       "notes": "Notlar",
       "none": "Yok",

@@ -529,6 +529,15 @@
       "dateTime": "Data i godzina",
       "dateTimeRequired": "Wybierz datę i godzinę.",
       "bristolType": "Typ stolca wg skali Bristolskiej",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Oddzielne twarde grudki",
+        "type_2": "Bristol 2: W kształcie kiełbasy, grudkowaty",
+        "type_3": "Bristol 3: W kształcie kiełbasy, z pęknięciami",
+        "type_4": "Bristol 4: Gładka, miękka kiełbasa",
+        "type_5": "Bristol 5: Miękkie kawałki o wyraźnych brzegach",
+        "type_6": "Bristol 6: Papkowaty, o postrzępionych brzegach",
+        "type_7": "Bristol 7: Płynny, bez stałych kawałków"
+      },
       "color": "Kolor",
       "notes": "Notatki",
       "none": "Brak",

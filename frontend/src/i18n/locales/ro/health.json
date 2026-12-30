@@ -529,6 +529,15 @@
       "dateTime": "Dată și oră",
       "dateTimeRequired": "Te rugăm să alegi o dată și o oră.",
       "bristolType": "Tip de scaun Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Bucăți tari, separate",
+        "type_2": "Bristol 2: În formă de cârnat, cu cocoloașe",
+        "type_3": "Bristol 3: În formă de cârnat, cu crăpături",
+        "type_4": "Bristol 4: Cârnat neted și moale",
+        "type_5": "Bristol 5: Bucăți moi cu margini clare",
+        "type_6": "Bristol 6: Păstos, cu margini neregulate",
+        "type_7": "Bristol 7: Lichid, fără bucăți solide"
+      },
       "color": "Culoare",
       "notes": "Note",
       "none": "Niciunul",

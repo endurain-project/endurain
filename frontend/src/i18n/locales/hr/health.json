@@ -529,6 +529,15 @@
       "dateTime": "Datum i vrijeme",
       "dateTimeRequired": "Odaberite datum i vrijeme.",
       "bristolType": "Bristolski tip stolice",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Odvojene tvrde grudice",
+        "type_2": "Bristol 2: U obliku kobasice, grudasta",
+        "type_3": "Bristol 3: U obliku kobasice, s pukotinama",
+        "type_4": "Bristol 4: Glatka, mekana kobasica",
+        "type_5": "Bristol 5: Mekani komadići jasnih rubova",
+        "type_6": "Bristol 6: Kašasta, nepravilnih rubova",
+        "type_7": "Bristol 7: Tekuća, bez krutih komadića"
+      },
       "color": "Boja",
       "notes": "Bilješke",
       "none": "Ništa",

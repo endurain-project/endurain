@@ -529,6 +529,15 @@
       "dateTime": "Data ir laikas",
       "dateTimeRequired": "Pasirinkite datą ir laiką.",
       "bristolType": "Bristolio išmatų tipas",
+      "bristolTypes": {
+        "type_1": "Bristolio 1: Atskiri kieti gabalėliai",
+        "type_2": "Bristolio 2: Dešros formos, gumuliuotos",
+        "type_3": "Bristolio 3: Dešros formos, su įtrūkimais",
+        "type_4": "Bristolio 4: Lygi, minkšta dešra",
+        "type_5": "Bristolio 5: Minkšti gabalėliai aiškiais kraštais",
+        "type_6": "Bristolio 6: Košės pavidalo, nelygiais kraštais",
+        "type_7": "Bristolio 7: Skystos, be kietų gabalėlių"
+      },
       "color": "Spalva",
       "notes": "Pastabos",
       "none": "Nėra",

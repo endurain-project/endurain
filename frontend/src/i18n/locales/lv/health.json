@@ -529,6 +529,15 @@
       "dateTime": "Datums un laiks",
       "dateTimeRequired": "Lūdzu, izvēlieties datumu un laiku.",
       "bristolType": "Bristoles izkārnījumu tips",
+      "bristolTypes": {
+        "type_1": "Bristole 1: Atsevišķi, cieti gabaliņi",
+        "type_2": "Bristole 2: Desas formas, gabalaini",
+        "type_3": "Bristole 3: Desas formas, ar plaisām",
+        "type_4": "Bristole 4: Gluda, mīksta desa",
+        "type_5": "Bristole 5: Mīksti gabaliņi ar skaidrām malām",
+        "type_6": "Bristole 6: Putraini, ar nelīdzenām malām",
+        "type_7": "Bristole 7: Šķidri, bez cietiem gabaliņiem"
+      },
       "color": "Krāsa",
       "notes": "Piezīmes",
       "none": "Nav",

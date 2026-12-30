@@ -529,6 +529,15 @@
       "dateTime": "Dato og klokkeslett",
       "dateTimeRequired": "Vennligst velg en dato og et klokkeslett.",
       "bristolType": "Bristol avføringstype",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Separate, harde klumper",
+        "type_2": "Bristol 2: Pølseformet og klumpete",
+        "type_3": "Bristol 3: Pølseformet med sprekker",
+        "type_4": "Bristol 4: Glatt, myk pølse",
+        "type_5": "Bristol 5: Myke klumper med tydelige kanter",
+        "type_6": "Bristol 6: Grøtaktig med ujevne kanter",
+        "type_7": "Bristol 7: Flytende, uten faste biter"
+      },
       "color": "Farge",
       "notes": "Notater",
       "none": "Ingen",

@@ -529,6 +529,15 @@
       "dateTime": "Datum och tid",
       "dateTimeRequired": "Välj ett datum och en tid.",
       "bristolType": "Bristol avföringstyp",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Separata, hårda klumpar",
+        "type_2": "Bristol 2: Korvformad och klumpig",
+        "type_3": "Bristol 3: Korvformad med sprickor",
+        "type_4": "Bristol 4: Slät, mjuk korv",
+        "type_5": "Bristol 5: Mjuka klumpar med tydliga kanter",
+        "type_6": "Bristol 6: Grötig med ojämna kanter",
+        "type_7": "Bristol 7: Flytande, utan fasta bitar"
+      },
       "color": "Färg",
       "notes": "Anteckningar",
       "none": "Ingen",

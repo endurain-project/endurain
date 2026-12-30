@@ -529,6 +529,15 @@
       "dateTime": "Päivämäärä ja aika",
       "dateTimeRequired": "Valitse päivämäärä ja aika.",
       "bristolType": "Bristolin ulostetyyppi",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Erillisiä kovia papanoita",
+        "type_2": "Bristol 2: Makkaramainen ja kokkareinen",
+        "type_3": "Bristol 3: Makkaramainen, pinnassa halkeamia",
+        "type_4": "Bristol 4: Sileä, pehmeä makkara",
+        "type_5": "Bristol 5: Pehmeitä, selvärajaisia paloja",
+        "type_6": "Bristol 6: Puuromainen, repaleiset reunat",
+        "type_7": "Bristol 7: Nestemäinen, ei kiinteitä paloja"
+      },
       "color": "Väri",
       "notes": "Muistiinpanot",
       "none": "Ei mitään",

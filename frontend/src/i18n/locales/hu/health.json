@@ -529,6 +529,15 @@
       "dateTime": "Dátum és idő",
       "dateTimeRequired": "Kérjük, válassz dátumot és időt.",
       "bristolType": "Bristol-féle széklettípus",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Különálló kemény rögök",
+        "type_2": "Bristol 2: Kolbász alakú, rögös",
+        "type_3": "Bristol 3: Kolbász alakú, repedezett",
+        "type_4": "Bristol 4: Sima, puha kolbász",
+        "type_5": "Bristol 5: Puha, határozott szélű darabkák",
+        "type_6": "Bristol 6: Pépes, szabálytalan szélekkel",
+        "type_7": "Bristol 7: Folyékony, szilárd darabok nélkül"
+      },
       "color": "Szín",
       "notes": "Jegyzetek",
       "none": "Nincs",

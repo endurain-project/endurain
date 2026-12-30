@@ -529,6 +529,15 @@
       "dateTime": "Data e hora",
       "dateTimeRequired": "Por favor, escolle unha data e hora.",
       "bristolType": "Tipo de escala Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Anacos duros separados",
+        "type_2": "Bristol 2: Con forma de salchicha, grumosa",
+        "type_3": "Bristol 3: Con forma de salchicha, con gretas",
+        "type_4": "Bristol 4: Salchicha lisa e branda",
+        "type_5": "Bristol 5: Anacos brandos con bordos definidos",
+        "type_6": "Bristol 6: Pastosa, con bordos irregulares",
+        "type_7": "Bristol 7: Líquida, sen anacos sólidos"
+      },
       "color": "Cor",
       "notes": "Notas",
       "none": "Ningún",

@@ -529,6 +529,15 @@
       "dateTime": "日期和时间",
       "dateTimeRequired": "请选择日期和时间。",
       "bristolType": "Bristol 粪便类型",
+      "bristolTypes": {
+        "type_1": "Bristol 1 型：分散的硬块",
+        "type_2": "Bristol 2 型：香肠状，有团块",
+        "type_3": "Bristol 3 型：香肠状，表面有裂痕",
+        "type_4": "Bristol 4 型：光滑柔软的香肠状",
+        "type_5": "Bristol 5 型：边缘清晰的软块",
+        "type_6": "Bristol 6 型：糊状，边缘不规则",
+        "type_7": "Bristol 7 型：水样，无固体块"
+      },
       "color": "颜色",
       "notes": "备注",
       "none": "无",

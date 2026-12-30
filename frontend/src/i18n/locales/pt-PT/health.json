@@ -529,6 +529,15 @@
       "dateTime": "Data e hora",
       "dateTimeRequired": "Escolhe uma data e hora.",
       "bristolType": "Tipo da escala de Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Pedaços duros e separados",
+        "type_2": "Bristol 2: Em forma de salsicha, com grumos",
+        "type_3": "Bristol 3: Em forma de salsicha, com fissuras",
+        "type_4": "Bristol 4: Salsicha lisa e mole",
+        "type_5": "Bristol 5: Pedaços moles com contornos nítidos",
+        "type_6": "Bristol 6: Pastosa, com contornos irregulares",
+        "type_7": "Bristol 7: Líquida, sem pedaços sólidos"
+      },
       "color": "Cor",
       "notes": "Notas",
       "none": "Nenhum",

@@ -3,7 +3,6 @@ import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { BristolType, PoopColor, PoopEntry, PoopEntryInput } from '@/features/health/types'
-import { bristolNumber } from '@/features/health/utils/bristol'
 
 import { FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -220,29 +219,27 @@ watch(open, (isOpen) => {
         </template>
       </FormField>
 
-      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <FormField :label="t('health.poop.form.bristolType')">
-          <template #default="{ fieldId }">
-            <Select :id="fieldId" v-model="values.bristolType" :disabled="isSubmitting">
-              <option value="">{{ t('health.poop.form.none') }}</option>
-              <option v-for="type in BRISTOL_TYPES" :key="type" :value="String(type)">
-                {{ t('health.poop.list.bristolBadge', { type: bristolNumber(type) }) }}
-              </option>
-            </Select>
-          </template>
-        </FormField>
+      <FormField :label="t('health.poop.form.bristolType')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.bristolType" :disabled="isSubmitting">
+            <option value="">{{ t('health.poop.form.none') }}</option>
+            <option v-for="type in BRISTOL_TYPES" :key="type" :value="String(type)">
+              {{ t(`health.poop.form.bristolTypes.${type}`) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
 
-        <FormField :label="t('health.poop.form.color')">
-          <template #default="{ fieldId }">
-            <Select :id="fieldId" v-model="values.color" :disabled="isSubmitting">
-              <option value="">{{ t('health.poop.form.none') }}</option>
-              <option v-for="color in COLORS" :key="color" :value="color">
-                {{ t(`health.poop.form.colors.${color}`) }}
-              </option>
-            </Select>
-          </template>
-        </FormField>
-      </div>
+      <FormField :label="t('health.poop.form.color')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.color" :disabled="isSubmitting">
+            <option value="">{{ t('health.poop.form.none') }}</option>
+            <option v-for="color in COLORS" :key="color" :value="color">
+              {{ t(`health.poop.form.colors.${color}`) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
 
       <FormField :label="t('health.poop.form.notes')">
         <template #default="{ fieldId }">

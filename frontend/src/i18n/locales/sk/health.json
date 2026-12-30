@@ -529,6 +529,15 @@
       "dateTime": "Dátum a čas",
       "dateTimeRequired": "Vyberte dátum a čas.",
       "bristolType": "Bristolský typ stolice",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Oddelené tvrdé hrudky",
+        "type_2": "Bristol 2: V tvare klobásy, hrudkovitá",
+        "type_3": "Bristol 3: V tvare klobásy, s prasklinami",
+        "type_4": "Bristol 4: Hladká, mäkká klobása",
+        "type_5": "Bristol 5: Mäkké kúsky s jasnými okrajmi",
+        "type_6": "Bristol 6: Kašovitá, s nerovnými okrajmi",
+        "type_7": "Bristol 7: Tekutá, bez pevných kúskov"
+      },
       "color": "Farba",
       "notes": "Poznámky",
       "none": "Žiadne",

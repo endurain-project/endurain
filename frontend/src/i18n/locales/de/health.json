@@ -529,6 +529,15 @@
       "dateTime": "Datum & Uhrzeit",
       "dateTimeRequired": "Bitte wähle Datum und Uhrzeit.",
       "bristolType": "Bristol-Stuhltyp",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Einzelne, feste Klümpchen",
+        "type_2": "Bristol 2: Wurstförmig, klumpig",
+        "type_3": "Bristol 3: Wurstförmig mit Rissen",
+        "type_4": "Bristol 4: Glatte, weiche Wurst",
+        "type_5": "Bristol 5: Weiche Klümpchen mit klaren Rändern",
+        "type_6": "Bristol 6: Breiig mit ausgefransten Rändern",
+        "type_7": "Bristol 7: Flüssig, ohne feste Bestandteile"
+      },
       "color": "Farbe",
       "notes": "Notizen",
       "none": "Keine",

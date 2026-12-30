@@ -529,6 +529,15 @@
       "dateTime": "Data e ora",
       "dateTimeRequired": "Scegli una data e un'ora.",
       "bristolType": "Tipo Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Grumi duri separati",
+        "type_2": "Bristol 2: A forma di salsiccia, grumosa",
+        "type_3": "Bristol 3: A forma di salsiccia, con crepe",
+        "type_4": "Bristol 4: Salsiccia liscia e morbida",
+        "type_5": "Bristol 5: Pezzi morbidi dai bordi netti",
+        "type_6": "Bristol 6: Pastosa, dai bordi irregolari",
+        "type_7": "Bristol 7: Liquida, senza pezzi solidi"
+      },
       "color": "Colore",
       "notes": "Note",
       "none": "Nessuno",

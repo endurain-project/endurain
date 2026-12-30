@@ -529,6 +529,15 @@
       "dateTime": "Data i hora",
       "dateTimeRequired": "Tria una data i hora.",
       "bristolType": "Tipus d'escala de Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Trossos durs separats",
+        "type_2": "Bristol 2: En forma de salsitxa, amb grumolls",
+        "type_3": "Bristol 3: En forma de salsitxa, amb esquerdes",
+        "type_4": "Bristol 4: Salsitxa llisa i tova",
+        "type_5": "Bristol 5: Trossos tous amb vores definides",
+        "type_6": "Bristol 6: Pastosa, amb vores irregulars",
+        "type_7": "Bristol 7: Líquida, sense trossos sòlids"
+      },
       "color": "Color",
       "notes": "Notes",
       "none": "Cap",

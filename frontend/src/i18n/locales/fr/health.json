@@ -529,6 +529,15 @@
       "dateTime": "Date et heure",
       "dateTimeRequired": "Veuillez choisir une date et une heure.",
       "bristolType": "Type de selle de Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1 : Morceaux durs et séparés",
+        "type_2": "Bristol 2 : En forme de saucisse, grumeleuse",
+        "type_3": "Bristol 3 : En forme de saucisse, craquelée",
+        "type_4": "Bristol 4 : Saucisse lisse et molle",
+        "type_5": "Bristol 5 : Morceaux mous aux bords nets",
+        "type_6": "Bristol 6 : Pâteuse, aux bords irréguliers",
+        "type_7": "Bristol 7 : Liquide, sans morceaux solides"
+      },
       "color": "Couleur",
       "notes": "Notes",
       "none": "Aucun",

@@ -529,6 +529,15 @@
       "dateTime": "Datum en tijd",
       "dateTimeRequired": "Kies een datum en tijd.",
       "bristolType": "Bristol stoelgangstype",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Losse, harde keutels",
+        "type_2": "Bristol 2: Worstvormig en klonterig",
+        "type_3": "Bristol 3: Worstvormig met barsten",
+        "type_4": "Bristol 4: Gladde, zachte worst",
+        "type_5": "Bristol 5: Zachte stukjes met duidelijke randen",
+        "type_6": "Bristol 6: Brijig met rafelige randen",
+        "type_7": "Bristol 7: Vloeibaar, zonder vaste stukjes"
+      },
       "color": "Kleur",
       "notes": "Notities",
       "none": "Geen",

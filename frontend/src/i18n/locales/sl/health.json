@@ -529,6 +529,15 @@
       "dateTime": "Datum in ura",
       "dateTimeRequired": "Prosim, izberi datum in uro.",
       "bristolType": "Bristolska vrsta blata",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Ločeni trdi koščki",
+        "type_2": "Bristol 2: V obliki klobase, grudasto",
+        "type_3": "Bristol 3: V obliki klobase, z razpokami",
+        "type_4": "Bristol 4: Gladka, mehka klobasa",
+        "type_5": "Bristol 5: Mehki koščki z jasnimi robovi",
+        "type_6": "Bristol 6: Kašasto, z neravnimi robovi",
+        "type_7": "Bristol 7: Tekoče, brez trdnih koščkov"
+      },
       "color": "Barva",
       "notes": "Opombe",
       "none": "Brez",

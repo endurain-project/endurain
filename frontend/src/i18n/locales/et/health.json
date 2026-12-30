@@ -529,6 +529,15 @@
       "dateTime": "Kuupäev ja kellaaeg",
       "dateTimeRequired": "Palun vali kuupäev ja kellaaeg.",
       "bristolType": "Bristoli väljaheite tüüp",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Eraldi kõvad tükid",
+        "type_2": "Bristol 2: Vorstikujuline, tükiline",
+        "type_3": "Bristol 3: Vorstikujuline, pragudega",
+        "type_4": "Bristol 4: Sile, pehme vorst",
+        "type_5": "Bristol 5: Pehmed, selgete servadega tükid",
+        "type_6": "Bristol 6: Pudrune, ebaühtlaste servadega",
+        "type_7": "Bristol 7: Vedel, tahkete tükkideta"
+      },
       "color": "Värv",
       "notes": "Märkmed",
       "none": "Puudub",
