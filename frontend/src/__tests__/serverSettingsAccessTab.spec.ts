@@ -121,7 +121,7 @@ describe('AccessTab privacy defaults for new accounts', () => {
     const entries = SETTINGS_SEARCH_ENTRIES.filter(
       (entry) => entry.sectionId === 'section-privacy-defaults',
     )
-    expect(entries).toHaveLength(16)
+    expect(entries).toHaveLength(17)
     for (const entry of entries) {
       expect(wrapper.find(`[data-setting="${entry.id}"]`).exists()).toBe(true)
     }

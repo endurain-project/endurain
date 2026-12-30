@@ -358,6 +358,7 @@ export interface ActivityPrivacy {
   hideLaps: boolean
   hideWorkoutSetsSteps: boolean
   hideGear: boolean
+  hidePhotos: boolean
   hideCalories: boolean
 }
 
@@ -475,9 +476,9 @@ export interface ActivitySummary {
   mapThumbnailUrl: string | null
 
   /**
-   * The activity's photos as embedded by a list response, so a card needs no
-   * request of its own. Only the viewer's own activities carry photos; empty on
-   * every other response (a single-activity read, someone else's activity).
+   * The activity's photos as embedded by the feed, a user's activities, the legs and the detail, so
+   * a card needs no request of its own. Empty on every other response, and while the activity hides
+   * them from the viewer.
    */
   media: ActivityMedia[]
 
@@ -552,6 +553,12 @@ export interface ActivityMedia {
   id: string
   activityId: string
   url: string
+  /** Latitude it was taken at, or `null` when unknown or hidden from the viewer. */
+  latitude: number | null
+  /** Longitude it was taken at, set and withheld with the latitude. */
+  longitude: number | null
+  /** When it was taken (ISO 8601 instant), or `null` when unknown or hidden from the viewer. */
+  takenAt: string | null
 }
 
 /** Minimal owner identity shown in the activity header. */
@@ -583,6 +590,7 @@ export interface ActivityEditInput {
   hideLaps?: boolean
   hideWorkoutSetsSteps?: boolean
   hideGear?: boolean
+  hidePhotos?: boolean
   hideCalories?: boolean
   /** Distance in metres; set only for an activity entered by hand, which the edit then changes. */
   distance?: number

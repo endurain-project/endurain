@@ -635,6 +635,20 @@ export function sectionPoints(streams: ActivityStreams, section: StreamSection):
 }
 
 /**
+ * Where the activity was at a moment of it.
+ *
+ * @param streams - The activity's samples.
+ * @param seconds - The moment, in seconds from the start.
+ * @returns The position of the closest sample that has one, or `null` when none does.
+ */
+export function positionAt(streams: ActivityStreams, seconds: number): GeoPoint | null {
+  return pointAt(
+    streams,
+    closestSample(streams, seconds, (index) => pointAt(streams, index) !== null),
+  )
+}
+
+/**
  * Where the activity was at the end of a section of it.
  *
  * @param streams - The activity's samples.
@@ -642,10 +656,7 @@ export function sectionPoints(streams: ActivityStreams, section: StreamSection):
  * @returns The position of the closest sample that has one, or `null` when none does.
  */
 export function sectionEnd(streams: ActivityStreams, section: StreamSection): GeoPoint | null {
-  return pointAt(
-    streams,
-    closestSample(streams, section.endSeconds, (index) => pointAt(streams, index) !== null),
-  )
+  return positionAt(streams, section.endSeconds)
 }
 
 /**

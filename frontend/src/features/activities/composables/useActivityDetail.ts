@@ -75,9 +75,8 @@ function resolveId(id: MaybeRefOrGetter<string | null>): string {
  * The response also carries the activity's laps, pool lengths, sets, climbs, best efforts, workout steps and legs, its media, its
  * owner, the format of its original file and whether its detail is locked, which are seeded into the caches
  * of their own queries, so those make no request. A collection
- * that did not arrive in full is left to its own query, which reads every page. The media is
- * seeded for a signed-in viewer only (the media query is disabled for anonymous ones); it is empty
- * unless the viewer owns the activity, which is also what the media route answers.
+ * that did not arrive in full is left to its own query, which reads every page. The media is empty
+ * while the activity hides its photos from the viewer, which is also what the media route answers.
  *
  * @param id - Reactive activity id from the route.
  * @returns The TanStack query result; data is `null` when not found/accessible.
@@ -101,8 +100,8 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
         client.setQueryData(queryKeys.activities.owner(detail.activity.userId), detail.owner)
       }
       client.setQueryData(queryKeys.activities.detailLock(activityId), detail.detailLock)
+      client.setQueryData(queryKeys.activities.media(activityId), detail.activity.media)
       if (auth.isAuthenticated) {
-        client.setQueryData(queryKeys.activities.media(activityId), detail.activity.media)
         client.setQueryData(
           queryKeys.activities.originalFile(activityId),
           detail.originalFileFormat,
@@ -566,8 +565,7 @@ export function useDeleteActivityMutation() {
 }
 
 /**
- * The photos attached to an activity. Authenticated-only (there is no public
- * media endpoint), gated on a valid id.
+ * The photos attached to an activity, empty while it hides them from the viewer. Gated on a valid id.
  *
  * @param id - Reactive activity id.
  * @returns The TanStack query result for the activity's media.
@@ -577,8 +575,9 @@ export function useActivityMediaQuery(id: MaybeRefOrGetter<string | null>) {
 
   return useQuery<ActivityMedia[]>({
     queryKey: computed(() => queryKeys.activities.media(resolveId(id))),
-    queryFn: ({ signal }) => fetchActivityMedia(resolveId(id), signal),
-    enabled: computed(() => auth.isAuthenticated && resolveId(id) !== ''),
+    queryFn: ({ signal }) =>
+      fetchActivityMedia(resolveId(id), { authenticated: auth.isAuthenticated, signal }),
+    enabled: computed(() => resolveId(id) !== ''),
     staleTime: 5 * 60_000,
   })
 }

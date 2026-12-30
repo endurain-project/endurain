@@ -185,6 +185,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
       hideLaps: dto.hide_laps ?? false,
       hideWorkoutSetsSteps: dto.hide_workout_sets_steps ?? false,
       hideGear: dto.hide_gear ?? false,
+      hidePhotos: dto.hide_photos ?? false,
       hideCalories: dto.hide_calories ?? false,
     },
   }
@@ -1135,6 +1136,7 @@ export async function editActivity(
     hide_laps: input.hideLaps,
     hide_workout_sets_steps: input.hideWorkoutSetsSteps,
     hide_gear: input.hideGear,
+    hide_photos: input.hidePhotos,
     hide_calories: input.hideCalories,
     distance: input.distance,
     start_time: input.startTime,

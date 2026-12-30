@@ -465,6 +465,7 @@
     "hideLaps": "隐藏圈数",
     "hideWorkoutSetsSteps": "隐藏训练组数、步骤和攀爬记录",
     "hideGear": "隐藏装备",
+    "hidePhotos": "隐藏照片",
     "hideCalories": "隐藏卡路里",
     "success": "活动已更新",
     "error": "无法更新活动",

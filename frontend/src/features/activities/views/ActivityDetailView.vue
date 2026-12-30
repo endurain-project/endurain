@@ -80,6 +80,7 @@ import {
   extractTrackPoints,
 } from '@/features/activities/utils/streams'
 import { buildLengthsChart, type LengthsChart } from '@/features/activities/utils/swim'
+import type { TimedRoute } from '@/features/activities/utils/photos'
 import { BEST_EFFORTS_ANCHOR } from '@/features/activities/utils/records'
 import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
 import { scrollBehavior } from '@/lib/motion'
@@ -288,6 +289,14 @@ function routeOf(id: string) {
     ? { streams: samples, color: trackColors[activityBadgeCategory(type)] }
     : null
 }
+
+/** The routes on the map that place a photo by its time: the activity's own and its legs'. */
+const photoRoutes = computed<TimedRoute[]>(() =>
+  [...(activity.value ? [activity.value] : []), ...legs.value].flatMap(({ id, startTime }) => {
+    const samples = routeOf(id)?.streams
+    return samples ? [{ startTime, streams: samples }] : []
+  }),
+)
 
 const showLaps = computed(
   () =>
@@ -645,6 +654,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
       <ActivityGallery
         :track="mapTrack"
         :pins="recordPins"
+        :photo-routes="photoRoutes"
         :highlight="recordLine"
         :locked-message="hasLockedMap ? detailLockMessage : undefined"
         :activity-id="activity.id"

@@ -41,7 +41,8 @@ vi.mock('pinia', async (importOriginal) => ({
   storeToRefs: () => ({ isAuthenticated: ref(true) }),
 }))
 
-vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({ isAuthenticated: true }) }))
+const auth = vi.hoisted(() => ({ isAuthenticated: true }))
+vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => auth }))
 
 vi.mock('@/features/activities/services/activityMedia', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activities/services/activityMedia')>()),
@@ -89,6 +90,7 @@ const detail: ActivityDetail = {
 let wrapper: ReturnType<typeof mount> | undefined
 
 afterEach(() => {
+  auth.isAuthenticated = true
   wrapper?.unmount()
   wrapper = undefined
   vi.clearAllMocks()
@@ -158,6 +160,9 @@ describe('useActivityQuery', () => {
       id: activityUuid(9),
       activityId: ACTIVITY_ID,
       url: `/media/${ACTIVITY_ID}/${activityUuid(9)}?t=abc`,
+      latitude: null,
+      longitude: null,
+      takenAt: null,
     }
     const jane = { name: 'Jane Runner', avatarUrl: null }
     vi.mocked(fetchActivityDetail).mockResolvedValue({
@@ -185,6 +190,24 @@ describe('useActivityQuery', () => {
     expect(media?.fetchStatus.value).toBe('idle')
     expect(owner?.fetchStatus.value).toBe('idle')
     expect(fetchActivityMedia).not.toHaveBeenCalled()
+  })
+
+  it('seeds and reads the media of a viewer who is not signed in too', async () => {
+    auth.isAuthenticated = false
+    vi.mocked(fetchActivityDetail).mockResolvedValue(detail)
+    vi.mocked(fetchActivityMedia).mockResolvedValue([])
+    const queryClient = new QueryClient()
+    mountWith(queryClient, () => {
+      useActivityQuery(ACTIVITY_ID)
+      useActivityMediaQuery(activityUuid(6))
+    })
+    await flushPromises()
+
+    expect(queryClient.getQueryData(queryKeys.activities.media(ACTIVITY_ID))).toEqual([])
+    expect(fetchActivityMedia).toHaveBeenCalledWith(
+      activityUuid(6),
+      expect.objectContaining({ authenticated: false }),
+    )
   })
 
   it('seeds the format of the original file it carried, so the download menu makes no request', async () => {

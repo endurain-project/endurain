@@ -85,6 +85,11 @@ const HIDE_FIELDS: {
     labelKey: 'settings.profile.privacy.hideGear',
   },
   {
+    key: 'defaultHideActivityPhotos',
+    setting: 'privacy-default-hide-photos',
+    labelKey: 'settings.profile.privacy.hidePhotos',
+  },
+  {
     key: 'defaultHideActivityCalories',
     setting: 'privacy-default-hide-calories',
     labelKey: 'settings.profile.privacy.hideCalories',

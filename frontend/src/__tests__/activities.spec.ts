@@ -100,6 +100,9 @@ describe('mapActivity', () => {
         activity_id: ACTIVITY_ID,
         media_type: 'photo' as const,
         url: `/media/${ACTIVITY_ID}/${activityUuid(9)}?t=abc`,
+        latitude: null,
+        longitude: null,
+        taken_at: null,
       },
     ]
     expect(mapActivity({ ...activityDto, media }).media).toEqual([
@@ -864,6 +867,7 @@ describe('editActivity', () => {
         hideLaps: false,
         hideWorkoutSetsSteps: false,
         hideGear: false,
+        hidePhotos: false,
         hideCalories: true,
       },
       3,
@@ -891,6 +895,7 @@ describe('editActivity', () => {
         hide_laps: false,
         hide_workout_sets_steps: false,
         hide_gear: false,
+        hide_photos: false,
         hide_calories: true,
       }),
     })
@@ -1182,6 +1187,7 @@ describe('conditional activity writes', () => {
         hideLaps: false,
         hideWorkoutSetsSteps: false,
         hideGear: false,
+        hidePhotos: false,
         hideCalories: false,
       },
       7,

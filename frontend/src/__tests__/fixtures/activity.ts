@@ -24,6 +24,7 @@ export const NO_PRIVACY: ActivityPrivacy = {
   hideLaps: false,
   hideWorkoutSetsSteps: false,
   hideGear: false,
+  hidePhotos: false,
   hideCalories: false,
 }
 

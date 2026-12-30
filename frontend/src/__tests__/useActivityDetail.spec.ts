@@ -49,6 +49,7 @@ const editInput: ActivityEditInput = {
   hideLaps: false,
   hideWorkoutSetsSteps: false,
   hideGear: false,
+  hidePhotos: false,
   hideCalories: false,
 }
 

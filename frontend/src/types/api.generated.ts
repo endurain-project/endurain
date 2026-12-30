@@ -792,10 +792,11 @@ export interface paths {
         };
         /**
          * List Activity Media
-         * @description Return one page of the media attached to an activity owned by the user.
+         * @description Return one page of the media attached to an activity the caller may read.
          *
-         *     The page is empty when the activity has no media or is not accessible to the
-         *     caller.
+         *     The page is empty when the activity has no media, hides its photos from the caller or is not
+         *     accessible to them. For anyone but the owner, where a photo was taken is null while the activity
+         *     hides its map or location, and when it was taken while the activity hides its start time.
          */
         get: operations["list_activity_media"];
         put?: never;
@@ -3950,6 +3951,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/activities/{activity_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public Activity Media
+         * @description Return one page of the photos of an activity exposed via shareable link.
+         *
+         *     The page is empty when the activity has no photos or hides them. Where a photo was taken is null
+         *     while the activity hides its map or location, and when it was taken while it hides its start time.
+         */
+        get: operations["list_public_activity_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/activities/{activity_id}/owner-photo": {
         parameters: {
             query?: never;
@@ -6573,6 +6597,7 @@ export interface components {
          *         hide_laps: Hide laps from others.
          *         hide_workout_sets_steps: Hide workout sets and steps.
          *         hide_gear: Hide gear from others.
+         *         hide_photos: Hide photos from others.
          *         distance: Total distance in meters; ``0`` for an activity with none. Only an activity entered by hand takes it.
          *         start_time: When the activity started, with an offset. Only an activity entered by hand takes it.
          *         duration_seconds: How long the activity lasted, in seconds; at most one week. The server derives the end time
@@ -6630,6 +6655,8 @@ export interface components {
             hide_map?: boolean | null;
             /** Hide Pace */
             hide_pace?: boolean | null;
+            /** Hide Photos */
+            hide_photos?: boolean | null;
             /** Hide Power */
             hide_power?: boolean | null;
             /** Hide Speed */
@@ -7225,6 +7252,10 @@ export interface components {
          *         activity_id: The activity the photo belongs to.
          *         media_type: Media kind.
          *         url: Signed, servable address of the photo.
+         *         latitude: Latitude the photo was taken at, in degrees; ``None`` when its file did not say or the activity hides
+         *             it from the viewer.
+         *         longitude: Longitude the photo was taken at, set and withheld with ``latitude``.
+         *         taken_at: When the photo was taken; ``None`` when its file did not say or the activity hides it.
          */
         ActivityMediaEmbedded: {
             /**
@@ -7237,7 +7268,22 @@ export interface components {
              * Format: uuid
              */
             readonly id: string;
+            /**
+             * Latitude
+             * @description Latitude the photo was taken at, in degrees; null when its file did not say, and for anyone but the owner while the activity hides its map or location
+             */
+            latitude: number | null;
+            /**
+             * Longitude
+             * @description Longitude the photo was taken at, in degrees; null whenever `latitude` is
+             */
+            longitude: number | null;
             media_type: components["schemas"]["MediaType"];
+            /**
+             * Taken At
+             * @description When the photo was taken; null when its file did not say, and for anyone but the owner while the activity hides its start time
+             */
+            taken_at: string | null;
             /** Url */
             url: string;
         };
@@ -7261,7 +7307,22 @@ export interface components {
              * Format: uuid
              */
             readonly id: string;
+            /**
+             * Latitude
+             * @description Latitude the photo was taken at, in degrees; null when its file did not say, and for anyone but the owner while the activity hides its map or location
+             */
+            latitude: number | null;
+            /**
+             * Longitude
+             * @description Longitude the photo was taken at, in degrees; null whenever `latitude` is
+             */
+            longitude: number | null;
             media_type: components["schemas"]["MediaType"];
+            /**
+             * Taken At
+             * @description When the photo was taken; null when its file did not say, and for anyone but the owner while the activity hides its start time
+             */
+            taken_at: string | null;
             /** Url */
             url: string;
         };
@@ -7416,6 +7477,8 @@ export interface components {
             hide_map?: boolean | null;
             /** Hide Pace */
             hide_pace?: boolean | null;
+            /** Hide Photos */
+            hide_photos?: boolean | null;
             /** Hide Power */
             hide_power?: boolean | null;
             /** Hide Speed */
@@ -7463,7 +7526,7 @@ export interface components {
             max_speed?: number | null;
             /**
              * Media
-             * @description The activity's photos, set on list responses for the viewer's own activities
+             * @description The activity's photos; set on the feed, a user's activities, the legs and the detail, and empty elsewhere and while the activity hides them from the viewer
              */
             media?: components["schemas"]["ActivityMediaEmbedded"][];
             /** Name */
@@ -8061,6 +8124,8 @@ export interface components {
             hide_map?: boolean | null;
             /** Hide Pace */
             hide_pace?: boolean | null;
+            /** Hide Photos */
+            hide_photos?: boolean | null;
             /** Hide Power */
             hide_power?: boolean | null;
             /** Hide Speed */
@@ -8108,7 +8173,7 @@ export interface components {
             max_speed?: number | null;
             /**
              * Media
-             * @description The activity's photos, set on list responses for the viewer's own activities
+             * @description The activity's photos; set on the feed, a user's activities, the legs and the detail, and empty elsewhere and while the activity hides them from the viewer
              */
             media?: components["schemas"]["ActivityMediaEmbedded"][];
             /** Name */
@@ -14823,6 +14888,8 @@ export interface components {
             hide_map?: boolean | null;
             /** Hide Pace */
             hide_pace?: boolean | null;
+            /** Hide Photos */
+            hide_photos?: boolean | null;
             /** Hide Power */
             hide_power?: boolean | null;
             /** Hide Speed */
@@ -16345,6 +16412,11 @@ export interface components {
              */
             default_hide_activity_pace: boolean;
             /**
+             * Default Hide Activity Photos
+             * @description Does a new account hide photos from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_photos: boolean;
+            /**
              * Default Hide Activity Power
              * @description Does a new account hide power from others. Kept as stored when a change omits it
              */
@@ -16676,6 +16748,11 @@ export interface components {
              * @description Does a new account hide pace from others. Kept as stored when a change omits it
              */
             default_hide_activity_pace?: boolean;
+            /**
+             * Default Hide Activity Photos
+             * @description Does a new account hide photos from others. Kept as stored when a change omits it
+             */
+            default_hide_activity_photos?: boolean;
             /**
              * Default Hide Activity Power
              * @description Does a new account hide power from others. Kept as stored when a change omits it
@@ -19039,6 +19116,7 @@ export interface components {
          *         hide_activity_workout_sets_steps: Hide workout
          *             sets/steps.
          *         hide_activity_gear: Hide gear setting.
+         *         hide_activity_photos: Hide photos setting.
          *         discoverable: Whether other users can find the user in username search.
          *         goal_completions_shared: Whether others see which activities completed a goal.
          *         has_local_password: Whether the account has a local
@@ -19189,6 +19267,11 @@ export interface components {
              * @description Hide activity pace
              */
             hide_activity_pace?: boolean | null;
+            /**
+             * Hide Activity Photos
+             * @description Hide activity photos
+             */
+            hide_activity_photos?: boolean | null;
             /**
              * Hide Activity Power
              * @description Hide activity power
@@ -19403,6 +19486,12 @@ export interface components {
              */
             hide_activity_pace: boolean | null;
             /**
+             * Hide Activity Photos
+             * @description Hide activity photos
+             * @default false
+             */
+            hide_activity_photos: boolean | null;
+            /**
              * Hide Activity Power
              * @description Hide activity power
              * @default false
@@ -19524,6 +19613,12 @@ export interface components {
              * @default false
              */
             hide_activity_pace: boolean | null;
+            /**
+             * Hide Activity Photos
+             * @description Hide activity photos
+             * @default false
+             */
+            hide_activity_photos: boolean | null;
             /**
              * Hide Activity Power
              * @description Hide activity power
@@ -41146,6 +41241,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityChildPage_ActivityLengthsRead_"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_public_activity_media: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ActivityMediaRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

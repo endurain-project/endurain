@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft, ChevronRight, Trash2, X } from '@lucide/vue'
@@ -13,20 +13,24 @@ import { Image } from '@/components/ui/image'
 import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
 import ActivityMap from '@/features/activities/components/ActivityMap.vue'
+import PhotoPin from '@/features/activities/components/PhotoPin.vue'
 import RecordPin from '@/features/activities/components/RecordPin.vue'
 import { useToasts } from '@/composables/useToasts'
 import {
   useActivityMediaQuery,
   useDeleteActivityMediaMutation,
 } from '@/features/activities/composables/useActivityDetail'
+import { photoPoint, type TimedRoute } from '@/features/activities/utils/photos'
 import { thumbnailOffsets } from '@/features/activities/utils/records'
 
 const props = withDefaults(
   defineProps<{
     /** The map of the activity; when set, the interactive map leads the slides. */
     track?: MapTrack | null
-    /** Places marked on that map, the most important first. */
+    /** Places marked on that map before the photos, the most important first. */
     pins?: readonly MapPin[]
+    /** The routes on that map, which place a photo that only says when it was taken. */
+    photoRoutes?: readonly TimedRoute[]
     /** Part of that map's track to stress; none for `null`. */
     highlight?: MapOverviewLine | null
     /**
@@ -64,6 +68,7 @@ const props = withDefaults(
   {
     track: null,
     pins: () => [],
+    photoRoutes: () => [],
     highlight: null,
     lockedMessage: undefined,
     thumbnailUrl: null,
@@ -76,9 +81,9 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  /** The pointer entered a pin of the map, or left it for `null`. */
+  /** The pointer entered a pin of `pins`, or left it for `null`. */
   pinHover: [id: string | null]
-  /** A pin of the map was clicked or tapped. */
+  /** A pin of `pins` was clicked or tapped. */
   pinSelect: [id: string]
 }>()
 
@@ -167,6 +172,44 @@ function onKeydown(e: KeyboardEvent): void {
 onMounted(() => document.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
+// ── Photos on the map ─────────────────────────────────────────────────────────
+const mapPins = computed<MapPin[]>(() => [
+  ...props.pins,
+  ...photos.value.flatMap((item) => {
+    const point = photoPoint(item, props.photoRoutes)
+    return point
+      ? [
+          {
+            id: item.id,
+            point,
+            label: t('activities.media.alt'),
+            content: () => h(PhotoPin, { url: item.url }),
+          },
+        ]
+      : []
+  }),
+])
+
+/** The photo a pin stands for, or `undefined` for a pin of `pins`. */
+function pinnedPhoto(pinId: string): ActivityMedia | undefined {
+  return photos.value.find((item) => item.id === pinId)
+}
+
+/** Tells the page which of its own pins is pointed at. */
+function onPinHover(pinId: string | null): void {
+  emit('pinHover', pinId !== null && pinnedPhoto(pinId) ? null : pinId)
+}
+
+/** Opens the photo of a pin, or tells the page that one of its own was chosen. */
+function onPinSelect(pinId: string): void {
+  const photo = pinnedPhoto(pinId)
+  if (photo) {
+    openLightbox(photo)
+  } else {
+    emit('pinSelect', pinId)
+  }
+}
+
 // ── Delete ────────────────────────────────────────────────────────────────────
 const pendingDelete = ref<ActivityMedia | null>(null)
 const isDeleteOpen = ref(false)
@@ -214,10 +257,10 @@ async function confirmDelete(): Promise<void> {
         <ActivityMap
           v-if="slide.kind === 'map'"
           :track="slide.track"
-          :pins="pins"
+          :pins="mapPins"
           :highlight="highlight"
-          @pin-hover="emit('pinHover', $event)"
-          @pin-select="emit('pinSelect', $event)"
+          @pin-hover="onPinHover"
+          @pin-select="onPinSelect"
         />
         <LockedPlaceholder
           v-else-if="slide.kind === 'locked'"

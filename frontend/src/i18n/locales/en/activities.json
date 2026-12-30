@@ -465,6 +465,7 @@
     "hideLaps": "Hide laps",
     "hideWorkoutSetsSteps": "Hide workout sets, steps & climbs",
     "hideGear": "Hide gear",
+    "hidePhotos": "Hide photos",
     "hideCalories": "Hide calories",
     "success": "Activity updated",
     "error": "Couldn't update the activity",
