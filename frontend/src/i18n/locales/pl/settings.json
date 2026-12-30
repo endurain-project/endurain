@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Administracja",
     "profile": "Mój profil",
-    "goals": "Moje cele",
+    "goals": "Moje cele i seria",
     "security": "Bezpieczeństwo",
     "integrations": "Integracje",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Moje cele",
-    "subtitle": "Ustaw cele dla swoich aktywności i śledź swoje postępy",
+    "title": "Moje cele i seria",
+    "subtitle": "Ustaw cele dla swoich aktywności, śledź swoje postępy i wybierz, co podtrzymuje Twoją serię tygodniową",
     "buttonAdd": "Dodaj cel",
     "count": "Łącznie jest {count} cel: | Łącznie są {count} cele: | Łącznie jest {count} celów:",
     "filters": "Filtry",

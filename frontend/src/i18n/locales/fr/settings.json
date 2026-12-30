@@ -6,7 +6,7 @@
     "account": "Compte",
     "administration": "Administration",
     "profile": "Mon profil",
-    "goals": "Mes objectifs",
+    "goals": "Mes objectifs et ma série",
     "security": "Sécurité",
     "integrations": "Intégrations",
     "import": "Importation",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mes objectifs",
-    "subtitle": "Définissez des cibles pour vos activités et suivez votre progression",
+    "title": "Mes objectifs et ma série",
+    "subtitle": "Définissez des cibles pour vos activités, suivez votre progression et choisissez ce qui maintient votre série hebdomadaire",
     "buttonAdd": "Ajouter un objectif",
     "count": "Il y a un total de {count} objectif : | Il y a un total de {count} objectifs :",
     "filters": "Filtres",

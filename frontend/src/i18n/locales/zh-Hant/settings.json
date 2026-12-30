@@ -6,7 +6,7 @@
     "account": "帳戶",
     "administration": "管理",
     "profile": "我的個人資料",
-    "goals": "我的目標",
+    "goals": "我的目標與連續紀錄",
     "security": "安全性",
     "integrations": "整合",
     "import": "匯入",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "我的目標",
-    "subtitle": "設定活動目標並追蹤您的進度",
+    "title": "我的目標與連續紀錄",
+    "subtitle": "設定活動目標、追蹤您的進度，並選擇如何保持每週連續紀錄",
     "buttonAdd": "新增目標",
     "count": "共有 {count} 個目標：",
     "filters": "篩選條件",

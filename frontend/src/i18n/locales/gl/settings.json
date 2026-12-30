@@ -6,7 +6,7 @@
     "account": "Conta",
     "administration": "Administración",
     "profile": "O meu perfil",
-    "goals": "Os meus obxectivos",
+    "goals": "Os meus obxectivos e racha",
     "security": "Seguridade",
     "integrations": "Integracións",
     "import": "Importar",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Os meus obxectivos",
-    "subtitle": "Establece obxectivos para as túas actividades e rexistra o teu progreso",
+    "title": "Os meus obxectivos e racha",
+    "subtitle": "Establece obxectivos para as túas actividades, rexistra o teu progreso e escolle que mantén a túa racha semanal",
     "buttonAdd": "Engadir obxectivo",
     "count": "Hai un total de {count} obxectivo: | Hai un total de {count} obxectivos:",
     "filters": "Filtros",

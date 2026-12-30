@@ -6,7 +6,7 @@
     "account": "Cont",
     "administration": "Administrare",
     "profile": "Profilul meu",
-    "goals": "Obiectivele mele",
+    "goals": "Obiectivele și seria mea",
     "security": "Securitate",
     "integrations": "Integrări",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Obiectivele mele",
-    "subtitle": "Setează ținte pentru activitățile tale și urmărește-ți progresul",
+    "title": "Obiectivele și seria mea",
+    "subtitle": "Setează ținte pentru activitățile tale, urmărește-ți progresul și alege ce îți menține seria săptămânală",
     "buttonAdd": "Adaugă obiectiv",
     "count": "Există un total de {count} obiectiv: | Există un total de {count} obiective: | Există un total de {count} de obiective:",
     "filters": "Filtre",

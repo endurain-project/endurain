@@ -6,7 +6,7 @@
     "account": "Nalog",
     "administration": "Administracija",
     "profile": "Moj profil",
-    "goals": "Moji ciljevi",
+    "goals": "Moji ciljevi i niz",
     "security": "Bezbednost",
     "integrations": "Integracije",
     "import": "Uvoz",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Moji ciljevi",
-    "subtitle": "Postavite ciljeve za svoje aktivnosti i pratite svoj napredak",
+    "title": "Moji ciljevi i niz",
+    "subtitle": "Postavite ciljeve za svoje aktivnosti, pratite svoj napredak i izaberite šta održava vaš nedeljni niz",
     "buttonAdd": "Dodaj cilj",
     "count": "Ukupno je {count} cilj: | Ukupno su {count} cilja: | Ukupno je {count} ciljeva:",
     "filters": "Filteri",

@@ -6,7 +6,7 @@
     "account": "Paskyra",
     "administration": "Administravimas",
     "profile": "Mano profilis",
-    "goals": "Mano tikslai",
+    "goals": "Mano tikslai ir serija",
     "security": "Saugumas",
     "integrations": "Integracijos",
     "import": "Importavimas",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mano tikslai",
-    "subtitle": "Nustatykite savo veiklų tikslus ir stebėkite pažangą",
+    "title": "Mano tikslai ir serija",
+    "subtitle": "Nustatykite savo veiklų tikslus, stebėkite pažangą ir pasirinkite, kas išlaiko jūsų savaitinę seriją",
     "buttonAdd": "Pridėti tikslą",
     "count": "Iš viso yra {count} tikslas: | Iš viso yra {count} tikslai: | Iš viso yra {count} tikslų:",
     "filters": "Filtrai",

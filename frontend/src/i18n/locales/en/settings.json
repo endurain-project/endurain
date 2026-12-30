@@ -6,7 +6,7 @@
     "account": "Account",
     "administration": "Administration",
     "profile": "My profile",
-    "goals": "My goals",
+    "goals": "My goals and streak",
     "security": "Security",
     "integrations": "Integrations",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "My goals",
-    "subtitle": "Set targets for your activities and track your progress",
+    "title": "My goals and streak",
+    "subtitle": "Set targets for your activities, track your progress and choose what keeps your weekly streak",
     "buttonAdd": "Add goal",
     "count": "There is a total of {count} goal: | There is a total of {count} goals:",
     "filters": "Filters",

@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Administration",
     "profile": "Min profil",
-    "goals": "Mina mål",
+    "goals": "Mina mål och svit",
     "security": "Säkerhet",
     "integrations": "Integrationer",
     "import": "Importera",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mina mål",
-    "subtitle": "Sätt mål för dina aktiviteter och spåra dina framsteg",
+    "title": "Mina mål och svit",
+    "subtitle": "Sätt mål för dina aktiviteter, spåra dina framsteg och välj vad som håller din veckosvit vid liv",
     "buttonAdd": "Lägg till mål",
     "count": "Det finns totalt {count} mål: | Det finns totalt {count} mål:",
     "filters": "Filter",

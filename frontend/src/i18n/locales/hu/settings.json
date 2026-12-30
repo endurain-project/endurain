@@ -6,7 +6,7 @@
     "account": "Fiók",
     "administration": "Adminisztráció",
     "profile": "Saját profil",
-    "goals": "Saját célok",
+    "goals": "Saját célok és sorozat",
     "security": "Biztonság",
     "integrations": "Integrációk",
     "import": "Importálás",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Saját célok",
-    "subtitle": "Állíts be célokat a tevékenységeidhez, és kövesd nyomon a haladásodat",
+    "title": "Saját célok és sorozat",
+    "subtitle": "Állíts be célokat a tevékenységeidhez, kövesd nyomon a haladásodat, és válaszd ki, mi tartja meg a heti sorozatodat",
     "buttonAdd": "Cél hozzáadása",
     "count": "Összesen {count} cél van: | Összesen {count} cél van:",
     "filters": "Szűrők",

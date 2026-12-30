@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Administrasjon",
     "profile": "Min profil",
-    "goals": "Mine mål",
+    "goals": "Mine mål og rekke",
     "security": "Sikkerhet",
     "integrations": "Integrasjoner",
     "import": "Importer",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mine mål",
-    "subtitle": "Sett mål for aktivitetene dine og følg fremgangen din",
+    "title": "Mine mål og rekke",
+    "subtitle": "Sett mål for aktivitetene dine, følg fremgangen din og velg hva som holder den ukentlige rekken din i gang",
     "buttonAdd": "Legg til mål",
     "count": "Det er totalt {count} mål: | Det er totalt {count} mål:",
     "filters": "Filtre",

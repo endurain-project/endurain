@@ -6,7 +6,7 @@
     "account": "Konts",
     "administration": "Administrēšana",
     "profile": "Mans profils",
-    "goals": "Mani mērķi",
+    "goals": "Mani mērķi un sērija",
     "security": "Drošība",
     "integrations": "Integrācijas",
     "import": "Imports",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mani mērķi",
-    "subtitle": "Iestatiet mērķus savām aktivitātēm un izsekojiet savu progresu",
+    "title": "Mani mērķi un sērija",
+    "subtitle": "Iestatiet mērķus savām aktivitātēm, izsekojiet savu progresu un izvēlieties, kas uztur jūsu nedēļas sēriju",
     "buttonAdd": "Pievienot mērķi",
     "count": "Kopā ir {count} mērķi: | Kopā ir {count} mērķis: | Kopā ir {count} mērķi:",
     "filters": "Filtri",

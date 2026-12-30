@@ -6,7 +6,7 @@
     "account": "Cuenta",
     "administration": "Administración",
     "profile": "Mi perfil",
-    "goals": "Mis objetivos",
+    "goals": "Mis objetivos y racha",
     "security": "Seguridad",
     "integrations": "Integraciones",
     "import": "Importar",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mis objetivos",
-    "subtitle": "Establece objetivos para tus actividades y sigue tu progreso",
+    "title": "Mis objetivos y racha",
+    "subtitle": "Establece objetivos para tus actividades, sigue tu progreso y elige qué mantiene tu racha semanal",
     "buttonAdd": "Añadir objetivo",
     "count": "Hay un total de {count} objetivo: | Hay un total de {count} objetivos:",
     "filters": "Filtros",

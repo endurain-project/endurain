@@ -6,7 +6,7 @@
     "account": "Účet",
     "administration": "Administrácia",
     "profile": "Môj profil",
-    "goals": "Moje ciele",
+    "goals": "Moje ciele a séria",
     "security": "Zabezpečenie",
     "integrations": "Integrácie",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Moje ciele",
-    "subtitle": "Nastavte ciele pre svoje aktivity a sledujte svoj pokrok",
+    "title": "Moje ciele a séria",
+    "subtitle": "Nastavte ciele pre svoje aktivity, sledujte svoj pokrok a vyberte, čo udrží vašu týždennú sériu",
     "buttonAdd": "Pridať cieľ",
     "count": "Celkovo je {count} cieľ: | Celkovo sú {count} ciele: | Celkovo je {count} cieľov:",
     "filters": "Filtre",

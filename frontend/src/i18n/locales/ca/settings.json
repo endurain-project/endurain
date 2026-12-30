@@ -6,7 +6,7 @@
     "account": "Compte",
     "administration": "Administració",
     "profile": "El meu perfil",
-    "goals": "Els meus objectius",
+    "goals": "Els meus objectius i ratxa",
     "security": "Seguretat",
     "integrations": "Integracions",
     "import": "Importa",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Els meus objectius",
-    "subtitle": "Estableix objectius per a les teves activitats i fes el seguiment del teu progrés",
+    "title": "Els meus objectius i ratxa",
+    "subtitle": "Estableix objectius per a les teves activitats, fes el seguiment del teu progrés i tria què manté la teva ratxa setmanal",
     "buttonAdd": "Afegeix objectiu",
     "count": "Hi ha un total de {count} objectiu: | Hi ha un total de {count} objectius:",
     "filters": "Filtres",

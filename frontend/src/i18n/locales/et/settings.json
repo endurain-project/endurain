@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Haldus",
     "profile": "Minu profiil",
-    "goals": "Minu eesmärgid",
+    "goals": "Minu eesmärgid ja seeria",
     "security": "Turvalisus",
     "integrations": "Integratsioonid",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Minu eesmärgid",
-    "subtitle": "Sea oma tegevustele sihid ja jälgi oma edenemist",
+    "title": "Minu eesmärgid ja seeria",
+    "subtitle": "Sea oma tegevustele sihid, jälgi oma edenemist ja vali, mis hoiab sinu nädalaseeriat",
     "buttonAdd": "Lisa eesmärk",
     "count": "Kokku on {count} eesmärk: | Kokku on {count} eesmärki:",
     "filters": "Filtrid",

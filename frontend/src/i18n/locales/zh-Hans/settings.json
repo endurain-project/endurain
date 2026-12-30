@@ -6,7 +6,7 @@
     "account": "账户",
     "administration": "管理",
     "profile": "我的个人资料",
-    "goals": "我的目标",
+    "goals": "我的目标与连续记录",
     "security": "安全",
     "integrations": "集成",
     "import": "导入",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "我的目标",
-    "subtitle": "设置活动目标并跟踪进度",
+    "title": "我的目标与连续记录",
+    "subtitle": "设置活动目标、跟踪进度，并选择如何保持每周连续记录",
     "buttonAdd": "添加目标",
     "count": "共有 {count} 个目标：",
     "filters": "筛选",

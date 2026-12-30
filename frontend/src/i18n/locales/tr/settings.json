@@ -6,7 +6,7 @@
     "account": "Hesap",
     "administration": "Yönetim",
     "profile": "Profilim",
-    "goals": "Hedeflerim",
+    "goals": "Hedeflerim ve serim",
     "security": "Güvenlik",
     "integrations": "Entegrasyonlar",
     "import": "İçe aktar",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Hedeflerim",
-    "subtitle": "Etkinlikleriniz için hedefler belirleyin ve ilerlemenizi takip edin",
+    "title": "Hedeflerim ve serim",
+    "subtitle": "Etkinlikleriniz için hedefler belirleyin, ilerlemenizi takip edin ve haftalık serinizi neyin koruyacağını seçin",
     "buttonAdd": "Hedef ekle",
     "count": "Toplam {count} hedef var: | Toplam {count} hedef var:",
     "filters": "Filtreler",

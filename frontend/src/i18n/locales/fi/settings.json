@@ -6,7 +6,7 @@
     "account": "Tili",
     "administration": "Hallinta",
     "profile": "Oma profiili",
-    "goals": "Omat tavoitteet",
+    "goals": "Omat tavoitteet ja putki",
     "security": "Tietoturva",
     "integrations": "Integraatiot",
     "import": "Tuonti",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Omat tavoitteet",
-    "subtitle": "Aseta tavoitteita aktiviteeteillesi ja seuraa edistymistäsi",
+    "title": "Omat tavoitteet ja putki",
+    "subtitle": "Aseta tavoitteita aktiviteeteillesi, seuraa edistymistäsi ja valitse, mikä pitää viikkoputkesi yllä",
     "buttonAdd": "Lisää tavoite",
     "count": "Tavoitteita on yhteensä {count}: | Tavoitteita on yhteensä {count}:",
     "filters": "Suodattimet",
