@@ -167,6 +167,22 @@ class ActivityWorkoutTypesRequestedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
 
+# Published at every API start and every hour while the lap swims stored before the pool lengths may lack theirs, to
+# queue one pass of the walk that reads them for a worker.
+ACTIVITY_LENGTHS_REQUESTED = "migrations.activity_lengths_requested"
+
+
+class ActivityLengthsRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_lengths_requested`` event.
+
+    The request names no activity: the pass walks the activities from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+
 # Published at every API start and every hour while samples stored before the best efforts may lack theirs, to queue one
 # pass of the walk that computes them for a worker.
 ACTIVITY_BEST_EFFORTS_REQUESTED = "migrations.activity_best_efforts_requested"

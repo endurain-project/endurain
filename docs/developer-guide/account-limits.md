@@ -10,7 +10,7 @@ Each limit has a column on `server_settings`, the default for every account, and
 
 | Limit | Covers | Ask through |
 | ----- | ------ | ----------- |
-| `activity_detail_days` | The detail of activities: samples, route, charts, time in zones, laps, climbs, workout sets and steps, best efforts and the places an activity shows (records and ranks are not limited), files, training load | `activity_integration.get_locked_detail_days` for one activity, `ChildCollection` for a list of an activity's own rows, `get_detail_days` with `is_outside_detail_window` for a list, `list_locked_activity_ids` for the activities of several owners, `is_original_file_locked` for the original file |
+| `activity_detail_days` | The detail of activities: samples, route, charts, time in zones, laps, pool lengths, climbs, workout sets and steps, best efforts and the places an activity shows (records and ranks are not limited), files, training load | `activity_integration.get_locked_detail_days` for one activity, `ChildCollection` for a list of an activity's own rows, `get_detail_days` with `is_outside_detail_window` for a list, `list_locked_activity_ids` for the activities of several owners, `is_original_file_locked` for the original file |
 | `health_detail_days` | Every health record, whole | `health/record_service.py`: `window` and `chart_window` for lists and charts, `require_open` for one record, `first_open_day` elsewhere |
 | `media_quota_bytes` | The stored size of activity photos | `activity_media/service.py`, before a photo is stored |
 | `bulk_import_allowed` | Importing history in bulk, and how far back a date-range sync or a batch of health data reaches | `users_integration.require_bulk_import_allowed`; `core.sync_runner.validate_range` for a range |
@@ -22,7 +22,7 @@ Answer this before writing code, and state the answer with the approach, also wh
 | The feature | What to do |
 | ----------- | ---------- |
 | Shows or sends something derived from an activity's samples, route or file | Follow `activity_detail_days`. This includes values that would let a client rebuild a hidden chart, one activity or one day at a time |
-| Breaks one activity into parts (laps, splits, climbs, intervals, workout sets or steps) | Follow `activity_detail_days`, whether the parts were recorded or calculated |
+| Breaks one activity into parts (laps, pool lengths, splits, climbs, intervals, workout sets or steps) | Follow `activity_detail_days`, whether the parts were recorded or calculated |
 | Shows only totals, averages, legs, photos, comments or other summary data of an activity | Leave it open |
 | Combines several activities in one answer (a comparison, an overlay) | Apply the limit to each activity on its own, by its own age and owner: leave out the detail of a locked one and mark it, and keep the rest |
 | Adds a kind of health record, or a series calculated from health records | Follow `health_detail_days` |

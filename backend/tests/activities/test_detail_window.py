@@ -13,6 +13,7 @@ import modules.activities.activity_climbs.service as climbs_service
 import modules.activities.activity_detail.service as detail_service
 import modules.activities.activity_laps.integration_service as laps_integration
 import modules.activities.activity_laps.service as laps_service
+import modules.activities.activity_lengths.service as lengths_service
 import modules.activities.activity_sets.service as sets_service
 import modules.activities.activity_streams.integration_service as streams_integration
 import modules.activities.activity_streams.service as streams_service
@@ -21,6 +22,7 @@ from tests._factories.activities import (
     make_activity,
     make_climbs,
     make_laps,
+    make_lengths,
     make_multisport,
     make_samples,
     make_sets,
@@ -38,6 +40,7 @@ _LOCKED = "urn:endurain:error:activity-detail-locked"
 #: How a page of each collection is read: by a signed-in viewer and by an anonymous one.
 _COLLECTIONS = {
     "laps": (laps_service.list_activity_laps, laps_service.list_public_activity_laps),
+    "lengths": (lengths_service.list_activity_lengths, lengths_service.list_public_activity_lengths),
     "sets": (sets_service.list_activity_sets, sets_service.list_public_activity_sets),
     "climbs": (climbs_service.list_activity_climbs, climbs_service.list_public_activity_climbs),
     "workout_steps": (steps_service.list_activity_workout_steps, steps_service.list_public_activity_workout_steps),
@@ -56,7 +59,7 @@ def _days_ago(days: int, at: time = time(12)) -> datetime:
 
 
 def _recorded(db, owner, start, **fields):
-    """A public activity with samples, a lap, a set, a climb and a step that started at a moment."""
+    """A public activity with samples, a lap, a length, a set, a climb and a step that started at a moment."""
     activity = make_activity(
         db,
         owner.id,
@@ -64,6 +67,7 @@ def _recorded(db, owner, start, **fields):
     )
     make_samples(db, activity, [0, 1000, 2000], **_CHANNELS)
     make_laps(db, activity, [{"start_time": start}])
+    make_lengths(db, activity, [{"number": 1}])
     make_sets(db, activity, [{"start_time": start.isoformat(), "duration": 30.0, "set_type": "active"}])
     make_climbs(db, activity, [{"start_time": start}])
     make_workout_steps(db, activity, [{"message_index": 0}])
@@ -72,7 +76,7 @@ def _recorded(db, owner, start, **fields):
 
 def _children(detail):
     """The collections of a detail read that follow the window."""
-    return detail.laps, detail.sets, detail.climbs, detail.workout_steps
+    return detail.laps, detail.lengths, detail.sets, detail.climbs, detail.workout_steps
 
 
 @pytest.fixture
@@ -119,7 +123,7 @@ class TestEveryViewer:
         assert (streams.detail_locked, detail.detail_locked) == (False, False)
         assert streams.offsets_ms == [0, 1000, 2000]
         assert streams.heart_rate == _CHANNELS["heart_rate"]
-        assert [(page.total, page.detail_locked) for page in _children(detail)] == [(1, False)] * 4
+        assert [(page.total, page.detail_locked) for page in _children(detail)] == [(1, False)] * 5
 
     def test_an_older_activity_keeps_its_totals_but_no_samples_laps_sets_or_steps(
         self, db, owner, read, viewer, hide_start_time
@@ -135,7 +139,7 @@ class TestEveryViewer:
         assert detail.activity.distance == 10000
         assert [(page.items, page.total, page.next, page.detail_locked) for page in _children(detail)] == [
             ([], 0, None, True)
-        ] * 4
+        ] * 5
 
 
 class TestCollections:

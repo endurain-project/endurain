@@ -35,6 +35,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": 3,
         "max_cad": null,
         "max_hr": null,
         "max_power": null,
@@ -42,12 +43,15 @@
         "name": "Workout",
         "normalized_power": null,
         "pace": 1.133333,
+        "pool_length": 25.0,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": null,
         "start_longitude": null,
         "start_time": "2026-06-20T08:00:00Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": "breaststroke",
         "timezone": "UTC",
         "total_cycles": null,
         "total_elapsed_time": 120.0,
@@ -99,6 +103,29 @@
           "total_work": null
         }
       ],
+      "lengths": [
+        {
+          "duration": 28.0,
+          "lap_number": 1,
+          "number": 1,
+          "strokes": 18,
+          "swim_stroke": "breaststroke"
+        },
+        {
+          "duration": 29.0,
+          "lap_number": 1,
+          "number": 2,
+          "strokes": 18,
+          "swim_stroke": "breaststroke"
+        },
+        {
+          "duration": 28.0,
+          "lap_number": 1,
+          "number": 3,
+          "strokes": 18,
+          "swim_stroke": "breaststroke"
+        }
+      ],
       "samples": null,
       "sets": null,
       "workout_steps": null
@@ -138,6 +165,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": 3,
         "max_cad": null,
         "max_hr": null,
         "max_power": null,
@@ -145,12 +173,15 @@
         "name": "Workout",
         "normalized_power": null,
         "pace": 1.173333,
+        "pool_length": 25.0,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": null,
         "start_longitude": null,
         "start_time": "2026-06-20T08:05:00Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": "breaststroke",
         "timezone": "UTC",
         "total_cycles": null,
         "total_elapsed_time": 120.0,
@@ -200,6 +231,29 @@
           "total_elapsed_time": 120.0,
           "total_timer_time": 120.0,
           "total_work": null
+        }
+      ],
+      "lengths": [
+        {
+          "duration": 31.0,
+          "lap_number": 1,
+          "number": 1,
+          "strokes": 18,
+          "swim_stroke": "breaststroke"
+        },
+        {
+          "duration": 30.0,
+          "lap_number": 1,
+          "number": 2,
+          "strokes": 18,
+          "swim_stroke": "breaststroke"
+        },
+        {
+          "duration": 27.0,
+          "lap_number": 1,
+          "number": 3,
+          "strokes": 18,
+          "swim_stroke": "breaststroke"
         }
       ],
       "samples": null,

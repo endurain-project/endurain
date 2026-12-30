@@ -15,6 +15,7 @@ from tests.activities.activity_file_import.assembled import assemble_recording, 
 
 _OWNER_TZ = "UTC"
 _START = datetime(2026, 6, 20, 8, 20, 3, tzinfo=UTC)
+_STROKE = activity_constants.SwimStroke
 
 
 def _summary(**overrides) -> recording.DeviceSummary:
@@ -733,6 +734,94 @@ class TestLapSwimPace:
 
         assert activity.total_timer_time == 40.0
         assert activity.pace == 0.4
+
+
+class TestSwimLengths:
+    """The pool lengths of a lap swim, and the pool, the count and the stroke the activity keeps of them."""
+
+    @staticmethod
+    def _length(second: int = 0, **fields) -> recording.Length:
+        values = {
+            "start_time": _START + timedelta(seconds=second),
+            "length_type": "active",
+            "total_timer_time": 25.0,
+            "total_strokes": 14,
+            "swim_stroke": "freestyle",
+        }
+        return recording.Length(**{**values, **fields})
+
+    @staticmethod
+    def _swim(*lengths, sport="lap_swimming", summary=None, laps=()):
+        summary = summary or _summary(distance=100.0, pool_length=25.0, pool_length_unit="metric")
+        return _assemble(sport=sport, summary=summary, lengths=lengths, laps=laps)
+
+    @staticmethod
+    def _of(payload):
+        swim = payload.activity
+        return swim.pool_length, swim.pool_length_unit, swim.length_count, swim.swim_stroke
+
+    def test_each_length_swum_is_kept_in_order_and_a_rest_is_not(self):
+        payload = self._swim(
+            self._length(0), self._length(25, length_type="idle", swim_stroke=None), self._length(40, total_strokes=16)
+        )
+
+        assert [
+            (length.number, length.duration, length.strokes, length.swim_stroke)
+            for length in payload.components["lengths"]
+        ] == [(1, 25.0, 14, _STROKE.FREESTYLE), (2, 25.0, 16, _STROKE.FREESTYLE)]
+        assert self._of(payload) == (25.0, activity_constants.PoolLengthUnit.METRES, 2, _STROKE.FREESTYLE)
+
+    def test_a_length_is_in_the_lap_that_started_last_before_it(self):
+        laps = tuple(
+            recording.Lap(start_time=_START + timedelta(seconds=second), total_elapsed_time=20.0)
+            for second in (10, 60, 90)
+        )
+
+        payload = self._swim(*(self._length(second) for second in (0, 10, 59, 60, 95)), laps=laps)
+
+        assert [length.lap_number for length in payload.components["lengths"]] == [None, 1, 1, 2, 3]
+
+    def test_without_laps_or_a_start_a_length_is_in_no_lap(self):
+        lap = recording.Lap(start_time=_START, total_elapsed_time=20.0)
+
+        assert self._swim(self._length()).components["lengths"][0].lap_number is None
+        assert self._swim(self._length(start_time=None), laps=(lap,)).components["lengths"][0].lap_number is None
+
+    def test_a_pool_in_yards_keeps_its_unit(self):
+        summary = _summary(distance=100.0, pool_length=22.86, pool_length_unit="statute")
+
+        assert self._of(self._swim(self._length(), summary=summary))[:2] == (
+            22.86,
+            activity_constants.PoolLengthUnit.YARDS,
+        )
+
+    def test_a_drill_counts_as_a_length_without_strokes_and_several_strokes_are_mixed(self):
+        payload = self._swim(self._length(), self._length(25, swim_stroke="drill", total_strokes=None))
+
+        assert payload.components["lengths"][1].strokes is None
+        assert payload.activity.swim_stroke == _STROKE.MIXED
+
+    def test_a_length_that_names_no_known_stroke_leaves_the_others_to_name_it(self):
+        named = self._swim(self._length(), self._length(25, swim_stroke=None), self._length(50, swim_stroke="99"))
+        unnamed = self._swim(self._length(swim_stroke=None))
+
+        assert named.activity.swim_stroke == _STROKE.FREESTYLE
+        assert unnamed.activity.swim_stroke is None
+
+    def test_lengths_the_file_does_not_time_are_kept_but_not_counted(self):
+        """The active time is then not theirs, so dividing it by their count would be wrong."""
+        payload = self._swim(self._length(), self._length(25, total_timer_time=None))
+
+        assert [length.duration for length in payload.components["lengths"]] == [25.0, None]
+        assert payload.activity.length_count is None
+
+    def test_a_swim_without_lengths_and_another_sport_have_none(self):
+        without = self._swim(summary=_summary(distance=100.0))
+        rowing = self._swim(self._length(), sport="rowing", summary=_summary(distance=100.0))
+
+        for payload in (without, rowing):
+            assert payload.components["lengths"] is None
+            assert self._of(payload) == (None, None, None, None)
 
 
 class TestFindTimezoneName:

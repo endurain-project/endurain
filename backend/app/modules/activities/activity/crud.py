@@ -2226,6 +2226,29 @@ def list_ids_without_heart_rate_source_after(after: uuid.UUID | None, limit: int
     return list(db.scalars(stmt))
 
 
+def _lock_served_by_file(activity_id: uuid.UUID, file_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
+    """Lock an activity with its legs and return those its retained file serves, so none takes another file meanwhile.
+
+    Args:
+        activity_id: The activity whose file was read.
+        file_id: The file row that was read.
+        db: Database session.
+
+    Returns:
+        The activity and its legs without a file of their own; empty when the activity references another file since.
+    """
+    activity = activity_models.Activity
+    locked = db.execute(
+        select(activity.id, activity.file_id)
+        .where(or_(activity.id == activity_id, activity.parent_activity_id == activity_id))
+        .order_by(*_LOCK_ORDER)
+        .with_for_update()
+    ).all()
+    if not any(row.id == activity_id and row.file_id == file_id for row in locked):
+        return []
+    return [row.id for row in locked if row.id == activity_id or row.file_id is None]
+
+
 def fill_heart_rate_source(
     activity_id: uuid.UUID, file_id: uuid.UUID, source: activity_constants.HeartRateSource, db: Session
 ) -> int:
@@ -2246,15 +2269,7 @@ def fill_heart_rate_source(
         How many activities took the source.
     """
     activity = activity_models.Activity
-    locked = db.execute(
-        select(activity.id, activity.file_id)
-        .where(or_(activity.id == activity_id, activity.parent_activity_id == activity_id))
-        .order_by(*_LOCK_ORDER)
-        .with_for_update()
-    ).all()
-    if not any(row.id == activity_id and row.file_id == file_id for row in locked):
-        return 0
-    served = [row.id for row in locked if row.id == activity_id or row.file_id is None]
+    served = _lock_served_by_file(activity_id, file_id, db)
     filled = core_database.rowcount(
         db,
         sa_update(activity)
@@ -2265,6 +2280,92 @@ def fill_heart_rate_source(
         )
         .values(heart_rate_source=source.stored),
     )
+    db.flush()
+    return filled
+
+
+def _lacks_pool_swim() -> ColumnElement[bool]:
+    """Match the lap swims that hold nothing of their pool lengths."""
+    activity = activity_models.Activity
+    return and_(
+        activity.activity_type == activity_constants.ActivityType.LAP_SWIMMING.stored,
+        activity.pool_length.is_(None),
+        activity.length_count.is_(None),
+        activity.swim_stroke.is_(None),
+    )
+
+
+def _has_unread_lap_swim(after: uuid.UUID | None) -> ColumnElement[bool]:
+    """Match the activities after an id whose retained file is that of an unread lap swim, theirs or a leg's."""
+    activity = activity_models.Activity
+    swims_without_a_file = select(activity.parent_activity_id).where(
+        _lacks_pool_swim(), activity.file_id.is_(None), activity.parent_activity_id.is_not(None)
+    )
+    matches = and_(activity.file_id.is_not(None), or_(_lacks_pool_swim(), activity.id.in_(swims_without_a_file)))
+    return matches if after is None else and_(matches, activity.id > after)
+
+
+def count_lap_swims_without_lengths_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities whose retained file is that of a lap swim, theirs or of a leg without one, not read yet.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return db.scalar(select(func.count(activity_models.Activity.id)).where(_has_unread_lap_swim(after))) or 0
+
+
+def list_ids_of_lap_swims_without_lengths_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities :func:`count_lap_swims_without_lengths_after` counts, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    activity = activity_models.Activity
+    stmt = select(activity.id).where(_has_unread_lap_swim(after)).order_by(activity.id).limit(limit)
+    return list(db.scalars(stmt))
+
+
+def fill_pool_swims(
+    activity_id: uuid.UUID,
+    file_id: uuid.UUID,
+    swims: Mapping[uuid.UUID, activity_contracts.ActivityCore],
+    db: Session,
+) -> list[uuid.UUID]:
+    """Stage the pool, length count and stroke a retained file records on the lap swims it serves that have none.
+
+    Those are the activity that references the file and its legs without a file of their own. A Core ``UPDATE`` of these
+    columns: ``version`` stays, as they are not the owner's to edit, and ``updated_at`` moves, so a syncing client
+    refetches.
+
+    Args:
+        activity_id: The activity whose file was read.
+        file_id: The file row that was read; nothing is written when the activity references another since.
+        swims: What the file yields for each stored lap swim.
+        db: Database session.
+
+    Returns:
+        The swims that took the values.
+    """
+    activity = activity_models.Activity
+    filled = []
+    for swim_id in _lock_served_by_file(activity_id, file_id, db):
+        if swim_id not in swims:
+            continue
+        derived = activity_serializers.to_derived_values(swims[swim_id])
+        values = {field: derived[field] for field in activity_constants.POOL_SWIM_FIELDS}
+        if core_database.rowcount(
+            db, sa_update(activity).where(activity.id == swim_id, _lacks_pool_swim()).values(**values)
+        ):
+            filled.append(swim_id)
     db.flush()
     return filled
 

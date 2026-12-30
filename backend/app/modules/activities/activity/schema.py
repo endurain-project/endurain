@@ -50,6 +50,13 @@ StoredCaloriesMethod = Annotated[
 StoredHeartRateSource = Annotated[
     activity_constants.HeartRateSource, BeforeValidator(activity_constants.HeartRateSource.accept_stored)
 ]
+#: The pool's unit and the stroke of a stored row or a restored activity, which hand over the stored integer.
+StoredPoolLengthUnit = Annotated[
+    activity_constants.PoolLengthUnit, BeforeValidator(activity_constants.PoolLengthUnit.accept_stored)
+]
+StoredSwimStroke = Annotated[
+    activity_constants.SwimStroke, BeforeValidator(activity_constants.SwimStroke.accept_stored)
+]
 
 
 def _fits_once_sanitized(text: str) -> str:
@@ -153,6 +160,11 @@ class ActivityFields(BaseModel):
         heart_rate_source: The heart-rate sensors the file says were in use; ``None`` without an average heart rate or
             when the file does not say.
         total_cycles: Total number of cycles (e.g., pedal strokes) recorded.
+        pool_length: Length of the pool of a lap swim, in metres.
+        pool_length_unit: The unit the pool is measured in.
+        length_count: Pool lengths swum, rests left out; ``None`` unless the file times each of them, so the active
+            time divided by it is the time of a length.
+        swim_stroke: The stroke of a lap swim, ``mixed`` for several.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -241,6 +253,24 @@ class ActivityFields(BaseModel):
     )
     total_cycles: int | None = Field(
         default=None, ge=0, description="Number of cycles recorded, such as pedal strokes or strides"
+    )
+    pool_length: float | None = Field(
+        default=None, gt=0, description="Length of the pool of a lap swim, in meters; null when not recorded"
+    )
+    pool_length_unit: StoredPoolLengthUnit | None = Field(
+        default=None,
+        description="The unit the pool is measured in, which `pool_length` is converted from: metres or yards",
+    )
+    length_count: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, "
+            "divided by it. Null when the file does not time every length"
+        ),
+    )
+    swim_stroke: StoredSwimStroke | None = Field(
+        default=None, description="The stroke of a lap swim, mixed for several; null when not recorded"
     )
 
     @field_validator("timezone", mode="after")

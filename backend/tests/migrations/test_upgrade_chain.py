@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "4e7a2c9f1d63"
+_HEAD_REVISION = "8c2f6a1e5b94"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -39,8 +39,8 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: and the threshold detection executed, with no samples to read, the file compression executed, with no activity, the
 #: training efforts backfill executed, with no samples to read, the heart-rate source backfill executed, with no
 #: retained file to read, the activity text rewrite executed, with no text to rewrite, the media sizes executed, with
-#: no media to size, the workout types executed, with no workout to read, and the best efforts backfill executed, with
-#: no samples to read. The v0.22 rows 16 to 18 are retired.
+#: no media to size, the workout types executed, with no workout to read, the best efforts backfill executed, with no
+#: samples to read, and the pool lengths executed, with no lap swim to read. The v0.22 rows 16 to 18 are retired.
 _HEAD_DATA_MIGRATIONS = {
     15: True,
     19: True,
@@ -55,6 +55,7 @@ _HEAD_DATA_MIGRATIONS = {
     28: True,
     29: True,
     30: True,
+    31: True,
 }
 #: The data migrations the baseline registers, as the v0.22 revisions left them on a database without activities.
 _BASELINE_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
@@ -235,6 +236,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_table", "activity_climbs"),
         # v2027.1 adds the best efforts of activities.
         ("add_table", "activity_best_efforts"),
+        # v2027.1 adds the pool lengths of lap swims.
+        ("add_table", "activity_lengths"),
     }
     assert indexes == {
         ("remove_index", "ix_users_integrations_user_id"),
@@ -281,6 +284,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_health_sleep_data_source_id"),
         # v2027.1 adds the climbs of climbing activities.
         ("add_index", "ix_activity_climbs_activity_id"),
+        # v2027.1 adds the pool lengths of lap swims.
+        ("add_index", "ix_activity_lengths_activity_id"),
     }
     # The gear columns that v2027.1 replaces with tables reference ``gear``; a health row references its data source.
     assert foreign_keys == {
@@ -289,9 +294,9 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         *(("remove_fk", f"users_default_gear_{column}_fkey") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
     # v2027.1 adds the list of Garmin gear ids, the deferral count of an ingestion job, the track overview, when the
-    # samples were stored, the heart-rate source, the audit retention with its legal hold, the retention of the event
-    # log and the job history, the data source of a steps, weight, water or sleep row, and the overnight
-    # HRV values, the skin temperature and the origin of the score of a sleep row.
+    # samples were stored, the heart-rate source, the pool, length count and stroke of a lap swim, the audit retention
+    # with its legal hold, the retention of the event log and the job history, the data source of a steps, weight,
+    # water or sleep row, and the overnight HRV values, the skin temperature and the origin of the score of a sleep row.
     assert added == {
         ("add_column", "activities", "garminconnect_gear_ids"),
         ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
@@ -318,6 +323,10 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "activity_samples", "track_overview"),
         ("add_column", "activity_samples", "stored_at"),
         ("add_column", "activities", "heart_rate_source"),
+        ("add_column", "activities", "pool_length"),
+        ("add_column", "activities", "pool_length_unit"),
+        ("add_column", "activities", "length_count"),
+        ("add_column", "activities", "swim_stroke"),
         ("add_column", "server_settings", "audit_retention_days"),
         ("add_column", "server_settings", "audit_legal_hold"),
         ("add_column", "server_settings", "event_log_retention_days"),

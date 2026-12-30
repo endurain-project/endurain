@@ -21,6 +21,8 @@ import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as activity_ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_laps.router as activity_laps_router
+import modules.activities.activity_lengths.public_router as activity_lengths_public_router
+import modules.activities.activity_lengths.router as activity_lengths_router
 import modules.activities.activity_media.public_router as activity_media_public_router
 import modules.activities.activity_media.router as activity_media_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
@@ -107,11 +109,12 @@ OPENAPI_TAGS = [
     {"name": "activity_climbs", "description": "Climbs of a climbing activity, with their grades and results."},
     {
         "name": "activity_detail",
-        "description": "An activity with the first page of its laps, sets, climbs, steps and legs.",
+        "description": "An activity with the first page of its laps, lengths, sets, climbs, steps and legs.",
     },
     {"name": "activity_export", "description": "An activity's original file, or the activity written as GPX or TCX."},
     {"name": "activity_heatmap", "description": "The caller's own activity routes as a density grid for a map."},
     {"name": "activity_laps", "description": "Laps of an activity."},
+    {"name": "activity_lengths", "description": "Pool lengths of a lap swim, with their times and strokes."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
     {"name": "activity_social", "description": "Likes and comments on an activity."},
@@ -144,6 +147,7 @@ OPENAPI_TAGS = [
     {"name": "public_activities_laps", "description": "Laps of a publicly shared activity."},
     {"name": "public_activity_detail", "description": "A publicly shared activity with its children."},
     {"name": "public_activity_climbs", "description": "Climbs of a publicly shared activity."},
+    {"name": "public_activity_lengths", "description": "Pool lengths of a publicly shared activity."},
     {"name": "public_activity_sets", "description": "Sets of a publicly shared activity."},
     {"name": "public_activity_streams", "description": "Streams of a publicly shared activity."},
     {"name": "public_activity_workout_steps", "description": "Workout steps of a publicly shared activity."},
@@ -278,6 +282,14 @@ router.include_router(
     activity_climbs_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_climbs"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
+    activity_lengths_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_lengths"],
     dependencies=[
         Depends(auth_dependencies.authenticate),
     ],
@@ -612,6 +624,11 @@ router.include_router(
     activity_climbs_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/activities/{activity_id}",
     tags=["public_activity_climbs"],
+)
+router.include_router(
+    activity_lengths_public_router.router,
+    prefix=core_config.ROOT_PATH + "/public/activities/{activity_id}",
+    tags=["public_activity_lengths"],
 )
 router.include_router(
     activity_sets_public_router.router,

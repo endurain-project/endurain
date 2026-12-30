@@ -69,7 +69,7 @@ On a user, `null` follows the server setting and any other value wins over it. `
 An activity whose UTC day is more than `activity_detail_days` days before the current one has `detail_locked` `true` in its detail (`GET /activities/{activity_id}/detail`) and its streams, for its owner and every other viewer. A multisport activity and its legs lock together, by the start of the multisport activity. While an activity is locked:
 
 - its [streams](health-and-streams.md#activity-streams) answer `200` as for an activity without samples;
-- its laps, workout sets, climbs and workout steps are an empty page, in the detail and on their own routes, signed-in and public. The page has `detail_locked` `true` when the activity has rows that are left out, and `false` when it has none or its owner hides them from the viewer;
+- its laps, pool lengths, workout sets, climbs and workout steps are an empty page, in the detail and on their own routes, signed-in and public. The page has `detail_locked` `true` when the activity has rows that are left out, and `false` when it has none or its owner hides them from the viewer;
 - its best efforts are an empty page, in the detail and on `GET /activities/{activity_id}/best-efforts`, with `detail_locked` `true` when the activity has rows that are left out, and its `records` are empty;
 - `GET /users/{user_id}/best-efforts` leaves it out, for every viewer. `detail_days` in that answer is the number of days that applies on your own history, and `null` on anyone else's;
 - `GET /activities/{activity_id}/file` and `GET /activities/{activity_id}/export` answer `403` with `urn:endurain:error:activity-detail-locked`, and `original_file_format` in the detail is `null`;

@@ -288,6 +288,7 @@ CASES: list[Case] = [
     Case(f"DELETE {_ACTIVITY}"),
     # The collections of an activity and its streams answer a refusal with the 404 a missing activity gets.
     Case(f"GET {_ACTIVITY}/laps"),
+    Case(f"GET {_ACTIVITY}/lengths"),
     Case(f"GET {_ACTIVITY}/legs"),
     Case(f"GET {_ACTIVITY}/sets"),
     Case(f"GET {_ACTIVITY}/climbs"),
@@ -369,6 +370,7 @@ REGISTER: dict[str, str] = {
     "GET /public/activities/{activity_id}/detail": "public share link",
     "GET /public/activities/{activity_id}/owner-photo": "public share link: the signed token is the capability",
     "GET /public/activities/{activity_id}/laps": "public share link",
+    "GET /public/activities/{activity_id}/lengths": "public share link",
     "GET /public/activities/{activity_id}/legs": "public share link",
     "GET /public/activities/{activity_id}/sets": "public share link",
     "GET /public/activities/{activity_id}/climbs": "public share link",
@@ -630,7 +632,7 @@ class TestActivityVisibility:
         [("activity_id", None, None), ("followers_activity_id", None, 1), ("public_activity_id", 1, 1)],
         ids=["private", "followers", "public"],
     )
-    @pytest.mark.parametrize("collection", ["laps", "sets", "climbs", "workout-steps"])
+    @pytest.mark.parametrize("collection", ["laps", "lengths", "sets", "climbs", "workout-steps"])
     def test_the_children_of_an_activity_follow_its_visibility(self, activity, stranger, follower, collection, world):
         """A collection is a page for a viewer who reads the activity and `404` for one who does not."""
         url = f"{core_config.ROOT_PATH}/activities/{world.ids[activity]}/{collection}"

@@ -35,6 +35,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": 63,
         "max_cad": null,
         "max_hr": 149,
         "max_power": null,
@@ -42,12 +43,15 @@
         "name": "Workout",
         "normalized_power": null,
         "pace": 1.18357,
+        "pool_length": 25.0,
+        "pool_length_unit": "metres",
         "private_notes": null,
         "start_latitude": null,
         "start_longitude": null,
         "start_time": "2026-11-17T17:48:54Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": "freestyle",
         "timezone": "Europe/Lisbon",
         "total_cycles": 832,
         "total_elapsed_time": 2214.151,
@@ -439,6 +443,449 @@
           "total_elapsed_time": 14.856,
           "total_timer_time": 14.856,
           "total_work": null
+        }
+      ],
+      "lengths": [
+        {
+          "duration": 32.187,
+          "lap_number": 1,
+          "number": 1,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.125,
+          "lap_number": 1,
+          "number": 2,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 27.375,
+          "lap_number": 1,
+          "number": 3,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.375,
+          "lap_number": 1,
+          "number": 4,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 31.375,
+          "lap_number": 1,
+          "number": 5,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.375,
+          "lap_number": 1,
+          "number": 6,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.312,
+          "lap_number": 1,
+          "number": 7,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 31.375,
+          "lap_number": 1,
+          "number": 8,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.687,
+          "lap_number": 1,
+          "number": 9,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.562,
+          "lap_number": 1,
+          "number": 10,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.5,
+          "lap_number": 1,
+          "number": 11,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.5,
+          "lap_number": 1,
+          "number": 12,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.625,
+          "lap_number": 1,
+          "number": 13,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.5,
+          "lap_number": 1,
+          "number": 14,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 31.812,
+          "lap_number": 1,
+          "number": 15,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.062,
+          "lap_number": 1,
+          "number": 16,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.437,
+          "lap_number": 1,
+          "number": 17,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.937,
+          "lap_number": 1,
+          "number": 18,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 52.376,
+          "lap_number": 1,
+          "number": 19,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.437,
+          "lap_number": 3,
+          "number": 20,
+          "strokes": 11,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.875,
+          "lap_number": 3,
+          "number": 21,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.687,
+          "lap_number": 3,
+          "number": 22,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.875,
+          "lap_number": 3,
+          "number": 23,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.187,
+          "lap_number": 3,
+          "number": 24,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.125,
+          "lap_number": 3,
+          "number": 25,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.25,
+          "lap_number": 3,
+          "number": 26,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.312,
+          "lap_number": 3,
+          "number": 27,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.562,
+          "lap_number": 3,
+          "number": 28,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.75,
+          "lap_number": 3,
+          "number": 29,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.5,
+          "lap_number": 3,
+          "number": 30,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.5,
+          "lap_number": 3,
+          "number": 31,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.25,
+          "lap_number": 3,
+          "number": 32,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 31.062,
+          "lap_number": 3,
+          "number": 33,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 31.437,
+          "lap_number": 3,
+          "number": 34,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.875,
+          "lap_number": 3,
+          "number": 35,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.062,
+          "lap_number": 3,
+          "number": 36,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.625,
+          "lap_number": 3,
+          "number": 37,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.437,
+          "lap_number": 3,
+          "number": 38,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 27.317,
+          "lap_number": 3,
+          "number": 39,
+          "strokes": 12,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.875,
+          "lap_number": 5,
+          "number": 40,
+          "strokes": 15,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.5,
+          "lap_number": 5,
+          "number": 41,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.062,
+          "lap_number": 5,
+          "number": 42,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 31.75,
+          "lap_number": 5,
+          "number": 43,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 31.125,
+          "lap_number": 5,
+          "number": 44,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.437,
+          "lap_number": 5,
+          "number": 45,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.875,
+          "lap_number": 5,
+          "number": 46,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 30.376,
+          "lap_number": 5,
+          "number": 47,
+          "strokes": 12,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 26.5,
+          "lap_number": 7,
+          "number": 48,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 26.875,
+          "lap_number": 7,
+          "number": 49,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.375,
+          "lap_number": 7,
+          "number": 50,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.937,
+          "lap_number": 7,
+          "number": 51,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.375,
+          "lap_number": 7,
+          "number": 52,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.875,
+          "lap_number": 7,
+          "number": 53,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.062,
+          "lap_number": 7,
+          "number": 54,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 27.314,
+          "lap_number": 7,
+          "number": 55,
+          "strokes": 12,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 25.812,
+          "lap_number": 9,
+          "number": 56,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.687,
+          "lap_number": 9,
+          "number": 57,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 27.437,
+          "lap_number": 9,
+          "number": 58,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 29.125,
+          "lap_number": 9,
+          "number": 59,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 27.5,
+          "lap_number": 9,
+          "number": 60,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 28.812,
+          "lap_number": 9,
+          "number": 61,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 27.75,
+          "lap_number": 9,
+          "number": 62,
+          "strokes": 13,
+          "swim_stroke": "freestyle"
+        },
+        {
+          "duration": 24.065,
+          "lap_number": 9,
+          "number": 63,
+          "strokes": 14,
+          "swim_stroke": "freestyle"
         }
       ],
       "samples": {

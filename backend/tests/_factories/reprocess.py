@@ -15,17 +15,22 @@ import modules.activities.activity_climbs.models as climb_models
 import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
+import modules.activities.activity_lengths.models as length_models
 import modules.activities.activity_sets.models as set_models
 import modules.activities.activity_streams.models as stream_models
 import modules.activities.activity_workout_steps.models as step_models
 
 FIXTURES = Path(__file__).parents[1] / "activities" / "activity_file_import" / "fixtures"
 RUN = FIXTURES / "outdoor_run" / "24273515840_ACTIVITY.fit"
+POOL_SWIM = FIXTURES / "pool_swim" / "25132672571_ACTIVITY.fit"
 STRENGTH = FIXTURES / "strength" / "24939814804_ACTIVITY.fit"
 TRIATHLON = FIXTURES / "triathlon" / "24846754341_ACTIVITY.fit"
 TREADMILL = FIXTURES / "treadmill_run" / "24280055123_ACTIVITY.fit"
 
 OLD = datetime(2020, 1, 1, tzinfo=UTC)
+
+#: What an activity stores of its pool lengths, besides the lengths themselves.
+POOL_COLUMNS = ("pool_length", "pool_length_unit", "length_count", "swim_stroke")
 
 #: Derived values no analysis would compute for the fixtures, so a reprocess that rewrites them shows. Perceived
 #: exertion and feeling are the athlete's, kept whatever a file records, so they are not here.
@@ -52,6 +57,10 @@ BOGUS_DERIVED = {
     "tracker_model": "old",
     "heart_rate_source": 3,
     "total_cycles": 1,
+    "pool_length": 1,
+    "pool_length_unit": 2,
+    "length_count": 1,
+    "swim_stroke": 3,
     "start_latitude": 1.0,
     "start_longitude": 1.0,
 }
@@ -102,11 +111,28 @@ def degrade(db: Session, activity_id: uuid.UUID) -> None:
         [
             stream_models.ActivitySamples(activity_id=activity_id, offsets_ms=[0], heart_rate=[1]),
             lap_models.ActivityLaps(activity_id=activity_id, start_time=OLD, total_distance=1),
+            length_models.ActivityLengths(activity_id=activity_id, number=999),
             set_models.ActivitySets(activity_id=activity_id, duration=1, set_type="old", start_time=OLD, repetitions=1),
             climb_models.ActivityClimbs(activity_id=activity_id, start_time=OLD),
             step_models.ActivityWorkoutSteps(activity_id=activity_id, message_index=99),
         ]
     )
+    db.commit()
+
+
+def forget_pool_lengths(db: Session, activity_id: uuid.UUID) -> None:
+    """Make a swim look like one stored before its pool lengths were read.
+
+    Args:
+        db: Database session; the change is committed.
+        activity_id: The swim.
+    """
+    db.execute(
+        update(activity_models.Activity)
+        .where(activity_models.Activity.id == activity_id)
+        .values(updated_at=OLD, **dict.fromkeys(POOL_COLUMNS))
+    )
+    db.execute(delete(length_models.ActivityLengths).where(length_models.ActivityLengths.activity_id == activity_id))
     db.commit()
 
 

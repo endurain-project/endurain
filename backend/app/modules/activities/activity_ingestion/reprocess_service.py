@@ -53,8 +53,8 @@ import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
-#: The only retained format whose parser reads the sensors a file names.
-_SENSOR_FILE_EXTENSION = ".fit"
+#: The only retained format that names the heart-rate sensors and records the pool lengths.
+_FIT_EXTENSION = ".fit"
 
 #: The sports a file names that were stored as a workout before each had a type, or before the name files give it was
 #: known.
@@ -217,17 +217,11 @@ def _read_target(activity_id: uuid.UUID) -> _Target | None:
         if owner is None:
             return None
         leg_ids = activity_integration.get_leg_ids_by_parent([activity_id], db).get(activity_id, [])
-        legs_with_a_file = activity_integration.get_file_ids(leg_ids, db)
-        legs = []
-        for leg_id in leg_ids:
-            leg = activity_integration.get_activity(leg_id, db)
-            if leg is not None and leg_id not in legs_with_a_file:
-                legs.append((leg_id, activity_ingestion_recompute_service.start_of(leg)))
         return _Target(
             user_id=activity.user_id,
             start_time=activity_ingestion_recompute_service.start_of(activity),
             is_parent=bool(leg_ids),
-            legs=tuple(legs),
+            legs=activity_ingestion_recompute_service.get_served_legs(leg_ids, db),
             is_leg=activity.parent_activity_id is not None,
             timezone=activity.timezone or owner.timezone,
             units=server_settings_schema.Units(owner.units),
@@ -317,24 +311,15 @@ def fill_heart_rate_source(
         DomainError: When the file cannot be parsed.
     """
     target = _read_target(activity_id)
-    if target is None or target.file is None or target.file.extension.lower() != _SENSOR_FILE_EXTENSION:
+    if target is None or target.file is None or target.file.extension.lower() != _FIT_EXTENSION:
         return False
     parsed_file = _parse_retained_file(target, target.file, storage, isolation)
     if parsed_file is None:
         return False
-    recordings = parsed_file.activities if parsed_file.parent is None else [parsed_file.parent, *parsed_file.activities]
-    source = next(
-        (
-            recording.activity.heart_rate_source
-            for recording in recordings
-            if recording.activity.heart_rate_source is not None
-        ),
-        None,
-    )
-    if source is None:
-        return False
     with core_database.SessionLocal() as db:
-        filled = activity_integration.fill_heart_rate_source(activity_id, target.file.file_id, source, db)
+        filled = activity_ingestion_recompute_service.stage_missing_heart_rate_source(
+            activity_id, target.file.file_id, parsed_file, db
+        )
         db.commit()
     logger.debug(
         "Read the heart-rate source of an activity from its file",
@@ -346,11 +331,7 @@ def fill_heart_rate_source(
 def _match(
     activity_id: uuid.UUID, target: _Target, parsed_file: activity_contracts.ParsedFile
 ) -> list[tuple[uuid.UUID, activity_contracts.ParsedActivity]] | None:
-    """Pair each stored activity with the parsed one it was stored from.
-
-    A multisport activity takes the file's parent and each of its legs without a file of their own the file's leg that
-    starts where it does. Any other activity, a leg stored on its own before groups existed and a leg with a file of
-    its own included, takes the session of its file that starts where it does.
+    """Pair a target, and its legs without a file of their own, with what its file yields for them.
 
     Args:
         activity_id: The stored activity.
@@ -360,19 +341,54 @@ def _match(
     Returns:
         The pairs, or ``None`` when any stored activity has no session to match.
     """
-    sessions = list(parsed_file.activities)
-    if not target.is_parent:
-        session = activity_ingestion_recompute_service.take_session(target.start_time, sessions)
-        return None if session is None else [(activity_id, session)]
-    if parsed_file.parent is None:
-        return None
-    pairs = [(activity_id, parsed_file.parent)]
-    for leg_id, leg_start in target.legs:
-        session = activity_ingestion_recompute_service.take_session(leg_start, sessions)
-        if session is None:
-            return None
-        pairs.append((leg_id, session))
-    return pairs
+    return activity_ingestion_recompute_service.match_file(
+        activity_id, target.start_time, target.legs if target.is_parent else None, parsed_file
+    )
+
+
+def fill_swim_lengths(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Read the pool lengths an activity's retained file records and store them on the lap swims the file serves.
+
+    A swim takes its lengths with its pool, length count and stroke, in one transaction, only while it has none of
+    them; its other values and components stay. No session is open while the file is read and parsed, and nothing is
+    written when the activity references another file by then.
+
+    Args:
+        activity_id: The activity that references the file.
+        storage: The blob-storage provider the file is retained in.
+        isolation: The isolation provider the file is parsed on.
+
+    Returns:
+        ``True`` when a swim took its lengths; ``False`` when the activity is gone or references no file, its file is of
+        a format that records no lengths, records none or holds no session that starts where it does, or nothing was
+        left to write.
+
+    Raises:
+        OriginalFileMissingError: When the file's bytes are gone from storage.
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+        DomainError: When the file cannot be parsed.
+    """
+    target = _read_target(activity_id)
+    if target is None or target.file is None or target.file.extension.lower() != _FIT_EXTENSION:
+        return False
+    parsed_file = _parse_retained_file(target, target.file, storage, isolation)
+    pairs = None if parsed_file is None else _match(activity_id, target, parsed_file)
+    if pairs is None:
+        return False
+    with core_database.SessionLocal() as db:
+        filled = activity_ingestion_recompute_service.stage_missing_pool_lengths(
+            activity_id, target.file.file_id, pairs, db
+        )
+        db.commit()
+    logger.debug(
+        "Read the pool lengths of an activity from its file",
+        extra=core_logger.context(activity_id=activity_id, count=filled),
+    )
+    return filled > 0
 
 
 def correct_workout_types(

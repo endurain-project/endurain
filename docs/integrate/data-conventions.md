@@ -40,7 +40,7 @@ The activity lists (`GET /activities`, `GET /users/{user_id}/activities` and `GE
 
 `GET /activities/feed` is a cursor feed rather than a page: pass the `next_cursor` of the previous slice as `cursor` and stop when it is `null`. `scope` picks what it lists: `following` (the default) is the activities of the users the caller follows, as the caller may see them; `mine` is the caller's own activities of every visibility, as their owner sees them. Both are newest first, with a hidden start time ordered by when the activity was recorded, and both carry the owners' public profiles in `users`.
 
-`GET /activities/{activity_id}/detail` returns the activity with the first page of its laps, workout sets, climbs, workout steps and legs in one read. Each collection is the page its own route returns, so a `next` page continues on that route. The pages of laps, workout sets, climbs and workout steps also carry `detail_locked`, which says that rows were left out by an [account limit](api-reference.md#account-limits). The activity carries its `media` when the caller owns it, as the activity lists do, and `owner` is the owner's public profile (`null` when the owner is not visible). Streams stay on their own route. The `ETag` is the activity's.
+`GET /activities/{activity_id}/detail` returns the activity with the first page of its laps, pool lengths, workout sets, climbs, workout steps and legs in one read. Each collection is the page its own route returns, so a `next` page continues on that route. The pages of laps, pool lengths, workout sets, climbs and workout steps also carry `detail_locked`, which says that rows were left out by an [account limit](api-reference.md#account-limits). The activity carries its `media` when the caller owns it, as the activity lists do, and `owner` is the owner's public profile (`null` when the owner is not visible). Streams stay on their own route. The `ETag` is the activity's.
 
 An exercise in a workout step or set is a pair of FIT codes, and the server names it for you. A workout step (`workout-steps`, the public variant and the detail read) carries `exercise_category` and `exercise_name` with their keys `exercise_category_key` (`bench_press`) and `exercise_name_key` (`barbell_bench_press`). A workout set carries `category` and `category_subtype` with `category_key` and `category_subtype_key`: the set's `category` is the exercise category and its `category_subtype` the exercise within it, as the step's two codes are. The keys are the names the FIT profile gives the codes, lowercase with underscores. An exercise code means something only within its category, so its key is looked up under the category. A key is `null` when its code is `null` or the FIT profile has no name for it; keep the code to tell a client which exercise it was. A workout step also carries `name`, the text the workout's author typed for the step (at most 250 characters, or `null`). It is plain text: show it as text, never as markup. The labels follow the steps and sets: when the activity hides its workout sets and steps (`hide_workout_sets_steps`) or is not visible to the caller, no step, set or name is served.
 
@@ -54,6 +54,33 @@ The owner of an activity can download its files. For anyone else, a viewer who m
 - `GET /activities/{activity_id}/export` with `format` `gpx` or `tcx` writes the activity from what the server stores: its name, description, samples and, in TCX, its laps, with the cadence of an activity on foot (running, walking, hiking, snowshoeing) as one leg's rate, as files carry it. It reflects your edits and the server's processing (the smoothed elevation, the samples it dropped), so it differs from the original file. The server keeps no pauses, so a pause is a gap between two samples. A multisport activity is written with one track (GPX) or one activity (TCX) per leg. GPX holds positioned samples only: an activity with no position is `400` with `urn:endurain:error:invalid-input`. TCX names only running and biking, so any other sport is `Other`. Any other `format`, or none, is `422`.
 
 Both are `403` with `urn:endurain:error:activity-detail-locked` for an activity older than the days an administrator lets the account see in detail; see [Account limits](api-reference.md#account-limits).
+
+## Pool swims
+
+A `lap_swimming` activity read from a .fit file carries what sums up its pool lengths. Each field is `null` when the file does not record it, and for any other activity type.
+
+| Field | Meaning |
+| ----- | ------- |
+| `pool_length` | Length of the pool in meters |
+| `pool_length_unit` | The unit the pool is measured in, `metres` or `yards`: a 25 yd pool has a `pool_length` of 22.86 |
+| `length_count` | Lengths swum, rests left out; `null` unless the file times every length |
+| `swim_stroke` | `freestyle`, `backstroke`, `breaststroke`, `butterfly`, `drill`, `mixed` or `im`; `mixed` when the lengths name several |
+
+The strokes are `total_cycles`. The average SWOLF, the seconds plus the strokes of a length, is (`total_timer_time` + `total_cycles`) / `length_count`. Compare it between pools of the same length only. The fields are read-only.
+
+`GET /activities/{activity_id}/lengths` returns the lengths in the order they were swum, without the rests. An activity without any answers an empty page. The detail read carries the first page in `lengths`.
+
+| Field | Meaning |
+| ----- | ------- |
+| `number` | The place of the length in the swim, from 1 |
+| `lap_number` | The place of its lap in the activity's laps, from 1; `null` when the device recorded no laps |
+| `duration` | Seconds of the length; `null` for anyone but the owner when the activity hides pace or speed |
+| `strokes` | Strokes of the length; `null` when the device counted none, as in a drill, and for anyone but the owner when the activity hides cadence |
+| `swim_stroke` | The stroke swum |
+
+An activity whose owner hides laps hides its lengths too.
+
+Activities stored before v2027.1 start without any of this. A background step that runs after the first start of v2027.1, with the API open, reads each original FIT file the server kept of a pool swim and stores its lengths and these fields. `updated_at` moves and `version` stays, so `GET /sync` returns the activity again.
 
 ## Climbs
 

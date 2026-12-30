@@ -632,6 +632,8 @@ class DeviceSummary:
         total_ascent: Ascent in metres.
         total_descent: Descent in metres.
         total_cycles: Cycles (strides, strokes or revolutions).
+        pool_length: Length of the pool in metres.
+        pool_length_unit: The unit the pool is measured in, as the file names it.
         workout_feeling: The athlete's feeling rating.
         workout_rpe: The athlete's perceived exertion.
         start_lat: Start latitude in degrees.
@@ -656,6 +658,8 @@ class DeviceSummary:
     total_ascent: int | None = None
     total_descent: int | None = None
     total_cycles: int | None = None
+    pool_length: float | None = None
+    pool_length_unit: str | None = None
     workout_feeling: int | None = None
     workout_rpe: int | None = None
     start_lat: float | None = None
@@ -685,6 +689,7 @@ _SUMMARY_RANGES = {
     "total_ascent": _DISTANCE,
     "total_descent": _DISTANCE,
     "total_cycles": _WHOLE,
+    "pool_length": _DISTANCE,
     "workout_feeling": _RATING,
     "workout_rpe": _RATING,
     "start_lat": _LATITUDE,

@@ -6,6 +6,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_best_efforts.schema as activity_best_efforts_schema
 import modules.activities.activity_climbs.schema as activity_climbs_schema
 import modules.activities.activity_laps.schema as activity_laps_schema
+import modules.activities.activity_lengths.schema as activity_lengths_schema
 import modules.activities.activity_sets.schema as activity_sets_schema
 import modules.activities.activity_workout_steps.schema as activity_workout_steps_schema
 import modules.users.users.schema as users_schema
@@ -22,6 +23,7 @@ class _ActivityDetailBase(BaseModel):
         activity: The activity, masked as the viewer may see it. Its ``media`` is filled for its owner
             only, as in the list responses.
         laps: The activity's laps.
+        lengths: The pool lengths of a lap swim.
         sets: The activity's performed workout sets.
         climbs: The climbs of a climbing activity.
         workout_steps: The activity's planned workout steps.
@@ -30,7 +32,7 @@ class _ActivityDetailBase(BaseModel):
         original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
             ``tcx``), for its owner only and not while the detail is locked.
         detail_locked: Whether the activity is older than the days its owner's account sees in detail, so its streams,
-            laps, sets, climbs, steps and files are not served.
+            laps, lengths, sets, climbs, steps and files are not served.
     """
 
     activity: activity_schema.ActivityRead = Field(
@@ -38,6 +40,9 @@ class _ActivityDetailBase(BaseModel):
         description="The activity, masked as the viewer may see it; its `media` is filled for its owner only",
     )
     laps: activity_laps_schema.ActivityLapsPage = Field(..., description="The first page of the activity's laps")
+    lengths: activity_lengths_schema.ActivityLengthsPage = Field(
+        ..., description="The first page of the pool lengths of a lap swim"
+    )
     sets: activity_sets_schema.ActivitySetsPage = Field(
         ..., description="The first page of the activity's performed workout sets"
     )
@@ -64,7 +69,7 @@ class _ActivityDetailBase(BaseModel):
         ...,
         description=(
             "Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, "
-            "workout sets, climbs and workout steps are served empty and its files are refused"
+            "pool lengths, workout sets, climbs and workout steps are served empty and its files are refused"
         ),
     )
 

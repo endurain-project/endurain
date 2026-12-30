@@ -820,6 +820,17 @@ def _fit_two_pool_sessions() -> bytes:
     )
 
 
+def fit_swim_and_run() -> bytes:
+    """Build a pool swim of two lengths and then a run, stored as the legs of a multisport activity."""
+    return fit_files.fit_file(
+        _file_id(),
+        *(_length(index, 30 * index, 1, 28_000) for index in range(2)),
+        _pool_session(0),
+        _fit_session(*_sport(_SPORT_RUNNING), start=300),
+        fit_files.raw_message(_ACTIVITY, [(1, _UINT16, 2), (2, _ENUM, 1)], local_type=8),
+    )
+
+
 def _fit_lap_swim_missing_length_time() -> bytes:
     """A pool swim whose second, active length has an invalid total_timer_time."""
     lengths = [_length(0, 0, 1, 28_000), _length(1, 30, 1, None), _length(2, 60, 0, 30_000)]

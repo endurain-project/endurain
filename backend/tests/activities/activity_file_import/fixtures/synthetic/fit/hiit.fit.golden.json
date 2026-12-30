@@ -35,6 +35,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": null,
         "max_cad": null,
         "max_hr": 155,
         "max_power": null,
@@ -42,12 +43,15 @@
         "name": "Workout",
         "normalized_power": null,
         "pace": null,
+        "pool_length": null,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": null,
         "start_longitude": null,
         "start_time": "2026-06-20T08:00:00Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": null,
         "timezone": "UTC",
         "total_cycles": null,
         "total_elapsed_time": 60.0,
@@ -99,6 +103,7 @@
           "total_work": null
         }
       ],
+      "lengths": null,
       "samples": {
         "channels": {
           "heart_rate": {

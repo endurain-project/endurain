@@ -5,6 +5,7 @@ import modules.activities.activity_climbs.model_registry as activity_climbs_mode
 import modules.activities.activity_file_storage.model_registry as activity_file_storage_model_registry
 import modules.activities.activity_ingestion.model_registry as activity_ingestion_model_registry
 import modules.activities.activity_laps.model_registry as activity_laps_model_registry
+import modules.activities.activity_lengths.model_registry as activity_lengths_model_registry
 import modules.activities.activity_media.model_registry as activity_media_model_registry
 import modules.activities.activity_sets.model_registry as activity_sets_model_registry
 import modules.activities.activity_social.model_registry as activity_social_model_registry
@@ -16,6 +17,7 @@ MODEL_MODULES = (
     *activity_file_storage_model_registry.MODEL_MODULES,
     *activity_ingestion_model_registry.MODEL_MODULES,
     *activity_laps_model_registry.MODEL_MODULES,
+    *activity_lengths_model_registry.MODEL_MODULES,
     *activity_media_model_registry.MODEL_MODULES,
     *activity_climbs_model_registry.MODEL_MODULES,
     *activity_sets_model_registry.MODEL_MODULES,

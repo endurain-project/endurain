@@ -95,6 +95,7 @@ class TestRealFiles:
         assert len(session.lengths) == 68
         assert sum(length.length_type == "active" for length in session.lengths) == 63
         assert sum(length.length_type == "idle" for length in session.lengths) == 5
+        assert (session.summary.pool_length, session.summary.pool_length_unit) == (25.0, "metric")
 
     @pytest.mark.parametrize("case", ["strength", "hiit"])
     def test_strength_files_carry_sets(self, case):

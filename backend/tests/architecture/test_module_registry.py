@@ -74,6 +74,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.training_efforts",
     "migrations.activity_heart_rate_sources",
     "migrations.activity_workout_types",
+    "migrations.activity_lengths",
     "migrations.activity_best_efforts",
 }
 
@@ -91,6 +92,7 @@ class TestRuntimeModuleRegistry:
 
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
+            "lengths",
             "sets",
             "climbs",
             "samples",
@@ -98,6 +100,7 @@ class TestRuntimeModuleRegistry:
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
+            "lengths",
             "sets",
             "climbs",
             "samples",
@@ -254,6 +257,7 @@ class TestConfigureApplication:
 
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
+            "lengths",
             "sets",
             "climbs",
             "samples",
@@ -261,6 +265,7 @@ class TestConfigureApplication:
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
+            "lengths",
             "sets",
             "climbs",
             "samples",

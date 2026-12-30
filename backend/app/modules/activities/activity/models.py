@@ -85,6 +85,11 @@ class Activity(UpdatedAtMixin, Base):
         tracker_manufacturer: Device manufacturer.
         tracker_model: Device model.
         heart_rate_source: The heart-rate sensors the file names, a stored ``HeartRateSource``; NULL when unknown.
+        total_cycles: Cycles recorded (strides, strokes or revolutions).
+        pool_length: Length of the pool of a lap swim, in metres.
+        pool_length_unit: The unit the pool is measured in, a stored ``PoolLengthUnit``.
+        length_count: Pool lengths swum, rests left out; NULL unless each has a time.
+        swim_stroke: The stroke of a lap swim, a stored ``SwimStroke``.
         map_thumbnail_path: Path to the static map thumbnail.
         sources: The activity's sources, the best first.
         location_next_lookup_at: Earliest time the location backfill may look this activity up again.
@@ -404,6 +409,25 @@ class Activity(UpdatedAtMixin, Base):
     total_cycles: Mapped[int | None] = mapped_column(
         nullable=True,
         comment=("Total number of cycles (e.g., pedal strokes) recorded"),
+    )
+    pool_length: Mapped[Decimal | None] = mapped_column(
+        DECIMAL(precision=20, scale=10),
+        nullable=True,
+        comment="Length of the pool of a lap swim (m); NULL when not recorded",
+    )
+    pool_length_unit: Mapped[int | None] = mapped_column(
+        SmallInteger,
+        nullable=True,
+        comment="Unit the pool is measured in: 1 - metres, 2 - yards; NULL when not recorded",
+    )
+    length_count: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="Pool lengths swum, rests left out; NULL unless the file times each of them",
+    )
+    swim_stroke: Mapped[int | None] = mapped_column(
+        SmallInteger,
+        nullable=True,
+        comment="FIT swim_stroke code of a lap swim, 5 (mixed) for several strokes; NULL when not recorded",
     )
     sources: Mapped[list[ActivitySource]] = relationship(
         lazy="selectin",
