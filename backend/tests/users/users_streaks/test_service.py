@@ -6,6 +6,7 @@ import pytest
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.integration_service as activity_integration
 import modules.users.users.crud as users_crud
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as privacy_schema
@@ -15,6 +16,7 @@ import modules.users.users_streaks.schema as schema
 import modules.users.users_streaks.service as service
 from tests._factories.activities import make_activity_at
 from tests._factories.followers import make_follow
+from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests.users.users_streaks.conftest import NOW
 
@@ -75,6 +77,24 @@ class TestOwnStreak:
         streak = service.read_own_streak(user.id, db, now=NOW)
         assert (streak.current_streak_weeks, streak.current_week_count) == (1, 0)
         assert {day.activity_count for day in streak.current_week_days} == {0}
+
+    def test_a_limit_on_activity_detail_does_not_shorten_it(self, db, user, viewer):
+        _share(db, user)
+        old = make_activity_at(db, user.id, datetime(2025, 2, 25, 8, tzinfo=UTC), visibility=_VISIBILITY.PUBLIC)
+        _run_on(db, user, 4, 11, visibility=_VISIBILITY.PUBLIC)
+
+        def streaks():
+            return [
+                service.read_own_streak(user.id, db, now=NOW),
+                service.read_streak(user.id, viewer.id, db, now=NOW),
+            ]
+
+        without_limit = streaks()
+        edit_server_settings(db, activity_detail_days=1)
+
+        assert activity_integration.get_locked_detail_days(old.id, db) == 1
+        assert streaks() == without_limit
+        assert [streak.current_streak_weeks for streak in without_limit] == [3, 3]
 
     def test_an_activity_that_has_not_started_does_not_count(self, db, user):
         make_activity_at(db, user.id, NOW + timedelta(hours=1))

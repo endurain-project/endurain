@@ -558,7 +558,7 @@ export interface ActivityMedia {
   id: string
   activityId: string
   url: string
-  /** Latitude it was taken at, or `null` when unknown or hidden from the viewer. */
+  /** Latitude it was taken at, or `null` when unknown, hidden from the viewer or locked. */
   latitude: number | null
   /** Longitude it was taken at, set and withheld with the latitude. */
   longitude: number | null

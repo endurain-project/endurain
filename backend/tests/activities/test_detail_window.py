@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, time, timedelta
 
+import jasil.runtime as platform_runtime
 import pytest
 from jasil.audit.models import AuditLog
 from sqlalchemy import select
@@ -14,6 +15,7 @@ import modules.activities.activity_detail.service as detail_service
 import modules.activities.activity_laps.integration_service as laps_integration
 import modules.activities.activity_laps.service as laps_service
 import modules.activities.activity_lengths.service as lengths_service
+import modules.activities.activity_media.service as media_service
 import modules.activities.activity_sets.service as sets_service
 import modules.activities.activity_streams.integration_service as streams_integration
 import modules.activities.activity_streams.service as streams_service
@@ -32,6 +34,7 @@ from tests._factories.followers import make_follow
 from tests._factories.ingestion import retain_file
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
+from tests._helpers import images
 
 _URL = f"{core_config.ROOT_PATH}/activities"
 _Visibility = activity_constants.ActivityVisibility
@@ -246,6 +249,76 @@ class TestMultisport:
 
         assert second.start_time.date() > parent.start_time.date()
         assert locked == {_DAYS}
+
+
+class TestPhotos:
+    @pytest.fixture
+    def upload(self, db):
+        """Upload a photo that says where and when it was taken, as the owner of an activity."""
+        data = images.jpeg_taken(
+            latitude=("N", (38.0, 42.0, 0.0)),
+            longitude=("W", (9.0, 8.0, 0.0)),
+            taken="2025:03:10 09:30:00",
+            offset="+01:00",
+        )
+        storage = platform_runtime.get_active_platform().storage
+
+        def run(activity):
+            return media_service.store_activity_media(activity.id, activity.user_id, "a.jpg", lambda: data, storage, db)
+
+        return run
+
+    @pytest.fixture
+    def seen(self, db, owner, follower, read):
+        """The photo of an activity as each route gives it to each viewer."""
+
+        def run(activity):
+            pages = [
+                media_service.list_activity_media(activity.id, owner.id, db),
+                media_service.list_activity_media(activity.id, follower.id, db),
+                media_service.list_public_activity_media(activity.id, db),
+            ]
+            details = [read(viewer, activity)[1].activity.media for viewer in ("owner", "follower", "public")]
+            return [photo for photos in [*(page.items for page in pages), *details] for photo in photos]
+
+        return run
+
+    def test_a_photo_of_an_older_activity_is_served_without_its_position(self, db, owner, upload, seen):
+        activity = _recorded(db, owner, _days_ago(_DAYS + 1, time.max))
+
+        photos = [upload(activity), *seen(activity)]
+
+        assert [(photo.latitude, photo.longitude) for photo in photos] == [(None, None)] * 7
+        assert None not in {photo.taken_at for photo in photos}
+
+    def test_a_photo_inside_the_window_keeps_its_position(self, db, owner, upload, seen):
+        activity = _recorded(db, owner, _days_ago(_DAYS, time.min))
+
+        photos = [upload(activity), *seen(activity)]
+
+        assert len(photos) == 7
+        assert None not in {value for photo in photos for value in (photo.latitude, photo.longitude)}
+
+    def test_a_list_of_activities_leaves_out_the_position_of_the_older_one_only(self, db, owner, upload):
+        old, recent = _recorded(db, owner, _days_ago(_DAYS + 1)), _recorded(db, owner, _days_ago(1))
+        upload(old)
+        upload(recent)
+
+        listed = media_service.list_media_for_activities([old, recent], owner.id, db)
+
+        assert listed[old.id][0].latitude is None
+        assert listed[recent.id][0].latitude is not None
+
+    def test_the_position_is_kept_and_served_again_once_the_limit_is_lifted(self, db, upload):
+        edit_server_settings(db, activity_detail_days=_DAYS)
+        user = make_user(db)
+        activity = _recorded(db, user, _days_ago(_DAYS + 1))
+        assert upload(activity).latitude is None
+
+        edit_server_settings(db, activity_detail_days=0)
+
+        [photo] = media_service.list_activity_media(activity.id, user.id, db).items
+        assert None not in (photo.latitude, photo.longitude)
 
 
 class TestCalculations:

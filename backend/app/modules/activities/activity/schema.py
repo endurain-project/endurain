@@ -369,8 +369,8 @@ class ActivityMediaEmbedded(BaseModel):
         activity_id: The activity the photo belongs to.
         media_type: Media kind.
         url: Signed, servable address of the photo.
-        latitude: Latitude the photo was taken at, in degrees; ``None`` when its file did not say or the activity hides
-            it from the viewer.
+        latitude: Latitude the photo was taken at, in degrees; ``None`` when its file did not say, the activity hides
+            it from the viewer or the activity's detail is locked.
         longitude: Longitude the photo was taken at, set and withheld with ``latitude``.
         taken_at: When the photo was taken; ``None`` when its file did not say or the activity hides it.
     """
@@ -382,8 +382,9 @@ class ActivityMediaEmbedded(BaseModel):
     media_type: StoredMediaType
     url: str = Field(min_length=1)
     latitude: float | None = Field(
-        description="Latitude the photo was taken at, in degrees; null when its file did not say, and for anyone but "
-        "the owner while the activity hides its map or location"
+        description="Latitude the photo was taken at, in degrees; null when its file did not say, while the activity "
+        "is older than the days its owner's account sees in detail, and for anyone but the owner while the activity "
+        "hides its map or location"
     )
     longitude: float | None = Field(
         description="Longitude the photo was taken at, in degrees; null whenever `latitude` is"

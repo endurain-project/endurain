@@ -74,6 +74,7 @@ An activity whose UTC day is more than `activity_detail_days` days before the cu
 - `GET /users/{user_id}/best-efforts` leaves it out, for every viewer. `detail_days` in that answer is the number of days that applies on your own history, and `null` on anyone else's;
 - `GET /activities/{activity_id}/file` and `GET /activities/{activity_id}/export` answer `403` with `urn:endurain:error:activity-detail-locked`, and `original_file_format` in the detail is `null`;
 - its [training load](training.md#one-activity) is `null`, with `detail_locked` `true`, and the [daily series](training.md#daily-series) leaves out the days before the limit;
+- its photos in `media` are served with `latitude` and `longitude` `null`, for the owner too;
 - it is listed in the [tracks](health-and-streams.md#activity-tracks) with `detail_locked` `true` and without a track;
 - `detail_days` in the owner's detail is the number of days that applies. For another viewer it is `null`, and the public detail does not have it.
 

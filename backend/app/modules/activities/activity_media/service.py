@@ -404,20 +404,40 @@ def _to_read_model(
     )
 
 
+def _list_locked_activity_ids(
+    records: Sequence[activity_media_contracts.ActivityMediaRecord], db: Session
+) -> set[uuid.UUID]:
+    """Return which activities of some records are outside their owner's detail window.
+
+    Args:
+        records: The media records, of one or several activities.
+        db: Database session.
+
+    Returns:
+        The ids of the activities whose photos are served without their position. Only the activities of a record that
+        has one are looked up.
+    """
+    placed = {record.activity_id for record in records if record.latitude is not None}
+    return activity_integration.list_locked_activity_ids(placed, db) if placed else set()
+
+
 def _to_viewer_models(
     records: Sequence[activity_media_contracts.ActivityMediaRecord],
     activity: activity_schema.ActivityRead,
     requester_user_id: uuid.UUID | None,
+    *,
+    detail_locked: bool,
 ) -> list[activity_media_schema.ActivityMediaRead]:
     """Resolve an activity's records for one viewer, without what the activity hides from them.
 
-    A photo's position is a point of the route and names the place, so either flag withholds it; its time is one
-    of the activity, so it goes with the start time.
+    A photo's position is a point of the route and names the place, so either flag withholds it, and it is locked with
+    the route for every viewer, the owner included. Its time is one of the activity, so it goes with the start time.
 
     Args:
         records: The activity's media records.
         activity: The activity, which does not hide its photos from the viewer.
         requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
+        detail_locked: Whether the activity is outside its owner's detail window.
 
     Returns:
         The read models.
@@ -426,7 +446,7 @@ def _to_viewer_models(
     def hides(flag: str) -> bool:
         return activity_integration.is_hidden_from(activity, requester_user_id, hide_attr=flag)
 
-    with_place = not (hides("hide_map") or hides("hide_location"))
+    with_place = not (detail_locked or hides("hide_map") or hides("hide_location"))
     with_time = not hides("hide_start_time")
     return [_to_read_model(record, with_place=with_place, with_time=with_time) for record in records]
 
@@ -436,7 +456,7 @@ def list_media_for_activities(
     requester_user_id: uuid.UUID | None,
     db: Session,
 ) -> dict[uuid.UUID, list[activity_media_schema.ActivityMediaRead]]:
-    """Resolve the media of several activities as one viewer sees it, oldest first, in one query.
+    """Resolve the media of several activities as one viewer sees it, oldest first, in a constant number of queries.
 
     Args:
         activities: The activities, which the viewer may read.
@@ -452,12 +472,16 @@ def list_media_for_activities(
         for activity in activities
         if not activity_integration.is_hidden_from(activity, requester_user_id, hide_attr=_HIDE_ATTR)
     }
-    records: dict[uuid.UUID, list[activity_media_contracts.ActivityMediaRecord]] = {}
-    for record in activity_media_crud.get_media_for_visible_activities(list(shown), db):
-        records.setdefault(record.activity_id, []).append(record)
+    records = activity_media_crud.get_media_for_visible_activities(list(shown), db)
+    locked = _list_locked_activity_ids(records, db)
+    by_activity: dict[uuid.UUID, list[activity_media_contracts.ActivityMediaRecord]] = {}
+    for record in records:
+        by_activity.setdefault(record.activity_id, []).append(record)
     return {
-        activity_id: _to_viewer_models(media, shown[activity_id], requester_user_id)
-        for activity_id, media in records.items()
+        activity_id: _to_viewer_models(
+            media, shown[activity_id], requester_user_id, detail_locked=activity_id in locked
+        )
+        for activity_id, media in by_activity.items()
     }
 
 
@@ -476,8 +500,12 @@ def _list_page(
         activity.id, db, page_number=page_number, num_records=num_records
     )
     total = activity_media_crud.count_media_for_activity(activity.id, db)
+    detail_locked = activity.id in _list_locked_activity_ids(records, db)
     return activity_media_schema.ActivityMediaPage.build(
-        _to_viewer_models(records, activity, requester_user_id), total, page_number, num_records
+        _to_viewer_models(records, activity, requester_user_id, detail_locked=detail_locked),
+        total,
+        page_number,
+        num_records,
     )
 
 
@@ -624,8 +652,8 @@ def store_activity_media(
         db: Database session.
 
     Returns:
-        The created media record, carrying its signed servable URL. The same
-        record is returned, without writing anything new, when the exact same
+        The created media record, carrying its signed servable URL, without its position when the activity is outside
+        the owner's detail window. The same record is returned, without writing anything new, when the exact same
         bytes are already stored for this activity.
 
     Raises:
@@ -647,7 +675,7 @@ def store_activity_media(
         "Stored activity media",
         extra=core_logger.context(activity_id=activity_id, requester_user_id=requester_user_id, media_id=created.id),
     )
-    return _to_read_model(created)
+    return _to_read_model(created, with_place=not _list_locked_activity_ids([created], db))
 
 
 def store_activity_media_bytes(

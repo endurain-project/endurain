@@ -796,7 +796,8 @@ export interface paths {
          *
          *     The page is empty when the activity has no media, hides its photos from the caller or is not
          *     accessible to them. For anyone but the owner, where a photo was taken is null while the activity
-         *     hides its map or location, and when it was taken while the activity hides its start time.
+         *     hides its map or location, and when it was taken while the activity hides its start time. Where it was taken is
+         *     null for everyone while the activity is older than the days its owner's account sees in detail.
          */
         get: operations["list_activity_media"];
         put?: never;
@@ -4016,7 +4017,8 @@ export interface paths {
          * @description Return one page of the photos of an activity exposed via shareable link.
          *
          *     The page is empty when the activity has no photos or hides them. Where a photo was taken is null
-         *     while the activity hides its map or location, and when it was taken while it hides its start time.
+         *     while the activity hides its map or location or is older than the days its owner's account sees in
+         *     detail, and when it was taken while it hides its start time.
          */
         get: operations["list_public_activity_media"];
         put?: never;
@@ -7306,8 +7308,8 @@ export interface components {
          *         activity_id: The activity the photo belongs to.
          *         media_type: Media kind.
          *         url: Signed, servable address of the photo.
-         *         latitude: Latitude the photo was taken at, in degrees; ``None`` when its file did not say or the activity hides
-         *             it from the viewer.
+         *         latitude: Latitude the photo was taken at, in degrees; ``None`` when its file did not say, the activity hides
+         *             it from the viewer or the activity's detail is locked.
          *         longitude: Longitude the photo was taken at, set and withheld with ``latitude``.
          *         taken_at: When the photo was taken; ``None`` when its file did not say or the activity hides it.
          */
@@ -7324,7 +7326,7 @@ export interface components {
             readonly id: string;
             /**
              * Latitude
-             * @description Latitude the photo was taken at, in degrees; null when its file did not say, and for anyone but the owner while the activity hides its map or location
+             * @description Latitude the photo was taken at, in degrees; null when its file did not say, while the activity is older than the days its owner's account sees in detail, and for anyone but the owner while the activity hides its map or location
              */
             latitude: number | null;
             /**
@@ -7363,7 +7365,7 @@ export interface components {
             readonly id: string;
             /**
              * Latitude
-             * @description Latitude the photo was taken at, in degrees; null when its file did not say, and for anyone but the owner while the activity hides its map or location
+             * @description Latitude the photo was taken at, in degrees; null when its file did not say, while the activity is older than the days its owner's account sees in detail, and for anyone but the owner while the activity hides its map or location
              */
             latitude: number | null;
             /**

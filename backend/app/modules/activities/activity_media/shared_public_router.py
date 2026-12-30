@@ -26,7 +26,8 @@ def list_public_activity_media(
     """Return one page of the photos of an activity exposed via shareable link.
 
     The page is empty when the activity has no photos or hides them. Where a photo was taken is null
-    while the activity hides its map or location, and when it was taken while it hides its start time.
+    while the activity hides its map or location or is older than the days its owner's account sees in
+    detail, and when it was taken while it hides its start time.
     """
     return activity_media_service.list_public_activity_media(
         activity_id, db, page_number=page.page_number, num_records=page.num_records
