@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from collections.abc import Mapping
+from collections.abc import Sequence
 from typing import Any
 
 import jasil.providers as platform_providers
@@ -108,6 +108,9 @@ def _restore_profile_records(
                 media_path=media_path,
                 media_type=data.get("media_type", activity_constants.MediaType.PHOTO),
                 content_hash=content_hash,
+                latitude=data.get("latitude"),
+                longitude=data.get("longitude"),
+                taken_at=data.get("taken_at"),
             )
         )
 
@@ -133,19 +136,21 @@ def profile_contributor() -> activities_contributors.ProfileActivityContributor:
 
 
 def media_for_activities(
-    activity_ids: list[uuid.UUID],
+    activities: Sequence[activity_schema.ActivityRead],
+    requester_user_id: uuid.UUID | None,
     db: Session,
 ) -> dict[uuid.UUID, list[activity_media_schema.ActivityMediaRead]]:
     """Return the media of several activities, as the per-activity endpoint returns it.
 
     Args:
-        activity_ids: IDs of the activities to read, already scoped to the requester.
+        activities: The activities, which the requester may read.
+        requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
         db: Database session.
 
     Returns:
-        The signed read models keyed by activity ID; an activity without media has no entry.
+        The signed read models keyed by activity ID; an activity without media the requester may see has no entry.
     """
-    return activity_media_service.list_media_for_activities(activity_ids, db)
+    return activity_media_service.list_media_for_activities(activities, requester_user_id, db)
 
 
 def attach_media_bytes(
@@ -188,68 +193,39 @@ def list_media_blobs(
     return activity_media_service.list_media_blobs(activity_id, storage)
 
 
-def store_media_blob(
+def get_used_bytes(user_id: uuid.UUID, db: Session) -> int:
+    """Return how many bytes the media of a user's activities takes.
+
+    Args:
+        user_id: The user.
+        db: Database session.
+
+    Returns:
+        The bytes; media whose size is not known counts as 0.
+    """
+    return activity_media_service.get_used_bytes(user_id, db)
+
+
+def restore_media_blob(
     activity_id: uuid.UUID,
-    suffix: str,
-    extension: str,
+    user_id: uuid.UUID,
+    file_name: str,
     data: bytes,
     storage: platform_providers.StorageProvider,
-) -> str:
-    """Restore one exported media blob and return its storage key.
-
-    Args:
-        activity_id: ID of the activity.
-        suffix: Storage-key suffix of the blob.
-        extension: File extension of the blob, including the dot.
-        data: The parsed component payload.
-        storage: The blob-storage provider.
-
-    Returns:
-        The storage key the blob was stored under.
-    """
-    return activity_media_service.store_media_blob(activity_id, suffix, extension, data, storage)
-
-
-def plan_media_moves(
-    destinations: Mapping[uuid.UUID, uuid.UUID], db: Session
-) -> list[activity_media_contracts.MediaMove] | None:
-    """Plan the move of the media of activities a merge deletes to the activities it keeps.
-
-    Args:
-        destinations: The activity each activity's media moves to.
-        db: Database session.
-
-    Returns:
-        The records that move, each with its key under its new activity; ``None`` when one cannot be moved.
-    """
-    return activity_media_service.plan_media_moves(destinations, db)
-
-
-def copy_media_blobs(
-    moves: list[activity_media_contracts.MediaMove], storage: platform_providers.StorageProvider
-) -> None:
-    """Copy the blobs of media records that move to the keys under their new activity, with no session open.
-
-    Args:
-        moves: The records that move.
-        storage: The blob-storage provider.
-    """
-    activity_media_service.copy_media_blobs(moves, storage)
-
-
-def move_media(
-    destinations: Mapping[uuid.UUID, uuid.UUID],
-    moves: list[activity_media_contracts.MediaMove],
-    db: Session,
 ) -> bool:
-    """Stage planned media records onto the activity they move to, while the plan still holds; the caller commits.
+    """Store one media file of a profile archive for the restored record that names it, within the owner's quota.
 
     Args:
-        destinations: The activity each activity's media moves to; the caller has locked those it leaves.
-        moves: The records, as planned and copied.
-        db: Database session.
+        activity_id: The restored activity the file belongs to.
+        user_id: The activity's owner, whose quota applies.
+        file_name: The exported file name after the activity id, with its extension.
+        data: The already-validated image bytes.
+        storage: The blob-storage provider.
 
     Returns:
-        True when the records moved; False when the media of one of the activities changed since the plan.
+        Whether the file was stored; False when no media record names it.
+
+    Raises:
+        QuotaExceededError: When the owner's media has reached its quota; the file's record is deleted.
     """
-    return activity_media_service.move_media(destinations, moves, db)
+    return activity_media_service.restore_media_blob(activity_id, user_id, file_name, data, storage)

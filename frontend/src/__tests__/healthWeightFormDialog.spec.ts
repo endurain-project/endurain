@@ -5,7 +5,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import type { WeightEntry } from '@/features/health/types'
 
-import { apiFetch } from '@/services/http'
+import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import HealthWeightFormDialog from '@/features/health/components/HealthWeightFormDialog.vue'
 
@@ -15,6 +15,8 @@ vi.mock('@/services/http', () => {
     constructor(
       public status: number,
       message?: string,
+      public detail: unknown = null,
+      public type: string | null = null,
     ) {
       super(message)
     }
@@ -33,7 +35,8 @@ const entry: WeightEntry = {
   bodyWaterPct: null,
   boneMassKg: null,
   muscleMassKg: null,
-  source: null,
+  dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+  source: 'manual',
 }
 
 /** Passthrough stub so the reka-ui portal/focus-trap is skipped and the form renders inline. */
@@ -93,6 +96,20 @@ describe('HealthWeightFormDialog submit', () => {
 
     expect((await save(wrapper)).weight_kg).toBe(77.2)
     expect(wrapper.emitted('success')).toBeTruthy()
+  })
+
+  it('says that the day already has an entry of the user', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(
+      new HttpError(409, 'Conflict', null, 'urn:endurain:error:conflict'),
+    )
+    const wrapper = await openDialog()
+    await inputs(wrapper)[1]!.setValue('77.2')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('error')).toEqual([
+      ['You already have an entry for this day. Edit that entry instead.'],
+    ])
   })
 
   it('offers no BMI input and sends no BMI', async () => {

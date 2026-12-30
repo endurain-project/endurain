@@ -78,7 +78,8 @@ describe('an untouched imperial field keeps the stored metric value', () => {
       bodyWaterPct: null,
       boneMassKg: 3.1,
       muscleMassKg: 33.3,
-      source: null,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+      source: 'manual',
     }
 
     const body = await save(
@@ -97,7 +98,8 @@ describe('an untouched imperial field keeps the stored metric value', () => {
       version: 2,
       date: '2026-10-30',
       amountMl: 2000,
-      source: null,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+      source: 'manual',
     }
 
     expect(
@@ -203,7 +205,8 @@ describe('an edited imperial value is still converted', () => {
       version: 2,
       date: '2026-10-30',
       amountMl: 2000,
-      source: null,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+      source: 'manual',
     }
 
     const body = await save(
@@ -229,7 +232,8 @@ describe('an edited imperial value is still converted', () => {
       bodyWaterPct: null,
       boneMassKg: null,
       muscleMassKg: null,
-      source: null,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+      source: 'manual',
     } satisfies WeightEntry
 
     const body = await save(

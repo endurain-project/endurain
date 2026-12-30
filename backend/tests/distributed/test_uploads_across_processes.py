@@ -7,15 +7,9 @@ subscribers. Nothing here is mocked: the processes only share PostgreSQL, Redis 
 storage.
 """
 
-from tests.distributed.cluster import STARTUP_SUBSCRIBERS
+from tests.distributed.cluster import ACTIVITY_CREATED_SUBSCRIBERS, STARTUP_SUBSCRIBERS
 
 _GEOCODING_SUBSCRIBER = "activity_geocoding.reverse_geocode"
-_DERIVED_SUBSCRIBERS = {
-    _GEOCODING_SUBSCRIBER,
-    "activity.notify_created",
-    "activity_calories.settle_created",
-    "activity_thumbnail.generate",
-}
 #: The derived work a dedicated enrichment worker takes.
 _ENRICHMENT_SUBSCRIBERS = {_GEOCODING_SUBSCRIBER, "activity_thumbnail.generate"}
 
@@ -25,7 +19,7 @@ def _assert_everything_completed_exactly_once(cluster, job_ids, *, workers: int)
     assert {cluster.job_status(job) for job in job_ids} == {"completed"}
     assert cluster.scalar("SELECT count(*) FROM activities") == len(job_ids), "one activity per upload"
 
-    assert cluster.wait_for_durable_jobs(len(job_ids) * (1 + len(_DERIVED_SUBSCRIBERS))), cluster.query(
+    assert cluster.wait_for_durable_jobs(len(job_ids) * (1 + len(ACTIVITY_CREATED_SUBSCRIBERS))), cluster.query(
         "SELECT subscriber_id, status FROM jasil_processing_jobs"
     )
     per_subscriber = dict(
@@ -35,7 +29,7 @@ def _assert_everything_completed_exactly_once(cluster, job_ids, *, workers: int)
         )
     )
     assert per_subscriber.pop("activity_ingestion.uploaded_file") == len(job_ids)
-    assert per_subscriber == dict.fromkeys(_DERIVED_SUBSCRIBERS, len(job_ids))
+    assert per_subscriber == dict.fromkeys(ACTIVITY_CREATED_SUBSCRIBERS, len(job_ids))
 
     outcomes = cluster.query(
         "SELECT p.subscriber_id, a.outcome, count(*) FROM jasil_job_attempts a "

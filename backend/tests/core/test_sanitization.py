@@ -10,9 +10,52 @@ Verifies:
 6. XSS attack prevention
 """
 
+import nh3
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 from core import sanitization
+
+#: Fragments that markup, character references and attributes can be put together from.
+_PIECES = [
+    *(
+        "<",
+        ">",
+        "&",
+        '"',
+        "'",
+        "/",
+        "!",
+        "?",
+        "=",
+        " ",
+        "\n",
+        ";",
+        "#",
+        "-",
+        "`",
+        "\u00a0",
+        "x",
+        "6",
+        "&#",
+        "&#x",
+    ),
+    *("lt;", "gt;", "amp;", "&lt;", "&gt;", "&amp;", "&nbsp;", "&copy", "#60;", "x3c;", "&#60;", "&amp;lt;"),
+    *("<b>", "</b>", "<p>", "<a href=", '<a href="', "javascript:", "<script>", "</script>", "<img src=x "),
+    *("onerror=alert(1)", "<!--", "-->", "<svg", "<pre>", "<code>", "<table>", "<td>", "script", "https://"),
+]
+
+
+def _nh3_clean(content: str) -> str:
+    """Clean HTML as ``clean_markdown`` does, with every special character of the text left escaped."""
+    return nh3.clean(
+        content,
+        tags=sanitization.ALLOWED_TAGS,
+        attributes=sanitization.ALLOWED_ATTRIBUTES,
+        url_schemes=sanitization.ALLOWED_URL_SCHEMES,
+        link_rel="noopener noreferrer",
+    )
 
 
 class TestSanitizeMarkdown:
@@ -124,10 +167,67 @@ class TestSanitizeMarkdown:
         result = sanitization.sanitize_markdown(content)
         assert len(result) == 2500
 
-    def test_sanitize_markdown_escaped_content_fits_max_length(self):
-        """Test that content lengthened by escaping is still cut to max length."""
-        result = sanitization.sanitize_markdown("&" * 2500)
-        assert result == "&amp;" * 500
+    def test_sanitize_markdown_lengthened_content_fits_max_length(self):
+        """Test that content lengthened by cleaning (``rel`` on each link) is still cut to max length."""
+        result = sanitization.sanitize_markdown('<a href="/x">a</a>' * 130)
+        assert 2400 < len(result) <= sanitization.MAX_MARKDOWN_LENGTH
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            "> a quote\n> in two lines",
+            "warm-up -> intervals",
+            "R&D at AT&T, `a && b`",
+            "HR < 150, 5<6, I <3 this",
+            "5\u00a0km",
+            "a << b >> c",
+            "[link](https://example.com/?a=1&b=2)",
+        ],
+    )
+    def test_plain_text_is_kept_as_typed(self, content):
+        assert sanitization.sanitize_markdown(content) == content
+
+    @pytest.mark.parametrize(
+        ("content", "cleaned"),
+        [
+            # Text that reads as a tag or a character reference once unescaped stays escaped.
+            ("&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;script>alert(1)&lt;/script>"),
+            ("&lt;!-- x", "&lt;!-- x"),
+            ("&lt;?x", "&lt;?x"),
+            ("&amp;lt;b&amp;gt;", "&amp;lt;b&amp;gt;"),
+            ("&amp;#60;img", "&amp;#60;img"),
+            ("&amp;copy 2026", "&amp;copy 2026"),
+            # An attribute's value is left as the cleaner wrote it.
+            (
+                '<a href="/x?a=1&amp;b=2" title="a > b">x</a> > y',
+                '<a href="/x?a=1&amp;b=2" title="a &gt; b" rel="noopener noreferrer">x</a> > y',
+            ),
+            # Unescaped, this address would read as ``javascript:``.
+            (
+                '<a href="java&amp;#115;cript:alert(1)">x</a>',
+                '<a href="java&amp;#115;cript:alert(1)" rel="noopener noreferrer">x</a>',
+            ),
+        ],
+    )
+    def test_text_that_would_read_as_markup_stays_escaped(self, content, cleaned):
+        assert sanitization.sanitize_markdown(content) == cleaned
+
+    def test_an_autolink_keeps_its_address(self):
+        assert sanitization.sanitize_markdown("see <https://example.com/a?b=1&c=2>.") == (
+            "see https://example.com/a?b=1&c=2."
+        )
+
+    @given(content=st.lists(st.sampled_from(_PIECES), max_size=12).map("".join))
+    @settings(max_examples=2000, deadline=None)
+    def test_cleaned_text_is_the_same_safe_html_and_cleans_to_itself(self, content):
+        """Whatever is put together, giving characters back never changes what an HTML parser reads."""
+        cleaned = sanitization.clean_markdown(content)
+        escaped = _nh3_clean(sanitization._AUTOLINK.sub(r"\1", content))
+        escaped_again = _nh3_clean(escaped)
+        assert _nh3_clean(cleaned) == escaped_again
+        # nh3 rewrites some of its own output, such as a table inside a table.
+        if escaped_again == escaped:
+            assert sanitization.clean_markdown(cleaned) == cleaned
 
     def test_sanitize_markdown_keeps_content_that_fits_once_cleaned(self):
         """Test that content over max length is kept whole when cleaning brings it under."""

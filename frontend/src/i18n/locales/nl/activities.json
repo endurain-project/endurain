@@ -2,6 +2,10 @@
   "back": "Terug",
   "athlete": "Atleet",
   "virtual": "Virtueel",
+  "manualEntry": "Handmatige invoer",
+  "uploadedWith": "Geüpload met {app}",
+  "recordedWith": "Opgenomen met {origin}",
+  "originViaApp": "{origin} via {app}",
   "hidden": "Verborgen",
   "privateNotes": "Privénotities",
   "openInStrava": "Openen in Strava",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Activiteiten",
     "subtitle": "Blader, filter en sorteer al je activiteiten.",
-    "searchPlaceholder": "Zoek op naam of locatie",
+    "searchPlaceholder": "Naam of locatie",
     "clearSearch": "Zoekterm wissen",
     "resultCount": "{count} activiteit | {count} activiteiten",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Activiteiten konden niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je activiteiten. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je activiteiten. Probeer het opnieuw."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Kaart centreren"
   },
   "heatmap": {
-    "mapLabel": "Heatmap van de routes van je activiteiten",
-    "explanation": "Lichtere gebieden zijn plekken waar meer van je activiteiten langskomen. Alleen jij kunt je heatmap zien.",
+    "title": "Heatmap",
+    "subtitle": "Zie de plekken waar activiteiten het vaakst langskomen.",
+    "scope": {
+      "label": "Van wie activiteiten worden getoond",
+      "mine": "Mijn activiteiten",
+      "visible": "Iedereen die ik kan zien"
+    },
+    "mapLabel": "Heatmap van activiteitsroutes",
+    "explanation": "Lichtere gebieden zijn plekken waar meer van je activiteiten langskomen. Alleen jij kunt deze heatmap zien, maar routes die je deelt, tellen ook mee in die van anderen.",
+    "explanationVisible": "Lichtere gebieden zijn plekken waar meer activiteiten langskomen: die van jou en die anderen je laten zien. Er wordt nooit getoond van wie ze zijn.",
     "loading": "Heatmap laden…",
-    "fit": "Inpassen op mijn activiteiten",
+    "fit": "Inpassen op activiteiten",
     "empty": "Geen van je activiteiten met een route komt overeen met deze filters.",
+    "emptyVisible": "Geen activiteit met een route die je kunt zien, komt overeen met deze filters.",
     "filters": {
       "type": "Activiteitstype",
       "allTypes": "Alle types",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Kaarten zijn niet beschikbaar",
-      "description": "Deze installatie bevat geen kaartweergave."
+      "description": "Je browser kon de kaart niet tekenen. Kaarten hebben WebGL 2 nodig."
     },
     "error": {
       "title": "Kan de heatmap niet laden",
-      "description": "Controleer je verbinding en probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Controleer je verbinding en probeer het opnieuw."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Hoogtedaling",
     "avgHr": "Gem. hartslag",
     "maxHr": "Max. hartslag",
+    "decoupling": "Aerobe ontkoppeling",
+    "decouplingHint": "Verloren prestatie per hartslag in de tweede helft. Onder 5% is meestal goed.",
     "avgPower": "Gem. vermogen",
     "maxPower": "Max. vermogen",
     "normalizedPower": "Genormaliseerd vermogen",
+    "variabilityIndex": "Variabiliteitsindex",
+    "efficiencyFactor": "Efficiëntiefactor",
     "avgCadence": "Gem. cadans",
     "maxCadence": "Max. cadans",
     "calories": "Calorieën",
     "caloriesFromPower": "Geschat op basis van vermogen",
     "caloriesFromHeartRate": "Geschat op basis van hartslag",
     "caloriesFromActivity": "Geschat op basis van activiteitstype en duur",
-    "jumps": "Sprongen"
+    "jumps": "Sprongen",
+    "swolf": "SWOLF",
+    "poolLength": "Bad van {length}"
   },
   "streams": {
+    "title": "Grafieken",
     "heartRate": "Hartslag",
     "power": "Vermogen",
     "cadence": "Cadans",
@@ -122,8 +140,10 @@
     "basisDistance": "Afstand",
     "basisTime": "Tijd"
   },
-  "hrZones": {
-    "title": "Hartslagzones",
+  "zones": {
+    "heartRate": "Hartslagzones",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Warming-up"
     }
   },
+  "lengths": {
+    "title": "Banen",
+    "length": "Baan",
+    "strokesPerLength": "Slagen per baan",
+    "stroke": "Zwemslag",
+    "rest": "Rust",
+    "swolfAxis": "SWOLF (seconden + slagen)"
+  },
+  "swimStrokes": {
+    "freestyle": "Vrije slag",
+    "backstroke": "Rugslag",
+    "breaststroke": "Schoolslag",
+    "butterfly": "Vlinderslag",
+    "drill": "Oefening",
+    "mixed": "Gemengd",
+    "im": "Wisselslag"
+  },
+  "climbs": {
+    "title": "Beklimmingen",
+    "completed": "Voltooid",
+    "hardest": "Zwaarste ({scale})",
+    "grade": "Graad",
+    "result": "Resultaat",
+    "falls": "Vallen",
+    "results": {
+      "sent": "Uitgeklommen",
+      "completed": "Voltooid",
+      "attempted": "Geprobeerd"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Frans",
+      "british_adjectival": "Brits adjectivisch",
+      "british_technical": "Brits technisch",
+      "ewbank": "Ewbank",
+      "brazilian": "Braziliaans",
+      "saxon": "Saksisch",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Beste prestaties",
+    "record": "Record",
+    "result": "Resultaat",
+    "section": "Interval",
+    "showSection": "{section} markeren",
+    "ranks": {
+      "first": "Persoonlijk record",
+      "second": "2e beste",
+      "third": "3e beste"
+    },
+    "more": "+{count} andere in de top 3 | +{count} andere in de top 3"
+  },
+  "completedGoals": {
+    "title": "Doel bereikt",
+    "more": "+{count} ander doel | +{count} andere doelen"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Geschiedenis",
+    "date": "Datum",
+    "error": "De records konden niet worden geladen",
+    "historyError": "De geschiedenis kon niet worden geladen",
+    "historyEmpty": "Er zijn hier geen prestaties die je kunt zien",
+    "empty": {
+      "ownTitle": "Nog geen records",
+      "ownDescription": "Records verschijnen hier zodra je activiteiten prestaties hebben die meetellen.",
+      "otherTitle": "Geen records om te tonen"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mijl",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mijl",
+      "run_half_marathon": "Halve marathon",
+      "run_30k": "30 km",
+      "run_marathon": "Marathon",
+      "run_50k": "50 km",
+      "run_longest": "Langste hardloopsessie",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Langste fietsrit",
+      "bike_most_elevation": "Meeste hoogtestijging",
+      "bike_power_5s": "Vermogen over 5 s",
+      "bike_power_1min": "Vermogen over 1 min",
+      "bike_power_5min": "Vermogen over 5 min",
+      "bike_power_20min": "Vermogen over 20 min",
+      "bike_power_60min": "Vermogen over 60 min",
+      "swim_pool_longest": "Langste baanzwemsessie",
+      "swim_open_water_longest": "Langste openwaterzwemsessie"
+    }
+  },
   "gear": {
     "title": "Uitrusting",
     "notSet": "Geen uitrusting toegewezen",
@@ -219,12 +340,10 @@
     "remove": "Uitrusting verwijderen",
     "addTitle": "Uitrusting toevoegen",
     "changeTitle": "Uitrusting wijzigen",
-    "selectLabel": "Uitrusting",
-    "selectPlaceholder": "Selecteer uitrusting",
     "noGears": "Geen compatibele uitrusting gevonden. Voeg eerst uitrusting toe op de uitrustingspagina.",
+    "optionsError": "Je uitrusting kon niet worden geladen.",
+    "unfitDropped": "Opslaan verwijdert de uitrusting die dit activiteitstype niet gebruikt.",
     "save": "Opslaan",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "saveSuccess": "Uitrusting bijgewerkt",
     "saveError": "Uitrusting kon niet worden bijgewerkt",
     "removeTitle": "Uitrusting verwijderen",
@@ -238,8 +357,6 @@
     "edit": "Activiteit bewerken",
     "deleteTitle": "Activiteit verwijderen",
     "deleteBody": "\"{name}\" verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "deleteSuccess": "Activiteit verwijderd",
     "deleteError": "Activiteit kon niet worden verwijderd",
     "deleteMultisportBody": "\"{name}\" en alle onderdelen verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
@@ -264,8 +381,6 @@
     "delete": "Verwijderen",
     "deleteTitle": "Foto verwijderen",
     "deleteBody": "Deze foto verwijderen? Dit kan niet ongedaan worden gemaakt.",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "deleteSuccess": "Foto verwijderd",
     "deleteError": "Foto kon niet worden verwijderd",
     "expand": "Op volledige grootte bekijken",
@@ -286,14 +401,12 @@
     "unknownUser": "Onbekende gebruiker",
     "likes": {
       "loadError": "De likes konden niet worden geladen",
-      "empty": "Nog geen likes",
-      "loadMore": "Meer laden"
+      "empty": "Nog geen likes"
     },
     "dialog": {
       "description": "Likes en reacties op deze activiteit.",
       "likesTab": "Likes ({count})",
-      "commentsTab": "Reacties ({count})",
-      "close": "Sluiten"
+      "commentsTab": "Reacties ({count})"
     },
     "comments": {
       "loadError": "De reacties konden niet worden geladen",
@@ -311,8 +424,6 @@
       "deleteTitle": "Reactie verwijderen",
       "deleteBody": "Deze reactie verwijderen? Dit kan niet ongedaan worden gemaakt.",
       "deleteConfirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "deleted": "Reactie verwijderd",
       "deleteError": "De reactie kon niet worden verwijderd"
     }
@@ -322,8 +433,6 @@
     "loading": "Activiteit wordt geladen",
     "loadError": "Activiteit kon niet worden geladen",
     "save": "Wijzigingen opslaan",
-    "cancel": "Annuleren",
-    "close": "Sluiten",
     "name": "Naam",
     "nameRequired": "Voer een naam in voor de activiteit",
     "type": "Activiteitstype",
@@ -331,6 +440,8 @@
     "privateNotes": "Privénotities",
     "visibility": "Zichtbaarheid",
     "isHidden": "Deze activiteit voor iedereen verbergen",
+    "excludedFromThresholds": "Niet gebruiken voor drempels",
+    "excludedFromThresholdsHint": "Uit deze activiteit wordt geen drempel gedetecteerd, zoals maximale hartslag of FTP. De activiteit telt nog wel mee in je totalen en trainingsbelasting.",
     "privacyTitle": "Verbergen voor anderen",
     "hideStartTime": "Starttijd verbergen",
     "hideLocation": "Locatie verbergen",
@@ -342,18 +453,86 @@
     "hideSpeed": "Snelheid verbergen",
     "hidePace": "Tempo verbergen",
     "hideLaps": "Rondes verbergen",
-    "hideWorkoutSetsSteps": "Trainingssets en -stappen verbergen",
+    "hideWorkoutSetsSteps": "Trainingssets, -stappen en beklimmingen verbergen",
     "hideGear": "Uitrusting verbergen",
+    "hidePhotos": "Foto's verbergen",
     "hideCalories": "Calorieën verbergen",
     "success": "Activiteit bijgewerkt",
     "error": "Activiteit kon niet worden bijgewerkt",
     "staleError": "Deze activiteit is elders gewijzigd terwijl je hem bewerkte. Je wijzigingen zijn niet opgeslagen. Open hem opnieuw om de huidige versie te zien.",
     "legPrivacyNote": "Privacy wordt ingesteld op de multisportactiviteit en geldt voor elk onderdeel.",
-    "multisportPrivacyNote": "Privacy geldt voor elk onderdeel van deze activiteit."
+    "multisportPrivacyNote": "Privacy geldt voor elk onderdeel van deze activiteit.",
+    "measuredHint": "Deze activiteit is handmatig ingevoerd, dus je kunt ook wijzigen wat een opname zou hebben gemeten.",
+    "measuredByRecording": "Een opname heeft deze activiteit inmiddels gemeten, dus de afstand, tijd, hoogtestijging en calorieën kunnen niet meer worden bewerkt. De activiteit is vernieuwd."
+  },
+  "create": {
+    "title": "Een activiteit handmatig toevoegen",
+    "loading": "Het formulier wordt voorbereid",
+    "submit": "Activiteit toevoegen",
+    "success": "Activiteit toegevoegd",
+    "error": "De activiteit kon niet worden toegevoegd",
+    "invalid": "De server heeft een van de waarden geweigerd. Controleer ze en probeer het opnieuw.",
+    "visibilityDefault": "Mijn standaardprivacy",
+    "useDefaultGear": "De standaarduitrusting van deze sport gebruiken"
+  },
+  "ratings": {
+    "title": "Hoe het voelde",
+    "rpe": "Ervaren inspanning (RPE)",
+    "feeling": "Gevoel",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Niet ingesteld",
+    "rpeLevels": {
+      "veryEasy": "Zeer licht",
+      "easy": "Licht",
+      "moderate": "Matig",
+      "somewhatHard": "Redelijk zwaar",
+      "hard": "Zwaar",
+      "veryHard": "Zeer zwaar",
+      "maximal": "Maximaal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Zeer zwak",
+      "weak": "Zwak",
+      "normal": "Normaal",
+      "strong": "Sterk",
+      "veryStrong": "Zeer sterk"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Startdatum",
+    "startTime": "Starttijd",
+    "timeZoneHint": "Tijden zijn in {timeZone}",
+    "duration": "Duur",
+    "hours": "Uren",
+    "minutes": "Minuten",
+    "seconds": "Seconden",
+    "hoursShort": "u",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Afstand ({unit})",
+    "elevation": "Hoogtestijging ({unit})",
+    "calories": "Calorieën ({unit})",
+    "sameEffort": "Dit tijdstip overlapt met een activiteit die je al hebt in een compatibele sport.",
+    "sameEffortLink": "Die activiteit bekijken",
+    "error": {
+      "startRequired": "Voer de datum en tijd in waarop de activiteit begon",
+      "startInvalid": "Die datum en tijd bestaan niet in deze tijdzone, omdat de klok dan wordt verzet",
+      "durationRequired": "Voer in hoelang de activiteit duurde",
+      "durationInvalid": "Voer hele getallen in voor uren, minuten en seconden",
+      "durationTooLong": "Een activiteit kan hooguit een week duren",
+      "distanceInvalid": "Voer een afstand van nul of meer in",
+      "elevationInvalid": "Voer een hoogtestijging van nul of meer in",
+      "caloriesInvalid": "Voer een geheel aantal calorieën in, nul of meer",
+      "cannotClear": "Deze waarde kan worden gewijzigd, maar niet worden verwijderd"
+    }
   },
   "alerts": {
-    "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien.",
-    "privacy": "Sommige details zijn verborgen voor anderen."
+    "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien, en hij telt niet mee voor je doelen, statistieken, trainingsbelasting of persoonlijke records.",
+    "privacy": "Sommige details zijn verborgen voor anderen.",
+    "detailDays": "Details zijn beschikbaar voor de afgelopen {count} dag | Details zijn beschikbaar voor de afgelopen {count} dagen",
+    "detailUnavailable": "Details zijn niet beschikbaar voor deze activiteit"
   },
   "multisport": {
     "switcher": "Wissel tussen onderdelen",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Deze activiteit kon niet worden geladen",
-    "description": "Er is iets misgegaan bij het laden van de activiteit. Probeer het opnieuw.",
-    "retry": "Opnieuw proberen"
+    "description": "Er is iets misgegaan bij het laden van de activiteit. Probeer het opnieuw."
   },
   "notFound": {
     "title": "Activiteit niet beschikbaar",
@@ -422,6 +600,61 @@
     "inlineSkating": "Inline skaten",
     "hiit": "HIIT",
     "jumpRope": "Springtouw",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Rotsklimmen",
+    "indoorClimbing": "Indoor klimmen",
+    "bouldering": "Boulderen",
+    "mountaineering": "Bergbeklimmen",
+    "kitesurf": "Kitesurfen"
+  },
+  "globalMap": {
+    "title": "Globale kaart",
+    "subtitle": "Blader door de routes van je activiteiten per week, maand of jaar.",
+    "label": "Kaart van de routes van je activiteiten",
+    "keyboardHint": "Verplaats de kaart met de pijltjestoetsen en zoom met plus en min. Druk op Enter om de activiteiten in het midden te tonen.",
+    "recenter": "Kaart aan routes aanpassen",
+    "cluster": "{count} activiteit hier | {count} activiteiten hier",
+    "periodSize": "Groeperen per",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Week",
+      "month": "Maand",
+      "year": "Jaar"
+    },
+    "period": "Periode",
+    "previous": "Vorige periode met activiteiten",
+    "next": "Volgende periode met activiteiten",
+    "allTime": "Altijd",
+    "weekRange": "{start} – {end}",
+    "hint": "Klik op een route om de activiteiten ervan te tonen. Een bel telt de activiteiten die bij deze zoom te klein zijn: klik erop om in te zoomen.",
+    "error": "Je routes konden niet worden geladen.",
+    "refreshError": "Je routes konden niet worden vernieuwd. De kaart toont ze zoals ze het laatst zijn gelezen.",
+    "empty": {
+      "title": "Nog geen routes",
+      "description": "Activiteiten die met gps zijn opgenomen, verschijnen op deze kaart."
+    },
+    "legend": {
+      "label": "Activiteiten per sport",
+      "running": "Hardlopen",
+      "cycling": "Fietsen",
+      "swimming": "Zwemmen",
+      "hiking": "Wandelen en wandeltochten",
+      "multisport": "Multisport",
+      "other": "Overig"
+    },
+    "panel": {
+      "label": "Kaartdetails",
+      "show": "Tonen",
+      "activities": "Activiteiten",
+      "journeys": "Tochten",
+      "noJourneys": "Geen tocht in deze periode. Een tocht bestaat uit twee of meer activiteiten over meerdere dagen, die elk beginnen waar de vorige eindigde.",
+      "selection": "Geselecteerde activiteiten",
+      "selected": "{count} geselecteerd",
+      "clear": "Selectie wissen",
+      "journey": "Tocht",
+      "journeyActivities": "{count} activiteiten",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Meer tonen"
+    }
   }
 }

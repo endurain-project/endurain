@@ -13,13 +13,16 @@ import type {
 
 import GoalFormDialog from '@/features/goals/components/GoalFormDialog.vue'
 import GoalListItem from '@/features/goals/components/GoalListItem.vue'
+import StreakSettingsCard from '@/features/goals/components/StreakSettingsCard.vue'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CountBadge } from '@/components/ui/count-badge'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { FormField } from '@/components/ui/form-field'
-import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
@@ -73,9 +76,6 @@ const goalsQuery = useGoalsQuery(filters)
 const deleteMutation = useDeleteGoalMutation()
 
 const goals = computed(() => goalsQuery.data.value ?? [])
-const isEmpty = computed(
-  () => !goalsQuery.isPending.value && !goalsQuery.isError.value && goals.value.length === 0,
-)
 
 // Add/edit dialog state. A `null` target means "add".
 const isFormOpen = ref(false)
@@ -129,128 +129,121 @@ function confirmDelete(): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('settings.goals.title') }}</h1>
-        <p class="text-body">{{ t('settings.goals.subtitle') }}</p>
-      </div>
-      <Button class="w-full sm:w-auto" @click="openAdd">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('settings.goals.buttonAdd') }}
-      </Button>
-    </div>
+    <PageHeader :title="t('settings.goals.title')" :description="t('settings.goals.subtitle')" />
 
-    <ListPanel
-      :is-loading="goalsQuery.isPending.value"
-      :is-error="goalsQuery.isError.value"
-      :is-empty="isEmpty"
-      :show-header="!goalsQuery.isError.value"
-      :error-title="t('settings.goals.error.title')"
-      :error-description="t('settings.goals.error.description')"
-      :retry-label="t('settings.goals.error.retry')"
-      @retry="goalsQuery.refetch()"
+    <SectionCard
+      :title="t('settings.goals.list.title')"
+      :description="t('settings.goals.list.subtitle')"
     >
-      <template #header>
-        <div class="flex items-center justify-between gap-3 px-4 py-3">
-          <Skeleton v-if="goalsQuery.isPending.value" class="h-4 w-44" />
-          <p v-else class="text-hint">{{ t('settings.goals.count', { count: goals.length }) }}</p>
+      <template #actions>
+        <Popover v-if="!goalsQuery.isError.value" v-model:open="isFilterOpen">
+          <PopoverTrigger as-child>
+            <Button variant="outline" size="sm">
+              <Filter class="size-4" aria-hidden="true" />
+              {{ t('settings.goals.filters') }}
+              <CountBadge :count="activeFilterCount" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" class="w-72">
+            <div class="flex flex-col gap-3">
+              <FormField :label="t('settings.goals.filter.interval')">
+                <template #default="{ fieldId }">
+                  <Select :id="fieldId" v-model="selectedInterval">
+                    <option value="">{{ t('settings.goals.filter.all') }}</option>
+                    <option v-for="value in GOAL_INTERVALS" :key="value" :value="value">
+                      {{ t(INTERVAL_LABEL_KEYS[value]) }}
+                    </option>
+                  </Select>
+                </template>
+              </FormField>
 
-          <Popover v-model:open="isFilterOpen">
-            <PopoverTrigger as-child>
-              <Button variant="outline" size="sm">
-                <Filter class="size-4" aria-hidden="true" />
-                {{ t('settings.goals.filters') }}
-                <CountBadge :count="activeFilterCount" />
+              <FormField :label="t('settings.goals.filter.activityType')">
+                <template #default="{ fieldId }">
+                  <Select :id="fieldId" v-model="selectedActivityType">
+                    <option value="">{{ t('settings.goals.filter.all') }}</option>
+                    <option v-for="value in GOAL_ACTIVITY_TYPES" :key="value" :value="value">
+                      {{ t(ACTIVITY_TYPE_LABEL_KEYS[value]) }}
+                    </option>
+                  </Select>
+                </template>
+              </FormField>
+
+              <FormField :label="t('settings.goals.filter.goalType')">
+                <template #default="{ fieldId }">
+                  <Select :id="fieldId" v-model="selectedGoalType">
+                    <option value="">{{ t('settings.goals.filter.all') }}</option>
+                    <option v-for="value in GOAL_METRICS" :key="value" :value="value">
+                      {{ t(GOAL_METRIC_LABEL_KEYS[value]) }}
+                    </option>
+                  </Select>
+                </template>
+              </FormField>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                class="self-end"
+                :disabled="!hasActiveFilters"
+                @click="clearFilters"
+              >
+                {{ t('settings.goals.filter.clear') }}
               </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" class="w-72">
-              <div class="flex flex-col gap-3">
-                <FormField :label="t('settings.goals.filter.interval')">
-                  <template #default="{ fieldId }">
-                    <Select :id="fieldId" v-model="selectedInterval">
-                      <option value="">{{ t('settings.goals.filter.all') }}</option>
-                      <option v-for="value in GOAL_INTERVALS" :key="value" :value="value">
-                        {{ t(INTERVAL_LABEL_KEYS[value]) }}
-                      </option>
-                    </Select>
-                  </template>
-                </FormField>
-
-                <FormField :label="t('settings.goals.filter.activityType')">
-                  <template #default="{ fieldId }">
-                    <Select :id="fieldId" v-model="selectedActivityType">
-                      <option value="">{{ t('settings.goals.filter.all') }}</option>
-                      <option v-for="value in GOAL_ACTIVITY_TYPES" :key="value" :value="value">
-                        {{ t(ACTIVITY_TYPE_LABEL_KEYS[value]) }}
-                      </option>
-                    </Select>
-                  </template>
-                </FormField>
-
-                <FormField :label="t('settings.goals.filter.goalType')">
-                  <template #default="{ fieldId }">
-                    <Select :id="fieldId" v-model="selectedGoalType">
-                      <option value="">{{ t('settings.goals.filter.all') }}</option>
-                      <option v-for="value in GOAL_METRICS" :key="value" :value="value">
-                        {{ t(GOAL_METRIC_LABEL_KEYS[value]) }}
-                      </option>
-                    </Select>
-                  </template>
-                </FormField>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  class="self-end"
-                  :disabled="!hasActiveFilters"
-                  @click="clearFilters"
-                >
-                  {{ t('settings.goals.filter.clear') }}
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+        <Button variant="outline" size="sm" @click="openAdd">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ t('settings.goals.buttonAdd') }}
+        </Button>
       </template>
 
-      <template #empty>
-        <EmptyState
-          v-if="hasActiveFilters"
-          :title="t('settings.goals.noMatch.title')"
-          :description="t('settings.goals.noMatch.description')"
-        >
-          <template #icon>
-            <Filter class="size-8" aria-hidden="true" />
-          </template>
-          <template #action>
-            <Button variant="outline" @click="clearFilters">
-              {{ t('settings.goals.filter.clear') }}
-            </Button>
-          </template>
-        </EmptyState>
-        <EmptyState
-          v-else
-          :title="t('settings.goals.empty.title')"
-          :description="t('settings.goals.empty.description')"
-        >
-          <template #icon>
-            <Target class="size-8" aria-hidden="true" />
-          </template>
-          <template #action>
-            <Button @click="openAdd">
-              <Plus class="size-4" aria-hidden="true" />
-              {{ t('settings.goals.buttonAdd') }}
-            </Button>
-          </template>
-        </EmptyState>
-      </template>
-
-      <ul class="divide-y divide-border">
+      <div v-if="goalsQuery.isPending.value" class="flex flex-col gap-2" aria-busy="true">
+        <Skeleton v-for="n in 2" :key="n" class="h-16 w-full rounded-input" />
+      </div>
+      <ErrorState
+        v-else-if="goalsQuery.isError.value"
+        :title="t('settings.goals.error.title')"
+        :description="t('settings.goals.error.description')"
+        :retry-label="t('app.error.retry')"
+        @retry="goalsQuery.refetch()"
+      />
+      <EmptyState
+        v-else-if="goals.length === 0 && hasActiveFilters"
+        :title="t('settings.goals.noMatch.title')"
+        :description="t('settings.goals.noMatch.description')"
+      >
+        <template #icon>
+          <Filter class="size-8" aria-hidden="true" />
+        </template>
+        <template #action>
+          <Button variant="outline" @click="clearFilters">
+            {{ t('settings.goals.filter.clear') }}
+          </Button>
+        </template>
+      </EmptyState>
+      <EmptyState
+        v-else-if="goals.length === 0"
+        :title="t('settings.goals.empty.title')"
+        :description="t('settings.goals.empty.description')"
+      >
+        <template #icon>
+          <Target class="size-8" aria-hidden="true" />
+        </template>
+        <template #action>
+          <Button @click="openAdd">
+            <Plus class="size-4" aria-hidden="true" />
+            {{ t('settings.goals.buttonAdd') }}
+          </Button>
+        </template>
+      </EmptyState>
+      <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
         <li v-for="goal in goals" :key="goal.id">
           <GoalListItem :goal="goal" :units="units" @edit="openEdit" @delete="openDelete" />
         </li>
       </ul>
-    </ListPanel>
+    </SectionCard>
+
+    <StreakSettingsCard />
 
     <GoalFormDialog
       v-model:open="isFormOpen"
@@ -265,8 +258,8 @@ function confirmDelete(): void {
       :title="t('settings.goals.delete.title')"
       :description="t('settings.goals.delete.body')"
       :confirm-label="t('settings.goals.delete.confirm')"
-      :cancel-label="t('settings.goals.delete.cancel')"
-      :close-label="t('settings.goals.delete.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

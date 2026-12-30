@@ -10,7 +10,8 @@ import type { PublicUser } from '@/features/users/types'
 import { SafeHtml } from '@/components/federation'
 import { Button } from '@/components/ui/button'
 import UserAvatar from '@/components/UserAvatar.vue'
-import { formatMediumDateTime, formatRelativeTime } from '@/utils/datetime'
+import { formatRelativeTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * One comment of an activity: its author, when it was left and its plain-text body. The body is
@@ -29,11 +30,12 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 
 const relativeTime = computed(() =>
   formatRelativeTime(props.comment.createdAt, new Date(), locale.value),
 )
-const absoluteTime = computed(() => formatMediumDateTime(props.comment.createdAt, locale.value))
+const absoluteTime = computed(() => formatDateTime(props.comment.createdAt))
 </script>
 
 <template>

@@ -19,6 +19,9 @@ import i18n from '@/i18n'
 
 import { activityUuid, userUuid } from './fixtures/activity'
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
   apiFetch: vi.fn<typeof apiFetch>(),
@@ -170,7 +173,7 @@ describe('UserActivityCommentsList', () => {
     vi.mocked(apiFetch).mockResolvedValue(page([makeDto(1)]))
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === t('settings.users.comments.retry'))!
+      .find((button) => button.text() === t('app.error.retry'))!
       .trigger('click')
     await flushPromises()
 
@@ -184,9 +187,7 @@ describe('UserActivityCommentsList', () => {
     const wrapper = mountList()
     await flushPromises()
 
-    const more = wrapper
-      .findAll('button')
-      .find((button) => button.text() === t('settings.users.comments.loadMore'))!
+    const more = wrapper.findAll('button').find((button) => button.text() === t('app.loadMore'))!
     await more.trigger('click')
     await flushPromises()
 
@@ -195,9 +196,7 @@ describe('UserActivityCommentsList', () => {
       expect.anything(),
     )
     expect(wrapper.findAll('li')).toHaveLength(2)
-    expect(
-      wrapper.findAll('button').some((b) => b.text() === t('settings.users.comments.loadMore')),
-    ).toBe(false)
+    expect(wrapper.findAll('button').some((b) => b.text() === t('app.loadMore'))).toBe(false)
   })
 
   /** Opens the delete dialog of the first comment and types the administrator's password. */

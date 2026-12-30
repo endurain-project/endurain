@@ -71,8 +71,8 @@ function unblock(): void {
       :title="t('userProfile.block.confirmTitle', { name: targetName })"
       :description="t('userProfile.block.confirmBody', { name: targetName })"
       :confirm-label="t('userProfile.block.block')"
-      :cancel-label="t('userProfile.follow.cancel')"
-      :close-label="t('userProfile.follow.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="blockMutation.isPending.value"
       @confirm="confirmBlock"
     />

@@ -18,6 +18,8 @@
     "snowboard": "Snovbords",
     "windsurf": "Vindsērfinga dēlis",
     "waterSportsBoard": "Ūdenssporta dēlis",
+    "treadmill": "Skrejceliņš",
+    "bikeTrainer": "Velotrenažieris",
     "unknown": "Inventārs"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Iesaukai jābūt 250 rakstzīmju vai īsākai",
     "nicknameTaken": "Jums jau ir inventārs ar šādu iesauku",
     "componentsOutsideType": "Vispirms noņemiet komponentes, kas neder jaunajam aprīkojuma veidam.",
+    "gearTypeInUse": "Aktivitātes vai noklusējuma aprīkojums ar šo aprīkojumu nepieņem jauno tipu vai jau satur šāda tipa aprīkojumu.",
     "gearType": "Veids",
     "brand": "Zīmols",
     "brandTooLong": "Zīmolam jābūt 250 rakstzīmju vai īsākam",
@@ -47,8 +50,6 @@
     "totalCost": "Kopējās izmaksas",
     "create": "Pievienot inventāru",
     "save": "Saglabāt izmaiņas",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "createSuccess": "Inventārs pievienots",
     "updateSuccess": "Inventārs atjaunināts",
     "saveError": "Neizdevās saglabāt inventāru. Lūdzu, mēģiniet vēlreiz."
@@ -59,8 +60,6 @@
     "activities": "{count} aktivitātes izmanto šo inventāru; tās tiks saglabātas un atsaistītas. | {count} aktivitāte izmanto šo inventāru; tā tiks saglabāta un atsaistīta. | {count} aktivitātes izmanto šo inventāru; tās tiks saglabātas un atsaistītas.",
     "components": "Tā {count} komponentes tiks dzēstas. | Tā {count} komponente tiks dzēsta. | Tā {count} komponentes tiks dzēstas.",
     "confirm": "Dzēst",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "success": "Inventārs dzēsts",
     "deleting": "Dzēš…",
     "inProgress": "Šis aprīkojums jau tiek dzēsts.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Neizdevās ielādēt inventāru",
-    "description": "Ielādējot jūsu inventāru, kaut kas nogāja greizi.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot jūsu inventāru, kaut kas nogāja greizi."
   },
   "empty": {
     "title": "Vēl nav inventāra",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "Izņemšanas datumam jābūt pēc iegādes datuma.",
       "create": "Pievienot komponentu",
       "save": "Saglabāt izmaiņas",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Komponents pievienots",
       "updateSuccess": "Komponents atjaunināts",
       "saveError": "Neizdevās saglabāt komponentu. Lūdzu, mēģiniet vēlreiz."
@@ -133,8 +129,6 @@
       "title": "Dzēst komponentu",
       "body": "Vai tiešām vēlaties dzēst \"{name}\"? Šo nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Komponents dzēsts",
       "error": "Neizdevās dzēst komponentu. Lūdzu, mēģiniet vēlreiz."
     },

@@ -15,15 +15,19 @@ import core.exceptions as core_exceptions
 import core.logger as core_logger
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
+import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_detail.schema as activity_detail_schema
 import modules.activities.activity_detail.signing as activity_detail_signing
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.integration_service as activity_laps_integration
+import modules.activities.activity_lengths.integration_service as activity_lengths_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
 import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
+import modules.users.users_goals.integration_service as users_goals_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -39,7 +43,8 @@ def get_activity_detail(
         db: Database session.
 
     Returns:
-        The activity, the first page of each child collection, and for its owner the format of its original file.
+        The activity, the first page of each child collection and of its best efforts, whether its detail is locked,
+        and for its owner the format of its original file and the days of detail their account sees.
 
     Raises:
         NotFoundError: When the activity does not exist or is not visible to the caller.
@@ -51,17 +56,32 @@ def get_activity_detail(
         activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[
             activity.id
         ]
+    activity.records = activity_best_efforts_integration.records_for_activities([activity], requester_user_id, db).get(
+        activity.id, []
+    )
+    activity.completed_goals = users_goals_integration.completed_goals_for_activities(
+        [activity], requester_user_id, db
+    ).get(activity.id, [])
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id
         else None
     )
+    is_owner = activity.user_id == requester_user_id
+    locked_days = activity_integration.get_locked_detail_days(activity.id, db)
     original_file_format = None
-    if activity.user_id == requester_user_id:
+    if is_owner and locked_days is None:
         original = activity_file_storage_integration.get_activity_file_ref(activity.id, db)
         original_file_format = None if original is None else original.extension.removeprefix(".")
     return activity_detail_schema.ActivityDetailRead(
-        **_children(activity, requester_user_id, db), owner=owner, original_file_format=original_file_format
+        **_children(activity, requester_user_id, db, detail_locked=locked_days is not None),
+        best_efforts=activity_best_efforts_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=locked_days is not None
+        ),
+        owner=owner,
+        original_file_format=original_file_format,
+        detail_locked=locked_days is not None,
+        detail_days=locked_days if is_owner else None,
     )
 
 
@@ -73,16 +93,17 @@ def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_
         db: Database session.
 
     Returns:
-        The activity and the first page of each child collection.
+        The activity, the first page of each child collection and whether its detail is locked.
 
     Raises:
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
-    activity = activity_integration.get_public_activity(activity_id, db)
+    activity = activity_integration.with_media(activity_integration.get_public_activity(activity_id, db), None, db)
     owner = _public_owner(activity, db)
-    children = _children(activity, None, db)
+    detail_locked = activity_integration.get_locked_detail_days(activity.id, db) is not None
+    children = _children(activity, None, db, detail_locked=detail_locked)
     children["activity"] = activity_integration.for_anonymous_viewer(activity)
-    return activity_detail_schema.PublicActivityDetailRead(**children, owner=owner)
+    return activity_detail_schema.PublicActivityDetailRead(**children, owner=owner, detail_locked=detail_locked)
 
 
 def _public_owner(activity: activity_schema.ActivityRead, db: Session) -> users_schema.UserSharedLinkRead | None:
@@ -141,7 +162,7 @@ def read_public_owner_photo(
 
 
 def _children(
-    activity: activity_schema.ActivityRead, requester_user_id: uuid.UUID | None, db: Session
+    activity: activity_schema.ActivityRead, requester_user_id: uuid.UUID | None, db: Session, *, detail_locked: bool
 ) -> dict[str, Any]:
     """Read each child collection for an activity the viewer may see.
 
@@ -149,14 +170,27 @@ def _children(
         activity: The activity, as the viewer is allowed to see it.
         requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
         db: Database session.
+        detail_locked: Whether the activity is outside its owner's detail window.
 
     Returns:
         The activity and its collections, as the fields both detail responses share.
     """
     return {
         "activity": activity,
-        "laps": activity_laps_integration.list_for_activity(activity, requester_user_id, db),
-        "sets": activity_sets_integration.list_for_activity(activity, requester_user_id, db),
-        "workout_steps": activity_workout_steps_integration.list_for_activity(activity, requester_user_id, db),
+        "laps": activity_laps_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=detail_locked
+        ),
+        "lengths": activity_lengths_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=detail_locked
+        ),
+        "sets": activity_sets_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=detail_locked
+        ),
+        "climbs": activity_climbs_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=detail_locked
+        ),
+        "workout_steps": activity_workout_steps_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=detail_locked
+        ),
         "legs": activity_integration.list_legs_for_activity(activity, requester_user_id, db),
     }

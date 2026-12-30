@@ -1,5 +1,9 @@
 {
   "addActivity": "Tevékenység hozzáadása",
+  "addActivityMenu": {
+    "upload": "Fájl feltöltése",
+    "manual": "Kézi rögzítés"
+  },
   "upload": {
     "uploading": "Feltöltés…",
     "success": "A tevékenység sikeresen feltöltve",
@@ -24,12 +28,9 @@
     "scopeLabel": "Hírfolyam köre",
     "myActivities": "Saját tevékenységeim",
     "following": "Követett",
-    "loadMore": "Több betöltése",
-    "loading": "Betöltés…",
     "error": {
       "title": "Nem sikerült betölteni a tevékenységeket",
-      "description": "Valami hiba történt a hírfolyam betöltése közben.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a hírfolyam betöltése közben."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Vitorlázás",
     "snow_shoeing": "Hótalpazás",
     "inline_skating": "Görkorcsolyázás",
+    "climbing": "Mászás",
+    "kitesurf": "Sárkányszörfözés",
     "other": "Egyéb"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Nincs beállított cél",
       "description": "Állíts be célokat a beállításokban, hogy itt nyomon követhesd az előrehaladásod."
+    }
+  },
+  "streak": {
+    "title": "Heti sorozat",
+    "current": "Jelenlegi sorozat",
+    "weeks": "{count} hét | {count} hét",
+    "personalBest": "Egyéni rekord",
+    "loadError": "Nem sikerült betölteni a sorozatodat",
+    "day": {
+      "none": "{day}: nincs tevékenység",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} tevékenység, legutóbbi: {type} | {day}: {count} tevékenység, legutóbbi: {type}"
+    },
+    "days": {
+      "met": "Erre a hétre megvan: {count} aktív nap | Erre a hétre megvan: {count} aktív nap",
+      "progress": "{done}/{target} nap ezen a héten | {done}/{target} nap ezen a héten",
+      "atRisk": "A sorozatod megtartásához ezen a héten még kell: {remaining} aktív nap | A sorozatod megtartásához ezen a héten még kell: {remaining} aktív nap",
+      "weekMet": "{date} kezdetű hét: {count} aktív nap, cél teljesítve | {date} kezdetű hét: {count} aktív nap, cél teljesítve",
+      "weekMissed": "{date} kezdetű hét: {count} aktív nap | {date} kezdetű hét: {count} aktív nap"
+    },
+    "activities": {
+      "met": "Erre a hétre megvan: {count} tevékenység | Erre a hétre megvan: {count} tevékenység",
+      "progress": "{done}/{target} tevékenység ezen a héten | {done}/{target} tevékenység ezen a héten",
+      "atRisk": "A sorozatod megtartásához ezen a héten még kell: {remaining} tevékenység | A sorozatod megtartásához ezen a héten még kell: {remaining} tevékenység",
+      "weekMet": "{date} kezdetű hét: {count} tevékenység, cél teljesítve | {date} kezdetű hét: {count} tevékenység, cél teljesítve",
+      "weekMissed": "{date} kezdetű hét: {count} tevékenység | {date} kezdetű hét: {count} tevékenység"
+    },
+    "longest": {
+      "none": "Még nincs sorozat. Rögzíts egy tevékenységet, hogy elkezdj egyet!",
+      "range": "Leghosszabb sorozat: {weeks} (hetek: {start} – {end})"
+    },
+    "history": {
+      "label": "Legutóbbi hetek",
+      "weeksAgo": "{count} hete"
     }
   }
 }

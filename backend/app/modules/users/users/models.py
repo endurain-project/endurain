@@ -4,7 +4,7 @@ import uuid
 from datetime import date as date_type
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, String
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -27,12 +27,15 @@ class Users(Base):
         weight_units: Weight units override (metric - kg, imperial - lb),
             null follows units.
         height: User's height in centimeters.
-        max_heart_rate: User maximum heart rate (bpm).
         access_type: User type (regular, admin).
         photo_path: Path to user's photo.
         active: Whether the user is active.
         first_day_of_week: First day of the week
             (sunday, monday, etc.).
+        date_format: Date format (day_first, month_first, iso),
+            null follows the language.
+        time_format: Time format (12_hour, 24_hour), null follows
+            the language.
         currency: Currency preference (euro, dollar, pound).
         email_verified: Whether the user's email address has
             been verified.
@@ -47,6 +50,15 @@ class Users(Base):
             deletion, or None.
         deletion_attempts: How many times the sweep queued the
             deletion again.
+        activity_detail_days: How many days back the detail of the
+            user's activities is served: 0 for no limit, None for the
+            server default.
+        health_detail_days: How many days back the user's health data is
+            served: 0 for no limit, None for the server default.
+        media_quota_bytes: How many bytes the user's activity media
+            may take: 0 for no limit, None for the server default.
+        bulk_import_allowed: Whether the user may import history in
+            bulk, or None for the server default.
         health_sleep: List of health sleep records.
         health_weight: List of health weight records.
         health_steps: List of health steps records.
@@ -117,10 +129,6 @@ class Users(Base):
         nullable=True,
         comment="User height in centimeters",
     )
-    max_heart_rate: Mapped[int | None] = mapped_column(
-        nullable=True,
-        comment="User maximum heart rate (bpm)",
-    )
     access_type: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
@@ -141,6 +149,16 @@ class Users(Base):
         default="monday",
         nullable=False,
         comment="User first day of week (sunday, monday, etc.)",
+    )
+    date_format: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+        comment="User date format (day_first, month_first, iso), null follows the language",
+    )
+    time_format: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+        comment="User time format (12_hour, 24_hour), null follows the language",
     )
     currency: Mapped[str] = mapped_column(
         String(20),
@@ -188,6 +206,23 @@ class Users(Base):
         server_default="0",
         default=0,
         comment="How many times the sweep queued this account's deletion again",
+    )
+    activity_detail_days: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="Days back the user's activity detail is served (0 - no limit, NULL - the server default)",
+    )
+    health_detail_days: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="Days back the user's health data is served (0 - no limit, NULL - the server default)",
+    )
+    media_quota_bytes: Mapped[int | None] = mapped_column(
+        BigInteger,
+        nullable=True,
+        comment="Bytes the user's activity media may take (0 - no limit, NULL - the server default)",
+    )
+    bulk_import_allowed: Mapped[bool | None] = mapped_column(
+        nullable=True,
+        comment="Whether the user may import in bulk (true - yes, false - no, NULL - the server default)",
     )
 
     version: Mapped[int] = mapped_column(

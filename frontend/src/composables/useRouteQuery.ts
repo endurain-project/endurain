@@ -7,9 +7,6 @@ import {
   type Router,
 } from 'vue-router'
 
-import type { ActivityType } from '@/features/activities/types'
-import { isActivityType } from '@/features/activities/utils/activityType'
-
 /**
  * Resolves a route query value to its first string value.
  *
@@ -115,17 +112,6 @@ export function useUrlCredential(key: string): string {
 }
 
 /**
- * Parses an activity type filter query param, where the empty string represents all types.
- *
- * @param value - Raw route query value.
- * @returns The activity type, or the empty string when absent or unknown.
- */
-export function parseActivityTypeFilterQuery(value: unknown): ActivityType | '' {
-  const raw = getScalarQueryString(value)
-  return isActivityType(raw) ? raw : ''
-}
-
-/**
  * Parses an ISO calendar-date query param.
  *
  * @param value - Raw route query value.
@@ -135,6 +121,18 @@ export function parseActivityTypeFilterQuery(value: unknown): ActivityType | '' 
 export function parseIsoDateQuery(value: unknown, fallback = ''): string {
   const raw = getScalarQueryString(value)
   return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : fallback
+}
+
+/**
+ * Parses a calendar-month query param.
+ *
+ * @param value - Raw route query value.
+ * @param fallback - Value returned for absent or malformed months.
+ * @returns A `YYYY-MM` value or the fallback.
+ */
+export function parseMonthQuery(value: unknown, fallback: string): string {
+  const raw = getScalarQueryString(value)
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : fallback
 }
 
 /**

@@ -37,7 +37,7 @@ def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
 
 
 def schedule_calorie_sweep() -> None:
-    """Queue one calorie sweep, so the activities stored before estimates existed are estimated at startup."""
+    """Queue one calorie sweep, at startup and when a bulk import ends, shared by the requests made before it starts."""
     core_scheduler.run_once(
         run_calorie_sweep,
         job_id="endurain_calorie_sweep_oneshot",

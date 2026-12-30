@@ -5,49 +5,104 @@ already scored by their provider, so nothing here scores them.
 """
 
 import uuid
-from datetime import datetime
+from collections.abc import Collection, Iterable
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.contracts as health_contracts
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.service as health_sleep_service
 import modules.health.record_crud as health_record_crud
+import modules.health.record_service as health_record_service
 import modules.users.users_profile.contracts as users_profile_contracts
 
 
-def get_health_sleep_by_date(user_id: uuid.UUID, date: str, db: Session) -> health_sleep_schema.HealthSleepRead | None:
-    """Return a user's sleep record for a date, or ``None``.
+def get_resolved_health_sleep(user_id: uuid.UUID, day: date, db: Session) -> health_sleep_schema.HealthSleepRead | None:
+    """Return the sleep record that gives a day's value, or ``None``.
 
     Args:
         user_id: The record's owner.
-        date: The record's date.
+        day: The day.
         db: Database session.
 
     Returns:
-        The record, or ``None``.
+        The record of the first data source, in the user's order, that has one for the day.
     """
-    return health_sleep_crud.get_health_sleep_by_date_and_user_id(user_id, date, db)
+    return health_sleep_service.get_resolved_health_sleep(user_id, day, db)
 
 
-def upsert_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_schema.HealthSleepImport, db: Session
-) -> health_sleep_schema.HealthSleepRead:
-    """Stage a sleep record for a user, or an update to their record for the same date.
+def list_resting_heart_rates(
+    user_id: uuid.UUID, start_date: date | None, end_date: date, db: Session
+) -> list[tuple[date, float]]:
+    """List the resting heart rate of a user's nights in a date range, oldest first, for the training thresholds.
 
     Args:
-        user_id: The record's owner.
-        health_sleep: The record to store.
+        user_id: The records' owner.
+        start_date: The first night listed, or ``None`` for no lower bound.
+        end_date: The last night listed.
         db: Database session.
 
     Returns:
-        The staged record.
-
-    Raises:
-        ConflictError: If the date's record cannot be created or found.
+        One ``(date, resting heart rate)`` pair per date in the range whose night, the one of the first data source
+        in the user's order, has a resting heart rate.
     """
-    return health_sleep_service.stage_upsert_health_sleep(user_id, health_sleep, db)
+    return health_sleep_service.list_resting_heart_rates(user_id, start_date, end_date, db)
+
+
+def store_health_sleep(
+    user_id: uuid.UUID,
+    data_source: health_data_sources_contracts.DataSourceRef,
+    records: Iterable[health_sleep_contracts.HealthSleepImport],
+    db: Session,
+    *,
+    fill: bool = False,
+) -> health_contracts.StoredDays:
+    """Stage a data source's sleep records of many days, creating a day's record or changing the fields given.
+
+    Args:
+        user_id: The records' owner.
+        data_source: The data source that writes them.
+        records: The records, one per day, each with its ``date``.
+        db: Database session.
+        fill: Whether to write only what a day the source has already lacks.
+
+    Returns:
+        What was created and updated.
+    """
+    return health_sleep_service.stage_store_health_sleep(user_id, data_source, records, db, fill=fill)
+
+
+def list_stored_health_sleep(
+    record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session, *, lock: bool
+) -> list[health_contracts.StoredRecord]:
+    """List the day of some of a user's sleep records and whether each was changed, oldest day first.
+
+    Args:
+        record_ids: The records to look for.
+        user_id: The records' owner.
+        db: Database session.
+        lock: Whether to keep other writers from the records until the transaction ends.
+
+    Returns:
+        The records that exist.
+    """
+    return health_sleep_service.list_stored_health_sleep(record_ids, user_id, db, lock=lock)
+
+
+def delete_stored_health_sleep(record_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of some of a user's sleep records; one the user does not have is ignored.
+
+    Args:
+        record_ids: The records to delete.
+        user_id: The records' owner.
+        db: Database session.
+    """
+    health_sleep_service.stage_delete_stored_health_sleep(record_ids, user_id, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:
@@ -68,6 +123,8 @@ def list_changed_health_sleep(
 ) -> list[health_sleep_schema.HealthSleepRead]:
     """Return a user's sleep records (with their stages) changed after a position, oldest change first.
 
+    Records older than the days the account sees are left out.
+
     Args:
         user_id: The records' owner.
         after: Return records strictly after this ``(updated_at, id)``; ``None`` from the first.
@@ -78,7 +135,8 @@ def list_changed_health_sleep(
     Returns:
         The records, in ``(updated_at, id)`` order.
     """
-    return health_sleep_crud.list_changed(user_id, after, until, limit, db)
+    since = health_record_service.first_open_day(user_id, db)
+    return health_sleep_crud.list_changed(user_id, after, until, limit, since, db)
 
 
 def list_health_sleep_deletions(

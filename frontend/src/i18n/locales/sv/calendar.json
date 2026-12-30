@@ -1,0 +1,18 @@
+{
+  "title": "Kalender",
+  "subtitle": "Dina aktiviteter, din träning och din hälsa dag för dag",
+  "today": "I dag",
+  "week": "Vecka",
+  "shown": "Visas på varje dag ({count} av {max})",
+  "metric": "Visas på varje dag",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} till",
+  "noActivities": "Inga aktiviteter den här dagen",
+  "locked": "Inte tillgängligt för den här dagen",
+  "average": "{metric} (snitt)",
+  "metricsError": "Kunde inte läsa in: {metrics}",
+  "error": {
+    "title": "Det gick inte att läsa in kalendern",
+    "description": "Något gick fel när dina aktiviteter skulle läsas in. Du kan försöka igen."
+  }
+}

@@ -37,9 +37,9 @@ STEP_UP_MAX_AGE_SECONDS = 60
 #: in the session and browser that started it.
 STEP_UP_TICKET_TTL_SECONDS = 300
 
-#: How long a native app has to open a link ticket in the system browser after the start request answered it. The
-#: ticket carries the secret that binds the link to the browser, and one redemption sets it.
-LINK_TICKET_TTL_SECONDS = 120
+#: How long a native app has to open the ticket of a link or step-up in the system browser after the start request
+#: answered it. The ticket carries the secret that binds the flow to the browser, and one redemption sets it.
+BROWSER_TICKET_TTL_SECONDS = 120
 
 #: How long a native app has to complete a link after the provider's callback handed it the link code. The app
 #: receives the code in the redirect and completes the link with its next request, so the code lives minutes, not the
@@ -86,6 +86,7 @@ class StepUpAction(StrEnum):
         STRAVA_UNLINK: Disconnect Strava and delete what was imported from it.
         STRAVA_CLIENT_SET: Replace the Strava API client id and secret.
         GARMIN_UNLINK: Disconnect Garmin Connect.
+        GARMIN_LINK: Link Garmin Connect with a username and password or a personal API key.
     """
 
     API_KEY_CREATE = "api_key_create"
@@ -120,6 +121,12 @@ class StepUpAction(StrEnum):
     STRAVA_UNLINK = "strava_unlink"
     STRAVA_CLIENT_SET = "strava_client_set"
     GARMIN_UNLINK = "garmin_unlink"
+    GARMIN_LINK = "garmin_link"
+
+    @property
+    def is_administrative(self) -> bool:
+        """Whether an administrator acts on another account or on the server, not on their own account's security."""
+        return self.value.startswith("admin_")
 
 
 #: Scopes requested from a provider that configures none.

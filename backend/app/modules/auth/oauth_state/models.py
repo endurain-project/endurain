@@ -37,6 +37,8 @@ class OAuthState(Base):
         session_id: The session that started a link or step-up flow.
         ends_other_sessions: Whether a link's callback ends the user's other sessions.
         action: The sensitive operation a step-up flow authorises.
+        app_id: Reverse-domain name of the app that started a login, when it named itself.
+        app_name: The name that app gave itself.
     """
 
     __tablename__ = "oauth_states"
@@ -161,4 +163,16 @@ class OAuthState(Base):
         Integer,
         nullable=True,
         comment="Account security generation the flow was started under; it is redeemed only while still current",
+    )
+
+    app_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        comment="Reverse-domain name of the app that started a login, as the app claims it",
+    )
+
+    app_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+        comment="Name the app that started a login gave itself",
     )

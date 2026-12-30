@@ -2,8 +2,15 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Bell, Bike, Heart, House, Menu, type LucideIcon } from '@lucide/vue'
+import { Bell, Heart, House, Menu, Plus, RefreshCw, type LucideIcon } from '@lucide/vue'
 
+import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { Spinner } from '@/components/ui/spinner'
+import AddActivityMenu from '@/features/home/components/AddActivityMenu.vue'
+import { useActivityRefresh } from '@/features/home/composables/useActivityRefresh'
+import { useIsUploading } from '@/features/upload/composables/useUpload'
+import { useHideOnScroll } from '@/composables/useHideOnScroll'
 import { useUnreadNotificationsCount } from '@/features/notifications/composables/useNotifications'
 import { useAuthStore } from '@/features/auth/stores/auth'
 
@@ -16,6 +23,9 @@ interface BottomNavLink {
 const { t } = useI18n()
 const auth = useAuthStore()
 const { data: unreadCount } = useUnreadNotificationsCount()
+const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
+const isUploading = useIsUploading()
+const isHidden = useHideOnScroll()
 
 /** Whether the alerts tab shows its unread indicator dot. */
 const hasUnread = computed(() => (unreadCount.value ?? 0) > 0)
@@ -25,13 +35,20 @@ const alertsLabel = computed(() =>
   hasUnread.value ? t('notifications.badge', { count: unreadCount.value ?? 0 }) : t('nav.alerts'),
 )
 
+/** Accessible name of the add button, which says what is running while something is. */
+const addLabel = computed(() => {
+  if (isUploading.value) {
+    return t('home.upload.uploading')
+  }
+  return isRefreshing.value ? t('home.refresh.refreshing') : t('home.addActivity')
+})
+
 /**
  * Leading destinations of the mobile bottom bar. Alerts and Menu render separately because they
  * carry an unread indicator / fixed destination.
  */
 const links = computed<BottomNavLink[]>(() => [
   { name: 'home', label: t('nav.home'), icon: House },
-  { name: 'gears', label: t('nav.gear'), icon: Bike },
   { name: 'health', label: t('nav.health'), icon: Heart },
 ])
 </script>
@@ -39,12 +56,14 @@ const links = computed<BottomNavLink[]>(() => [
 <template>
   <!--
     Mobile primary navigation. A sticky bar
-    pinned to the bottom on small screens (Home, Gear, Health, Alerts, Menu),
+    pinned to the bottom on small screens (Home, Health, Add, Alerts, Menu),
     hidden from `lg` up where the top navbar takes over. Authenticated only.
+    It slides away while the page scrolls down, unless the keyboard is in it.
   -->
   <nav
     v-if="auth.isAuthenticated"
-    class="sticky bottom-0 z-40 flex items-stretch justify-around border-t border-border bg-card pb-safe lg:hidden"
+    class="sticky bottom-0 z-40 flex items-stretch justify-around border-t border-border bg-card pb-safe transition-transform duration-200 motion-reduce:transition-none lg:hidden"
+    :class="isHidden && 'translate-y-full has-focus-visible:translate-y-0'"
     :aria-label="t('nav.primary')"
   >
     <RouterLink
@@ -57,6 +76,21 @@ const links = computed<BottomNavLink[]>(() => [
       <component :is="link.icon" class="size-5" />
       <span class="truncate">{{ link.label }}</span>
     </RouterLink>
+
+    <div class="flex flex-1 items-center justify-center">
+      <AddActivityMenu align="center">
+        <Button size="icon-lg" :aria-label="addLabel">
+          <Spinner v-if="isUploading || isRefreshing" size="sm" />
+          <Plus v-else class="size-5" aria-hidden="true" />
+        </Button>
+        <template v-if="canRefresh" #items>
+          <DropdownMenuItem :disabled="isRefreshing" @select="refresh">
+            <RefreshCw class="size-4" aria-hidden="true" />
+            <span>{{ isRefreshing ? t('home.refresh.refreshing') : t('home.refresh.label') }}</span>
+          </DropdownMenuItem>
+        </template>
+      </AddActivityMenu>
+    </div>
 
     <RouterLink
       :to="{ name: 'notifications' }"

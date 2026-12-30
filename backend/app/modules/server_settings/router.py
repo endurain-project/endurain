@@ -3,6 +3,7 @@
 from typing import Annotated
 
 import jasil.providers as platform_providers
+import jasil.settings as jasil_settings
 from fastapi import (
     APIRouter,
     Depends,
@@ -13,6 +14,7 @@ from fastapi import (
     status,
 )
 
+import core.config as core_config
 import core.dependencies as core_dependencies
 import core.etag as core_etag
 import core.file_uploads as core_file_uploads
@@ -21,6 +23,8 @@ import core.openapi_contract as core_openapi_contract
 import core.rate_limit as core_rate_limit
 import modules.auth.dependencies as auth_dependencies
 import modules.server_settings.constants as server_settings_constants
+import modules.server_settings.deployment_schema as deployment_schema
+import modules.server_settings.deployment_service as deployment_service
 import modules.server_settings.login_photo_service as server_settings_login_photo_service
 import modules.server_settings.mail_service as server_settings_mail_service
 import modules.server_settings.schema as server_settings_schema
@@ -67,13 +71,15 @@ def edit_server_settings(
     """Update server settings.
 
     Requires admin authentication with server-settings:write scope. A change to a setting that governs
-    sign-up, sign-in, sessions, the audit trail, the owner info on public links or the retention of the original
-    activity files also needs the administrator's
-    own step-up verification in `step_up`; any other change needs none. The body replaces
-    the whole configuration; only the API keys may be omitted, which keeps the stored
-    ones. ``If-Match`` with the ETag from the read is required: a request without it is
-    refused with 428, and a stale tag with 412 rather than reverting an admin who saved
-    in between.
+    sign-up, sign-in, sessions, the owner info on public links, the retention of the audit trail, of the
+    original activity files or of the job history, or the storage of activity photos as WebP also needs the
+    administrator's own step-up verification in `step_up`; any other change needs none. The body replaces
+    the whole configuration; only the API keys, `audit_retention_days`, `audit_legal_hold`,
+    `event_log_retention_days`, `jobs_retention_days`, `bulk_import_folder_scan_enabled` and
+    `activity_photos_webp_enabled` may be omitted, which keeps the stored ones. Switching
+    `activity_photos_webp_enabled` off again is refused with 409. ``If-Match`` with the ETag from the read is
+    required: a request without it is refused with 428, and a stale tag with 412 rather than reverting an admin
+    who saved in between.
     """
     updated = server_settings_service.edit_server_settings(
         server_settings_attributes.to_edit(),
@@ -88,6 +94,21 @@ def edit_server_settings(
     )
     core_etag.set_etag(response, updated.version)
     return updated
+
+
+@router.get(
+    "/deployment",
+    response_model=deployment_schema.DeploymentRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["server-settings:read"])],
+)
+def read_deployment() -> deployment_schema.DeploymentRead:
+    """Get the configuration the server was started with.
+
+    Requires admin authentication with server-settings:read scope. These values come from the environment of the
+    API process that answers and change only with a restart; a dedicated job worker has an environment of its own.
+    A secret or a connection address is never returned, only whether it is set and the kind of backend it selects.
+    """
+    return deployment_service.get_deployment(core_config.settings, jasil_settings.get_settings().audit)
 
 
 @router.put(
@@ -108,8 +129,10 @@ def put_login_photo(
 ) -> server_settings_schema.LoginPhotoRead:
     """Set the custom login page photo.
 
-    Requires admin authentication with server-settings:write scope. Answers 201 when there was no
-    custom photo and 200 when it replaced one.
+    Accepts a JPEG, PNG or WebP image at least 1000 pixels on each side; it is cropped to its
+    centred square and stored as a 1000 by 1000 pixel WebP. Requires admin authentication with
+    server-settings:write scope. Answers 201 when there was no custom photo and 200 when it
+    replaced one, and 400 when the image is smaller.
     """
     photo, replaced = server_settings_login_photo_service.upload_login_photo(
         core_file_uploads.read_validated_upload_sync(file, kind=core_file_uploads.UploadKind.IMAGE), storage, db

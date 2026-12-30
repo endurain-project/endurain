@@ -11,10 +11,12 @@
     "retry": "Intentar de nuevo",
     "toast": "Algo salió mal. Inténtalo de nuevo."
   },
+  "loadMore": "Cargar más",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
   "configError": {
     "title": "Error de configuración",
     "message": "La aplicación no pudo conectar con el backend de Endurain. Esto suele deberse a una variable de entorno ENDURAIN_HOST ausente o mal configurada, o a que el backend no está en ejecución.",
-    "notSet": "(sin definir)",
     "help": "Comprueba que ENDURAIN_HOST apunta a la URL donde tu instancia de Endurain es accesible (por ejemplo https://endurain.example.com) y que el backend está en ejecución; después, vuelve a cargar la página.",
     "reload": "Recargar"
   },
@@ -24,8 +26,7 @@
     "title": "Actualizando Endurain",
     "message": "El servidor está actualizando tus datos para esta versión. Endurain no estará disponible hasta que termine, y esta página se recargará sola cuando lo haga.",
     "steps": {
-      "activityReprocess": "Actividades pendientes de recalcular: {remaining}",
-      "activityMerge": "Usuarios pendientes de revisar por actividades duplicadas: {remaining}"
+      "activityReprocess": "Actividades pendientes de recalcular: {remaining}"
     },
     "stepOther": "Pendientes en este paso: {remaining}"
   },
@@ -78,5 +79,21 @@
   "retryAfter": {
     "tooManyAttempts": "Demasiados intentos. Inténtalo de nuevo en {seconds} segundos.",
     "unavailable": "La autenticación no está disponible temporalmente. Inténtalo de nuevo en {seconds} segundos."
+  },
+  "photoCrop": {
+    "title": "Recortar foto",
+    "description": "Arrastra la foto para elegir qué se ve en el círculo y haz zoom con el control deslizante.",
+    "descriptionSquare": "Arrastra la foto para elegir qué se ve y haz zoom con el control deslizante.",
+    "area": "Área de recorte de la foto. Usa las flechas para mover la foto y + o - para hacer zoom.",
+    "zoom": "Zoom",
+    "save": "Guardar foto",
+    "loadError": "No se ha podido abrir esta imagen. Elige una imagen JPEG, PNG o WebP.",
+    "exportError": "No se ha podido preparar la foto. Inténtalo de nuevo.",
+    "tooSmall": "Esta foto es demasiado pequeña. Elige una de al menos {size} × {size} píxeles."
+  },
+  "upload": {
+    "uploading": "Subiendo…",
+    "checking": "Comprobando el archivo…",
+    "keepOpen": "Mantén esta pestaña abierta hasta que termine la subida."
   }
 }

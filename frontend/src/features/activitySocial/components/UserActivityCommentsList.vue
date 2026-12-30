@@ -2,30 +2,33 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { LoaderCircle, Trash2 } from '@lucide/vue'
+import { Trash2 } from '@lucide/vue'
 
 import type { UserActivityComment } from '@/features/activitySocial/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 
 import { SafeHtml } from '@/components/federation'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import {
   useDeleteUserActivityCommentMutation,
   useUserActivityCommentsQuery,
 } from '@/features/activitySocial/composables/useActivitySocial'
-import { formatMediumDateTime } from '@/utils/datetime'
 import {
   isStepUpFailed,
   isStepUpLocked,
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { useAdminStepUp, useResumeOnce } from '@/features/security/composables/useAdminStepUp'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The Comments card on the user detail page: the activity comments the user wrote, newest first,
@@ -39,7 +42,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 
 const comments = useUserActivityCommentsQuery(() => props.userId)
@@ -109,24 +113,26 @@ function confirmDelete(stepUp: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.users.comments.title') }}</h2>
-      <p class="text-hint">{{ t('settings.users.comments.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.users.comments.title')"
+    :description="t('settings.users.comments.subtitle')"
+  >
     <div v-if="comments.isPending.value" class="flex flex-col gap-2" aria-busy="true">
       <Skeleton v-for="n in 2" :key="n" class="h-14 w-full rounded-input" />
     </div>
 
-    <div v-else-if="comments.isError.value" class="flex flex-col items-start gap-2">
-      <p class="text-hint" role="alert">{{ t('settings.users.comments.error') }}</p>
-      <Button type="button" variant="outline" size="sm" @click="() => comments.refetch()">
-        {{ t('settings.users.comments.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="comments.isError.value"
+      :title="t('settings.users.comments.error')"
+      :retry-label="t('app.error.retry')"
+      @retry="comments.refetch()"
+    />
 
-    <p v-else-if="isEmpty" class="text-hint">{{ t('settings.users.comments.empty') }}</p>
+    <EmptyState
+      v-else-if="isEmpty"
+      variant="filtered"
+      :title="t('settings.users.comments.empty')"
+    />
 
     <template v-else>
       <ul
@@ -141,7 +147,7 @@ function confirmDelete(stepUp: StepUpInput): void {
           <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-baseline gap-x-2 text-caption">
               <time :datetime="comment.createdAt">
-                {{ formatMediumDateTime(comment.createdAt, locale) }}
+                {{ formatDateTime(comment.createdAt) }}
               </time>
               <RouterLink
                 :to="{ name: 'activity', params: { id: comment.activityId }, hash: '#comments' }"
@@ -170,22 +176,11 @@ function confirmDelete(stepUp: StepUpInput): void {
         </li>
       </ul>
 
-      <Button
+      <LoadMoreButton
         v-if="comments.hasNextPage.value"
-        type="button"
-        variant="outline"
-        size="sm"
-        class="self-start"
-        :disabled="comments.isFetchingNextPage.value"
-        @click="() => comments.fetchNextPage()"
-      >
-        <LoaderCircle
-          v-if="comments.isFetchingNextPage.value"
-          class="size-4 animate-spin"
-          aria-hidden="true"
-        />
-        {{ t('settings.users.comments.loadMore') }}
-      </Button>
+        :pending="comments.isFetchingNextPage.value"
+        @load="comments.fetchNextPage()"
+      />
     </template>
 
     <StepUpDialog
@@ -202,5 +197,5 @@ function confirmDelete(stepUp: StepUpInput): void {
       :pending="deleteComment.isPending.value"
       @confirm="confirmDelete"
     />
-  </Card>
+  </SectionCard>
 </template>

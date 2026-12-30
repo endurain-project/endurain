@@ -5,14 +5,15 @@
     "label": "Asetusosiot",
     "account": "Tili",
     "administration": "Hallinta",
-    "profile": "Oma profiili",
-    "goals": "Omat tavoitteet",
+    "profile": "Profiili",
+    "goals": "Tavoitteet ja putki",
     "security": "Tietoturva",
     "integrations": "Integraatiot",
     "import": "Tuonti",
     "users": "Käyttäjät",
     "idp": "Identiteetintarjoajat",
-    "server": "Palvelimen asetukset"
+    "server": "Palvelimen asetukset",
+    "adminConsole": "Hallintakonsoli"
   },
   "users": {
     "title": "Käyttäjät",
@@ -43,8 +44,7 @@
     },
     "error": {
       "title": "Käyttäjiä ei voitu ladata",
-      "description": "Käyttäjien lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Käyttäjien lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "empty": {
       "title": "Ei vielä käyttäjiä",
@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Paunat (lb)",
       "height": "Pituus",
       "heightInvalid": "Pituuden on oltava 50–272 cm",
-      "maxHeartRateInvalid": "Maksimisykkeen on oltava 30–250 lyöntiä/min",
       "feetInvalid": "Jalkojen on oltava välillä 0–10",
       "inchesInvalid": "Tuumien on oltava välillä 0–11",
-      "maxHeartRate": "Maksimisyke",
       "currency": "Valuutta",
       "currencies": {
         "euro": "Euro",
@@ -140,6 +138,9 @@
         "pound": "Punta"
       },
       "firstDayOfWeek": "Viikon ensimmäinen päivä",
+      "dateFormat": "Päivämäärän muoto",
+      "timeFormat": "Kellonajan muoto",
+      "formatAutomatic": "Seuraa kieltä",
       "timezone": "Aikavyöhyke",
       "timezoneNotSet": "Ei asetettu",
       "timezoneUseBrowser": "Käytä selaimeni aikavyöhykettä ({timezone})",
@@ -163,8 +164,6 @@
       "requiredField": "Pakollinen kenttä",
       "create": "Lisää käyttäjä",
       "save": "Tallenna muutokset",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "createSuccess": "Käyttäjä lisätty",
       "updateSuccess": "Käyttäjä päivitetty",
       "conflict": "Tämä käyttäjänimi tai sähköposti on jo käytössä",
@@ -180,8 +179,6 @@
       "title": "Poista käyttäjä",
       "body": "Haluatko varmasti poistaa käyttäjän \"{name}\"? Tätä ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Käyttäjä poistettu",
       "error": "Käyttäjää ei voitu poistaa. Yritä uudelleen.",
       "failed": "Käyttäjän poistaminen epäonnistui. Tili pysyy poissa käytöstä; yritä uudelleen poistamalla se uudestaan."
@@ -193,10 +190,10 @@
       "notFoundDescription": "Tämä tili on saatettu poistaa",
       "securityTitle": "Tietoturva",
       "securitySubtitle": "Hallitse tämän tilin kirjautumista",
+      "ownSecurityManagedIn": "Salasanasi ja kaksivaiheinen todennus vaihdetaan turvallisuusasetuksissa.",
       "error": {
         "title": "Käyttäjää ei voitu ladata",
-        "description": "Tämän käyttäjän lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-        "retry": "Yritä uudelleen"
+        "description": "Tämän käyttäjän lataamisessa tapahtui virhe. Voit yrittää uudelleen."
       }
     },
     "password": {
@@ -207,8 +204,6 @@
       "confirmLabel": "Vahvista uusi salasana",
       "required": "Salasana on pakollinen",
       "submit": "Nollaa salasana",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Salasana päivitetty",
       "error": "Salasanaa ei voitu päivittää. Yritä uudelleen."
     },
@@ -235,9 +230,9 @@
       "subtitle": "Tällä tilillä parhaillaan kirjautuneena olevat laitteet",
       "empty": "Ei aktiivisia istuntoja",
       "error": "Istuntoja ei voitu ladata",
-      "retry": "Yritä uudelleen",
       "lastActive": "Viimeksi aktiivinen {date}",
       "viaApp": "Kirjauduttu sovelluksen kautta: {address}",
+      "unknownApp": "Tuntematon sovellus",
       "current": "Nykyinen istunto",
       "revokeOthers": "Peruuta muut istunnot",
       "revokeOthersTitle": "Peruuta muut istunnot",
@@ -257,8 +252,6 @@
       "subtitle": "Tämän käyttäjän aktiviteetteihin jättämät kommentit",
       "empty": "Tällä käyttäjällä ei ole kommentteja",
       "error": "Kommenttien lataus epäonnistui",
-      "retry": "Yritä uudelleen",
-      "loadMore": "Lataa lisää",
       "viewActivity": "Näytä aktiviteetti",
       "delete": "Poista kommentti",
       "deleteTitle": "Poista kommentti",
@@ -271,7 +264,6 @@
       "title": "API-avaimet",
       "subtitle": "API-avaimet, jotka tämä käyttäjä on luonut skripteille ja kolmansien osapuolten työkaluille",
       "error": "API-avainten lataaminen epäonnistui",
-      "retry": "Yritä uudelleen",
       "empty": "Tällä käyttäjällä ei ole API-avaimia",
       "revoke": "Peruuta",
       "revokeTitle": "Perutaanko tämä API-avain?",
@@ -293,8 +285,6 @@
       "removeTitle": "Poista valokuva",
       "removeBody": "Poistetaanko käyttäjän {username} profiilikuva? Tätä ei voi kumota.",
       "removeConfirm": "Poista valokuva",
-      "removeCancel": "Peruuta",
-      "removeClose": "Sulje",
       "invalid": "Valitse alle 10 Mt:n kuva",
       "uploadSuccess": "Valokuva päivitetty",
       "uploadError": "Valokuvaa ei voitu ladata. Yritä uudelleen.",
@@ -313,24 +303,19 @@
       "rejectError": "Rekisteröitymistä ei voitu hylätä. Yritä uudelleen.",
       "rejectTitle": "Hylkää rekisteröityminen",
       "rejectBody": "Hylätäänkö ja poistetaanko käyttäjän {username} odottava tili? Tätä ei voi kumota.",
-      "rejectConfirm": "Hylkää rekisteröityminen",
-      "rejectCancel": "Peruuta",
-      "rejectClose": "Sulje"
+      "rejectConfirm": "Hylkää rekisteröityminen"
     },
     "identityProviders": {
       "title": "Identiteetintarjoajat",
       "subtitle": "Tähän käyttäjään linkitetyt kertakirjautumistilit",
       "empty": "Ei linkitettyjä identiteetintarjoajia",
       "error": "Identiteetintarjoajia ei voitu ladata",
-      "retry": "Yritä uudelleen",
       "linkedAt": "Linkitetty {date}",
       "unknownProvider": "Identiteetintarjoaja",
       "unlink": "Poista linkitys",
       "unlinkTitle": "Poista linkitys",
       "unlinkBody": "Poistetaanko {provider} tämän tilin linkityksestä? He eivät enää voi kirjautua sisään sillä.",
       "unlinkConfirm": "Poista linkitys",
-      "unlinkCancel": "Peruuta",
-      "unlinkClose": "Sulje",
       "unlinkSuccess": "Identiteetintarjoajan linkitys poistettu",
       "unlinkError": "Tarjoajan linkitystä ei voitu poistaa. Yritä uudelleen.",
       "unlinkLastError": "Tämä on käyttäjän ainoa kirjautumistapa. Aseta ensin salasana ja poista sitten linkitys."
@@ -366,13 +351,11 @@
       "title": "Poistutaanko tallentamatta?",
       "description": "Sinulla on tallentamattomia muutoksia. Ne menetetään, jos poistut sivulta.",
       "confirm": "Poistu tallentamatta",
-      "stay": "Pysy sivulla",
-      "close": "Sulje"
+      "stay": "Pysy sivulla"
     },
     "loadError": {
       "title": "Palvelimen asetuksia ei voitu ladata",
-      "description": "Palvelimen asetusten lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Palvelimen asetusten lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "general": {
       "title": "Yleiset",
@@ -437,6 +420,19 @@
         "none": "Alkuperäisiä tiedostoja ei säilytetä. Jo tallennetut tiedostot poistetaan seuraavalla päivittäisellä ajolla, eikä poistoa voi perua."
       }
     },
+    "bulkImport": {
+      "folderScan": "Tuo uudet tiedostot käyttäjien tuontikansioista tunnin välein",
+      "folderScanHint": "Aktiviteettitiedostot, jotka käyttäjät lisäävät omaan joukkotuontikansioonsa palvelimella, tuodaan automaattisesti ja poistetaan sitten kansiosta."
+    },
+    "activityPhotos": {
+      "title": "Aktiviteettien valokuvat",
+      "webp": "Tallenna aktiviteettien valokuvat WebP-muodossa",
+      "webpHint": "WebP-valokuvat vievät vähemmän tilaa. Uudet valokuvat tallennetaan WebP-muodossa, ja jo tallennetut muunnetaan taustalla hieman laadusta tinkien ja niiden alkuperäiset tiedostot poistetaan. Tätä ei voi perua.",
+      "webpEnabledHint": "Aktiviteettien valokuvat tallennetaan WebP-muodossa. Tätä ei voi poistaa käytöstä, koska alkuperäiset tiedostot poistetaan, kun valokuvat on muunnettu.",
+      "webpConfirmTitle": "Tallennetaanko aktiviteettien valokuvat WebP-muodossa?",
+      "webpConfirmDescription": "Kun tallennat asetukset, kaikkien käyttäjien kaikki aktiviteettien valokuvat muunnetaan WebP-muotoon ja niiden alkuperäiset tiedostot poistetaan. Paluuta ei ole: tätä ei voi enää poistaa käytöstä, eikä alkuperäisiä tiedostoja voi palauttaa.",
+      "webpConfirm": "Ota käyttöön"
+    },
     "signup": {
       "title": "Rekisteröityminen",
       "enabled": "Salli uusien käyttäjien rekisteröityminen",
@@ -460,6 +456,10 @@
       "userInfo": "Näytä käyttäjätiedot julkisissa linkeissä",
       "userInfoWarning": "Julkiset linkit paljastavat aktiviteetin omistajan nimen ja profiilikuvan"
     },
+    "privacyDefaults": {
+      "title": "Uusien tilien yksityisyyden oletukset",
+      "subtitle": "Yksityisyysasetukset, joilla jokainen uusi tili alkaa. Nykyiset tilit säilyttävät omansa, ja jokainen käyttäjä voi muuttaa omiaan."
+    },
     "maps": {
       "title": "Kartat",
       "template": "Karttapalvelimen esiasetus",
@@ -467,9 +467,9 @@
       "apiKeyBackendWarning": "Tämä esiasetus tarvitsee taustapalveluun määritetyn API-avaimen",
       "apiKeyFrontendWarning": "Tämä esiasetus tarvitsee käyttöliittymään määritetyn API-avaimen",
       "url": "Karttapalvelimen URL",
-      "urlHint": "On käytettävä https:ää ja sisällettävä z-, x- ja y-laattapaikkamerkit",
+      "urlHint": "On käytettävä https:ää ja joko sisällettävä z-, x- ja y-laattapaikkamerkit tai viitattava MapLibre-tyyliin (.json)",
       "urlRequired": "Karttapalvelimen URL on pakollinen",
-      "urlInvalid": "URL-osoitteen on sisällettävä z-, x- ja y-laattapaikkamerkit",
+      "urlInvalid": "URL-osoitteen on sisällettävä z-, x- ja y-laattapaikkamerkit tai viitattava MapLibre-tyyliin (.json)",
       "attribution": "Lähdemerkintä",
       "apiKey": "Karttapalvelimen API-avain",
       "apiKeyWarning": "API-avain tallennetaan salattuna. Jätä tyhjäksi, jos karttapalvelimesi ei tarvitse sitä.",
@@ -487,6 +487,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Isäntä",
       "hostHint": "Isäntänimi ja valinnainen portti ilman protokollaa. Yksityisessä verkossa olevan isännän on oltava luettelossa SSRF_ALLOWED_HOSTS.",
+      "path": "Polku",
+      "pathHint": "Osa ennen kohtaa /reverse, esimerkiksi /v1/photon. Jätä tyhjäksi, jos sellaista ei ole.",
+      "pathInvalid": "Käytä kauttaviivojen välissä kirjaimia, numeroita ja merkkejä - . _ ~.",
       "useHttps": "Yhdistä HTTPS-yhteydellä",
       "rateLimit": "Pyyntöjä sekunnissa",
       "rateLimitHint": "0 poistaa rajoituksen käytöstä. Pidä arvo 1 julkisille Nominatim- ja Photon-palveluille.",
@@ -494,7 +497,13 @@
       "apiKey": "API-avain",
       "apiKeyStored": "Avain on tallennettu. Jätä tyhjäksi säilyttääksesi sen.",
       "apiKeyRemove": "Poista tallennettu API-avain",
-      "apiKeyRequired": "geocode.maps.co vaatii API-avaimen."
+      "apiKeyRequired": "geocode.maps.co vaatii API-avaimen.",
+      "apiKeyReenter": "Tallennettua avainta ei annettu näitä asetuksia varten. Anna API-avain uudelleen tai poista se.",
+      "apiKeyNeedsHttps": "API-avaimen voi lähettää vain HTTPS-yhteydellä.",
+      "apiKeyHeader": "API-avaimen otsake",
+      "apiKeyHeaderHint": "Otsake, josta palvelu lukee avaimen, esimerkiksi X-Api-Key.",
+      "apiKeyHeaderInvalid": "Anna kelvollinen otsakkeen nimi.",
+      "apiKeyHeaderRequired": "Anna otsake, jossa avain lähetetään."
     },
     "photo": {
       "title": "Kirjautumiskuva",
@@ -503,15 +512,13 @@
       "add": "Lataa kirjautumiskuva",
       "replace": "Vaihda kirjautumiskuva",
       "delete": "Poista kirjautumiskuva",
-      "invalidType": "Valitse PNG-kuva.",
+      "invalidType": "Valitse kuvatiedosto.",
       "uploadSuccess": "Kirjautumiskuva päivitetty",
       "uploadError": "Kirjautumiskuvaa ei voitu ladata. Yritä uudelleen.",
       "deleteTitle": "Poista kirjautumiskuva",
       "deleteConfirm": "Poistetaanko mukautettu kirjautumiskuva? Käytetään oletuskuvaa.",
       "deleteSuccess": "Kirjautumiskuva poistettu",
-      "deleteError": "Kirjautumiskuvaa ei voitu poistaa. Yritä uudelleen.",
-      "cancel": "Peruuta",
-      "close": "Sulje"
+      "deleteError": "Kirjautumiskuvaa ei voitu poistaa. Yritä uudelleen."
     },
     "logs": {
       "title": "Palvelimen lokit",
@@ -541,7 +548,6 @@
       "configured": "Sähköposti on määritetty.",
       "notConfigured": "Sähköpostia ei ole määritetty:",
       "send": "Lähetä testisähköposti",
-      "sending": "Lähetetään…",
       "sendHint": "Testisähköposti lähetetään omaan osoitteeseesi.",
       "sent": "Testisähköposti lähetetty",
       "failed": "Testisähköpostia ei voitu lähettää",
@@ -590,8 +596,7 @@
     },
     "error": {
       "title": "Identiteetintarjoajia ei voitu ladata",
-      "description": "Tarjoajien lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Tarjoajien lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "empty": {
       "title": "Ei vielä identiteetintarjoajia",
@@ -610,8 +615,6 @@
       "description": "Määritä ulkoinen tarjoaja kertakirjautumista varten",
       "create": "Lisää tarjoaja",
       "save": "Tallenna muutokset",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "template": "Aloita esiasetuksesta",
       "templateCustom": "Mukautettu (ei esiasetusta)",
       "name": "Nimi",
@@ -675,10 +678,9 @@
     }
   },
   "goals": {
-    "title": "Omat tavoitteet",
-    "subtitle": "Aseta tavoitteita aktiviteeteillesi ja seuraa edistymistäsi",
+    "title": "Tavoitteet ja putki",
+    "subtitle": "Aseta tavoitteita aktiviteeteillesi, seuraa edistymistäsi ja valitse, mikä pitää viikkoputkesi yllä",
     "buttonAdd": "Lisää tavoite",
-    "count": "Tavoitteita on yhteensä {count}: | Tavoitteita on yhteensä {count}:",
     "filters": "Suodattimet",
     "filter": {
       "all": "Kaikki",
@@ -713,13 +715,14 @@
       "duration": "Kesto"
     },
     "list": {
+      "title": "Tavoitteet",
+      "subtitle": "Päivä-, viikko-, kuukausi- tai vuositavoitteet aktiviteeteillesi",
       "edit": "Muokkaa tavoitetta {name}",
       "delete": "Poista tavoite {name}"
     },
     "error": {
       "title": "Tavoitteita ei voitu ladata",
-      "description": "Tavoitteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Tavoitteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "empty": {
       "title": "Ei vielä tavoitteita",
@@ -729,8 +732,6 @@
       "title": "Poista tavoite",
       "body": "Haluatko varmasti poistaa tämän tavoitteen? Tätä ei voi kumota.",
       "confirm": "Poista",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "success": "Tavoite poistettu",
       "error": "Tavoitetta ei voitu poistaa. Yritä uudelleen."
     },
@@ -741,8 +742,6 @@
       "description": "Aseta tavoite aktiviteetille toistuvalle jaksolle",
       "create": "Lisää tavoite",
       "save": "Tallenna muutokset",
-      "cancel": "Peruuta",
-      "close": "Sulje",
       "interval": "Aikaväli",
       "activityType": "Aktiviteettityyppi",
       "metric": "Tavoitetyyppi",
@@ -751,14 +750,35 @@
       "createSuccess": "Tavoite lisätty",
       "updateSuccess": "Tavoite päivitetty",
       "saveError": "Tavoitetta ei voitu tallentaa. Yritä uudelleen."
+    },
+    "streak": {
+      "title": "Viikkoputki",
+      "subtitle": "Pidä putki yllä saavuttamalla viikkotavoitteesi. Viikot alkavat profiilissasi valitusta viikon ensimmäisestä päivästä.",
+      "enabled": "Seuraa viikkoputkeani",
+      "targetUnit": "Mitä lasketaan",
+      "days": {
+        "label": "Aktiiviset päivät",
+        "perWeek": "Aktiivisia päiviä viikossa",
+        "hint": "Päivät, joina on vähintään yksi aktiviteetti. Kaksi aktiviteettia samana päivänä lasketaan yhdeksi päiväksi."
+      },
+      "activities": {
+        "label": "Aktiviteetit",
+        "perWeek": "Aktiviteetteja viikossa",
+        "hint": "Jokainen aktiviteetti lasketaan, myös useat samana päivänä. Monilajiaktiviteetti lasketaan yhdeksi."
+      },
+      "targetInvalid": "Anna kokonaisluku väliltä 1–{max}.",
+      "allTypes": "Laske kaikki aktiviteettityypit",
+      "typesLegend": "Laskettavat aktiviteettityypit ({count} valittu)",
+      "typesRequired": "Valitse vähintään yksi aktiviteettityyppi tai laske kaikki tyypit.",
+      "save": "Tallenna putken asetukset",
+      "saveSuccess": "Putken asetukset tallennettu",
+      "saveError": "Putken asetuksia ei voitu tallentaa. Yritä uudelleen.",
+      "loadError": "Putken asetuksia ei voitu ladata"
     }
   },
   "security": {
     "title": "Tietoturva",
     "subtitle": "Hallitse salasanaasi, kaksivaiheista todennusta ja aktiivisia istuntoja",
-    "retry": "Yritä uudelleen",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "showPassword": "Näytä salasana",
     "hidePassword": "Piilota salasana",
     "mfaCode": "Todennuskoodi",
@@ -836,6 +856,7 @@
       "current": "Tämä laite",
       "lastActive": "Viimeksi aktiivinen {date}",
       "viaApp": "Kirjauduttu sovelluksen kautta: {address}",
+      "unknownApp": "Tuntematon sovellus",
       "revoke": "Kirjaa tämä istunto ulos",
       "revokeTitle": "Kirjataanko tämä istunto ulos?",
       "revokeBody": "Kyseinen laite kirjataan ulos ja sen on kirjauduttava uudelleen sisään.",
@@ -955,6 +976,7 @@
       "empty": "Sinulla ei ole vielä yhtään API-avainta.",
       "name": "Nimi",
       "namePlaceholder": "esim. Garmin-latausskripti",
+      "nameHint": "Näytetään tällä avaimella lähetetyissä aktiviteeteissa ja terveystiedoissa.",
       "scopes": "Käyttöoikeudet",
       "scopesHint": "Valitse, mitä tämä avain saa tehdä. Vähintään yksi vaaditaan.",
       "scopeGroups": {
@@ -964,6 +986,7 @@
         "gears": "Varusteet",
         "health": "Terveys",
         "healthTargets": "Terveystavoitteet",
+        "training": "Harjoittelu",
         "notifications": "Ilmoitukset",
         "users": "Käyttäjät"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Kirjoita terveystietoja",
         "healthTargetsRead": "Lue terveystavoitteita",
         "healthTargetsWrite": "Muuta terveystavoitteita",
+        "trainingRead": "Lue harjoittelun kynnysarvoja",
+        "trainingWrite": "Muuta harjoittelun kynnysarvoja",
         "notificationsRead": "Lue ilmoituksia",
         "notificationsWrite": "Hallitse ilmoituksia",
         "usersRead": "Hae muiden käyttäjien julkisia profiileja"
@@ -1045,9 +1070,6 @@
   "integrations": {
     "title": "Integraatiot",
     "subtitle": "Yhdistä Strava ja Garmin Connect tuodaksesi aktiviteettisi ja varusteesi",
-    "retry": "Yritä uudelleen",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "connect": "Yhdistä",
     "connected": "Yhdistetty",
     "options": "Asetukset",
@@ -1067,7 +1089,7 @@
       "days": "Päivien määrä",
       "startDate": "Alkamispäivä",
       "endDate": "Päättymispäivä",
-      "rangeTooLong": "Valitse enintään {count} päivän jakso. | Valitse enintään {count} päivän jakso."
+      "startBeforeFloor": "Valitse alkupäivä {date} tai sen jälkeen."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1105,7 @@
       "scopeError": "Strava ei saanut kaikkia Endurainin tarvitsemia oikeuksia. Yhdistä uudelleen ja jätä kaikki oikeudet valituiksi.",
       "completing": "Viimeistellään Strava-yhteyttä…",
       "linkSuccess": "Strava yhdistetty",
+      "linkBusy": "Strava on vielä yhdistämässä tai katkaisemassa yhteyttä. Yhdistä uudelleen, kun se on valmis.",
       "retrieveActivitiesTitle": "Hae Strava-aktiviteetit",
       "retrievingActivities": "Haetaan Strava-aktiviteettejasi taustalla…",
       "retrieveActivitiesError": "Strava-aktiviteettien hakemista ei voitu aloittaa. Yritä uudelleen.",
@@ -1092,6 +1115,8 @@
       "unlinkBody": "Endurain lopettaa tuonnin Stravasta ja poistaa Stravasta synkronoidut aktiviteetit ja varusteet. Muista lähteistä tulleet aktiviteetit, myös ladatut Strava-vientitiedostot, säilyvät.",
       "unlinkSuccess": "Strava-yhteys katkaistu",
       "unlinkError": "Strava-yhteyttä ei voitu katkaista. Yritä uudelleen.",
+      "unlinkRateLimited": "Strava rajoittaa pyyntöjä juuri nyt. Yhteyden katkaisu jatkuu automaattisesti {time}.",
+      "unlinkAlreadyRunning": "Strava-yhteyden katkaisu on jo käynnissä ja valmistuu automaattisesti.",
       "revokedNotice": "Stravan käyttöoikeus päättyi {revokedAt}. Stravan kanssa synkronoidut aktiviteetit ja varusteet poistetaan {deletionAt}, ellet yhdistä uudelleen."
     },
     "garmin": {
@@ -1110,6 +1135,22 @@
       "invalidCredentials": "Garmin Connect -käyttäjätunnuksesi tai -salasanasi on virheellinen.",
       "linkError": "Garmin Connectiin ei voitu yhdistää. Yritä uudelleen.",
       "mfaError": "Koodia ei voitu lähettää. Yritä uudelleen.",
+      "methodApiKey": "Henkilökohtainen API-avain (suositus)",
+      "methodPassword": "Käyttäjätunnus ja salasana",
+      "apiKey": "Henkilökohtainen API-avain",
+      "apiKeyStepOpen": "Avaa Garmin Connectissa Personal API Token -sivu",
+      "apiKeyStepOpenCn": "Avaa sama Personal API Token -sivu osoitteessa connect.garmin.cn",
+      "apiKeyStepCreate": "Luo avain, hyväksy ehdot ja valitse, kuinka kauan se on voimassa.",
+      "apiKeyStepCopy": "Kopioi avain (Garmin näyttää sen vain kerran) ja liitä se alle.",
+      "apiKeyNoteStored": "Avaimesi tallennetaan salattuna.",
+      "apiKeyNoteExpiry": "Kun avain vanhenee, Endurain katkaisee Garmin Connect -yhteyden ja ilmoittaa sinulle. Yhdistä uudelleen uudella avaimella.",
+      "apiKeyNoteUnavailable": "Varusteita, univaiheita ja ihon lämpötilaa ei synkronoida henkilökohtaisella API-avaimella.",
+      "invalidApiKey": "Garmin Connect hylkäsi tämän henkilökohtaisen API-avaimen. Tarkista, että kopioit sen kokonaan ja ettei se ole vanhentunut.",
+      "apiKeyInvalidCharacters": "Avain voi sisältää vain näkyviä ASCII-merkkejä ilman välilyöntejä. Tarkista, että kopioit sen oikein.",
+      "tooManyRequests": "Garmin Connect rajoittaa parhaillaan pyyntöjä. Yritä uudelleen muutaman minuutin kuluttua.",
+      "linkedWithApiKey": "Yhdistetty henkilökohtaisella API-avaimella",
+      "linkedWithPassword": "Yhdistetty käyttäjätunnuksella ja salasanalla",
+      "unavailableWithKey": "Varusteet, univaiheet ja ihon lämpötila eivät ole käytettävissä henkilökohtaisella API-avaimella.",
       "retrieveActivitiesTitle": "Hae Garmin Connect -aktiviteetit",
       "retrievingActivities": "Haetaan Garmin Connect -aktiviteettejasi taustalla…",
       "retrieveActivitiesError": "Garmin Connect -aktiviteettien hakemista ei voitu aloittaa. Yritä uudelleen.",
@@ -1126,57 +1167,148 @@
     },
     "retrieveFinished": "Tietojesi nouto palvelusta {provider} on valmis.",
     "retrieveFailed": "Tietojesi nouto palvelusta {provider} epäonnistui. Yritä uudelleen.",
-    "retrieveAlreadyRunning": "Nouto palvelusta {provider} on jo käynnissä. Saat ilmoituksen, kun se on valmis."
+    "retrieveAlreadyRunning": "Nouto palvelusta {provider} on jo käynnissä. Saat ilmoituksen, kun se on valmis.",
+    "retrieveRateLimited": "{provider} rajoittaa pyyntöjä juuri nyt. Nouto jatkuu automaattisesti {time}.",
+    "rangeSyncActivities": "Haetaan aktiviteetteja ajalta {start}–{end}…",
+    "rangeSyncHealth": "Haetaan terveystietoja ajalta {start}–{end}…",
+    "rangeSyncRateLimited": "Odotetaan palvelun {provider} pyyntörajoitusta; jatkuu {time}"
   },
   "import": {
     "title": "Tuonti",
     "subtitle": "Tuo aktiviteetteja ja varusteita tiedostoista, Stravan joukkoviennistä tai Garminin tietoviennistä",
-    "beta": "Beta",
+    "menu": "Tuo",
+    "activitiesUpload": "Tuo aktiviteetit (lähetä ZIP)",
+    "activitiesFolder": "Tuo aktiviteetit (palvelimen kansio)",
     "bulk": {
       "title": "Joukkotuonti",
       "subtitle": "Tuo palvelimen joukkotuonti-kansioon sijoitetut aktiviteettitiedostot",
-      "uploadButton": "Lähetä ZIP",
-      "folderButton": "Tuo kansiosta",
       "started": "Tuodaan aktiviteetteja taustalla…",
       "alreadyRunning": "Massatuonti on jo käynnissä. Odota, että se päättyy.",
-      "error": "Tuontia ei voitu aloittaa. Yritä uudelleen."
+      "error": "Tuontia ei voitu aloittaa. Yritä uudelleen.",
+      "startError": {
+        "tooLarge": "ZIP on liian suuri ladattavaksi. Laita vienti omaan kansioosi palvelimella ja tuo se kansiosta.",
+        "refusedArchive": "ZIP hylättiin: se voi olla vioittunut tai vaarallinen. Tarkista se ja yritä uudelleen.",
+        "noImportableFiles": "Tuotavia aktiviteettitiedostoja ei ole.",
+        "missingManifest": "Tämä ei ole täydellinen Strava-vienti: activities.csv puuttuu.",
+        "exportInFolder": "Vienti on ZIP-tiedoston sisällä kansiossa. Pakkaa viennin sisältö (activities.csv ja activities-kansio), älä sen sisältävää kansiota."
+      }
     },
     "strava": {
       "title": "Strava-tuonti",
-      "subtitle": "Tuo palvelimen strava-import-kansioon sijoitetusta Stravan joukkoviennistä",
-      "import": "Tuo",
+      "subtitle": "Tuo Stravan joukkoviennin suoritukset, kuvat ja varusteet ZIP-tiedostosta tai palvelimen kansiosta",
       "activities": "Tuo aktiviteetit",
+      "everythingUpload": "Tuo kaikki (lähetä ZIP)",
+      "everythingFolder": "Tuo kaikki (palvelimen kansio)",
       "bikes": "Tuo pyörät",
       "shoes": "Tuo kengät",
-      "activitiesQueued": "Strava-aktiviteetit jonossa tuontia varten; katso tila lokeista…",
-      "activitiesError": "Strava-aktiviteettien tuontia ei voitu lisätä jonoon. Yritä uudelleen.",
-      "bikesSuccess": "Strava-pyörät tuotu",
+      "components": "Tuo komponentit",
+      "activitiesQueued": "Stravan vienti on lisätty tuontijonoon. Voit poistua tältä sivulta; tuonti jatkuu taustalla.",
+      "activitiesError": "Stravan viennin tuontia ei voitu lisätä jonoon. Yritä uudelleen.",
+      "bikesSuccess": "Strava-pyörät tuotu: {imported} luotu, {skipped} ohitettu",
       "bikesError": "Strava-pyöriä ei voitu tuoda. Yritä uudelleen.",
-      "shoesSuccess": "Strava-kengät tuotu",
+      "shoesSuccess": "Strava-kengät tuotu: {imported} luotu, {skipped} ohitettu",
       "shoesError": "Strava-kenkiä ei voitu tuoda. Yritä uudelleen.",
-      "activitiesUpload": "Tuo aktiviteetit (lähetä ZIP)",
-      "activitiesFolder": "Tuo aktiviteetit (palvelimen kansio)"
+      "componentsSuccess": "Strava-komponentit tuotu: {imported} luotu, {skipped} ohitettu",
+      "componentsError": "Strava-komponentteja ei voitu tuoda. Yritä uudelleen.",
+      "privacyNotice": "Stravan yksityisyysalueita ja yksittäisten aktiviteettien näkyvyyttä ei tuoda. Tuodut aktiviteetit käyttävät Endurainin oletusarvoisia yksityisyysasetuksiasi.",
+      "privacyNoticeLink": "Tarkista yksityisyysasetukset"
     },
     "garmin": {
       "title": "Garmin-tuonti",
-      "subtitle": "Tuo Garminin tietovienti Garmin Connectin nimillä: pura sen sisältämät UploadedFiles-ZIP-tiedostot ja lataa sitten ZIP tai käytä kansiotasi palvelimella"
+      "subtitle": "Tuo Garminin tietoviennin suoritukset, varusteet ja terveyshistoria sen ZIP-tiedostosta tai kansiostasi palvelimella",
+      "upload": "Tuo aktiviteetit, varusteet ja terveyshistoria (lähetä ZIP)",
+      "folder": "Tuo aktiviteetit, varusteet ja terveyshistoria (palvelimen kansio)",
+      "startError": {
+        "missingManifest": "Tämä ei ole Garminin tietovienti: siinä ei ole summarizedActivities.json-tiedostoa eikä terveystiedostoja."
+      },
+      "failure": {
+        "missing_manifest": "Tuonti epäonnistui: viennissä ei ole summarizedActivities.json-tiedostoa eikä terveystiedostoja.",
+        "invalid_gear_file": "Tuonti epäonnistui: viennin tiedostoa gear.json ei voitu lukea, joten mitään ei tuotu."
+      }
     },
     "job": {
       "preparing": "Valmistellaan tuontia…",
       "progress": "Tuotu {done} / {total} tiedosto ({failed} epäonnistui)… | Tuotu {done} / {total} tiedostoa ({failed} epäonnistui)…",
       "finished": "Tuonti valmis: {done} / {total} tiedosto tuotu, {failed} epäonnistui. | Tuonti valmis: {done} / {total} tiedostoa tuotu, {failed} epäonnistui.",
+      "finishedWithoutActivities": "Tuonti valmis. Siinä ei ollut aktiviteetteja.",
+      "alreadyPresent": "Jo olemassa: {skipped}.",
+      "leftOut": "Pois jätetyt tiedostot, joissa ei ole suoritusta, kuten seurantatiedot: {count}.",
+      "rowsUnmatched": "Rivit, joita ei voitu yhdistää moniurheilusuorituksen osuuteen: {count}.",
+      "gear": "Varusteet: luotu {created}, ohitettu {skipped}.",
+      "components": "Komponentit: luotu {created}, ohitettu {skipped}.",
+      "health": "{kind} – lisättyjä päiviä: {created}, täydennettyjä: {updated}, jo olemassa: {unchanged}, ohitettuja: {skipped}.",
+      "healthFilesFailed": "Terveystiedostot, joita ei voitu lukea: {count}.",
+      "failedFiles": "Epäonnistuneet tiedostot:",
+      "failedReason": {
+        "unsupported_format": "Tätä tiedostotyyppiä ei tueta",
+        "invalid_file": "Vioittunut tai sisältää virheellisiä arvoja",
+        "no_activities_found": "Tiedostossa ei ole tallennettua aktiviteettia",
+        "processing_failed": "Tuonnissa tapahtui virhe"
+      },
+      "failedFilesMore": "…ja {count} muuta",
       "failed": "Tuontia ei voitu suorittaa loppuun.",
       "failure": {
         "unsupported_format": "Tuonti epäonnistui: tiedostojen muotoa ei tueta.",
         "invalid_file": "Tuonti epäonnistui: tiedosto ei ole kelvollinen.",
+        "missing_manifest": "Tuonti epäonnistui: viennissä ei ole activities.csv-tiedostoa.",
+        "unknown_export_layout": "Tuonti epäonnistui: Endurain ei tunnista viennin activities.csv-tiedoston sarakkeita.",
+        "invalid_gear_file": "Tuonti epäonnistui: viennin tiedostoa bikes.csv, shoes.csv tai components.csv ei voitu lukea, joten mitään ei tuotu.",
         "no_activities_found": "Tuonti epäonnistui: aktiviteetteja ei löytynyt.",
         "processing_failed": "Tuonti epäonnistui tiedostoja käsiteltäessä.",
         "provider_unavailable": "Tuonti epäonnistui: palveluntarjoaja ei ole käytettävissä. Yritä myöhemmin uudelleen."
       }
+    },
+    "history": {
+      "title": "Aiemmat tuonnit",
+      "subtitle": "Katso, mitä kukin tuonti lisäsi, ja kumoa se.",
+      "empty": "Ei vielä tuonteja",
+      "error": "Tuontejasi ei voitu ladata.",
+      "running": "Käynnissä",
+      "failed": "Epäonnistui",
+      "filesFailed": "{count} epäonnistui",
+      "source": {
+        "generic": "Suoritustiedostot",
+        "strava": "Strava-vienti",
+        "garmin": "Garmin-vienti"
+      },
+      "kind": {
+        "activity": "Suoritus",
+        "gear": "Varuste",
+        "component": "Komponentti",
+        "steps": "Askeleet",
+        "weight": "Paino",
+        "sleep": "Uni"
+      },
+      "none": "Tästä tuonnista ei ole mitään jäljellä. Endurainilla ei ole luetteloa myöskään ennen versiota 2027.1 tehdyistä tuonneista.",
+      "changed": "Muutettu tuonnin jälkeen",
+      "reason": {
+        "not_created": "Säilyy: oli olemassa ennen tätä tuontia",
+        "multisport_leg": "Säilyy: on nyt osa moniurheilusuoritusta",
+        "later_import": "Säilyy: myöhempi tuonti lisäsi siihen tietoja",
+        "other_source": "Säilyy: tuli myös muusta lähteestä",
+        "gear_in_use": "Säilyy: toinen suoritus käyttää sitä",
+        "gear_has_other_components": "Säilyy: siinä on muita komponentteja",
+        "gear_kept": "Säilyy: sen varuste säilyy"
+      }
+    },
+    "undo": {
+      "button": "Kumoa tuonti",
+      "until": "Voidaan kumota {date} asti.",
+      "nothing": "Ei kumottavaa: kaikki jäljellä oleva säilyy.",
+      "title": "Kumotaanko tämä tuonti?",
+      "deletes": "Poistetaan – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
+      "changed": "Näistä tuonnin jälkeen muutettuja suorituksia: {changed}.",
+      "keeps": "Säilytetään – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
+      "final": "Tätä ei voi perua.",
+      "confirm": "Poista",
+      "progress": "Kumotaan tuontia… Poistettuja suorituksia: {activities}.",
+      "done": "Tuonti kumottu. Poistettu – suorituksia: {activities}, varusteita: {gear}, komponentteja: {components}, terveysmerkintöjä: {health_records}.",
+      "failed": "Kumoaminen pysähtyi ennen valmistumista. Voit yrittää uudelleen.",
+      "error": "Tuontia ei voitu kumota. Yritä uudelleen."
     }
   },
   "profile": {
-    "title": "Oma profiili",
+    "title": "Profiili",
     "subtitle": "Hallitse tilisi tietoja ja yksityisyyttä",
     "notSet": "Ei asetettu",
     "emailManagedIn": "Sähköpostisi vaihdetaan turvallisuusasetuksissa.",
@@ -1184,8 +1316,7 @@
     "usernameManagedIn": "Käyttäjänimesi vaihdetaan turvallisuusasetuksissa.",
     "error": {
       "title": "Profiiliasi ei voitu ladata",
-      "description": "Profiilisi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-      "retry": "Yritä uudelleen"
+      "description": "Profiilisi lataamisessa tapahtui virhe. Voit yrittää uudelleen."
     },
     "edit": {
       "button": "Muokkaa profiilia",
@@ -1204,9 +1335,7 @@
       "deleteTitle": "Poista kuva",
       "deleteConfirm": "Poistetaanko profiilikuvasi? Käytetään oletusavataria.",
       "deleteSuccess": "Kuva poistettu",
-      "deleteError": "Kuvaa ei voitu poistaa. Yritä uudelleen.",
-      "cancel": "Peruuta",
-      "close": "Sulje"
+      "deleteError": "Kuvaa ei voitu poistaa. Yritä uudelleen."
     },
     "privacy": {
       "title": "Yksityisyys",
@@ -1222,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Muutetaanko olemassa olevien aktiviteettien näkyvyyttä?",
       "bulkVisibilityConfirmBody": "Tämä päivittää jokaisen tililläsi olemassa olevan aktiviteetin valittuun näkyvyyteen.",
       "bulkVisibilityConfirm": "Muuta näkyvyyttä",
-      "bulkVisibilityCancel": "Peruuta",
-      "bulkVisibilityClose": "Sulje",
       "bulkVisibilitySuccess": "Olemassa olevien aktiviteettien näkyvyys päivitetty",
       "bulkVisibilityError": "Olemassa olevien aktiviteettien näkyvyyttä ei voitu päivittää. Yritä uudelleen.",
       "hideTitle": "Piilota jaetuista aktiviteeteista",
@@ -1237,13 +1364,17 @@
       "hideSpeed": "Nopeus",
       "hidePace": "Tahti",
       "hideLaps": "Kierrokset",
-      "hideWorkoutSetsSteps": "Harjoitussarjat ja -liikkeet",
+      "hideWorkoutSetsSteps": "Harjoitussarjat, -liikkeet ja kiipeilyt",
       "hideGear": "Varuste",
+      "hidePhotos": "Valokuvat",
       "hideCalories": "Kalorit",
       "discoverable": "Anna muiden löytää minut haussa",
       "discoverableHint": "Muut käyttäjät voivat löytää sinut käyttäjänimellä hakiessaan. Profiilisi on edelleen avattavissa suoralla linkillä.",
+      "goalCompletionsShared": "Näytä muille, kun saavutan tavoitteen",
+      "goalCompletionsSharedHint": "Ne, jotka näkevät aktiviteetin, näkevät myös, mikä tavoite sillä saavutettiin. Tavoitteen arvo ja edistyminen pysyvät yksityisinä.",
+      "streakShared": "Näytä muille viikkoputkeni",
+      "streakSharedHint": "Ne, jotka avaavat profiilisi, näkevät putken, joka on laskettu heille näkyvistä aktiviteeteista.",
       "save": "Tallenna yksityisyys",
-      "saving": "Tallennetaan…",
       "saveSuccess": "Yksityisyysasetukset päivitetty",
       "saveError": "Yksityisyysasetuksia ei voitu päivittää. Yritä uudelleen."
     },
@@ -1253,34 +1384,18 @@
       "notDefined": "Ei määritetty",
       "unavailable": "Oletusvaruste ei ole vielä käytettävissä tililläsi.",
       "save": "Tallenna oletusvaruste",
-      "saving": "Tallennetaan…",
       "saveSuccess": "Oletusvaruste päivitetty",
       "saveError": "Oletusvarustetta ei voitu päivittää. Yritä uudelleen.",
       "error": {
         "title": "Oletusvarustetta ei voitu ladata",
-        "description": "Varusteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
-        "retry": "Yritä uudelleen"
+        "description": "Varusteidesi lataamisessa tapahtui virhe. Voit yrittää uudelleen."
       },
       "shoeActivities": "Kenkäaktiviteetit",
       "bikeActivities": "Pyöräaktiviteetit",
       "waterActivities": "Vesiaktiviteetit",
       "racquetActivities": "Mailapeliaktiviteetit",
       "snowActivities": "Lumiaktiviteetit",
-      "run": "Juoksu",
-      "trailRun": "Polkujuoksu",
-      "virtualRun": "Virtuaalijuoksu",
-      "walk": "Kävely",
-      "hike": "Vaellus",
-      "ride": "Pyöräily",
-      "mtbRide": "Maastopyöräily",
-      "gravelRide": "Soratiepyöräily",
-      "virtualRide": "Virtuaalipyöräily",
-      "ows": "Avovesiuinti",
-      "windsurf": "Purjelautailu",
-      "tennis": "Tennis",
-      "alpineSki": "Alppihiihto",
-      "nordicSki": "Maastohiihto",
-      "snowboard": "Lumilautailu"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Omat tiedot",
@@ -1326,7 +1441,8 @@
         "files_incomplete": "tietosi tuotiin, mutta joitakin tiedostoja puuttuu. Älä tuo uudelleen, koska se kaksinkertaistaisi tietosi.",
         "processing_failed": "jokin meni pieleen. Mitään ei tuotu, joten voit yrittää uudelleen.",
         "wrong_account": "arkisto vietiin toiselta tililtä. Mitään ei tuotu.",
-        "older_version": "arkisto vietiin Endurainin vanhemmalla versiolla. Mitään ei tuotu."
+        "older_version": "arkisto vietiin Endurainin vanhemmalla versiolla. Mitään ei tuotu.",
+        "newer_version": "arkisto vietiin Endurainin uudemmalla versiolla. Mitään ei tuotu; päivitä ensin tämä palvelin."
       }
     },
     "blockedUsers": {
@@ -1335,8 +1451,7 @@
       "empty": "Et ole estänyt ketään.",
       "unblock": "Poista esto",
       "unblockError": "Käyttäjän eston poistaminen epäonnistui. Yritä uudelleen.",
-      "loadError": "Estettyjen käyttäjien lataaminen epäonnistui.",
-      "retry": "Yritä uudelleen"
+      "loadError": "Estettyjen käyttäjien lataaminen epäonnistui."
     },
     "tabs": {
       "label": "Profiilin osiot",

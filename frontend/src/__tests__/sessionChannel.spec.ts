@@ -33,6 +33,7 @@ afterEach(() => {
   FakeBroadcastChannel.instances = []
 })
 
+// The channel name and the message are a public contract: docs/integrate/same-origin-apps.md.
 describe('sessionChannel', () => {
   it('tells a subscribed tab that the session ended in another tab', async () => {
     vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel)
@@ -49,14 +50,14 @@ describe('sessionChannel', () => {
     vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel)
     const { broadcastSessionEnded, onSessionEndedElsewhere } = await loadChannel()
     const here = vi.fn<() => void>()
-    const elsewhere = vi.fn<() => void>()
+    const elsewhere = vi.fn<(event: { data: unknown }) => void>()
     onSessionEndedElsewhere(here)
     const otherTab = new FakeBroadcastChannel('endurain:session')
     otherTab.onmessage = elsewhere
 
     broadcastSessionEnded()
 
-    expect(elsewhere).toHaveBeenCalledOnce()
+    expect(elsewhere).toHaveBeenCalledExactlyOnceWith({ data: 'session-ended' })
     expect(here).not.toHaveBeenCalled()
   })
 

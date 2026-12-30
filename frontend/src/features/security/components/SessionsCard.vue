@@ -7,17 +7,20 @@ import type { SecuritySession } from '@/features/security/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
-import { formatMediumDateTime } from '@/utils/datetime'
+import { clientAppLabel } from '@/utils/clientApp'
 import {
   useRevokeOtherSessionsMutation,
   useRevokeSessionMutation,
   useSessionsQuery,
   useSignOutEverywhereMutation,
 } from '@/features/security/composables/useSecurity'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * The Sessions card: the authenticated user's active sessions with a per-row
@@ -25,7 +28,8 @@ import {
  * (sign out to end it); revoke other devices in bulk via the change-password
  * form's "sign out other sessions" option.
  */
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 
 const { data, isPending, isError, refetch } = useSessionsQuery()
@@ -51,11 +55,6 @@ function sessionLabel(session: SecuritySession): string {
   const browser = [session.browser, session.browserVersion].filter(Boolean).join(' ')
   const os = [session.operatingSystem, session.operatingSystemVersion].filter(Boolean).join(' ')
   return [browser, os].filter(Boolean).join(' · ') || session.deviceType
-}
-
-/** Formats an ISO timestamp in the active locale, or `''` when unparseable. */
-function formatDate(iso: string): string {
-  return formatMediumDateTime(iso, locale.value)
 }
 
 function openRevoke(session: SecuritySession): void {
@@ -97,26 +96,23 @@ function confirmSignOutEverywhere(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('settings.security.sessions.title') }}</h2>
-        <p class="text-hint">{{ t('settings.security.sessions.subtitle') }}</p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button
-          v-if="otherSessionsCount > 0"
-          variant="outline"
-          size="sm"
-          @click="isRevokeOthersOpen = true"
-        >
-          {{ t('settings.security.sessions.revokeOthers') }}
-        </Button>
-        <Button variant="outline" size="sm" @click="isSignOutEverywhereOpen = true">
-          {{ t('settings.security.sessions.signOutEverywhere') }}
-        </Button>
-      </div>
-    </div>
+  <SectionCard
+    :title="t('settings.security.sessions.title')"
+    :description="t('settings.security.sessions.subtitle')"
+  >
+    <template #actions>
+      <Button
+        v-if="otherSessionsCount > 0"
+        variant="outlineDestructive"
+        size="sm"
+        @click="isRevokeOthersOpen = true"
+      >
+        {{ t('settings.security.sessions.revokeOthers') }}
+      </Button>
+      <Button variant="outlineDestructive" size="sm" @click="isSignOutEverywhereOpen = true">
+        {{ t('settings.security.sessions.signOutEverywhere') }}
+      </Button>
+    </template>
 
     <!-- Loading -->
     <div v-if="isPending" class="flex flex-col gap-2" aria-busy="true">
@@ -124,17 +120,19 @@ function confirmSignOutEverywhere(): void {
     </div>
 
     <!-- Error -->
-    <div v-else-if="isError" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.security.sessions.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => refetch()">
-        {{ t('settings.security.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="isError"
+      :title="t('settings.security.sessions.error')"
+      :retry-label="t('app.error.retry')"
+      @retry="refetch()"
+    />
 
     <!-- Empty -->
-    <p v-else-if="sessions.length === 0" class="text-hint">
-      {{ t('settings.security.sessions.empty') }}
-    </p>
+    <EmptyState
+      v-else-if="sessions.length === 0"
+      variant="filtered"
+      :title="t('settings.security.sessions.empty')"
+    />
 
     <!-- List -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
@@ -146,6 +144,9 @@ function confirmSignOutEverywhere(): void {
         <div class="flex min-w-0 items-center gap-3">
           <Monitor class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div class="min-w-0">
+            <p class="break-words text-item-title">
+              {{ clientAppLabel(session.app) ?? t('settings.security.sessions.unknownApp') }}
+            </p>
             <div class="flex min-w-0 items-center gap-2">
               <p class="text-body">{{ sessionLabel(session) }}</p>
               <Badge v-if="session.isCurrent" variant="secondary" class="shrink-0">
@@ -156,7 +157,7 @@ function confirmSignOutEverywhere(): void {
               {{ session.ipAddress }} ·
               {{
                 t('settings.security.sessions.lastActive', {
-                  date: formatDate(session.lastActivityAt),
+                  date: formatDateTime(session.lastActivityAt),
                 })
               }}
             </p>
@@ -182,8 +183,8 @@ function confirmSignOutEverywhere(): void {
       :title="t('settings.security.sessions.revokeTitle')"
       :description="t('settings.security.sessions.revokeBody')"
       :confirm-label="t('settings.security.sessions.revokeConfirm')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="revokeMutation.isPending.value"
       @confirm="confirmRevoke"
     />
@@ -193,8 +194,8 @@ function confirmSignOutEverywhere(): void {
       :title="t('settings.security.sessions.revokeOthersTitle')"
       :description="t('settings.security.sessions.revokeOthersBody')"
       :confirm-label="t('settings.security.sessions.revokeOthersConfirm')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="revokeOthersMutation.isPending.value"
       @confirm="confirmRevokeOthers"
     />
@@ -204,10 +205,10 @@ function confirmSignOutEverywhere(): void {
       :title="t('settings.security.sessions.signOutEverywhereTitle')"
       :description="t('settings.security.sessions.signOutEverywhereBody')"
       :confirm-label="t('settings.security.sessions.signOutEverywhereConfirm')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="signOutEverywhereMutation.isPending.value"
       @confirm="confirmSignOutEverywhere"
     />
-  </Card>
+  </SectionCard>
 </template>

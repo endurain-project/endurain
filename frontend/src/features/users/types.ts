@@ -1,4 +1,6 @@
 import type { Schemas } from '@/types'
+import type { WeeklyStreak } from '@/features/streaks/types'
+import type { ClientApp } from '@/utils/clientApp'
 
 /** Raw `UserRead` payload as returned by the backend (snake_case wire shape). */
 export type UserDto = Schemas['UserRead']
@@ -43,10 +45,11 @@ export type UserAccessType = Schemas['UserAccessType']
  * @property weightUnits - Weight units override, or `null` to follow `units`.
  * @property currency - Preferred currency.
  * @property firstDayOfWeek - First day of the week.
+ * @property dateFormat - Date format, or `null` to follow the language.
+ * @property timeFormat - Time format, or `null` to follow the language.
  * @property city - City, or `null`.
  * @property birthdate - Birthdate (ISO string), or `null`.
  * @property height - Height in centimetres, or `null`.
- * @property maxHeartRate - Max heart rate in bpm, or `null`.
  * @property photoPath - Backend-issued photo URL, or `null` when unset.
  * @property avatarUrl - Servable avatar URL derived from `photoPath`, or `null`.
  */
@@ -72,10 +75,11 @@ export interface ManagedUser {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
   city: string | null
   birthdate: string | null
   height: number | null
-  maxHeartRate: number | null
   photoPath: string | null
   avatarUrl: string | null
 }
@@ -116,6 +120,7 @@ export interface PublicUser {
  * @property monthActivityCount - Visible activity count for the current month.
  * @property followersCount - Accepted followers, or null when the network is private.
  * @property followingCount - Accepted followees, or null when the network is private.
+ * @property streak - The weekly streak, or null when the owner does not share it.
  */
 export interface UserProfileOverview {
   user: PublicUser
@@ -124,6 +129,7 @@ export interface UserProfileOverview {
   monthActivityCount: number
   followersCount: number | null
   followingCount: number | null
+  streak: WeeklyStreak | null
 }
 
 /**
@@ -174,10 +180,11 @@ export interface EditUserFields {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
   city: string | null
   birthdate: string | null
   height: number | null
-  maxHeartRate: number | null
 }
 
 /**
@@ -198,10 +205,11 @@ export interface CreateUserInput {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: Schemas['DateFormat'] | null
+  timeFormat: Schemas['TimeFormat'] | null
   city: string | null
   birthdate: string | null
   height: number | null
-  maxHeartRate: number | null
 }
 
 /** Raw `UserSessionsRead` payload as returned by the backend (snake_case). */
@@ -220,6 +228,7 @@ export type UserSessionDto = Schemas['UserSessionsRead']
  * @property createdAt - Session creation timestamp (ISO string).
  * @property lastActivityAt - Last activity timestamp (ISO string).
  * @property expiresAt - Expiry timestamp (ISO string).
+ * @property app - The app the session was signed in with, as the app names itself.
  * @property appRedirectUri - Redirect address of the native app the session was signed in through, or null.
  * @property isCurrent - Whether this is the caller's own session.
  */
@@ -234,6 +243,7 @@ export interface UserSession {
   createdAt: string
   lastActivityAt: string
   expiresAt: string
+  app: ClientApp
   appRedirectUri: string | null
   isCurrent: boolean
 }

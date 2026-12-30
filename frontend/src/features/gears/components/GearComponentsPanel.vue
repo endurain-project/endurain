@@ -142,26 +142,37 @@ function onFormError(message: string): void {
     :is-empty="components.length === 0"
     :error-title="t('gears.components.error.title')"
     :error-description="t('gears.components.error.description')"
-    :retry-label="t('gears.error.retry')"
+    :retry-label="t('app.error.retry')"
     @retry="() => componentsQuery.refetch()"
   >
     <template #header>
-      <div class="flex items-center justify-between gap-2 px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <h2 class="text-card-heading">{{ t('gears.components.title') }}</h2>
-        <Popover v-if="components.length > 0" v-model:open="isComponentFilterOpen">
-          <PopoverTrigger as-child>
-            <Button variant="outline" size="sm">
-              <Filter class="size-4" aria-hidden="true" />
-              {{ t('gears.filters') }}
-              <CountBadge :count="activeComponentFilterCount" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" class="w-56">
-            <Switch v-model="showInactiveComponents" class="w-full">
-              {{ t('gears.showInactive') }}
-            </Switch>
-          </PopoverContent>
-        </Popover>
+        <div class="flex flex-wrap gap-2">
+          <Popover v-if="components.length > 0" v-model:open="isComponentFilterOpen">
+            <PopoverTrigger as-child>
+              <Button variant="outline" size="sm">
+                <Filter class="size-4" aria-hidden="true" />
+                {{ t('gears.filters') }}
+                <CountBadge :count="activeComponentFilterCount" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" class="w-56">
+              <Switch v-model="showInactiveComponents" class="w-full">
+                {{ t('gears.showInactive') }}
+              </Switch>
+            </PopoverContent>
+          </Popover>
+          <Button
+            v-if="supportsComponents && componentsQuery.isSuccess.value"
+            variant="outline"
+            size="sm"
+            @click="openAddComponent"
+          >
+            <Plus class="size-4" aria-hidden="true" />
+            {{ t('gears.components.add') }}
+          </Button>
+        </div>
       </div>
     </template>
 
@@ -197,15 +208,6 @@ function onFormError(message: string): void {
         />
       </li>
     </ul>
-
-    <template #footer>
-      <div v-if="supportsComponents" class="p-3">
-        <Button variant="outline" size="sm" class="w-full" @click="openAddComponent">
-          <Plus class="size-4" aria-hidden="true" />
-          {{ t('gears.components.add') }}
-        </Button>
-      </div>
-    </template>
   </ListPanel>
 
   <GearComponentFormDialog
@@ -224,8 +226,8 @@ function onFormError(message: string): void {
     :title="t('gears.components.delete.title')"
     :description="t('gears.components.delete.body', { name: componentToDeleteName })"
     :confirm-label="t('gears.components.delete.confirm')"
-    :cancel-label="t('gears.components.delete.cancel')"
-    :close-label="t('gears.components.delete.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :pending="deleteComponentMutation.isPending.value"
     @confirm="confirmDeleteComponent"
   />

@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Az e-mail-cím megerősítése nincs bekapcsolva ezen a kiszolgálón.",
   "errorNotFound": "Nem találtunk fiókot ehhez a hivatkozáshoz.",
   "errorGeneral": "Nem sikerült megerősíteni az e-mail-címedet. Kérjük, próbáld újra.",
-  "retry": "Próbáld újra",
   "backToLogin": "Vissza a bejelentkezéshez",
   "resendTitle": "Új hivatkozásra van szükséged?",
   "resendBody": "Add meg a regisztrációhoz használt címet, és új megerősítő e-mailt küldünk, ha még megerősítésre vár.",

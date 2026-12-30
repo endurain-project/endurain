@@ -1,7 +1,7 @@
 """Activity collection for the profile data export.
 
 Streams the user's activities and their components (laps, sets, streams, workout steps, media
-records) into the export archive a page, a batch or an activity at a time, so memory stays bounded
+records) into the export archive a batch or an activity at a time, so memory stays bounded
 however many activities the user has. The retained source files and the media blobs are read from
 storage after the export's read transaction is committed.
 """
@@ -28,8 +28,8 @@ logger = core_logger.get_logger(__name__)
 def export_profile(ctx: users_profile_contracts.ProfileExportContext) -> users_profile_contracts.ExportFiles | None:
     """Write the user's activities and their components into the archive.
 
-    The activities are read a page at a time and written as they arrive, so no more than one page
-    is held, however many the user has. A page that cannot be read fails the export: skipping it
+    The activities are read a batch at a time and written as they arrive, so no more than one batch
+    is held, however many the user has. A batch that cannot be read fails the export: skipping it
     would leave activities out of an archive that still reports itself complete.
 
     Args:
@@ -74,60 +74,37 @@ def _report_zero_counts(counts: dict[str, int]) -> None:
     counts["activity_files"] = 0
     counts["media"] = 0
     for contributor in activities_contributor_registry.profile_activity_contributors():
-        if contributor.export is not None:
-            counts[contributor.count_key] = 0
+        counts[contributor.count_key] = 0
 
 
 def _iter_activity_batches(
     activity_ids: list[uuid.UUID], ctx: users_profile_contracts.ProfileExportContext
 ) -> Iterator[list[activity_schema.ActivityRead]]:
-    """Yield the user's activities a page at a time, recording each activity's id.
+    """Yield the user's activities a batch at a time, recording each activity's id.
+
+    Which activities are exported is decided by one query before the first batch, so an activity added or deleted
+    while the batches are read never moves another one out of the export or into it twice. One deleted before its
+    batch is read is left out.
 
     Args:
         activity_ids: Receives the id of every activity read, so the caller keeps ids and not rows.
         ctx: The export context.
 
     Yields:
-        One page of activities.
+        One batch of activities, without their sources, which have an archive entry of their own.
     """
-    batch_size = ctx.batch_size
-    offset = 0
-    while batch := _get_activities_batch(ctx.user_id, offset, batch_size, ctx.db):
-        offset += batch_size
-        activity_ids.extend(activity.id for activity in batch if activity.id is not None)
-        ctx.check_memory(f"activity batch {offset // batch_size}")
+    listed = activity_integration.list_user_activity_ids(ctx.user_id, ctx.db)
+    for number, start in enumerate(range(0, len(listed), ctx.batch_size), 1):
+        read = activity_integration.get_user_activities_by_ids(
+            ctx.user_id, listed[start : start + ctx.batch_size], ctx.db
+        )
+        activity_ids.extend(activity.id for activity in read if activity.id is not None)
+        ctx.check_memory(f"activity batch {number}")
         logger.debug(
             "Collected a batch of activities",
-            extra=core_logger.context(batch_count=len(batch), total_count=len(activity_ids)),
+            extra=core_logger.context(batch_count=len(read), total_count=len(activity_ids)),
         )
-        yield batch
-
-
-def _get_activities_batch(
-    user_id: uuid.UUID, offset: int, limit: int, db: Session
-) -> list[activity_schema.ActivityRead]:
-    """Get batch of activities using pagination.
-
-    Args:
-        user_id: ID of the user whose activities are read.
-        offset: Offset for pagination.
-        limit: Number of items per batch.
-        db: Database session.
-
-    Returns:
-        List of activity objects for the batch, without their sources.
-    """
-    # Convert offset to page number (1-based indexing)
-    page_number = (offset // limit) + 1
-
-    activities = activity_integration.list_user_activities_page(
-        user_id,
-        db,
-        page_number=page_number,
-        num_records=limit,
-    )
-    # The sources have an archive entry of their own.
-    return [activity.model_copy(update={"sources": []}) for activity in activities]
+        yield [activity.model_copy(update={"sources": []}) for activity in read]
 
 
 def _write_activity_components(
@@ -143,8 +120,6 @@ def _write_activity_components(
         activity_ids: IDs of the exported activities.
     """
     for contributor in activities_contributor_registry.profile_activity_contributors():
-        if contributor.export is None:
-            continue
         if contributor.split:
             _write_component_split(
                 ctx, contributor.count_key, contributor.archive_path, contributor.export, activity_ids
@@ -156,7 +131,7 @@ def _write_activity_components(
                 contributor.archive_path,
                 contributor.export,
                 activity_ids,
-                # Smaller batches than the activities' own pages
+                # Smaller batches than the activities' own
                 batch_size=ctx.batch_size // 2,
             )
 
@@ -263,7 +238,7 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
         ctx.db.rollback()
         for activity_id in batch:
             ref = refs.get(file_ids[activity_id]) if activity_id in file_ids else None
-            stored = activity_file_storage_integration.read_file(activity_id, ref, ctx.storage)
+            stored = activity_file_storage_integration.read_file(ref, ctx.storage) if ref is not None else None
             if stored is None:
                 continue
             extension, data = stored

@@ -3,9 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import DefaultGearForm from '@/features/profile/components/DefaultGearForm.vue'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   useDefaultGearQuery,
@@ -32,12 +31,10 @@ function retry(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.profile.defaultGear.title') }}</h2>
-      <p class="text-body">{{ t('settings.profile.defaultGear.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.profile.defaultGear.title')"
+    :description="t('settings.profile.defaultGear.subtitle')"
+  >
     <div
       v-if="isLoading"
       class="grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3"
@@ -53,14 +50,9 @@ function retry(): void {
       v-else-if="isError"
       :title="t('settings.profile.defaultGear.error.title')"
       :description="t('settings.profile.defaultGear.error.description')"
+      :retry-label="t('app.error.retry')"
       @retry="retry"
-    >
-      <template #action="{ retry: onRetry }">
-        <Button variant="outline" @click="onRetry">
-          {{ t('settings.profile.defaultGear.error.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+    />
 
     <!-- Keyed on the version: a refetch that changes it rebuilds the form, so its If-Match is the one it shows. -->
     <DefaultGearForm
@@ -71,5 +63,5 @@ function retry(): void {
     />
 
     <p v-else class="text-body">{{ t('settings.profile.defaultGear.unavailable') }}</p>
-  </Card>
+  </SectionCard>
 </template>

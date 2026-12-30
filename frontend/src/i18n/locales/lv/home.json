@@ -1,5 +1,9 @@
 {
   "addActivity": "Pievienot aktivitāti",
+  "addActivityMenu": {
+    "upload": "Augšupielādēt failu",
+    "manual": "Manuāla ievade"
+  },
   "upload": {
     "uploading": "Notiek augšupielāde…",
     "success": "Aktivitāte veiksmīgi augšupielādēta",
@@ -24,12 +28,9 @@
     "scopeLabel": "Plūsmas tvērums",
     "myActivities": "Manas aktivitātes",
     "following": "Sekoju",
-    "loadMore": "Ielādēt vairāk",
-    "loading": "Notiek ielāde…",
     "error": {
       "title": "Neizdevās ielādēt aktivitātes",
-      "description": "Ielādējot plūsmu, kaut kas nogāja greizi.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot plūsmu, kaut kas nogāja greizi."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Burāšana",
     "snow_shoeing": "Pastaiga ar sniega kurpēm",
     "inline_skating": "Skrituļslīdošana",
+    "climbing": "Kāpšana",
+    "kitesurf": "Kaitsērfings",
     "other": "Citi"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Nav iestatītu mērķu",
       "description": "Iestatiet mērķus iestatījumos, lai šeit sekotu savam progresam."
+    }
+  },
+  "streak": {
+    "title": "Nedēļas sērija",
+    "current": "Pašreizējā sērija",
+    "weeks": "{count} nedēļu | {count} nedēļa | {count} nedēļas",
+    "personalBest": "Personīgais rekords",
+    "loadError": "Neizdevās ielādēt jūsu sēriju",
+    "day": {
+      "none": "{day}: nav aktivitāšu",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivitātes, pēdējā: {type} | {day}: {count} aktivitāte, pēdējā: {type} | {day}: {count} aktivitātes, pēdējā: {type}"
+    },
+    "days": {
+      "met": "Šīs nedēļas mērķis sasniegts: {count} aktīvu dienu | Šīs nedēļas mērķis sasniegts: {count} aktīva diena | Šīs nedēļas mērķis sasniegts: {count} aktīvas dienas",
+      "progress": "{done} no {target} dienām šonedēļ | {done} no {target} dienas šonedēļ | {done} no {target} dienām šonedēļ",
+      "atRisk": "Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvu dienu | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīva diena | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvas dienas",
+      "weekMet": "Nedēļa no {date}: {count} aktīvu dienu, mērķis sasniegts | Nedēļa no {date}: {count} aktīva diena, mērķis sasniegts | Nedēļa no {date}: {count} aktīvas dienas, mērķis sasniegts",
+      "weekMissed": "Nedēļa no {date}: {count} aktīvu dienu | Nedēļa no {date}: {count} aktīva diena | Nedēļa no {date}: {count} aktīvas dienas"
+    },
+    "activities": {
+      "met": "Šīs nedēļas mērķis sasniegts: {count} aktivitātes | Šīs nedēļas mērķis sasniegts: {count} aktivitāte | Šīs nedēļas mērķis sasniegts: {count} aktivitātes",
+      "progress": "{done} no {target} aktivitātēm šonedēļ | {done} no {target} aktivitātes šonedēļ | {done} no {target} aktivitātēm šonedēļ",
+      "atRisk": "Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktivitātes | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktivitāte | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktivitātes",
+      "weekMet": "Nedēļa no {date}: {count} aktivitātes, mērķis sasniegts | Nedēļa no {date}: {count} aktivitāte, mērķis sasniegts | Nedēļa no {date}: {count} aktivitātes, mērķis sasniegts",
+      "weekMissed": "Nedēļa no {date}: {count} aktivitātes | Nedēļa no {date}: {count} aktivitāte | Nedēļa no {date}: {count} aktivitātes"
+    },
+    "longest": {
+      "none": "Sērijas vēl nav. Reģistrējiet aktivitāti, lai to sāktu!",
+      "range": "Garākā sērija: {weeks} (nedēļas no {start} līdz {end})"
+    },
+    "history": {
+      "label": "Pēdējās nedēļas",
+      "weeksAgo": "pirms {count} nedēļām"
     }
   }
 }

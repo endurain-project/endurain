@@ -10,10 +10,10 @@ import type {
 } from '@/features/activities/utils/activityListColumns'
 import type { FormattedMetric, Units } from '@/features/activities/utils/format'
 
+import RecordIcon from '@/features/activities/components/RecordIcon.vue'
 import { NA_METRIC } from '@/features/activities/utils/activityListColumns'
 import { useUnitFormat } from '@/composables/useUnitFormat'
-import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import {
   activityTypeIsDistanceBased,
   activityTypeUsesPace,
@@ -27,6 +27,7 @@ import {
   formatSpeed,
 } from '@/features/activities/utils/format'
 import { formatCalories } from '@/features/activities/utils/metrics'
+import { rankLabelKey, recordLabelKey } from '@/features/activities/utils/records'
 import { formatNumber } from '@/utils/formatNumber'
 
 /**
@@ -36,21 +37,19 @@ import { formatNumber } from '@/utils/formatNumber'
  * calories/avg-HR column) that line up with the list's column header. Columns
  * that don't apply to a session (e.g. distance for a gym workout) render an em
  * dash so the remaining columns stay aligned. On mobile the columns collapse
- * into a single compact summary line. The like and comment counts follow when the activity carries
- * them.
+ * into a single compact summary line. The page places the likes and comments in the slot below them.
  */
 const props = defineProps<{
   /** The activity to render. */
   activity: ActivitySummary
-  /** The viewer's user id, or `null` when unauthenticated. */
-  currentUserId: string | null
   /** The viewer's unit system. */
   units: Units
   /** The columns to render, shared with the list header so they line up. */
   columns: readonly ActivityMetricColumn[]
 }>()
 
-const { locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { unitLabel, formatMetric } = useUnitFormat()
 
 const presentation = computed(() => presentActivityType(props.activity.activityType))
@@ -59,11 +58,16 @@ const usesPace = computed(() => activityTypeUsesPace(props.activity.activityType
 
 /** The localized start date, or `null` when the activity has no/invalid time. */
 const dateLabel = computed(
-  () =>
-    formatZonedDateTime(props.activity.startTime, props.activity.timezone, locale.value, {
-      dateStyle: 'medium',
-    }) || null,
+  () => formatDate(props.activity.startTime, props.activity.timezone) || null,
 )
+
+/** The place the activity took that says the most, or `null` when it took none. */
+const recordLabel = computed(() => {
+  const record = props.activity.personalRecords[0]
+  return record
+    ? `${t(rankLabelKey(record.rankWhenSet))} · ${t(recordLabelKey(record.recordType))}`
+    : null
+})
 
 /** "City, Country" (whichever parts are present), or `null`. */
 const locationLabel = computed(() => {
@@ -149,12 +153,18 @@ const mobileSummary = computed(() => {
           <component :is="presentation.icon" class="size-6" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
-          <RouterLink
-            :to="{ name: 'activity', params: { id: activity.id } }"
-            class="block truncate font-medium text-foreground hover:underline"
-          >
-            {{ activity.name }}
-          </RouterLink>
+          <div class="flex items-center gap-1.5">
+            <RouterLink
+              :to="{ name: 'activity', params: { id: activity.id } }"
+              class="truncate font-medium text-foreground hover:underline"
+            >
+              {{ activity.name }}
+            </RouterLink>
+            <span v-if="recordLabel" :title="recordLabel" class="shrink-0">
+              <RecordIcon :rank="activity.personalRecords[0]!.rankWhenSet" class="size-4" />
+              <span class="sr-only">{{ recordLabel }}</span>
+            </span>
+          </div>
           <p v-if="dateLabel || locationLabel" class="truncate text-hint">
             <span v-if="dateLabel">{{ dateLabel }}</span>
             <span v-if="dateLabel && locationLabel"> · </span>
@@ -185,6 +195,6 @@ const mobileSummary = computed(() => {
         </div>
       </div>
     </div>
-    <ActivitySocialBar :activity="activity" :current-user-id="currentUserId" />
+    <slot />
   </div>
 </template>

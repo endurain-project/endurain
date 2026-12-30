@@ -66,11 +66,15 @@ export function buildGpx(name: string): string {
  */
 export async function uploadActivity(page: Page, name: string) {
   await page.goto('/')
-  await page.locator('input[type="file"]').setInputFiles({
-    name: 'run.gpx',
-    mimeType: 'application/gpx+xml',
-    buffer: Buffer.from(buildGpx(name)),
-  })
+  // The bottom bar, hidden at this width, has an input of its own.
+  await page
+    .getByRole('main')
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name: 'run.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(buildGpx(name)),
+    })
   const link = page.getByRole('link', { name: new RegExp(name) }).first()
   await expect(link).toBeVisible({ timeout: 60_000 })
   await link.click()

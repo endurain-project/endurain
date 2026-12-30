@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profil nije moguće učitati",
-    "description": "Nešto je pošlo naopako prilikom učitavanja ovog profila.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nešto je pošlo naopako prilikom učitavanja ovog profila."
   },
   "editProfile": "Izmeni profil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktivnosti",
+    "records": "Rekordi",
     "following": "Pratim",
     "followers": "Pratioci"
   },
   "activitiesError": {
     "title": "Nije moguće učitati aktivnosti",
-    "description": "Nešto je pošlo naopako prilikom učitavanja aktivnosti.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nešto je pošlo naopako prilikom učitavanja aktivnosti."
   },
   "listError": {
     "title": "Listu nije moguće učitati",
-    "description": "Nešto je pošlo naopako. Pokušajte ponovo.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nešto je pošlo naopako. Pokušajte ponovo."
   },
   "follow": {
     "follow": "Prati",
@@ -40,8 +38,6 @@
     "following": "Pratim",
     "withdraw": "Povuci zahtev",
     "unfollow": "Otprati",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "followError": "Nije moguće poslati zahtev za praćenje.",
     "unfollowError": "Nije moguće ažurirati zahtev za praćenje.",
     "confirmCancelTitle": "Povuci zahtev",
@@ -54,8 +50,6 @@
     "decline": "Odbij",
     "remove": "Ukloni",
     "unfollow": "Otprati",
-    "cancel": "Otkaži",
-    "close": "Zatvori",
     "accepted": "Prihvaćeno",
     "pending": "Na čekanju",
     "acceptError": "Nije moguće prihvatiti zahtev.",

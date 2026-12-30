@@ -18,7 +18,7 @@ The feature freeze has finally come to an end, and the foundation is set for fut
 
 Do you have a cool photo you would like to have featured on Endurain's login page for a release? You can submit it now via an issue.
 
-I think that in the next version Endurain will switch to CalVer, so the next release will be 2027-01-0. What do you think?
+I think that in the next version Endurain will switch to CalVer, so the next release will be 2027.1.0. What do you think?
 
 Some details below.
 

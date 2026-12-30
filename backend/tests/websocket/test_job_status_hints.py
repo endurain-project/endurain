@@ -12,10 +12,11 @@ import pytest
 
 import modules.activities.activity.bulk_edit_constants as bulk_edit_constants
 import modules.activities.activity.bulk_edit_state_store as bulk_edit_state_store
-import modules.garmin.constants as garmin_constants
-import modules.garmin.sync_state_store as garmin_sync_state_store
-import modules.strava.constants as strava_constants
-import modules.strava.sync_state_store as strava_sync_state_store
+import modules.health.health_ingestion.sync_state_store as health_ingestion_sync_state_store
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.garmin.sync_state_store as garmin_sync_state_store
+import modules.integrations.strava.constants as strava_constants
+import modules.integrations.strava.sync_state_store as strava_sync_state_store
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.export_state_store as export_state_store
 import modules.users.users_profile.import_state_store as import_state_store
@@ -37,11 +38,12 @@ def _hint(job_id: uuid.UUID, kind: str) -> tuple[str, dict[str, str]]:
 
 def _sync_cases():
     garmin = garmin_sync_state_store.GarminSyncStateStore
+    health = health_ingestion_sync_state_store.HealthSyncStateStore
     strava = strava_sync_state_store.StravaSyncStateStore
     bulk_edit = bulk_edit_state_store.ActivityBulkEditStateStore
     return [
         pytest.param(garmin, garmin_constants.SyncKind.GEAR, "garmin_sync_gear", id="garmin-gear"),
-        pytest.param(garmin, garmin_constants.SyncKind.HEALTH, "garmin_sync_health", id="garmin-health"),
+        pytest.param(health, "garmin.range", "health_sync", id="health"),
         pytest.param(strava, strava_constants.SyncKind.GEAR, "strava_gear", id="strava-gear"),
         pytest.param(strava, strava_constants.SyncKind.LINK, "strava_link", id="strava-link"),
         pytest.param(strava, strava_constants.SyncKind.UNLINK, "strava_unlink", id="strava-unlink"),

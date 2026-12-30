@@ -375,6 +375,39 @@ class TestAnActivityOfUnknownOrigin:
             make_source(db, mine, kind="unknown")
 
 
+class TestAManualSource:
+    def test_it_stores_with_no_identity_and_identifies_nothing(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+        other = make_activity_at(db, owner.id, _LATER, source=activity_contracts.MANUAL_SOURCE)
+
+        row = db.scalars(
+            select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == mine.id)
+        ).one()
+        assert (row.kind, row.external_id, row.file_sha256, row.session_start, row.precedence, row.channel) == (
+            "manual",
+            None,
+            None,
+            None,
+            activity_constants.SOURCE_PRECEDENCE_MANUAL,
+            activity_constants.SOURCE_CHANNEL_MANUAL,
+        )
+        assert _kinds(db, other.id) == [("manual", -1)]
+        assert activity_source_crud.get_activity_id_by_source(owner.id, activity_contracts.MANUAL_SOURCE, db) is None
+
+    def test_an_activity_has_at_most_one_manual_source(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+
+        with pytest.raises(sa_exc.IntegrityError):
+            make_source(db, mine, kind="manual", precedence=-1, channel="manual")
+
+    @pytest.mark.parametrize("identity", [{"external_id": "7"}, {"file_sha256": _SHA}], ids=["external_id", "file"])
+    def test_an_identity_is_refused(self, db, owner, identity):
+        mine = make_activity_at(db, owner.id, DEFAULT_START)
+
+        with pytest.raises(sa_exc.IntegrityError):
+            make_source(db, mine, kind="manual", precedence=-1, channel="manual", **identity)
+
+
 class TestRegroupingLegs:
     def _legacy_legs(self, db, owner):
         legs = []
@@ -387,7 +420,7 @@ class TestRegroupingLegs:
     def _parent(owner_id, **source):
         return make_parsed_activity(
             owner_id,
-            source=activity_contracts.ImportSource(channel="reprocess", **source),
+            source=activity_contracts.ImportSource(channel="garmin_sync", **source),
             activity_type=activity_constants.ActivityType.MULTISPORT.stored,
         )
 
@@ -425,6 +458,62 @@ class TestRegroupingLegs:
         ).activities
 
         assert again.id == parent.id
+
+
+def _primary(db, activity_id: uuid.UUID) -> list[str]:
+    return [source.kind for source in activity_crud.get_activity_by_id(activity_id, db).sources if source.is_primary]
+
+
+class TestThePrimarySource:
+    def test_a_strava_activity_attached_to_one_entered_by_hand_does_not_become_it(self, db, owner):
+        mine = make_activity_at(
+            db, owner.id, DEFAULT_START, activity_type=_Run.stored, source=activity_contracts.MANUAL_SOURCE
+        )
+        strava = activity_contracts.NewSource("strava", "777", None, None, activity_constants.SOURCE_PRECEDENCE_API)
+
+        assert ingestion_service.attach_if_same_effort(
+            owner.id, strava, _Run.stored, DEFAULT_START, DEFAULT_START + timedelta(hours=1), db
+        )
+
+        assert _kinds(db, mine.id) == [("manual", -1), ("strava", 0)]
+        assert _primary(db, mine.id) == ["manual"]
+
+    def test_a_source_that_supplies_the_data_replaces_it(self, db, owner):
+        activity = make_activity(db, owner.id, garminconnect_activity_id=8)
+        source = activity_contracts.NewSource("file", None, _SHA, None, activity_constants.SOURCE_PRECEDENCE_API)
+
+        read = activity_integration.attach_source(activity.id, owner.id, source, db, is_primary=True)
+
+        assert [entry.kind for entry in read.sources if entry.is_primary] == ["file"]
+        assert _primary(db, activity.id) == ["file"]
+
+    def test_unlinking_strava_hands_it_to_the_best_source_left(self, db, owner):
+        activity = make_activity(db, owner.id, strava_activity_id=42)
+        make_source(db, activity, kind="file", file_sha256=_SHA, precedence=1)
+        make_source(db, activity, kind="garmin", external_id="8")
+        assert _primary(db, activity.id) == ["strava"]
+
+        activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=10)
+
+        assert _primary(db, activity.id) == ["garmin"]
+
+    def test_of_two_equals_that_arrived_together_it_is_the_file(self, db, owner):
+        activity = make_activity(db, owner.id, strava_activity_id=42)
+        # Stored first, so its id is the lower one.
+        make_source(db, activity, kind="garmin", external_id="8")
+        make_source(db, activity, kind="file", file_sha256=_SHA)
+
+        activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=10)
+
+        assert _primary(db, activity.id) == ["file"]
+
+    def test_an_activity_has_at_most_one(self, db, owner):
+        activity = make_activity(db, owner.id, strava_activity_id=42)
+        source = make_source(db, activity, kind="file", file_sha256=_SHA)
+        source.is_primary = True
+
+        with pytest.raises(sa_exc.IntegrityError):
+            db.flush()
 
 
 class TestLeavingTheOwnerOnlyRule:
@@ -504,6 +593,22 @@ class TestTheChannelOfAProviderSource:
         bulk = self._source("garmin", activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
 
         assert activity_source_crud.to_orm(owner.id, bulk).channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT
+
+
+class TestTheOrderOfAnActivitysSources:
+    def test_sources_staged_in_one_transaction_are_read_back_in_staging_order(self, db, owner):
+        activity = make_activity(db, owner.id)
+        ids = [str(1000 + n) for n in range(8)]
+        for external_id in ids:
+            source = activity_contracts.NewSource(
+                "strava", external_id, None, None, activity_constants.SOURCE_PRECEDENCE_API, None
+            )
+            assert activity_source_crud.add_source_if_absent(activity.id, owner.id, source, db)
+        db.expire_all()
+
+        read = db.get(activity_models.Activity, activity.id)
+
+        assert [source.external_id for source in read.sources if source.kind == "strava"] == ids
 
 
 class TestAttachingASource:

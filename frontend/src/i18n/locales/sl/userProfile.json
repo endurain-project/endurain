@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profila ni bilo mogoče naložiti",
-    "description": "Med nalaganjem tega profila je prišlo do napake.",
-    "retry": "Poskusi znova"
+    "description": "Med nalaganjem tega profila je prišlo do napake."
   },
   "editProfile": "Uredi profil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktivnosti",
+    "records": "Rekordi",
     "following": "Sledim",
     "followers": "Sledilci"
   },
   "activitiesError": {
     "title": "Aktivnosti ni bilo mogoče naložiti",
-    "description": "Med nalaganjem aktivnosti je prišlo do napake.",
-    "retry": "Poskusi znova"
+    "description": "Med nalaganjem aktivnosti je prišlo do napake."
   },
   "listError": {
     "title": "Seznam ni bilo mogoče naložiti",
-    "description": "Prišlo je do napake. Prosim, poskusi znova.",
-    "retry": "Poskusi znova"
+    "description": "Prišlo je do napake. Prosim, poskusi znova."
   },
   "follow": {
     "follow": "Sledi",
@@ -40,8 +38,6 @@
     "following": "Sledim",
     "withdraw": "Umakni zahtevo",
     "unfollow": "Nehaj slediti",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "followError": "Zahteve za sledenje ni bilo mogoče poslati.",
     "unfollowError": "Zahteve za sledenje ni bilo mogoče posodobiti.",
     "confirmCancelTitle": "Umakni zahtevo",
@@ -54,8 +50,6 @@
     "decline": "Zavrni",
     "remove": "Odstrani",
     "unfollow": "Nehaj slediti",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "accepted": "Sprejeto",
     "pending": "V teku",
     "acceptError": "Zahteve ni bilo mogoče sprejeti.",

@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Nu am putut încărca rezumatul",
-    "description": "Ceva nu a mers bine la încărcarea statisticilor tale. Verifică-ți conexiunea și încearcă din nou.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea statisticilor tale. Verifică-ți conexiunea și încearcă din nou."
   }
 }

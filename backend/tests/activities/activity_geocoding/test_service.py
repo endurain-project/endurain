@@ -300,16 +300,16 @@ class TestBackfill:
         assert calls == 1
         assert stored == 2 and _place(db, first)[0] == "Lisbon" and _place(db, second)[0] == "Lisbon"
 
-    def test_a_pass_makes_no_more_lookups_than_its_budget_and_the_next_pass_carries_on(
+    def test_a_pass_stops_once_its_time_budget_is_spent_and_the_next_pass_carries_on(
         self, db, owner, geocoder, geocoding_server, clock
     ):
         for day in range(3):
             _activity(db, owner, _LISBON, day)
 
-        first = geocoding_service.backfill_missing_activity_locations(geocoder, clock, db, max_lookups=2)
-        second = geocoding_service.backfill_missing_activity_locations(geocoder, clock, db, max_lookups=2)
+        first = geocoding_service.backfill_missing_activity_locations(geocoder, clock, db, time_budget=0.0)
+        rest = geocoding_service.backfill_missing_activity_locations(geocoder, clock, db)
 
-        assert (first, second, len(geocoding_server.requests)) == (2, 1, 3)
+        assert (first, rest, len(geocoding_server.requests)) == (1, 2, 3)
 
     def test_a_pass_with_nothing_to_locate_asks_the_service_nothing(self, db, geocoder, geocoding_server, clock):
         assert geocoding_service.backfill_missing_activity_locations(geocoder, clock, db) == 0

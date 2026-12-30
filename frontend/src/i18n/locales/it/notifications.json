@@ -8,8 +8,6 @@
   "dismiss": "Ignora notifica",
   "dismissError": "Impossibile ignorare la notifica. Riprova.",
   "seeAll": "Vedi tutte",
-  "loadMore": "Carica altre",
-  "loading": "Caricamento…",
   "badge": "{count} notifica non letta | {count} notifiche non lette",
   "empty": {
     "title": "Sei in pari",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Impossibile caricare le notifiche",
-    "description": "Si è verificato un errore durante il caricamento delle notifiche.",
-    "retry": "Riprova"
+    "description": "Si è verificato un errore durante il caricamento delle notifiche."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Nuovo commento",
       "body": "{name} ({'@'}{username}) ha commentato la tua attività."
     },
+    "personalRecord": {
+      "title": "Nuovo record personale",
+      "body": "Il tuo miglior risultato finora: {record}",
+      "bodyMore": "Il tuo miglior risultato finora: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nuova richiesta di follow",
       "body": "{name} ({'@'}{username}) vuole seguirti."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect richiede attenzione",
-      "body": "La tua sessione Garmin Connect è scaduta. Ricollegala per continuare la sincronizzazione."
+      "body": "La tua sessione Garmin Connect è scaduta. Ricollegala per continuare la sincronizzazione.",
+      "bodyApiKey": "La tua chiave API personale di Garmin Connect è scaduta o è stata eliminata. Crea una nuova chiave e collega di nuovo."
     },
     "stravaTokenExpired": {
       "title": "Strava richiede la tua attenzione",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Password reimpostata",
-        "body": "La tua password è stata reimpostata tramite un link di reimpostazione. Se non sei stato tu, reimpostala di nuovo e controlla le impostazioni di sicurezza. Any API keys were revoked and any pending email change was cancelled."
+        "body": "La tua password è stata reimpostata tramite un link di reimpostazione. Se non sei stato tu, reimpostala di nuovo e controlla le impostazioni di sicurezza. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "La tua password è stata reimpostata tramite un link di reimpostazione. Se non sei stato tu, reimpostala di nuovo e controlla le impostazioni di sicurezza. Any API keys were revoked and any pending email change was cancelled. I provider di accesso collegati all'account sono stati rimossi. Possono essere collegati di nuovo in Impostazioni → Sicurezza."
       },
       "passwordSetByAdmin": {
         "title": "Password impostata da un amministratore",
-        "body": "Un amministratore ha impostato una nuova password per il tuo account. Se non te lo aspettavi, contatta il tuo amministratore. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Un amministratore ha impostato una nuova password per il tuo account. Se non te lo aspettavi, contatta il tuo amministratore. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Un amministratore ha impostato una nuova password per il tuo account. Se non te lo aspettavi, contatta il tuo amministratore. Any API keys were revoked and any pending email change was cancelled. I provider di accesso collegati all'account sono stati rimossi. Possono essere collegati di nuovo in Impostazioni → Sicurezza."
       },
       "mfaEnabled": {
         "title": "Autenticazione a due fattori attivata",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Notifica",
       "body": "Hai una nuova notifica."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Attività recuperate",
+        "body": "Le attività di {provider} dal {start} al {end} sono state recuperate."
+      },
+      "activitiesFailed": {
+        "title": "Impossibile recuperare le attività",
+        "body": "Impossibile recuperare le attività di {provider} dal {start} al {end}."
+      },
+      "healthSucceeded": {
+        "title": "Dati sulla salute recuperati",
+        "body": "I dati sulla salute di {provider} dal {start} al {end} sono stati recuperati."
+      },
+      "healthFailed": {
+        "title": "Impossibile recuperare i dati sulla salute",
+        "body": "Impossibile recuperare i dati sulla salute di {provider} dal {start} al {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importazione completata",
+        "body": "File importati: {imported}. Già presenti: {skipped}. Non riusciti: {failed}."
+      },
+      "failed": {
+        "title": "Importazione non riuscita"
+      }
     }
   }
 }

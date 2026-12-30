@@ -1,3 +1,4 @@
+import { withTimeout } from '@/lib/abortSignal'
 import { apiFetch } from '@/services/http'
 import type { Schemas } from '@/types'
 
@@ -7,6 +8,9 @@ const LATEST_RELEASE_URL = 'https://api.github.com/repos/endurain-project/endura
 /** The GitHub API endpoint listing recent releases (includes pre-releases). */
 const RELEASES_LIST_URL =
   'https://api.github.com/repos/endurain-project/endurain/releases?per_page=10'
+
+/** How long a request to GitHub may take before the update status counts as unknown. */
+const GITHUB_TIMEOUT_MS = 10_000
 
 /** The backend `/about` payload. */
 export type AboutResponse = Schemas['AboutResponse']
@@ -45,12 +49,14 @@ export async function fetchBackendVersion(signal?: AbortSignal): Promise<string>
  *
  * @param signal - Optional abort signal forwarded from TanStack Query.
  * @returns The latest version string (e.g. `"0.21.0"`), or `null` when the
- *   request fails (network offline, rate-limited, etc.) — callers treat `null`
+ *   request fails (network offline, no answer in time, rate-limited, etc.) — callers treat `null`
  *   as "update status unknown".
  */
 export async function fetchLatestRelease(signal?: AbortSignal): Promise<string | null> {
   try {
-    const res = await fetch(LATEST_RELEASE_URL, { signal })
+    const res = await fetch(LATEST_RELEASE_URL, {
+      signal: withTimeout(signal, GITHUB_TIMEOUT_MS),
+    })
     if (!res.ok) return null
     const data = (await res.json()) as GitHubRelease
     if (data.prerelease) return null
@@ -73,7 +79,9 @@ export async function fetchLatestRelease(signal?: AbortSignal): Promise<string |
  */
 export async function fetchLatestPreRelease(signal?: AbortSignal): Promise<string | null> {
   try {
-    const res = await fetch(RELEASES_LIST_URL, { signal })
+    const res = await fetch(RELEASES_LIST_URL, {
+      signal: withTimeout(signal, GITHUB_TIMEOUT_MS),
+    })
     if (!res.ok) return null
     const data = (await res.json()) as GitHubRelease[]
     const found = data.find((r) => r.prerelease)

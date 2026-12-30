@@ -18,12 +18,16 @@ from core.database import Base
 class HealthWater(core_sync.UpdatedAtMixin, Base):
     """User daily water intake tracking data.
 
+    A user has one row per date and data source: each source keeps its own record, and the
+    user's order of sources decides which one is the day's value.
+
     Attributes:
         id: Primary key, a random UUID.
         user_id: Foreign key referencing users.id.
         date: Calendar date for the water intake record.
         amount_ml: Total water consumed in milliliters.
-        source: Source of the water intake data.
+        source: Kind of the data source: ``manual``, ``garmin`` or ``client``.
+        data_source_id: Foreign key referencing health_data_sources.id.
 
     Table:
         health_water
@@ -31,7 +35,7 @@ class HealthWater(core_sync.UpdatedAtMixin, Base):
 
     __tablename__ = "health_water"
     __table_args__ = (
-        UniqueConstraint("user_id", "date", name="uq_health_water_user_date"),
+        UniqueConstraint("user_id", "date", "data_source_id", name="uq_health_water_user_date_source"),
         Index("ix_health_water_user_updated_at_id", "user_id", "updated_at", "id"),
     )
 
@@ -58,6 +62,12 @@ class HealthWater(core_sync.UpdatedAtMixin, Base):
         server_default="manual",
         default="manual",
         comment="Source of the health water data",
+    )
+    data_source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("health_data_sources.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+        comment="Data source that wrote the water intake",
     )
 
     version: Mapped[int] = mapped_column(

@@ -177,14 +177,14 @@ class TestVersions:
     def test_a_gear_deleted_after_the_ownership_check_is_reported_as_not_found(
         self, committed_sessions, owner, activity, arrange
     ):
-        gear = arrange(lambda db: make_gear(db, owner.id))
+        gear = arrange(lambda db: make_gear(db, owner.id, gear_type="shoes"))
         with committed_sessions() as deleter:
             deleter.execute(sa.delete(gear_models.Gear).where(gear_models.Gear.id == gear.id))
 
             def assign():
                 with committed_sessions() as editor:
                     activity_service.edit_activity(
-                        activity.id, owner.id, activity_schema.ActivityEdit(gear_id=gear.id), editor, if_match='"1"'
+                        activity.id, owner.id, activity_schema.ActivityEdit(gear_ids=[gear.id]), editor, if_match='"1"'
                     )
 
             worker = _Worker(assign)
@@ -193,7 +193,7 @@ class TestVersions:
             worker.join()
 
         assert isinstance(worker.error, core_exceptions.NotFoundError)
-        assert _stored(committed_sessions, activity.id).gear_id is None
+        assert _stored(committed_sessions, activity.id).gear_ids == []
 
     def test_a_background_thumbnail_write_does_not_invalidate_a_users_etag(self, committed_sessions, owner, activity):
         with committed_sessions() as db:

@@ -4,12 +4,13 @@ import { useI18n } from 'vue-i18n'
 import { Target, type LucideIcon } from '@lucide/vue'
 
 import type { ActivityType } from '@/features/activities/types'
-import type { GoalActivityType, GoalMetric, GoalProgress } from '@/features/goals/types'
+import type { GoalMetric, GoalProgress } from '@/features/goals/types'
 import type { Units } from '@/features/activities/utils/format'
 import type { UnitKey } from '@/i18n'
 
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatNumber } from '@/utils/formatNumber'
@@ -19,6 +20,7 @@ import {
   formatElevation,
   formatHmsDuration,
 } from '@/features/activities/utils/format'
+import { GOAL_ACTIVITY_TYPE } from '@/features/goals/utils/goalFormat'
 
 const props = defineProps<{
   /** The viewer's per-goal progress for the current interval. */
@@ -27,20 +29,17 @@ const props = defineProps<{
   units: Units
   /** Whether the goal-results query is still loading. */
   isLoading?: boolean
+  /** Whether the goal-results query failed. */
+  isError?: boolean
+}>()
+
+const emit = defineEmits<{
+  /** The user asked to read the data again after a failure. */
+  retry: []
 }>()
 
 const { t } = useI18n()
 const { unitLabel, percent } = useUnitFormat()
-
-/** Maps a goal's sport-level activity type to a representative activity type. */
-const GOAL_ACTIVITY_TYPE: Record<GoalActivityType, ActivityType> = {
-  run: 'run',
-  bike: 'ride',
-  swim: 'lap_swimming',
-  walk: 'walk',
-  strength: 'strength_training',
-  cardio: 'cardio_training',
-}
 
 /** A goal prepared for display: localized labels, formatted values, and an icon. */
 interface GoalRow {
@@ -119,6 +118,15 @@ function barWidth(percentage: number): string {
       </div>
     </div>
 
+    <!-- Error -->
+    <ErrorState
+      v-else-if="isError"
+      class="py-4"
+      :title="t('app.error.title')"
+      :retry-label="t('app.error.retry')"
+      @retry="emit('retry')"
+    />
+
     <!-- Empty -->
     <EmptyState
       v-else-if="rows.length === 0"
@@ -152,8 +160,8 @@ function barWidth(percentage: number): string {
         </div>
 
         <p class="text-hint">
-          {{ row.metricLabel }}: {{ row.total }} / {{ row.target
-          }}<span v-if="row.unit"> {{ row.unit }}</span>
+          {{ row.metricLabel }}: {{ row.total }} / {{ row.target }}
+          <span v-if="row.unit">{{ row.unit }}</span>
         </p>
       </li>
     </ul>

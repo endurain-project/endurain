@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "無法載入個人資料",
-    "description": "載入此個人資料時發生問題。",
-    "retry": "重試"
+    "description": "載入此個人資料時發生問題。"
   },
   "editProfile": "編輯個人資料",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "活動",
+    "records": "紀錄",
     "following": "追蹤中",
     "followers": "追蹤者"
   },
   "activitiesError": {
     "title": "無法載入活動",
-    "description": "載入活動時發生問題。",
-    "retry": "重試"
+    "description": "載入活動時發生問題。"
   },
   "listError": {
     "title": "無法載入列表",
-    "description": "發生問題，請再試一次。",
-    "retry": "重試"
+    "description": "發生問題，請再試一次。"
   },
   "follow": {
     "follow": "追蹤",
@@ -40,8 +38,6 @@
     "following": "追蹤中",
     "withdraw": "撤回請求",
     "unfollow": "取消追蹤",
-    "cancel": "取消",
-    "close": "關閉",
     "followError": "無法傳送追蹤請求。",
     "unfollowError": "無法更新追蹤請求。",
     "confirmCancelTitle": "撤回請求",
@@ -54,8 +50,6 @@
     "decline": "拒絕",
     "remove": "移除",
     "unfollow": "取消追蹤",
-    "cancel": "取消",
-    "close": "關閉",
     "accepted": "已接受",
     "pending": "待處理",
     "acceptError": "無法接受請求。",

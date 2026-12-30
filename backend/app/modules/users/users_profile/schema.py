@@ -9,6 +9,7 @@ import core.job_status as core_job_status
 import modules.activities.activity.schema as activity_schema
 import modules.users.users.schema as users_schema
 import modules.users.users_profile.constants as profile_constants
+import modules.users.users_streaks.schema as users_streaks_schema
 
 
 class UserProfileOverviewRead(BaseModel):
@@ -21,6 +22,7 @@ class UserProfileOverviewRead(BaseModel):
         month_activity_count: Visible activity count for the current month.
         followers_count: Accepted followers, or None when the viewer cannot see the network.
         following_count: Accepted followees, or None when the viewer cannot see the network.
+        streak: The weekly streak, or None when the owner keeps none or does not share it with the viewer.
     """
 
     user: users_schema.UserPublicRead
@@ -29,8 +31,41 @@ class UserProfileOverviewRead(BaseModel):
     month_activity_count: int = Field(..., ge=0)
     followers_count: int | None = Field(default=None, ge=0)
     following_count: int | None = Field(default=None, ge=0)
+    streak: users_streaks_schema.UserStreakRead | None = Field(
+        default=None,
+        description=(
+            "The weekly streak over the activities the viewer may see; null when the owner keeps none or does not "
+            "share it"
+        ),
+    )
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+
+class AccountLimitsRead(BaseModel):
+    """The limits that apply to the authenticated user.
+
+    Attributes:
+        activity_detail_days: Days back the detail of the user's activities is served, or None for no limit.
+        health_detail_days: Days back the user's health data is served, or None for no limit.
+        media_quota_bytes: Bytes the user's activity media may take, or None for no limit.
+        media_used_bytes: Bytes the user's activity media takes now.
+        bulk_import_allowed: Whether the user may import history in bulk.
+    """
+
+    activity_detail_days: int | None = Field(
+        ..., description="Days back the detail of the user's activities is served; null for no limit"
+    )
+    health_detail_days: int | None = Field(
+        ..., description="Days back the user's health data is served; null for no limit"
+    )
+    media_quota_bytes: int | None = Field(
+        ..., description="Bytes the user's activity media may take; null for no limit"
+    )
+    media_used_bytes: int = Field(..., description="Bytes the user's activity media takes now")
+    bulk_import_allowed: bool = Field(..., description="Whether the user may import history in bulk")
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class ProfileImportStatus(core_job_status.JobStatus):

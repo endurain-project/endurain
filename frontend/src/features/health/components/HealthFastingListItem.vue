@@ -7,11 +7,11 @@ import type { FastingEntry, FastingStatus } from '@/features/health/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import { PROVIDER_BRANDS } from '@/constants/providerBrands'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { fastingTypeLabel } from '@/features/health/utils/fastingType'
 import { formatHoursMinutes } from '@/features/health/utils/healthFormat'
-import { formatMediumDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The fasting session to render. */
@@ -19,7 +19,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ edit: [entry: FastingEntry]; delete: [entry: FastingEntry] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const { duration } = useUnitFormat()
 
 /** Badge colour per fasting status. */
@@ -43,19 +44,16 @@ const durationLabel = computed(() =>
 
 /** `start → end` window, or whichever bound is available. */
 const rangeLabel = computed(() => {
-  const start = props.entry.fastStartTime
-    ? formatMediumDateTime(props.entry.fastStartTime, locale.value)
-    : ''
-  const end = props.entry.fastEndTime
-    ? formatMediumDateTime(props.entry.fastEndTime, locale.value)
-    : ''
+  const start = props.entry.fastStartTime ? formatDateTime(props.entry.fastStartTime) : ''
+  const end = props.entry.fastEndTime ? formatDateTime(props.entry.fastEndTime) : ''
   if (start && end) {
     return `${start} → ${end}`
   }
   return start || end || ''
 })
 
-const fromGarmin = computed(() => props.entry.source === 'garmin')
+/** The provider the fast was synced from, or `undefined` for one it was not. */
+const brand = computed(() => PROVIDER_BRANDS.get(props.entry.source ?? ''))
 </script>
 
 <template>
@@ -78,10 +76,10 @@ const fromGarmin = computed(() => props.entry.source === 'garmin')
       </div>
       <div class="flex shrink-0 items-center gap-1">
         <img
-          v-if="fromGarmin"
-          :src="INTEGRATION_LOGOS.garminApp"
-          :alt="t('health.fasting.sourceGarmin')"
-          :title="t('health.fasting.sourceGarmin')"
+          v-if="brand"
+          :src="brand.logo"
+          :alt="brand.name"
+          :title="brand.name"
           class="size-4 shrink-0"
         />
         <Button

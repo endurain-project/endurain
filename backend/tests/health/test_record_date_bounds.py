@@ -79,8 +79,10 @@ class TestRecordDateTime:
     def test_now_is_accepted(self, kind):
         schema, values, field = _DATETIMES[kind]
         now = _now()
+        # A local reading is a clock time: it is kept without the offset.
+        expected = now.replace(tzinfo=None) if field.endswith("_local") else now
 
-        assert getattr(schema(**values, **{field: now}), field) == now
+        assert getattr(schema(**values, **{field: now}), field) == expected
 
     def test_two_days_ahead_is_rejected(self, kind):
         schema, values, field = _DATETIMES[kind]
@@ -114,6 +116,7 @@ class TestStoredRowsStayReadable:
             updated_at="2024-01-01T00:00:00Z",
             id=uuid.uuid4(),
             user_id=uuid.uuid4(),
+            data_source_id=uuid.uuid4(),
             date=date(9999, 12, 31),
             amount_ml=1.0,
         )
@@ -135,6 +138,7 @@ class TestStoredRowsStayReadable:
             updated_at="2024-01-01T00:00:00Z",
             id=uuid.uuid4(),
             user_id=uuid.uuid4(),
+            data_source_id=uuid.uuid4(),
             date=date(9999, 1, 1),
             sleep_stages=[{"stage_type": "light", "start_time_gmt": datetime(9999, 1, 1, tzinfo=UTC)}],
         )

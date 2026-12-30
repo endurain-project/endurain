@@ -18,6 +18,8 @@
     "snowboard": "Snieglentė",
     "windsurf": "Burlentė",
     "waterSportsBoard": "Vandens sporto lenta",
+    "treadmill": "Bėgimo takelis",
+    "bikeTrainer": "Dviračio treniruoklis",
     "unknown": "Įranga"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Slapyvardis turi būti ne ilgesnis nei 250 simbolių",
     "nicknameTaken": "Jūs jau turite įrangą su tokiu slapyvardžiu",
     "componentsOutsideType": "Pirmiausia pašalinkite komponentus, kurie netinka naujam įrangos tipui.",
+    "gearTypeInUse": "Veiklos ar numatytoji įranga su šia įranga nepriima naujo tipo arba jau turi to tipo įrangą.",
     "gearType": "Tipas",
     "brand": "Prekės ženklas",
     "brandTooLong": "Prekės ženklas turi būti ne ilgesnis nei 250 simbolių",
@@ -47,8 +50,6 @@
     "totalCost": "Bendra kaina",
     "create": "Pridėti įrangą",
     "save": "Išsaugoti pakeitimus",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "createSuccess": "Įranga pridėta",
     "updateSuccess": "Įranga atnaujinta",
     "saveError": "Nepavyko išsaugoti įrangos. Bandykite dar kartą."
@@ -59,8 +60,6 @@
     "activities": "{count} veikla naudoja šią įrangą; ji bus išsaugota ir atsieta nuo įrangos. | {count} veiklos naudoja šią įrangą; jos bus išsaugotos ir atsietos nuo įrangos. | {count} veiklų naudoja šią įrangą; jos bus išsaugotos ir atsietos nuo įrangos.",
     "components": "Jos {count} komponentas bus ištrintas. | Jos {count} komponentai bus ištrinti. | Jos {count} komponentų bus ištrinta.",
     "confirm": "Ištrinti",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "success": "Įranga ištrinta",
     "deleting": "Trinama…",
     "inProgress": "Ši įranga jau trinama.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Nepavyko įkelti įrangos",
-    "description": "Įkeliant jūsų įrangą kažkas nepavyko.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant jūsų įrangą kažkas nepavyko."
   },
   "empty": {
     "title": "Įrangos dar nėra",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "Nurašymo data turi būti vėlesnė už įsigijimo datą.",
       "create": "Pridėti komponentą",
       "save": "Išsaugoti pakeitimus",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Komponentas pridėtas",
       "updateSuccess": "Komponentas atnaujintas",
       "saveError": "Nepavyko išsaugoti komponento. Bandykite dar kartą."
@@ -133,8 +129,6 @@
       "title": "Ištrinti komponentą",
       "body": "Ar tikrai norite ištrinti „{name}“? Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Komponentas ištrintas",
       "error": "Nepavyko ištrinti komponento. Bandykite dar kartą."
     },

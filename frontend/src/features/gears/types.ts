@@ -1,4 +1,3 @@
-import type { ActivityType } from '@/features/activities/types'
 import type { Schemas } from '@/types'
 
 /** Raw `GearRead` payload as returned by the backend (snake_case wire shape). */
@@ -170,7 +169,7 @@ export type GearActivityDto = Schemas['ActivitySummaryRead']
 export interface GearActivity {
   id: string
   name: string
-  activityType: ActivityType
+  activityType: Schemas['ActivityType']
   startTime: string | null
   timezone: string | null
   distance: number

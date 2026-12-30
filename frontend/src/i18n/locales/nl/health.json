@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Voer een waarde groter dan 0 in, of laat het veld leeg om het doel te verwijderen.",
   "chartError": "De grafiek voor dit tijdsbereik kon niet worden geladen.",
+  "detailDays": "Gezondheidsgegevens zijn beschikbaar voor de afgelopen {count} dag | Gezondheidsgegevens zijn beschikbaar voor de afgelopen {count} dagen",
+  "emptyDetailDays": "Geen vermeldingen in de afgelopen {count} dag | Geen vermeldingen in de afgelopen {count} dagen",
+  "interval": {
+    "label": "Tijdsperiode",
+    "last_7_days": "Afgelopen 7 dagen",
+    "last_30_days": "Afgelopen 30 dagen",
+    "last_90_days": "Afgelopen 90 dagen",
+    "last_year": "Afgelopen jaar",
+    "all_time": "Altijd"
+  },
   "nav": {
     "label": "Gezondheidsonderdelen",
-    "soon": "Binnenkort",
     "dashboard": "Dashboard",
     "sleep": "Slaap",
     "rhr": "Rusthartslag",
+    "hrv": "Hartslagvariabiliteit",
     "steps": "Stappen",
     "weight": "Gewicht",
     "fasting": "Vasten",
     "water": "Waterinname",
-    "poop": "Stoelgang"
+    "poop": "Stoelgang",
+    "sources": "Bronnen"
   },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Je dagelijks welzijn in één oogopslag",
+    "groups": {
+      "recovery": "Herstel",
+      "body": "Lichaam",
+      "daily": "Dagelijkse gewoonten"
+    },
     "sleep": "Slaap",
     "restingHeartRate": "Rusthartslag",
+    "overnightHrv": "Nachtelijke HRV",
     "avgSkinTemperatureDeviation": "Huidtemp. afwijking",
     "weight": "Gewicht",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Laag",
     "hrvPoor": "Slecht",
     "labelNoData": "Geen gegevens",
+    "measured": "Gemeten {when}",
     "errorTitle": "Gezondheidsgegevens konden niet worden geladen",
-    "errorDescription": "Er is iets misgegaan bij het laden van je dagelijkse gezondheidsstatistieken. Probeer het opnieuw.",
-    "retry": "Opnieuw proberen"
+    "errorDescription": "Er is iets misgegaan bij het laden van je dagelijkse gezondheidsstatistieken. Probeer het opnieuw."
   },
   "weight": {
     "title": "Gewicht",
     "subtitle": "Volg je gewicht en lichaamssamenstelling over tijd",
     "logButton": "Gewicht registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "toggleDetails": "Lichaamssamenstelling tonen/verbergen",
     "chartTitle": "Gewichtstrend",
     "chartWeightSeries": "Gewicht",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -101,8 +109,6 @@
       "muscleMass": "Spiermassa",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Gewicht geregistreerd.",
       "updateSuccess": "Gewichtsvermelding bijgewerkt.",
       "saveError": "Gewichtsvermelding kon niet worden opgeslagen. Probeer het opnieuw."
@@ -113,8 +119,6 @@
       "weight": "Doelgewicht",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Gewichtstarget bijgewerkt.",
       "saveError": "Gewichtstarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Gewichtsgeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je gewichtsvermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je gewichtsvermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Gewichtsvermelding verwijderen",
       "body": "Deze gewichtsvermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Gewichtsvermelding verwijderd.",
       "error": "Gewichtsvermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Volg je dagelijkse stappentelling over tijd",
     "logButton": "Stappen registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Stappentrend",
     "chartStepsSeries": "Stappen",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Voer een stappentelling groter dan nul in.",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Stappen geregistreerd.",
       "updateSuccess": "Stappenvermelding bijgewerkt.",
       "saveError": "Stappenvermelding kon niet worden opgeslagen. Probeer het opnieuw."
@@ -181,8 +171,6 @@
       "steps": "Dagelijks stappendoel",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Stappentarget bijgewerkt.",
       "saveError": "Stappentarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Stappengeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je stappenvermelding. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je stappenvermelding. Probeer het opnieuw."
     },
     "delete": {
       "title": "Stappenvermelding verwijderen",
       "body": "Deze stappenvermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Stappenvermelding verwijderd.",
       "error": "Stappenvermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Rusthartslag",
     "subtitle": "Volg je rusthartslag over tijd",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Rusthartslag-trend",
     "chartSeries": "Rusthartslag",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "empty": {
       "title": "Nog geen rusthartslag-gegevens",
       "description": "Rusthartslag wordt samen met je slaap geregistreerd. Synchroniseer een apparaat dat dit bijhoudt om je trend hier te zien."
     },
     "error": {
       "title": "Rusthartslag-geschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je rusthartslag-gegevens. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je rusthartslag-gegevens. Probeer het opnieuw."
+    }
+  },
+  "hrv": {
+    "title": "Hartslagvariabiliteit",
+    "subtitle": "Volg je gemiddelde nachtelijke hartslagvariabiliteit (HRV) over tijd",
+    "chartTitle": "HRV-trend",
+    "chartSeries": "Nachtelijke HRV",
+    "empty": {
+      "title": "Nog geen HRV-gegevens",
+      "description": "HRV wordt samen met je slaap geregistreerd. Synchroniseer een apparaat dat dit bijhoudt om je trend hier te zien."
+    },
+    "error": {
+      "title": "HRV-geschiedenis kon niet worden geladen",
+      "description": "Er is iets misgegaan bij het laden van je HRV-gegevens. Probeer het opnieuw."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Volg je slaapduur en -kwaliteit over tijd",
     "logButton": "Slaap registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "toggleDetails": "Slaapdetails tonen/verbergen",
     "chartTitle": "Slaaptrend",
     "chartSleepSeries": "Slaap",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Wakker",
       "score": "Slaapscore",
+      "scoredBy": "Score van",
       "quality": "Kwaliteit",
       "duration": "Duur",
       "restingHeartRate": "Rusthartslag",
+      "overnightHrv": "Nachtelijke HRV",
+      "overnightHrvSdnn": "Nachtelijke HRV (SDNN)",
       "avgHeartRate": "Gem. hartslag",
       "minHeartRate": "Min. hartslag",
       "maxHeartRate": "Max. hartslag",
       "skinTempDeviation": "Huidtemp. afwijking",
+      "skinTemp": "Huidtemperatuur",
       "hrv": "HRV-status",
       "spo2": "Gem. SpO₂",
       "lowestSpo2": "Laagste SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM-slaap",
       "awake": "Wakker",
       "metrics": "Statistieken (optioneel)",
-      "sleepScore": "Slaapscore (0–100)",
       "restingHeartRate": "Rusthartslag (bpm)",
       "skinTempDeviation": "Huidtemp. afwijking (°C)",
       "spo2": "Gem. SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Duur",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Slaap geregistreerd.",
       "updateSuccess": "Slaapvermelding bijgewerkt.",
       "saveError": "Slaapvermelding kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -375,8 +356,6 @@
       "minutes": "Minuten",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Slaaptarget bijgewerkt.",
       "saveError": "Slaaptarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Slaapgeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je slaapvermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je slaapvermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Slaapvermelding verwijderen",
       "body": "Deze slaapvermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Slaapvermelding verwijderd.",
       "error": "Slaapvermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Volg je dagelijkse waterinname over tijd",
     "logButton": "Water registreren",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "chartTitle": "Waterinname-trend",
     "chartWaterSeries": "Water",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -431,12 +398,9 @@
       "amountInvalid": "Voer een hoeveelheid groter dan nul in.",
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Water geregistreerd.",
       "updateSuccess": "Watervermelding bijgewerkt.",
-      "saveError": "Watervermelding kon niet worden opgeslagen. Probeer het opnieuw.",
-      "dayTakenError": "Voor die dag bestaat al een waterregistratie. Bewerk die in plaats van een nieuwe toe te voegen."
+      "saveError": "Watervermelding kon niet worden opgeslagen. Probeer het opnieuw."
     },
     "target": {
       "title": "Waterinname-target instellen",
@@ -444,8 +408,6 @@
       "amount": "Dagelijks target",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Waterinname-target bijgewerkt.",
       "saveError": "Waterinname-target kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Waterinname-geschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je watervermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je watervermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Watervermelding verwijderen",
       "body": "Deze watervermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Watervermelding verwijderd.",
       "error": "Watervermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Dagelijkse frequentie",
     "chartCountSeries": "Stoelgang",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -499,6 +450,15 @@
       "dateTime": "Datum en tijd",
       "dateTimeRequired": "Kies een datum en tijd.",
       "bristolType": "Bristol stoelgangstype",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Losse, harde keutels",
+        "type_2": "Bristol 2: Worstvormig en klonterig",
+        "type_3": "Bristol 3: Worstvormig met barsten",
+        "type_4": "Bristol 4: Gladde, zachte worst",
+        "type_5": "Bristol 5: Zachte stukjes met duidelijke randen",
+        "type_6": "Bristol 6: Brijig met rafelige randen",
+        "type_7": "Bristol 7: Vloeibaar, zonder vaste stukjes"
+      },
       "color": "Kleur",
       "notes": "Notities",
       "none": "Geen",
@@ -514,8 +474,6 @@
       },
       "create": "Registreren",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Stoelgang geregistreerd.",
       "updateSuccess": "Stoelgang bijgewerkt.",
       "saveError": "Vermelding kon niet worden opgeslagen. Probeer het opnieuw."
@@ -526,8 +484,6 @@
       "count": "Target per dag",
       "hint": "Laat leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Stoelgangtarget bijgewerkt.",
       "saveError": "Target kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Stoelganggeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je vermeldingen. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je vermeldingen. Probeer het opnieuw."
     },
     "delete": {
       "title": "Vermelding verwijderen",
       "body": "Deze vermelding wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Vermelding verwijderd.",
       "error": "Vermelding kon niet worden verwijderd. Probeer het opnieuw."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Start een vasten, volg je voortgang en bekijk je geschiedenis",
     "startButton": "Vasten starten",
     "targetButton": "Target instellen",
-    "sourceGarmin": "Van Garmin Connect",
     "active": {
       "title": "Vasten bezig",
       "started": "Gestart",
@@ -591,14 +543,6 @@
       "broken": "Verbroken",
       "cancelled": "Geannuleerd"
     },
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vasten bewerken",
       "delete": "Vasten verwijderen"
@@ -619,8 +563,6 @@
       "notes": "Notities",
       "create": "Starten",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "createSuccess": "Vasten gestart.",
       "updateSuccess": "Vastensessie bijgewerkt.",
       "saveError": "Vastensessie kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -634,8 +576,6 @@
       "minutes": "Minuten",
       "hint": "Laat beide leeg om je target te verwijderen.",
       "save": "Opslaan",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "saveSuccess": "Vastentarget bijgewerkt.",
       "saveError": "Vastentarget kon niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -654,8 +594,7 @@
         "body": "Het vasten eindigt nu en wordt opgeslagen als geannuleerd. Dit kan niet ongedaan worden gemaakt.",
         "confirm": "Vasten annuleren"
       },
-      "cancel": "Doorgaan met vasten",
-      "close": "Sluiten"
+      "cancel": "Doorgaan met vasten"
     },
     "empty": {
       "title": "Nog geen vastens",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Vastengeschiedenis kon niet worden geladen",
-      "description": "Er is iets misgegaan bij het laden van je vastensessies. Probeer het opnieuw.",
-      "retry": "Opnieuw proberen"
+      "description": "Er is iets misgegaan bij het laden van je vastensessies. Probeer het opnieuw."
     },
     "delete": {
       "title": "Vastensessie verwijderen",
       "body": "Deze vastensessie wordt definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
       "confirm": "Verwijderen",
-      "cancel": "Annuleren",
-      "close": "Sluiten",
       "success": "Vastensessie verwijderd.",
       "error": "Vastensessie kon niet worden verwijderd. Probeer het opnieuw."
+    }
+  },
+  "sources": {
+    "title": "Gegevensbronnen",
+    "subtitle": "Waar je gezondheidsgegevens vandaan komen en welke bron eerst wordt gebruikt",
+    "listTitle": "Bronnen",
+    "added": "Toegevoegd op {date}",
+    "noKey": "Geen sleutel",
+    "count": "{count} bron | {count} bronnen",
+    "save": "Opslaan",
+    "saveError": "Je wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
+    "dateTaken": "Je hebt al een vermelding voor deze dag. Bewerk die vermelding.",
+    "label": {
+      "manual": "Ingevoerd in Endurain",
+      "apiKey": "API-sleutel {prefix}",
+      "unnamed": "Naamloze bron"
+    },
+    "rename": {
+      "button": "Naam wijzigen",
+      "title": "Naam van gegevensbron wijzigen",
+      "description": "Geef deze bron een naam die je herkent.",
+      "name": "Naam",
+      "hint": "Laat leeg om in plaats daarvan de API-sleutel te tonen.",
+      "hintApp": "Laat leeg om in plaats daarvan de naam van de app te tonen.",
+      "success": "Naam van gegevensbron gewijzigd."
+    },
+    "changeKey": {
+      "button": "Sleutel wijzigen",
+      "title": "API-sleutel wijzigen",
+      "description": "Vermeldingen die met de gekozen sleutel worden geschreven, horen vanaf nu bij deze bron. Een sleutel die een andere bron gebruikt, verhuist naar deze.",
+      "descriptionOrigin": "Gegevens van {origin} die met de gekozen sleutel worden geschreven, horen vanaf nu bij deze bron. Een sleutel die een andere bron voor {origin} gebruikt, gaat naar deze.",
+      "key": "API-sleutel",
+      "success": "API-sleutel gewijzigd."
+    },
+    "priority": {
+      "title": "Volgorde van bronnen",
+      "explanation": "Als een dag gegevens uit meer dan één bron heeft, wordt de eerste bron met gegevens gebruikt. De volgorde wijzigen verandert ook eerdere dagen.",
+      "moveUp": "{source} omhoog verplaatsen",
+      "moveDown": "{source} omlaag verplaatsen",
+      "success": "Volgorde van bronnen opgeslagen."
+    },
+    "error": {
+      "title": "Je gegevensbronnen konden niet worden geladen",
+      "description": "Er is iets misgegaan bij het laden van je gegevensbronnen. Probeer het opnieuw."
     }
   }
 }

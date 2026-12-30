@@ -395,6 +395,68 @@ class TestDerivedValues:
         assert written is True
         assert _stored(db, activity.id).analysis_version == 5
 
+    def test_a_reprocess_keeps_a_rating_the_owner_cleared_when_the_file_records_one(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=None, workout_feeling=None)
+        parsed = _core(owner.id, distance=1, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("walk", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (None, None)
+        assert stored.distance == 1
+
+    def test_a_reprocess_keeps_a_rating_that_is_set(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=70, workout_feeling=60)
+        parsed = _core(owner.id, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("walk", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (70, 60)
+
+    def test_a_better_source_fills_the_ratings_the_activity_has_not(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=None, workout_feeling=None)
+        parsed = _core(owner.id, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (50, 20)
+
+    def test_a_better_source_fills_the_rating_that_is_empty_and_keeps_the_one_that_is_set(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=70, workout_feeling=None)
+        parsed = _core(owner.id, workout_rpe=50, workout_feeling=20)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (70, 20)
+
+    def test_a_better_source_without_ratings_leaves_the_stored_ones(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, workout_rpe=70, workout_feeling=None)
+        parsed = _core(owner.id, distance=1, workout_rpe=None, workout_feeling=None)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        stored = _stored(db, activity.id)
+        assert (stored.workout_rpe, stored.workout_feeling) == (70, None)
+        assert stored.distance == 1
+
+    def test_the_other_derived_values_are_written_even_when_the_file_lacks_them(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW, max_hr=170, average_hr=150)
+        parsed = _core(owner.id, max_hr=None, average_hr=None)
+
+        assert _write_derived("recompute", activity.id, parsed, db)
+
+        assert _stored(db, activity.id).max_hr is None
+        assert _stored(db, activity.id).average_hr is None
+
+
+def _write_derived(writer: str, activity_id, parsed, db) -> bool:
+    if writer == "walk":
+        return activity_crud.update_derived_values(activity_id, parsed, 5, None, db)
+    return activity_crud.update_recomputed_values(activity_id, parsed, 5, take_text=False, db=db)
+
 
 class TestBulkWrites:
     def test_a_visibility_batch_changes_only_the_activities_that_differ_and_moves_their_version(self, db, owner, other):
@@ -418,27 +480,39 @@ class TestBulkWrites:
         assert len(activity_crud.edit_user_activities_visibility_batch(owner.id, 1, 2, db)) == 2
         assert len(activity_crud.edit_user_activities_visibility_batch(owner.id, 1, 2, db)) == 1
 
-    def test_gear_is_assigned_and_cleared_per_activity_and_other_users_activities_are_left_alone(
+    def test_gear_is_assigned_in_place_of_the_gear_it_replaces_and_other_users_activities_are_left_alone(
         self, db, owner, other
     ):
-        gear = make_gear(db, owner.id)
-        first = make_activity_at(db, owner.id, _NOW, gear_id=gear.id)
+        old_shoes = make_gear(db, owner.id, nickname="Old shoes", gear_type="shoes")
+        new_shoes = make_gear(db, owner.id, nickname="New shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        first = make_activity_at(
+            db,
+            owner.id,
+            _NOW,
+            activity_type=activity_constants.ActivityType.TREADMILL_RUN.stored,
+            gear_ids=[old_shoes.id, treadmill.id],
+        )
         second = make_activity_at(db, owner.id, _NOW + timedelta(days=1))
         theirs = make_activity_at(db, other.id, _NOW)
 
-        updated = activity_crud.bulk_set_activities_gear_id(
-            owner.id, {first.id: None, second.id: gear.id, theirs.id: gear.id}, db
+        updated = activity_crud.assign_gear(
+            owner.id,
+            {first.id: [new_shoes.id], second.id: [new_shoes.id], theirs.id: [new_shoes.id]},
+            {new_shoes.id: [old_shoes.id, new_shoes.id]},
+            db,
         )
 
         assert sorted(updated) == sorted([first.id, second.id])
-        assert (_stored(db, first.id).gear_id, _stored(db, second.id).gear_id) == (None, gear.id)
-        assert _stored(db, theirs.id).gear_id is None
+        assert _stored(db, first.id).gear_ids == sorted([new_shoes.id, treadmill.id])
+        assert _stored(db, second.id).gear_ids == [new_shoes.id]
+        assert _stored(db, theirs.id).gear_ids == []
         assert _stored(db, second.id).version == second.version + 1
-        assert activity_crud.bulk_set_activities_gear_id(owner.id, {}, db) == []
+        assert activity_crud.assign_gear(owner.id, {}, {}, db) == []
 
     def test_clearing_a_gear_unassigns_it_from_up_to_the_limit_of_the_owners_activities(self, db, owner, other):
         gear = make_gear(db, owner.id)
-        ids = [make_activity_at(db, owner.id, _NOW + timedelta(days=n), gear_id=gear.id).id for n in range(3)]
+        ids = [make_activity_at(db, owner.id, _NOW + timedelta(days=n), gear_ids=[gear.id]).id for n in range(3)]
 
         first = activity_crud.clear_gear_from_activities(gear.id, owner.id, 2, db)
         second = activity_crud.clear_gear_from_activities(gear.id, owner.id, 2, db)
@@ -450,7 +524,10 @@ class TestBulkWrites:
 
     def test_the_garmin_gear_refs_page_by_id_and_skip_activities_without_one(self, db, owner):
         with_gear = sorted(
-            (make_activity_at(db, owner.id, _NOW + timedelta(days=n), garminconnect_gear_id=f"g{n}") for n in range(2)),
+            (
+                make_activity_at(db, owner.id, _NOW + timedelta(days=n), garminconnect_gear_ids=[f"g{n}"])
+                for n in range(2)
+            ),
             key=lambda activity: activity.id,
         )
         make_activity_at(db, owner.id, _NOW + timedelta(days=9))
@@ -459,7 +536,7 @@ class TestBulkWrites:
         rest = activity_crud.get_garminconnect_gear_activity_refs(owner.id, db, after_id=first_page[0].id)
 
         assert [ref.id for ref in first_page + rest] == [activity.id for activity in with_gear]
-        assert first_page[0].garminconnect_gear_id in {"g0", "g1"}
+        assert first_page[0].garminconnect_gear_ids in {("g0",), ("g1",)}
 
 
 _START = {"start_latitude": 38.7, "start_longitude": -9.1}

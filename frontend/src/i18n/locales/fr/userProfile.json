@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Impossible de charger le profil",
-    "description": "Une erreur s'est produite lors du chargement de ce profil.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite lors du chargement de ce profil."
   },
   "editProfile": "Modifier le profil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Activités",
+    "records": "Records",
     "following": "Abonnements",
     "followers": "Abonnés"
   },
   "activitiesError": {
     "title": "Impossible de charger les activités",
-    "description": "Une erreur s'est produite lors du chargement des activités.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite lors du chargement des activités."
   },
   "listError": {
     "title": "Impossible de charger la liste",
-    "description": "Une erreur s'est produite. Veuillez réessayer.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite. Veuillez réessayer."
   },
   "follow": {
     "follow": "Suivre",
@@ -40,8 +38,6 @@
     "following": "Abonné(e)",
     "withdraw": "Retirer la demande",
     "unfollow": "Se désabonner",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "followError": "Impossible d'envoyer la demande d'abonnement.",
     "unfollowError": "Impossible de mettre à jour la demande d'abonnement.",
     "confirmCancelTitle": "Retirer la demande",
@@ -54,8 +50,6 @@
     "decline": "Refuser",
     "remove": "Supprimer",
     "unfollow": "Se désabonner",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "accepted": "Accepté",
     "pending": "En attente",
     "acceptError": "Impossible d'accepter la demande.",

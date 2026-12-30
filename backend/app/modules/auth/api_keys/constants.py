@@ -34,4 +34,6 @@ class ApiKeyScope(StrEnum):
     HEALTH_TARGETS_WRITE = "health-targets:write"
     NOTIFICATIONS_READ = "notifications:read"
     NOTIFICATIONS_WRITE = "notifications:write"
+    TRAINING_READ = "training:read"
+    TRAINING_WRITE = "training:write"
     USERS_READ = "users:read"

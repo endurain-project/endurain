@@ -23,7 +23,7 @@ hardcode hex values, font sizes, or radii in components, reference the tokens
 !!! note "Stack"
     Vue 3 (`<script setup lang="ts">`) · Tailwind CSS v4 (CSS-first, no
     `tailwind.config.js`) · shadcn-vue / reka-ui primitives · Lucide icons ·
-    Chart.js · Leaflet. Avoid PrimeVue / Vuetify / Quasar, they impose a
+    Chart.js · MapLibre. Avoid PrimeVue / Vuetify / Quasar, they impose a
     design system that conflicts with this one.
 
 ## Design philosophy
@@ -35,6 +35,11 @@ hardcode hex values, font sizes, or radii in components, reference the tokens
   effects. Hierarchy comes from spacing, weight, and color, not elevation.
   The one gradient is the dark scrim over the login photo (and its preview in
   the server settings), which keeps the taglines legible over any picture.
+  The one blur stands for data the server does not send: `LockedPlaceholder`
+  in place of a whole chart, map or table, and the first days of a chart that is
+  served in part. Its shape is made up and the same for everyone, except that
+  a line ends at the first value that is served: never blur real values,
+  because whatever reaches the browser can be read there.
 - **Dark mode first.** Users check stats after a workout, often outdoors or in
   low light. Every color decision must work on dark backgrounds.
 - **Athlete-grade precision.** Numbers are the hero. Units are secondary.
@@ -142,9 +147,9 @@ correct token color, so they stay dark-aware:
 | Utility | Size / weight | Role |
 |---|---|---|
 | `text-page-title` | 26px / 500 | Page title |
-| `text-card-heading` | 22px / 500 | Card heading |
-| `text-section-heading` | 18px / 500 | Section heading |
-| `text-item-title` | 15px / 500 | List item / card title |
+| `text-section-heading` | 22px / 500 | Heading above a group of cards |
+| `text-card-heading` | 18px / 500 | Card and dialog title |
+| `text-item-title` | 15px / 500 | List item title |
 | `text-body` | 14px / 400, muted | Body / metadata |
 | `text-caption` | 11px / 500, uppercase, tracked, muted | Section labels, metric captions |
 | `text-hint` | 12px / 400, muted | Unit labels, hints |
@@ -165,13 +170,14 @@ across multiple colors:
 - Metric values are the hero, make them visually dominant.
 - Unit labels (km, bpm, min/km) never compete with the number, keep them
   small and muted (`text-hint`).
+- A heading is never smaller than the headings under it: page, then group, then card.
 - Use `text-caption` for metadata sections (date, sync source, zone label).
 - Sentence case everywhere, never Title Case or ALL CAPS in headings.
 
 ## Spacing, radii & borders
 
-- **Vertical rhythm** between sections uses `rem` (`1rem`, `1.5rem`, `2rem`);
-  component-internal gaps use `px` (`8px`, `12px`, `16px`).
+- **Vertical rhythm:** the blocks of a page, and the blocks inside a card, are
+  `12px` apart (`gap-3`).
 - **Card padding:** `16px` standard, `20px` for detail views.
 - **Radii** come from tokens: `rounded-card` (12px), `rounded-input` (8px,
   inputs & buttons), `rounded-badge` (20px). shadcn primitives also use the
@@ -218,7 +224,18 @@ specific primitives below.
 <ActivityTypeBadge type="running">Running</ActivityTypeBadge>
 ```
 
-**`EmptyState`**, first-time and filtered empty states (see UX patterns).
+### Page primitives
+
+| Primitive | Use |
+|---|---|
+| `PageHeader` | The page title (its only `h1`), description and main action |
+| `SectionCard` | A titled card: title, description and the section's own actions |
+| `ListPanel` | A page's one list: header, loading, error and empty states, paging |
+| `LoadMoreButton` | Reads the next page of a list that grows instead of paging |
+| `BackLink` | The link above the title of a page opened from another one |
+| `SubmitButton` | The save button of a form on a page; `FormDialog` has its own |
+| `ErrorState` | A failed read, with a retry button (`retry-label`) |
+| `EmptyState` | First-time and filtered empty states (see UX patterns) |
 
 ### Buttons
 
@@ -230,6 +247,12 @@ specific primitives below.
 
 Compose these via the `button` primitive rather than re-styling raw `<button>`
 elements.
+
+### Touch targets
+
+Below `lg`, controls are 44px high (`h-11`, `size-11` or `min-h-11`); from `lg` up
+they take their compact size (`lg:h-9`). The `ui/` primitives do this, so a raw
+control follows the same pattern.
 
 ## Dark mode
 
@@ -245,6 +268,45 @@ composable (`@custom-variant dark` in `main.css`).
 - Semantic accents (`hr`, `effort`, `info`, `goal`) keep the same hex in both
   modes, they're designed to work on either background.
 
+## Page layouts
+
+Every page starts with a `PageHeader`, except those with a layout of their own: on an
+activity or a user's profile the `h1` is its name in the first card, and on Home it is
+for screen readers only. Below the header, a page follows one of these:
+
+| Layout | When | Structure |
+|---|---|---|
+| One list | The page manages one kind of thing (users, gear) | Main action in the `PageHeader`, then a `ListPanel` |
+| Several sections | The page has more than one subject (goals and streak, security) | One `SectionCard` per subject, each with its own actions; tabs when there are too many to scan |
+| Connections | The page links outside services (integrations, import) | One `SectionCard` per service: logo (`media`), title, state (`badge`), description, action on the right |
+
+Home, activity detail, user profile, calendar and the maps have a layout of
+their own. They still follow the rules below.
+
+**Headings and actions**
+
+- One `h1` per page. A section's title is always inside its card; only a group of
+  several cards has a heading above it (`text-section-heading`).
+- An action sits with what it acts on: in the `PageHeader` when that is the whole
+  page, else in the header of its `SectionCard` (`variant="outline"`, `size="sm"`).
+- A time range or filter sits next to the content it changes: a card of visible
+  filters on pages for browsing, a popover on lists for managing. When it changes
+  several cards, it has a row of its own above them.
+- An action that deletes, clears or disconnects uses a destructive variant.
+
+**Text**
+
+- Page and card descriptions use `text-body`. `text-hint` is for help under a
+  field or switch and for details in a row.
+- An `Alert` is for a warning or an outcome, not for explaining a setting.
+
+**Loading, errors and lists**
+
+- The title stays in place while a section loads or fails; its `Skeleton`,
+  `ErrorState` or `EmptyState` goes in the card, below the title.
+- An error is shown inside a card and always offers a retry.
+- A list inside a `SectionCard` has a hairline border and dividers.
+
 ## UX patterns
 
 **Activity list**, paginated, with server-side filters (activity type and
@@ -252,14 +314,22 @@ date range). Each row shows its core stats inline (no "expand to see stats");
 selecting a row opens the detail view.
 
 **Activity detail**, a summary card at the top (title, athlete, the metric
-grid and the likes and comments bar), then the map and gallery, the legs of a
+grid, the personal record banner and the likes and comments bar), then the map and gallery, the legs of a
 multisport activity, the gear card (for the owner, not on a multisport
 activity), the stream charts in a two-column grid with the HR zones beside the
-HR chart, the laps/sets table and the comments. Each block is hidden when the
+HR chart and the pool lengths across both columns, the climbs/laps/sets table and the comments. Each block is hidden when the
 activity's privacy settings hide it from the viewer.
 
 **Home**, a profile card and week and month distance stats in a side column,
 and a centre feed of activity cards with a scope toggle (mine or following).
+A card shows a banner between its metrics and its map when the activity took a
+place in the athlete's records: a flat `goal` tint with a trophy for a personal
+record, and a neutral one with a medal for a second or third best.
+A completed goal has a banner below it in the same `goal` tint, with a target.
+A round mark with the same icon sits on the map where the effort was, and the
+activity page marks every place. Pointing at a mark or at a row of the best
+efforts card draws that stretch over the faded route and shades it on the
+charts; the section in the row is a button, so the keyboard reaches it too.
 The feed loads more cards with infinite scroll and a "load more" button as the
 accessible fallback. It is not a draggable widget grid.
 
@@ -269,7 +339,12 @@ accessible fallback. It is not a draggable widget grid.
 - Filtered: muted text only, no illustration, e.g. "No running activities
   yet".
 
-**Forms & settings**, labels above inputs (never placeholder-as-label).
+**Forms & settings**, labels above inputs (never placeholder-as-label), built
+with `FormField`. A single field is `narrow`, which caps its control and leaves
+the help and error text under it at full width; URLs and long text take the full
+width, and related short fields share a grid unless their help is long. Each
+card saves with its own `SubmitButton`, which shows a spinner and keeps its label;
+only the server settings, whose tabs share one form, use the unsaved changes bar.
 Destructive settings (delete account, delete activity) always require a
 confirmation dialog. Validation messages use `text-field-error` and
 `aria-live="polite"`.
@@ -278,16 +353,21 @@ confirmation dialog. Validation messages use `text-field-error` and
 always follow the accent's domain above:
 
 - Health charts draw their data in a single `brand-mid` teal (bars for sleep,
-  steps, water and bowel movements, a line for weight and resting heart rate)
-  and the user's target as a dashed `goal` line.
+  steps, water and bowel movements, a line for weight, resting heart rate and
+  HRV) and the user's target as a dashed `goal` line.
 - Activity stream charts are lines: heart rate `hr`, power `effort`, cadence
   `cadence`, elevation `goal`, speed `info`, pace `brand`, temperature
-  `temperature`.
+  `temperature`. The lengths of a pool swim are bars, time `brand` and strokes
+  `cadence` stacked, so a bar's height is its SWOLF, with a dashed line where a
+  lap starts.
 - A line chart is filled below the line with a flat 15% tint of its color,
   never a gradient.
-- HR zones are horizontal bars on a blue → green → amber → orange → red ramp:
-  zone 1 `info`, zone 2 `goal`, zone 3 `effort`, zone 4 `hr-zone-4`, zone 5
-  `hr`.
+- Heart-rate, power and pace zones are horizontal bars on a blue → green →
+  amber → orange → red ramp. Five zones use the five ramp tokens: zone 1
+  `info`, zone 2 `goal`, zone 3 `effort`, zone 4 `hr-zone-4`, zone 5 `hr`.
+  Any other zone count is interpolated with `color-mix(in oklch, …)` between
+  the two neighbouring ramp tokens, so the first zone is always `info` and the
+  last `hr`.
 - Charts keep the Chart.js legend, shown only when a chart has more than one
   series, and the Chart.js grid lines.
 
@@ -307,7 +387,7 @@ guidance below applies to any stack (native, Flutter, React Native).
 | Brand teal + accents (`hr`/`effort`/`info`/`goal`) | A theme-token file + a brand color helper. Accents identical in both modes; base teal → `#5DCAA5` on dark surfaces. (Flutter: `AppThemeTokens` + `BrandColors`.) |
 | shadcn semantic layer | Native color roles (Material `ColorScheme` / iOS semantic colors). Pin dialogs/sheets/menus to the card surface color. |
 | Warm neutrals, dark mode | Light/dark themes that follow the system setting. |
-| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, card 22, section 18, item 15, body 14, hint 12, caption 11. |
+| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, section 22, card 18, item 15, body 14, hint 12, caption 11. |
 | Radii (card 12 / input 8 / badge 20) | Same radii on cards, inputs, buttons. |
 | Hairline borders | Thin card borders; cards stay flat. |
 

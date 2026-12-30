@@ -1,5 +1,9 @@
 {
   "addActivity": "Pridėti veiklą",
+  "addActivityMenu": {
+    "upload": "Įkelti failą",
+    "manual": "Rankinis įvedimas"
+  },
   "upload": {
     "uploading": "Įkeliama…",
     "success": "Veikla sėkmingai įkelta",
@@ -24,12 +28,9 @@
     "scopeLabel": "Srauto apimtis",
     "myActivities": "Mano veiklos",
     "following": "Sekami",
-    "loadMore": "Įkelti daugiau",
-    "loading": "Įkeliama…",
     "error": {
       "title": "Nepavyko įkelti veiklų",
-      "description": "Įkeliant srautą kažkas nepavyko.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant srautą kažkas nepavyko."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Buriavimas",
     "snow_shoeing": "Ėjimas su sniegbačiais",
     "inline_skating": "Riedučių sportas",
+    "climbing": "Laipiojimas",
+    "kitesurf": "Jėgos aitvarai",
     "other": "Kita"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Tikslų nenustatyta",
       "description": "Nustatykite tikslus nustatymuose, kad galėtumėte stebėti savo pažangą čia."
+    }
+  },
+  "streak": {
+    "title": "Savaitinė serija",
+    "current": "Dabartinė serija",
+    "weeks": "{count} savaitė | {count} savaitės | {count} savaičių",
+    "personalBest": "Asmeninis rekordas",
+    "loadError": "Nepavyko įkelti jūsų serijos",
+    "day": {
+      "none": "{day}: veiklos nėra",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} veikla, paskutinė: {type} | {day}: {count} veiklos, paskutinė: {type} | {day}: {count} veiklų, paskutinė: {type}"
+    },
+    "days": {
+      "met": "Šios savaitės tikslas pasiektas: {count} aktyvi diena | Šios savaitės tikslas pasiektas: {count} aktyvios dienos | Šios savaitės tikslas pasiektas: {count} aktyvių dienų",
+      "progress": "{done} iš {target} dienos šią savaitę | {done} iš {target} dienų šią savaitę | {done} iš {target} dienų šią savaitę",
+      "atRisk": "Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} aktyvi diena | Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} aktyvios dienos | Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} aktyvių dienų",
+      "weekMet": "Savaitė nuo {date}: {count} aktyvi diena, tikslas pasiektas | Savaitė nuo {date}: {count} aktyvios dienos, tikslas pasiektas | Savaitė nuo {date}: {count} aktyvių dienų, tikslas pasiektas",
+      "weekMissed": "Savaitė nuo {date}: {count} aktyvi diena | Savaitė nuo {date}: {count} aktyvios dienos | Savaitė nuo {date}: {count} aktyvių dienų"
+    },
+    "activities": {
+      "met": "Šios savaitės tikslas pasiektas: {count} veikla | Šios savaitės tikslas pasiektas: {count} veiklos | Šios savaitės tikslas pasiektas: {count} veiklų",
+      "progress": "{done} iš {target} veiklos šią savaitę | {done} iš {target} veiklų šią savaitę | {done} iš {target} veiklų šią savaitę",
+      "atRisk": "Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} veikla | Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} veiklos | Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} veiklų",
+      "weekMet": "Savaitė nuo {date}: {count} veikla, tikslas pasiektas | Savaitė nuo {date}: {count} veiklos, tikslas pasiektas | Savaitė nuo {date}: {count} veiklų, tikslas pasiektas",
+      "weekMissed": "Savaitė nuo {date}: {count} veikla | Savaitė nuo {date}: {count} veiklos | Savaitė nuo {date}: {count} veiklų"
+    },
+    "longest": {
+      "none": "Serijos dar nėra. Užregistruokite veiklą ir pradėkite!",
+      "range": "Ilgiausia serija: {weeks} (savaitės nuo {start} iki {end})"
+    },
+    "history": {
+      "label": "Pastarosios savaitės",
+      "weeksAgo": "prieš {count} savaičių"
     }
   }
 }

@@ -18,8 +18,10 @@ import modules.auth.model_registry as auth_model_registry
 import modules.followers.model_registry as followers_model_registry
 import modules.gears.model_registry as gears_model_registry
 import modules.health.model_registry as health_model_registry
+import modules.integrations.model_registry as integrations_model_registry
 import modules.notifications.model_registry as notifications_model_registry
 import modules.server_settings.model_registry as server_settings_model_registry
+import modules.training.model_registry as training_model_registry
 import modules.users.model_registry as users_model_registry
 from tests._helpers.module_roles import MODULES
 
@@ -86,14 +88,22 @@ _NO_CROSS_MODULE_SURFACE: dict[str, str] = {
         "and serves the job routes. Nothing calls it."
     ),
     "activity_calories": (
-        "Purely reactive: it settles calories on the activity.created event and on its owner's body changing "
-        "(subscribers) and reconciles on a schedule (scheduled_jobs), both wired by app/module_registry.py. "
+        "Purely reactive: it settles calories on the activity.created and activity.updated events and on its "
+        "owner's body changing (subscribers) and reconciles on a schedule (scheduled_jobs), both wired by "
+        "app/module_registry.py. "
         "Nothing outside the package calls it."
     ),
     "activity_geocoding": (
         "Purely reactive: it geocodes on the activity.created event (subscribers) and "
         "reconciles on a schedule (scheduled_jobs), both wired by app/module_registry.py. "
         "Nothing outside the package calls it."
+    ),
+    "training_threshold_detection": (
+        "Purely reactive: it detects thresholds on the activity.created, activity.sport_changed, "
+        "activity.hidden_changed, activity.threshold_use_changed and training_thresholds.entered_changed events "
+        "(subscribers) and reconciles on a schedule (scheduled_jobs), "
+        "both wired by app/module_registry.py. Its only other surface is migration_service, which app/migrations "
+        "imports. Nothing else calls it."
     ),
 }
 
@@ -165,8 +175,20 @@ def test_model_registries_collect_every_model() -> None:
         if package.parent.name == "health" and (package / "models.py").is_file()
     } | {"modules.health.models"}
     assert set(health_model_registry.MODEL_MODULES) == expected_health
+    expected_integrations = {
+        f"modules.integrations.{package.name}.models"
+        for package in _TEMPLATE_PACKAGES
+        if package.parent.name == "integrations" and (package / "models.py").is_file()
+    }
+    assert set(integrations_model_registry.MODEL_MODULES) == expected_integrations
     assert set(notifications_model_registry.MODEL_MODULES) == {"modules.notifications.models"}
     assert set(server_settings_model_registry.MODEL_MODULES) == {"modules.server_settings.models"}
+    expected_training = {
+        f"modules.training.{package.name}.models"
+        for package in _TEMPLATE_PACKAGES
+        if package.parent.name == "training" and (package / "models.py").is_file()
+    }
+    assert set(training_model_registry.MODEL_MODULES) == expected_training
     expected_users = {
         f"modules.users.{package.name}.models"
         for package in _TEMPLATE_PACKAGES
@@ -179,8 +201,10 @@ def test_model_registries_collect_every_model() -> None:
         | set(followers_model_registry.MODEL_MODULES)
         | expected_gears
         | expected_health
+        | expected_integrations
         | set(notifications_model_registry.MODEL_MODULES)
         | set(server_settings_model_registry.MODEL_MODULES)
+        | expected_training
         | expected_users
         # The data-migration bookkeeping table is the application's own, outside any module.
         | {"migrations.models"}

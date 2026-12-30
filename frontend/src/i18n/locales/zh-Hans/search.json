@@ -18,6 +18,7 @@
     "cycling": "骑行",
     "swimming": "游泳",
     "walking": "步行与徒步",
+    "climbing": "攀岩与登山",
     "racquet": "球拍运动",
     "rowing": "划船与划桨",
     "winterSports": "冬季运动",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "搜索失败",
-    "description": "无法执行您的搜索。请检查您的连接并重试。",
-    "retry": "重试"
+    "description": "无法执行您的搜索。请检查您的连接并重试。"
   }
 }

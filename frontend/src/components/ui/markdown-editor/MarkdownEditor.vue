@@ -26,10 +26,10 @@ const showPreview = ref(false)
 <template>
   <div class="flex flex-col gap-1.5">
     <div class="flex items-center justify-between">
-      <span class="text-caption">{{ t('app.markdownEditor.supported') }}</span>
+      <span class="text-hint">{{ t('app.markdownEditor.supported') }}</span>
       <button
         type="button"
-        class="inline-flex items-center gap-1 rounded-input px-2 py-1 text-meta text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-50"
+        class="inline-flex min-h-11 items-center gap-1 rounded-input px-2 py-1 text-meta text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30 disabled:opacity-50 lg:min-h-0"
         :disabled="disabled"
         @click="showPreview = !showPreview"
       >

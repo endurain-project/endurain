@@ -12,6 +12,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.pagination as core_pagination
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.oauth_state.constants as oauth_state_constants
 import modules.auth.oauth_state.integration_service as oauth_state_integration
 import modules.auth.oauth_state.models as oauth_state_models
@@ -75,6 +76,7 @@ def _create(db, user, *, refresh_token: str | None = _RAW_TOKEN, expires_at=None
         db,
         amr=["pwd"],
         device_hash=kwargs.pop("device_hash", None),
+        client_app=kwargs.pop("client_app", auth_contracts.ClientApp()),
         **kwargs,
     )
 

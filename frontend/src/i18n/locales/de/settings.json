@@ -5,14 +5,15 @@
     "label": "Einstellungsbereiche",
     "account": "Konto",
     "administration": "Administration",
-    "profile": "Mein Profil",
-    "goals": "Meine Ziele",
+    "profile": "Profil",
+    "goals": "Ziele und Serie",
     "security": "Sicherheit",
     "integrations": "Integrationen",
     "import": "Import",
     "users": "Benutzer",
     "idp": "Identitätsanbieter",
-    "server": "Servereinstellungen"
+    "server": "Servereinstellungen",
+    "adminConsole": "Administrationskonsole"
   },
   "users": {
     "title": "Benutzer",
@@ -43,8 +44,7 @@
     },
     "error": {
       "title": "Benutzer konnten nicht geladen werden",
-      "description": "Beim Laden der Benutzer ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden der Benutzer ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "empty": {
       "title": "Noch keine Benutzer",
@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Pfund (lb)",
       "height": "Körpergröße",
       "heightInvalid": "Die Größe muss zwischen 50 und 272 cm liegen",
-      "maxHeartRateInvalid": "Die maximale Herzfrequenz muss zwischen 30 und 250 bpm liegen",
       "feetInvalid": "Fuß muss zwischen 0 und 10 liegen",
       "inchesInvalid": "Zoll muss zwischen 0 und 11 liegen",
-      "maxHeartRate": "Maximale Herzfrequenz",
       "currency": "Währung",
       "currencies": {
         "euro": "Euro",
@@ -140,6 +138,9 @@
         "pound": "Pfund"
       },
       "firstDayOfWeek": "Erster Tag der Woche",
+      "dateFormat": "Datumsformat",
+      "timeFormat": "Zeitformat",
+      "formatAutomatic": "Sprache übernehmen",
       "timezone": "Zeitzone",
       "timezoneNotSet": "Nicht festgelegt",
       "timezoneUseBrowser": "Zeitzone meines Browsers verwenden ({timezone})",
@@ -163,8 +164,6 @@
       "requiredField": "Pflichtfeld",
       "create": "Benutzer hinzufügen",
       "save": "Änderungen speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Benutzer hinzugefügt",
       "updateSuccess": "Benutzer aktualisiert",
       "conflict": "Dieser Benutzername oder diese E-Mail wird bereits verwendet",
@@ -180,8 +179,6 @@
       "title": "Benutzer löschen",
       "body": "Bist du sicher, dass du \"{name}\" löschen möchtest? Dies kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Benutzer gelöscht",
       "error": "Benutzer konnte nicht gelöscht werden. Bitte versuche es erneut.",
       "failed": "Das Löschen des Benutzers ist fehlgeschlagen. Das Konto bleibt deaktiviert; lösche es erneut, um es noch einmal zu versuchen."
@@ -193,10 +190,10 @@
       "notFoundDescription": "Dieses Konto wurde möglicherweise gelöscht",
       "securityTitle": "Sicherheit",
       "securitySubtitle": "Anmeldung dieses Kontos verwalten",
+      "ownSecurityManagedIn": "Dein Passwort und die Zwei-Faktor-Authentifizierung änderst du in den Sicherheitseinstellungen.",
       "error": {
         "title": "Benutzer konnte nicht geladen werden",
-        "description": "Beim Laden dieses Benutzers ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-        "retry": "Erneut versuchen"
+        "description": "Beim Laden dieses Benutzers ist etwas schiefgelaufen. Du kannst es erneut versuchen."
       }
     },
     "password": {
@@ -207,8 +204,6 @@
       "confirmLabel": "Neues Passwort bestätigen",
       "required": "Passwort ist erforderlich",
       "submit": "Passwort zurücksetzen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Passwort aktualisiert",
       "error": "Passwort konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -235,9 +230,9 @@
       "subtitle": "Derzeit bei diesem Konto angemeldete Geräte",
       "empty": "Keine aktiven Sitzungen",
       "error": "Sitzungen konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
       "lastActive": "Zuletzt aktiv am {date}",
       "viaApp": "Über die App angemeldet: {address}",
+      "unknownApp": "Unbekannte App",
       "current": "Aktuelle Sitzung",
       "revokeOthers": "Andere Sitzungen widerrufen",
       "revokeOthersTitle": "Andere Sitzungen widerrufen",
@@ -257,8 +252,6 @@
       "subtitle": "Kommentare, die dieser Benutzer zu Aktivitäten geschrieben hat",
       "empty": "Dieser Benutzer hat keine Kommentare",
       "error": "Die Kommentare konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
-      "loadMore": "Mehr laden",
       "viewActivity": "Aktivität ansehen",
       "delete": "Kommentar löschen",
       "deleteTitle": "Kommentar löschen",
@@ -271,7 +264,6 @@
       "title": "API-Schlüssel",
       "subtitle": "API-Schlüssel, die dieser Benutzer für Skripte und Tools von Drittanbietern erstellt hat",
       "error": "API-Schlüssel konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
       "empty": "Dieser Benutzer hat keine API-Schlüssel",
       "revoke": "Widerrufen",
       "revokeTitle": "Diesen API-Schlüssel widerrufen?",
@@ -293,8 +285,6 @@
       "removeTitle": "Foto entfernen",
       "removeBody": "Das Profilfoto von {username} entfernen? Dies kann nicht rückgängig gemacht werden.",
       "removeConfirm": "Foto entfernen",
-      "removeCancel": "Abbrechen",
-      "removeClose": "Schließen",
       "invalid": "Wähle ein Bild unter 10 MB",
       "uploadSuccess": "Foto aktualisiert",
       "uploadError": "Foto konnte nicht hochgeladen werden. Bitte versuche es erneut.",
@@ -313,24 +303,19 @@
       "rejectError": "Registrierung konnte nicht abgelehnt werden. Bitte versuche es erneut.",
       "rejectTitle": "Registrierung ablehnen",
       "rejectBody": "Das ausstehende Konto für {username} ablehnen und löschen? Dies kann nicht rückgängig gemacht werden.",
-      "rejectConfirm": "Registrierung ablehnen",
-      "rejectCancel": "Abbrechen",
-      "rejectClose": "Schließen"
+      "rejectConfirm": "Registrierung ablehnen"
     },
     "identityProviders": {
       "title": "Identitätsanbieter",
       "subtitle": "Single-Sign-On-Konten, die mit diesem Benutzer verknüpft sind",
       "empty": "Keine verknüpften Identitätsanbieter",
       "error": "Identitätsanbieter konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
       "linkedAt": "Verknüpft am {date}",
       "unknownProvider": "Identitätsanbieter",
       "unlink": "Anbieter trennen",
       "unlinkTitle": "Anbieter trennen",
       "unlinkBody": "{provider} von diesem Konto trennen? Die Person kann sich damit nicht mehr anmelden.",
       "unlinkConfirm": "Trennen",
-      "unlinkCancel": "Abbrechen",
-      "unlinkClose": "Schließen",
       "unlinkSuccess": "Identitätsanbieter getrennt",
       "unlinkError": "Anbieter konnte nicht getrennt werden. Bitte versuche es erneut.",
       "unlinkLastError": "Dies ist die einzige Anmeldemethode des Benutzers. Setze zuerst ein Passwort und trenne dann."
@@ -366,13 +351,11 @@
       "title": "Ohne Speichern verlassen?",
       "description": "Du hast nicht gespeicherte Änderungen. Wenn du diese Seite verlässt, gehen sie verloren.",
       "confirm": "Ohne Speichern verlassen",
-      "stay": "Auf der Seite bleiben",
-      "close": "Schließen"
+      "stay": "Auf der Seite bleiben"
     },
     "loadError": {
       "title": "Servereinstellungen konnten nicht geladen werden",
-      "description": "Beim Laden der Servereinstellungen ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden der Servereinstellungen ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "general": {
       "title": "Allgemein",
@@ -437,6 +420,19 @@
         "none": "Es wird keine Originaldatei behalten. Die bereits gespeicherten Dateien werden beim nächsten täglichen Lauf gelöscht, und das Löschen lässt sich nicht rückgängig machen."
       }
     },
+    "bulkImport": {
+      "folderScan": "Neue Dateien aus den Importordnern der Benutzer stündlich importieren",
+      "folderScanHint": "Aktivitätsdateien, die Benutzer in ihren eigenen Massenimport-Ordner auf dem Server legen, werden automatisch importiert und danach aus dem Ordner entfernt."
+    },
+    "activityPhotos": {
+      "title": "Aktivitätsfotos",
+      "webp": "Aktivitätsfotos als WebP speichern",
+      "webpHint": "WebP-Fotos benötigen weniger Speicherplatz. Neue Fotos werden als WebP gespeichert, und die bereits gespeicherten Fotos werden im Hintergrund mit geringem Qualitätsverlust umgewandelt und ihre Originaldateien gelöscht. Das lässt sich nicht rückgängig machen.",
+      "webpEnabledHint": "Aktivitätsfotos werden als WebP gespeichert. Das lässt sich nicht ausschalten, weil die Originaldateien nach der Umwandlung der Fotos gelöscht werden.",
+      "webpConfirmTitle": "Aktivitätsfotos als WebP speichern?",
+      "webpConfirmDescription": "Sobald du die Einstellungen speicherst, werden alle Aktivitätsfotos aller Benutzer in WebP umgewandelt und ihre Originaldateien gelöscht. Es gibt kein Zurück: Die Einstellung lässt sich nicht wieder ausschalten, und die Originaldateien lassen sich nicht wiederherstellen.",
+      "webpConfirm": "Einschalten"
+    },
     "signup": {
       "title": "Registrierung",
       "enabled": "Neue Benutzerregistrierungen erlauben",
@@ -460,6 +456,10 @@
       "userInfo": "Benutzerinformationen auf öffentlichen Links anzeigen",
       "userInfoWarning": "Öffentliche Links zeigen den Namen und das Profilfoto des Aktivitätsinhabers"
     },
+    "privacyDefaults": {
+      "title": "Datenschutz-Standardwerte für neue Konten",
+      "subtitle": "Die Datenschutzeinstellungen, mit denen jedes neue Konto beginnt. Bestehende Konten behalten ihre, und alle können ihre eigenen ändern."
+    },
     "maps": {
       "title": "Karten",
       "template": "Kachelserver-Vorlage",
@@ -467,9 +467,9 @@
       "apiKeyBackendWarning": "Diese Vorlage benötigt einen API-Schlüssel, der im Backend konfiguriert ist",
       "apiKeyFrontendWarning": "Diese Vorlage benötigt einen API-Schlüssel, der im Frontend konfiguriert ist",
       "url": "Kachelserver-URL",
-      "urlHint": "Muss https verwenden und die Platzhalter z, x und y für Kacheln enthalten",
+      "urlHint": "Muss https verwenden und entweder die Platzhalter z, x und y für Kacheln enthalten oder auf einen MapLibre-Stil (.json) verweisen",
       "urlRequired": "Kachelserver-URL ist erforderlich",
-      "urlInvalid": "URL muss die Platzhalter z, x und y für Kacheln enthalten",
+      "urlInvalid": "URL muss die Platzhalter z, x und y für Kacheln enthalten oder auf einen MapLibre-Stil (.json) verweisen",
       "attribution": "Quellenangabe",
       "apiKey": "Kachelserver-API-Schlüssel",
       "apiKeyWarning": "Der API-Schlüssel wird verschlüsselt gespeichert. Leer lassen, wenn dein Kachelserver keinen benötigt.",
@@ -487,6 +487,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Host",
       "hostHint": "Hostname mit optionalem Port, ohne Schema. Ein Host in einem privaten Netzwerk muss in SSRF_ALLOWED_HOSTS aufgeführt sein.",
+      "path": "Pfad",
+      "pathHint": "Was vor /reverse steht, zum Beispiel /v1/photon. Leer lassen, wenn es keinen gibt.",
+      "pathInvalid": "Verwende Buchstaben, Ziffern und - . _ ~ zwischen Schrägstrichen.",
       "useHttps": "Über HTTPS verbinden",
       "rateLimit": "Anfragen pro Sekunde",
       "rateLimitHint": "Bei 0 ist die Drosselung deaktiviert. Behalte 1 für die öffentlichen Dienste Nominatim und Photon bei.",
@@ -494,7 +497,13 @@
       "apiKey": "API-Schlüssel",
       "apiKeyStored": "Ein Schlüssel ist gespeichert. Leer lassen, um ihn beizubehalten.",
       "apiKeyRemove": "Gespeicherten API-Schlüssel entfernen",
-      "apiKeyRequired": "geocode.maps.co benötigt einen API-Schlüssel."
+      "apiKeyRequired": "geocode.maps.co benötigt einen API-Schlüssel.",
+      "apiKeyReenter": "Der gespeicherte Schlüssel wurde nicht für diese Einstellungen eingegeben. Gib den API-Schlüssel erneut ein oder entferne ihn.",
+      "apiKeyNeedsHttps": "Ein API-Schlüssel kann nur über HTTPS gesendet werden.",
+      "apiKeyHeader": "Header für den API-Schlüssel",
+      "apiKeyHeaderHint": "Header, aus dem der Dienst den Schlüssel liest, zum Beispiel X-Api-Key.",
+      "apiKeyHeaderInvalid": "Gib einen gültigen Header-Namen ein.",
+      "apiKeyHeaderRequired": "Gib den Header ein, in dem der Schlüssel gesendet wird."
     },
     "photo": {
       "title": "Anmeldefoto",
@@ -503,15 +512,13 @@
       "add": "Anmeldefoto hochladen",
       "replace": "Anmeldefoto ersetzen",
       "delete": "Anmeldefoto entfernen",
-      "invalidType": "Bitte wähle ein PNG-Bild.",
+      "invalidType": "Bitte wähle eine Bilddatei aus.",
       "uploadSuccess": "Anmeldefoto aktualisiert",
       "uploadError": "Das Anmeldefoto konnte nicht hochgeladen werden. Bitte versuche es erneut.",
       "deleteTitle": "Anmeldefoto entfernen",
       "deleteConfirm": "Das benutzerdefinierte Anmeldefoto entfernen? Das Standardbild wird verwendet.",
       "deleteSuccess": "Anmeldefoto entfernt",
-      "deleteError": "Das Anmeldefoto konnte nicht entfernt werden. Bitte versuche es erneut.",
-      "cancel": "Abbrechen",
-      "close": "Schließen"
+      "deleteError": "Das Anmeldefoto konnte nicht entfernt werden. Bitte versuche es erneut."
     },
     "logs": {
       "title": "Serverprotokolle",
@@ -541,7 +548,6 @@
       "configured": "E-Mail ist konfiguriert.",
       "notConfigured": "E-Mail ist nicht konfiguriert:",
       "send": "Test-E-Mail senden",
-      "sending": "Wird gesendet…",
       "sendHint": "Die Test-E-Mail wird an deine eigene Adresse gesendet.",
       "sent": "Test-E-Mail gesendet",
       "failed": "Die Test-E-Mail konnte nicht gesendet werden",
@@ -590,8 +596,7 @@
     },
     "error": {
       "title": "Identitätsanbieter konnten nicht geladen werden",
-      "description": "Beim Laden der Anbieter ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden der Anbieter ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "empty": {
       "title": "Noch keine Identitätsanbieter",
@@ -610,8 +615,6 @@
       "description": "Einen externen Anbieter für Single Sign-On konfigurieren",
       "create": "Anbieter hinzufügen",
       "save": "Änderungen speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "template": "Von einer Vorlage starten",
       "templateCustom": "Benutzerdefiniert (keine Vorlage)",
       "name": "Name",
@@ -675,10 +678,9 @@
     }
   },
   "goals": {
-    "title": "Meine Ziele",
-    "subtitle": "Lege Ziele für deine Aktivitäten fest und verfolge deinen Fortschritt",
+    "title": "Ziele und Serie",
+    "subtitle": "Lege Ziele für deine Aktivitäten fest, verfolge deinen Fortschritt und bestimme, was deine Wochen-Serie hält",
     "buttonAdd": "Ziel hinzufügen",
-    "count": "Es gibt insgesamt {count} Ziel: | Es gibt insgesamt {count} Ziele:",
     "filters": "Filter",
     "filter": {
       "all": "Alle",
@@ -713,13 +715,14 @@
       "duration": "Dauer"
     },
     "list": {
+      "title": "Ziele",
+      "subtitle": "Tägliche, wöchentliche, monatliche oder jährliche Ziele für deine Aktivitäten",
       "edit": "Ziel {name} bearbeiten",
       "delete": "Ziel {name} löschen"
     },
     "error": {
       "title": "Ziele konnten nicht geladen werden",
-      "description": "Beim Laden deiner Ziele ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Ziele ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "empty": {
       "title": "Noch keine Ziele",
@@ -729,8 +732,6 @@
       "title": "Ziel löschen",
       "body": "Bist du sicher, dass du dieses Ziel löschen möchtest? Dies kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Ziel gelöscht",
       "error": "Ziel konnte nicht gelöscht werden. Bitte versuche es erneut."
     },
@@ -741,8 +742,6 @@
       "description": "Lege ein Ziel für eine Aktivität über einen wiederkehrenden Zeitraum fest",
       "create": "Ziel hinzufügen",
       "save": "Änderungen speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "interval": "Intervall",
       "activityType": "Aktivitätstyp",
       "metric": "Zieltyp",
@@ -751,14 +750,35 @@
       "createSuccess": "Ziel hinzugefügt",
       "updateSuccess": "Ziel aktualisiert",
       "saveError": "Ziel konnte nicht gespeichert werden. Bitte versuche es erneut."
+    },
+    "streak": {
+      "title": "Wochen-Serie",
+      "subtitle": "Halte deine Serie, indem du jede Woche dein Ziel erreichst. Wochen beginnen mit dem ersten Wochentag aus deinem Profil.",
+      "enabled": "Meine Wochen-Serie verfolgen",
+      "targetUnit": "Was zählt",
+      "days": {
+        "label": "Aktive Tage",
+        "perWeek": "Aktive Tage pro Woche",
+        "hint": "Tage mit mindestens einer Aktivität. Zwei Aktivitäten am selben Tag zählen als ein Tag."
+      },
+      "activities": {
+        "label": "Aktivitäten",
+        "perWeek": "Aktivitäten pro Woche",
+        "hint": "Jede Aktivität zählt, auch mehrere am selben Tag. Eine Multisport-Aktivität zählt als eine."
+      },
+      "targetInvalid": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
+      "allTypes": "Alle Aktivitätstypen zählen",
+      "typesLegend": "Aktivitätstypen, die zählen ({count} ausgewählt)",
+      "typesRequired": "Wähle mindestens einen Aktivitätstyp oder zähle alle Typen.",
+      "save": "Serien-Einstellungen speichern",
+      "saveSuccess": "Serien-Einstellungen gespeichert",
+      "saveError": "Serien-Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
+      "loadError": "Serien-Einstellungen konnten nicht geladen werden"
     }
   },
   "security": {
     "title": "Sicherheit",
     "subtitle": "Verwalte dein Passwort, die Zwei-Faktor-Authentifizierung und aktive Sitzungen",
-    "retry": "Erneut versuchen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
     "mfaCode": "Authentifizierungscode",
@@ -836,6 +856,7 @@
       "current": "Dieses Gerät",
       "lastActive": "Zuletzt aktiv am {date}",
       "viaApp": "Über die App angemeldet: {address}",
+      "unknownApp": "Unbekannte App",
       "revoke": "Diese Sitzung abmelden",
       "revokeTitle": "Diese Sitzung abmelden?",
       "revokeBody": "Das Gerät wird abgemeldet und muss sich erneut anmelden.",
@@ -955,6 +976,7 @@
       "empty": "Du hast noch keine API-Schlüssel.",
       "name": "Name",
       "namePlaceholder": "z.B. Garmin-Upload-Skript",
+      "nameHint": "Wird bei den Aktivitäten und Gesundheitsdaten angezeigt, die mit diesem Schlüssel gesendet werden.",
       "scopes": "Berechtigungen",
       "scopesHint": "Wähle, was dieser Schlüssel tun darf. Mindestens eine ist erforderlich.",
       "scopeGroups": {
@@ -964,6 +986,7 @@
         "gears": "Ausrüstung",
         "health": "Gesundheit",
         "healthTargets": "Gesundheitsziele",
+        "training": "Training",
         "notifications": "Benachrichtigungen",
         "users": "Benutzer"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Gesundheitsdaten schreiben",
         "healthTargetsRead": "Gesundheitsziele lesen",
         "healthTargetsWrite": "Gesundheitsziele ändern",
+        "trainingRead": "Trainingsschwellen lesen",
+        "trainingWrite": "Trainingsschwellen ändern",
         "notificationsRead": "Benachrichtigungen lesen",
         "notificationsWrite": "Benachrichtigungen verwalten",
         "usersRead": "Öffentliche Profile anderer Benutzer nachschlagen"
@@ -1045,9 +1070,6 @@
   "integrations": {
     "title": "Integrationen",
     "subtitle": "Verbinde Strava und Garmin Connect, um deine Aktivitäten und Ausrüstung zu importieren",
-    "retry": "Erneut versuchen",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "connect": "Verbinden",
     "connected": "Verbunden",
     "options": "Optionen",
@@ -1067,7 +1089,7 @@
       "days": "Anzahl der Tage",
       "startDate": "Startdatum",
       "endDate": "Enddatum",
-      "rangeTooLong": "Wähle einen Zeitraum von höchstens {count} Tag. | Wähle einen Zeitraum von höchstens {count} Tagen."
+      "startBeforeFloor": "Wähle ein Startdatum ab dem {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1105,7 @@
       "scopeError": "Strava hat nicht alle Berechtigungen erhalten, die Endurain braucht. Verbinde dich erneut und lass alle Berechtigungen angehakt.",
       "completing": "Strava-Verbindung wird abgeschlossen…",
       "linkSuccess": "Strava verbunden",
+      "linkBusy": "Strava wird noch verbunden oder getrennt. Verbinde erneut, sobald das abgeschlossen ist.",
       "retrieveActivitiesTitle": "Strava-Aktivitäten abrufen",
       "retrievingActivities": "Deine Strava-Aktivitäten werden im Hintergrund abgerufen…",
       "retrieveActivitiesError": "Das Abrufen der Strava-Aktivitäten konnte nicht gestartet werden. Bitte versuche es erneut.",
@@ -1092,6 +1115,8 @@
       "unlinkBody": "Endurain stoppt den Import von Strava und löscht die von Strava synchronisierten Aktivitäten und Ausrüstung. Aktivitäten aus anderen Quellen, auch hochgeladene Strava-Exportdateien, bleiben erhalten.",
       "unlinkSuccess": "Strava getrennt",
       "unlinkError": "Strava konnte nicht getrennt werden. Bitte versuche es erneut.",
+      "unlinkRateLimited": "Strava begrenzt gerade die Anfragen. Das Trennen wird automatisch um {time} fortgesetzt.",
+      "unlinkAlreadyRunning": "Das Trennen von Strava läuft bereits und wird automatisch abgeschlossen.",
       "revokedNotice": "Der Strava-Zugriff wurde am {revokedAt} beendet. Mit Strava synchronisierte Aktivitäten und Ausrüstung werden am {deletionAt} gelöscht, sofern du dich nicht erneut verbindest."
     },
     "garmin": {
@@ -1110,6 +1135,22 @@
       "invalidCredentials": "Dein Garmin Connect-Benutzername oder -Passwort ist falsch.",
       "linkError": "Verbindung zu Garmin Connect fehlgeschlagen. Bitte versuche es erneut.",
       "mfaError": "Der Code konnte nicht abgesendet werden. Bitte versuche es erneut.",
+      "methodApiKey": "Persönlicher API-Schlüssel (empfohlen)",
+      "methodPassword": "Benutzername und Passwort",
+      "apiKey": "Persönlicher API-Schlüssel",
+      "apiKeyStepOpen": "Öffne die Seite „Personal API Token“ in Garmin Connect",
+      "apiKeyStepOpenCn": "Öffne dieselbe Seite „Personal API Token“ auf connect.garmin.cn",
+      "apiKeyStepCreate": "Erstelle einen Schlüssel, akzeptiere die Bedingungen und wähle, wie lange er gültig ist.",
+      "apiKeyStepCopy": "Kopiere den Schlüssel (Garmin zeigt ihn nur einmal an) und füge ihn unten ein.",
+      "apiKeyNoteStored": "Dein Schlüssel wird verschlüsselt gespeichert.",
+      "apiKeyNoteExpiry": "Läuft der Schlüssel ab, trennt Endurain Garmin Connect und benachrichtigt dich. Verbinde dann erneut mit einem neuen Schlüssel.",
+      "apiKeyNoteUnavailable": "Ausrüstung, Schlafphasen und Hauttemperatur werden mit einem persönlichen API-Schlüssel nicht synchronisiert.",
+      "invalidApiKey": "Garmin Connect hat diesen persönlichen API-Schlüssel abgelehnt. Prüfe, ob du ihn vollständig kopiert hast und ob er nicht abgelaufen ist.",
+      "apiKeyInvalidCharacters": "Der Schlüssel darf nur sichtbare ASCII-Zeichen ohne Leerzeichen enthalten. Prüfe, ob du ihn richtig kopiert hast.",
+      "tooManyRequests": "Garmin Connect begrenzt gerade die Anfragen. Bitte versuche es in einigen Minuten erneut.",
+      "linkedWithApiKey": "Mit persönlichem API-Schlüssel verbunden",
+      "linkedWithPassword": "Mit Benutzername und Passwort verbunden",
+      "unavailableWithKey": "Ausrüstung, Schlafphasen und Hauttemperatur sind mit einem persönlichen API-Schlüssel nicht verfügbar.",
       "retrieveActivitiesTitle": "Garmin Connect-Aktivitäten abrufen",
       "retrievingActivities": "Deine Garmin Connect-Aktivitäten werden im Hintergrund abgerufen…",
       "retrieveActivitiesError": "Das Abrufen der Garmin Connect-Aktivitäten konnte nicht gestartet werden. Bitte versuche es erneut.",
@@ -1126,57 +1167,148 @@
     },
     "retrieveFinished": "Der Abruf deiner Daten von {provider} ist abgeschlossen.",
     "retrieveFailed": "Der Abruf deiner Daten von {provider} ist fehlgeschlagen. Bitte versuche es erneut.",
-    "retrieveAlreadyRunning": "Ein Abruf von {provider} läuft bereits. Du wirst benachrichtigt, sobald er abgeschlossen ist."
+    "retrieveAlreadyRunning": "Ein Abruf von {provider} läuft bereits. Du wirst benachrichtigt, sobald er abgeschlossen ist.",
+    "retrieveRateLimited": "{provider} begrenzt gerade die Anfragen. Der Abruf wird automatisch um {time} fortgesetzt.",
+    "rangeSyncActivities": "Aktivitäten vom {start} bis {end} werden abgerufen…",
+    "rangeSyncHealth": "Gesundheitsdaten vom {start} bis {end} werden abgerufen…",
+    "rangeSyncRateLimited": "Warten auf das Anfragelimit von {provider}; weiter um {time}"
   },
   "import": {
     "title": "Import",
     "subtitle": "Importiere Aktivitäten und Ausrüstung aus Dateien, einem Strava-Massenexport oder einem Garmin-Datenexport",
-    "beta": "Beta",
+    "menu": "Importieren",
+    "activitiesUpload": "Aktivitäten importieren (ZIP hochladen)",
+    "activitiesFolder": "Aktivitäten importieren (Serverordner)",
     "bulk": {
       "title": "Massenimport",
       "subtitle": "Importiere Aktivitätsdateien aus dem Bulk-Import-Ordner des Servers",
-      "uploadButton": "ZIP hochladen",
-      "folderButton": "Aus Ordner importieren",
       "started": "Aktivitäten werden im Hintergrund importiert…",
       "alreadyRunning": "Ein Massenimport läuft bereits. Warte, bis er abgeschlossen ist.",
-      "error": "Import konnte nicht gestartet werden. Bitte versuche es erneut."
+      "error": "Import konnte nicht gestartet werden. Bitte versuche es erneut.",
+      "startError": {
+        "tooLarge": "Die ZIP-Datei ist zu groß zum Hochladen. Lege den Export in deinen Ordner auf dem Server und importiere stattdessen aus dem Ordner.",
+        "refusedArchive": "Die ZIP-Datei wurde abgelehnt: Sie ist möglicherweise beschädigt oder unsicher. Prüfe sie und versuche es erneut.",
+        "noImportableFiles": "Es gibt keine Aktivitätsdateien zum Importieren.",
+        "missingManifest": "Das ist kein vollständiger Strava-Export: activities.csv fehlt.",
+        "exportInFolder": "Der Export liegt in der ZIP-Datei in einem Ordner. Packe den Inhalt des Exports (activities.csv und den Ordner activities) in die ZIP-Datei, nicht den Ordner, der ihn enthält."
+      }
     },
     "strava": {
       "title": "Strava-Import",
-      "subtitle": "Importiere aus einem Strava-Massenexport im Strava-Import-Ordner des Servers",
-      "import": "Importieren",
+      "subtitle": "Importiere Aktivitäten, Fotos und Ausrüstung eines Strava-Massenexports aus ZIP oder Serverordner",
       "activities": "Aktivitäten importieren",
+      "everythingUpload": "Alles importieren (ZIP hochladen)",
+      "everythingFolder": "Alles importieren (Serverordner)",
       "bikes": "Fahrräder importieren",
       "shoes": "Schuhe importieren",
-      "activitiesQueued": "Strava-Aktivitäten für Import in die Warteschlange gestellt; sieh Logs für Status…",
-      "activitiesError": "Strava-Aktivitäten-Import konnte nicht in die Warteschlange gestellt werden. Bitte versuche es erneut.",
-      "bikesSuccess": "Strava-Fahrräder importiert",
+      "components": "Komponenten importieren",
+      "activitiesQueued": "Strava-Export wurde zum Import vorgemerkt. Du kannst diese Seite verlassen; er läuft im Hintergrund weiter.",
+      "activitiesError": "Der Import des Strava-Exports konnte nicht eingereiht werden. Bitte versuche es erneut.",
+      "bikesSuccess": "Strava-Fahrräder importiert: {imported} erstellt, {skipped} übersprungen",
       "bikesError": "Strava-Fahrräder konnten nicht importiert werden. Bitte versuche es erneut.",
-      "shoesSuccess": "Strava-Schuhe importiert",
+      "shoesSuccess": "Strava-Schuhe importiert: {imported} erstellt, {skipped} übersprungen",
       "shoesError": "Strava-Schuhe konnten nicht importiert werden. Bitte versuche es erneut.",
-      "activitiesUpload": "Aktivitäten importieren (ZIP hochladen)",
-      "activitiesFolder": "Aktivitäten importieren (Serverordner)"
+      "componentsSuccess": "Strava-Komponenten importiert: {imported} erstellt, {skipped} übersprungen",
+      "componentsError": "Strava-Komponenten konnten nicht importiert werden. Bitte versuche es erneut.",
+      "privacyNotice": "Strava-Privatsphärezonen und die Sichtbarkeit einzelner Aktivitäten werden nicht importiert. Importierte Aktivitäten verwenden deine Standard-Datenschutzeinstellungen in Endurain.",
+      "privacyNoticeLink": "Datenschutzeinstellungen prüfen"
     },
     "garmin": {
       "title": "Garmin-Import",
-      "subtitle": "Importiere einen Garmin-Datenexport mit den Namen aus Garmin Connect: Entpacke die UploadedFiles-ZIPs darin, lade dann ein ZIP hoch oder nutze deinen Ordner auf dem Server"
+      "subtitle": "Importiere Aktivitäten, Ausrüstung und Gesundheitsverlauf eines Garmin-Datenexports aus seinem ZIP oder deinem Ordner auf dem Server",
+      "upload": "Aktivitäten, Ausrüstung und Gesundheitsverlauf importieren (ZIP hochladen)",
+      "folder": "Aktivitäten, Ausrüstung und Gesundheitsverlauf importieren (Serverordner)",
+      "startError": {
+        "missingManifest": "Das ist kein Garmin-Datenexport: Er enthält weder summarizedActivities.json noch Gesundheitsdateien."
+      },
+      "failure": {
+        "missing_manifest": "Der Import ist fehlgeschlagen: Der Export enthält weder summarizedActivities.json noch Gesundheitsdateien.",
+        "invalid_gear_file": "Der Import ist fehlgeschlagen: gear.json aus dem Export konnte nicht gelesen werden, daher wurde nichts importiert."
+      }
     },
     "job": {
       "preparing": "Import wird vorbereitet…",
       "progress": "{done} von {total} Datei importiert ({failed} fehlgeschlagen)… | {done} von {total} Dateien importiert ({failed} fehlgeschlagen)…",
       "finished": "Import abgeschlossen: {done} von {total} Datei importiert, {failed} fehlgeschlagen. | Import abgeschlossen: {done} von {total} Dateien importiert, {failed} fehlgeschlagen.",
+      "finishedWithoutActivities": "Import abgeschlossen. Er enthielt keine Aktivitäten.",
+      "alreadyPresent": "Bereits vorhanden: {skipped}.",
+      "leftOut": "Ausgelassene Dateien ohne Aktivität, etwa Überwachungsdaten: {count}.",
+      "rowsUnmatched": "Zeilen, die keiner Etappe einer Multisport-Aktivität zugeordnet werden konnten: {count}.",
+      "gear": "Ausrüstung: {created} erstellt, {skipped} übersprungen.",
+      "components": "Komponenten: {created} erstellt, {skipped} übersprungen.",
+      "health": "{kind} – Tage hinzugefügt: {created}, ergänzt: {updated}, bereits vorhanden: {unchanged}, übersprungen: {skipped}.",
+      "healthFilesFailed": "Gesundheitsdateien, die nicht gelesen werden konnten: {count}.",
+      "failedFiles": "Fehlgeschlagene Dateien:",
+      "failedReason": {
+        "unsupported_format": "Dieser Dateityp wird nicht unterstützt",
+        "invalid_file": "Beschädigt oder mit ungültigen Werten",
+        "no_activities_found": "Keine aufgezeichnete Aktivität in dieser Datei",
+        "processing_failed": "Beim Importieren ist etwas schiefgelaufen"
+      },
+      "failedFilesMore": "…und {count} weitere",
       "failed": "Der Import konnte nicht abgeschlossen werden.",
       "failure": {
         "unsupported_format": "Der Import ist fehlgeschlagen: Die Dateien haben ein nicht unterstütztes Format.",
         "invalid_file": "Der Import ist fehlgeschlagen: Die Datei ist ungültig.",
+        "missing_manifest": "Der Import ist fehlgeschlagen: Der Export enthält keine activities.csv.",
+        "unknown_export_layout": "Der Import ist fehlgeschlagen: Endurain erkennt die Spalten der activities.csv aus dem Export nicht.",
+        "invalid_gear_file": "Der Import ist fehlgeschlagen: bikes.csv, shoes.csv oder components.csv aus dem Export konnte nicht gelesen werden, daher wurde nichts importiert.",
         "no_activities_found": "Der Import ist fehlgeschlagen: Es wurden keine Aktivitäten gefunden.",
         "processing_failed": "Der Import ist bei der Verarbeitung der Dateien fehlgeschlagen.",
         "provider_unavailable": "Der Import ist fehlgeschlagen: Der Anbieter ist nicht erreichbar. Versuche es später erneut."
       }
+    },
+    "history": {
+      "title": "Frühere Importe",
+      "subtitle": "Sieh dir an, was jeder Import hinzugefügt hat, und mach ihn rückgängig.",
+      "empty": "Noch keine Importe",
+      "error": "Deine Importe konnten nicht geladen werden.",
+      "running": "Läuft",
+      "failed": "Fehlgeschlagen",
+      "filesFailed": "{count} fehlgeschlagen",
+      "source": {
+        "generic": "Aktivitätsdateien",
+        "strava": "Strava-Export",
+        "garmin": "Garmin-Export"
+      },
+      "kind": {
+        "activity": "Aktivität",
+        "gear": "Ausrüstung",
+        "component": "Komponente",
+        "steps": "Schritte",
+        "weight": "Gewicht",
+        "sleep": "Schlaf"
+      },
+      "none": "Von diesem Import ist nichts mehr übrig. Für Importe vor Version 2027.1 hat Endurain ebenfalls keine Liste.",
+      "changed": "Seit dem Import geändert",
+      "reason": {
+        "not_created": "Bleibt: war schon vor diesem Import vorhanden",
+        "multisport_leg": "Bleibt: ist jetzt Teil einer Multisport-Aktivität",
+        "later_import": "Bleibt: ein späterer Import hat sie ergänzt",
+        "other_source": "Bleibt: stammt auch aus einer anderen Quelle",
+        "gear_in_use": "Bleibt: wird von einer anderen Aktivität verwendet",
+        "gear_has_other_components": "Bleibt: hat weitere Komponenten",
+        "gear_kept": "Bleibt: ihre Ausrüstung bleibt erhalten"
+      }
+    },
+    "undo": {
+      "button": "Import rückgängig machen",
+      "until": "Kann bis {date} rückgängig gemacht werden.",
+      "nothing": "Nichts rückgängig zu machen: Alles Übrige bleibt erhalten.",
+      "title": "Diesen Import rückgängig machen?",
+      "deletes": "Wird gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
+      "changed": "Davon seit dem Import geänderte Aktivitäten: {changed}.",
+      "keeps": "Bleibt erhalten – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
+      "final": "Das lässt sich nicht widerrufen.",
+      "confirm": "Löschen",
+      "progress": "Import wird rückgängig gemacht… Gelöschte Aktivitäten: {activities}.",
+      "done": "Import rückgängig gemacht. Gelöscht – Aktivitäten: {activities}, Ausrüstung: {gear}, Komponenten: {components}, Gesundheitseinträge: {health_records}.",
+      "failed": "Der Vorgang wurde vor dem Ende abgebrochen. Du kannst es erneut versuchen.",
+      "error": "Import konnte nicht rückgängig gemacht werden. Bitte versuche es erneut."
     }
   },
   "profile": {
-    "title": "Mein Profil",
+    "title": "Profil",
     "subtitle": "Verwalte deine Kontodaten und Datenschutz",
     "notSet": "Nicht festgelegt",
     "emailManagedIn": "Deine E-Mail änderst du in den Sicherheitseinstellungen.",
@@ -1184,8 +1316,7 @@
     "usernameManagedIn": "Deinen Benutzernamen änderst du in den Sicherheitseinstellungen.",
     "error": {
       "title": "Dein Profil konnte nicht geladen werden",
-      "description": "Beim Laden deines Profils ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deines Profils ist etwas schiefgelaufen. Du kannst es erneut versuchen."
     },
     "edit": {
       "button": "Profil bearbeiten",
@@ -1204,9 +1335,7 @@
       "deleteTitle": "Foto entfernen",
       "deleteConfirm": "Dein Profilfoto entfernen? Der Standard-Avatar wird verwendet.",
       "deleteSuccess": "Foto entfernt",
-      "deleteError": "Foto konnte nicht entfernt werden. Bitte versuche es erneut.",
-      "cancel": "Abbrechen",
-      "close": "Schließen"
+      "deleteError": "Foto konnte nicht entfernt werden. Bitte versuche es erneut."
     },
     "privacy": {
       "title": "Datenschutz",
@@ -1222,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Sichtbarkeit bestehender Aktivitäten ändern?",
       "bulkVisibilityConfirmBody": "Dies aktualisiert alle bestehenden Aktivitäten in deinem Konto auf die ausgewählte Sichtbarkeit.",
       "bulkVisibilityConfirm": "Sichtbarkeit ändern",
-      "bulkVisibilityCancel": "Abbrechen",
-      "bulkVisibilityClose": "Schließen",
       "bulkVisibilitySuccess": "Sichtbarkeit bestehender Aktivitäten aktualisiert",
       "bulkVisibilityError": "Sichtbarkeit bestehender Aktivitäten konnte nicht aktualisiert werden. Bitte versuche es erneut.",
       "hideTitle": "Aus geteilten Aktivitäten verbergen",
@@ -1237,13 +1364,17 @@
       "hideSpeed": "Tempo",
       "hidePace": "Pace",
       "hideLaps": "Runden",
-      "hideWorkoutSetsSteps": "Trainingssätze und -schritte",
+      "hideWorkoutSetsSteps": "Trainingssätze, -schritte und Kletterrouten",
       "hideGear": "Ausrüstung",
+      "hidePhotos": "Fotos",
       "hideCalories": "Kalorien",
       "discoverable": "Anderen erlauben, mich in der Suche zu finden",
       "discoverableHint": "Andere Nutzer können dich bei der Suche anhand deines Benutzernamens finden. Dein Profil bleibt über einen direkten Link erreichbar.",
+      "goalCompletionsShared": "Anderen zeigen, wenn ich ein Ziel erreiche",
+      "goalCompletionsSharedHint": "Wer eine Aktivität sehen kann, sieht auch, welches Ziel damit erreicht wurde. Zielwert und Fortschritt bleiben privat.",
+      "streakShared": "Anderen meine Wochen-Serie zeigen",
+      "streakSharedHint": "Wer dein Profil öffnet, sieht eine Serie aus den Aktivitäten, die für diese Person sichtbar sind.",
       "save": "Datenschutz speichern",
-      "saving": "Wird gespeichert…",
       "saveSuccess": "Datenschutzeinstellungen aktualisiert",
       "saveError": "Datenschutzeinstellungen konnten nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -1253,34 +1384,18 @@
       "notDefined": "Nicht definiert",
       "unavailable": "Standard-Ausrüstung ist für dein Konto noch nicht verfügbar.",
       "save": "Standard-Ausrüstung speichern",
-      "saving": "Wird gespeichert…",
       "saveSuccess": "Standard-Ausrüstung aktualisiert",
       "saveError": "Standard-Ausrüstung konnte nicht aktualisiert werden. Bitte versuche es erneut.",
       "error": {
         "title": "Standard-Ausrüstung konnte nicht geladen werden",
-        "description": "Beim Laden deiner Ausrüstung ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
-        "retry": "Erneut versuchen"
+        "description": "Beim Laden deiner Ausrüstung ist etwas schiefgelaufen. Du kannst es erneut versuchen."
       },
       "shoeActivities": "Schuh-Aktivitäten",
       "bikeActivities": "Fahrrad-Aktivitäten",
       "waterActivities": "Wasser-Aktivitäten",
       "racquetActivities": "Schläger-Aktivitäten",
       "snowActivities": "Schnee-Aktivitäten",
-      "run": "Laufen",
-      "trailRun": "Trailrun",
-      "virtualRun": "Virtuelles Laufen",
-      "walk": "Gehen",
-      "hike": "Wandern",
-      "ride": "Radfahren",
-      "mtbRide": "Mountainbike",
-      "gravelRide": "Gravel Radfahren",
-      "virtualRide": "Virtuelles Radfahren",
-      "ows": "Freiwasserschwimmen",
-      "windsurf": "Windsurfen",
-      "tennis": "Tennis",
-      "alpineSki": "Alpinski",
-      "nordicSki": "Langlauf",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Deine Daten",
@@ -1326,7 +1441,8 @@
         "files_incomplete": "deine Daten wurden importiert, aber einige Dateien fehlen. Importiere sie nicht erneut, sonst würden deine Daten doppelt vorhanden sein.",
         "processing_failed": "etwas ist schiefgelaufen. Es wurde nichts importiert, daher kannst du es erneut versuchen.",
         "wrong_account": "das Archiv wurde von einem anderen Konto exportiert. Es wurde nichts importiert.",
-        "older_version": "das Archiv wurde mit einer älteren Endurain-Version exportiert. Es wurde nichts importiert."
+        "older_version": "das Archiv wurde mit einer älteren Endurain-Version exportiert. Es wurde nichts importiert.",
+        "newer_version": "das Archiv wurde mit einer neueren Endurain-Version exportiert. Es wurde nichts importiert; aktualisiere zuerst diesen Server."
       }
     },
     "blockedUsers": {
@@ -1335,8 +1451,7 @@
       "empty": "Du hast niemanden blockiert.",
       "unblock": "Blockierung aufheben",
       "unblockError": "Die Blockierung dieses Nutzers konnte nicht aufgehoben werden. Bitte versuche es erneut.",
-      "loadError": "Deine blockierten Nutzer konnten nicht geladen werden.",
-      "retry": "Erneut versuchen"
+      "loadError": "Deine blockierten Nutzer konnten nicht geladen werden."
     },
     "tabs": {
       "label": "Profilbereiche",

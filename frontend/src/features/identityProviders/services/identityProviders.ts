@@ -260,6 +260,7 @@ export async function uploadIdentityProviderIcon(id: string, file: File): Promis
     method: 'PUT',
     body: formData,
     responseType: 'void',
+    timeoutMs: 0,
   })
 }
 

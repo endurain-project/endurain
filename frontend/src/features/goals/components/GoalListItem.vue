@@ -13,6 +13,7 @@ import {
   ACTIVITY_TYPE_LABEL_KEYS,
   GOAL_METRIC_LABEL_KEYS,
   INTERVAL_LABEL_KEYS,
+  goalDistanceUnit,
   metersToDistanceValue,
   metersToElevationValue,
 } from '@/features/goals/utils/goalFormat'
@@ -39,9 +40,6 @@ const activityIcon = computed(() => ACTIVITY_TYPE_ICONS[props.goal.activityType]
 /** The translated activity-type name shown as the row title. */
 const activityLabel = computed(() => t(ACTIVITY_TYPE_LABEL_KEYS[props.goal.activityType]))
 
-/** The unit of a distance target. */
-const distanceUnit = computed<UnitKey>(() => (props.units === 'imperial' ? 'mi' : 'km'))
-
 /** The unit of an elevation target. */
 const elevationUnit = computed<UnitKey>(() => (props.units === 'imperial' ? 'ft' : 'm'))
 
@@ -55,8 +53,8 @@ const targetText = computed<string>(() => {
       return `${goal.activitiesNumber ?? 0}`
     case 'distance':
       return withUnit(
-        `${metersToDistanceValue(goal.distanceMeters ?? 0, props.units)}`,
-        distanceUnit.value,
+        `${metersToDistanceValue(goal.distanceMeters ?? 0, goal.activityType, props.units)}`,
+        goalDistanceUnit(goal.activityType, props.units),
       )
     case 'elevation':
       return withUnit(
@@ -88,13 +86,13 @@ const summary = computed(
 
     <div class="min-w-0 flex-1">
       <p class="truncate font-medium text-foreground">{{ activityLabel }}</p>
-      <p class="truncate text-hint">{{ summary }}</p>
+      <p class="text-hint">{{ summary }}</p>
     </div>
 
     <div class="flex shrink-0 items-center gap-1">
       <button
         type="button"
-        class="inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="inline-flex size-11 lg:size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         :aria-label="t('settings.goals.list.edit', { name: activityLabel })"
         @click="emit('edit', goal)"
       >
@@ -102,7 +100,7 @@ const summary = computed(
       </button>
       <button
         type="button"
-        class="inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-destructive/30"
+        class="inline-flex size-11 lg:size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-destructive/30"
         :aria-label="t('settings.goals.list.delete', { name: activityLabel })"
         @click="emit('delete', goal)"
       >

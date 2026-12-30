@@ -1,89 +1,92 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { LocateFixed } from '@lucide/vue'
+import { ref, watch } from 'vue'
 
-import type { GeoPoint, MapInstance } from '@/composables/useMapProvider'
+import type {
+  MapOverviewLine,
+  MapPin,
+  MapRenderOptions,
+  MapTrack,
+} from '@/composables/useMapProvider'
 
-import { useMapProvider } from '@/composables/useMapProvider'
-import { useRenderProvidersReady } from '@/providers'
+import MapUnavailable from '@/components/MapUnavailable.vue'
+import { useMountedMap } from '@/composables/useMountedMap'
+import MapRecenterButton from '@/features/activities/components/MapRecenterButton.vue'
 
 const props = withDefaults(
   defineProps<{
-    /** Ordered GPS coordinates forming the route polyline. */
-    points: GeoPoint[]
+    /** The lines of the activity and its start/finish markers. */
+    track: MapTrack
     /** Whether the map responds to pan/zoom. */
     interactive?: boolean
+    /** Places marked on the map, the most important first. */
+    pins?: readonly MapPin[]
+    /** Part of the track to stress; none for `null`. */
+    highlight?: MapOverviewLine | null
   }>(),
-  { interactive: true },
+  { interactive: true, pins: () => [], highlight: null },
 )
 
-const ready = useRenderProvidersReady()
+const emit = defineEmits<{
+  /** The pointer entered a pin, or left it for `null`. */
+  pinHover: [id: string | null]
+  /** A pin was clicked or tapped. */
+  pinSelect: [id: string]
+}>()
+
 const container = ref<HTMLElement | null>(null)
-let instance: MapInstance | null = null
 
-/** Resolves the start/finish emphasis points from the track ends. */
-function endpoints(points: GeoPoint[]): { start?: GeoPoint; finish?: GeoPoint } {
-  const first = points[0]
-  const last = points[points.length - 1]
-  return first && last ? { start: first, finish: last } : {}
-}
-
-/** Mounts the map once the provider is ready and the container exists. */
-function mountMap(): void {
-  if (instance || !container.value || !ready.value || props.points.length === 0) {
-    return
-  }
-  const { provider } = useMapProvider()
-  instance = provider.mount(container.value, {
-    track: { points: props.points, ...endpoints(props.points) },
+/** What the map draws now. */
+function renderOptions(): MapRenderOptions {
+  return {
+    track: props.track,
     interactive: props.interactive,
-  })
+    pins: props.pins,
+    highlight: props.highlight,
+    onPinHover: (id) => emit('pinHover', id),
+    onPinSelect: (id) => emit('pinSelect', id),
+  }
 }
 
-/** Re-fits the map to the whole track after the user has panned or zoomed. */
+const { instance, mountMap, unavailable } = useMountedMap(container, (target, provider) =>
+  provider.mount(target, renderOptions()),
+)
+
+/** Re-fits the map to the lines that are not muted after the user has panned or zoomed. */
 function recenter(): void {
-  instance?.recenter()
+  instance()?.recenter()
 }
 
-onMounted(mountMap)
-watch(ready, mountMap)
 watch(
-  () => props.points,
-  (points) => {
-    if (!instance) {
+  () => [props.track, props.pins, props.highlight],
+  () => {
+    const map = instance()
+    if (!map) {
       mountMap()
       return
     }
-    instance.update({
-      track: { points, ...endpoints(points) },
-      interactive: props.interactive,
-    })
+    map.update(renderOptions())
   },
 )
-
-onBeforeUnmount(() => {
-  instance?.destroy()
-  instance = null
-})
 </script>
 
 <template>
   <!-- Fills its parent, which controls the height (e.g. a gallery slide).
-       `isolate` creates a stacking context so Leaflet's internal panes and
-       controls (z-index up to 1000) stay contained and never paint over the
-       sticky navbar (z-40) or bottom nav while scrolling. -->
+       `isolate` creates stacking contexts so MapLibre's controls and
+       markers stay contained and never paint over the
+       sticky navbar (z-40), the bottom nav or the recenter control. -->
   <div class="relative isolate size-full overflow-hidden bg-muted">
-    <div ref="container" class="size-full" role="img" :aria-label="$t('activities.map.label')" />
-    <!-- z above Leaflet's controls (z-1000) so it stays clickable. -->
-    <button
-      v-if="interactive && points.length > 0"
-      type="button"
-      class="absolute top-3 right-3 z-[1100] flex size-9 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card"
-      :aria-label="$t('activities.map.recenter')"
-      :title="$t('activities.map.recenter')"
+    <MapUnavailable v-if="unavailable" />
+    <div
+      v-else
+      ref="container"
+      class="isolate size-full"
+      role="img"
+      :aria-label="$t('activities.map.label')"
+    />
+    <MapRecenterButton
+      v-if="interactive && !unavailable"
+      :label="$t('activities.map.recenter')"
       @click="recenter"
-    >
-      <LocateFixed class="size-4" />
-    </button>
+    />
   </div>
 </template>

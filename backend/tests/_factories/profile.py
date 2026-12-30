@@ -11,6 +11,7 @@ from collections.abc import Mapping
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
+import core.config as core_config
 import modules.users.users.schema as users_schema
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.service as profile_service
@@ -55,8 +56,12 @@ def archive_of(entries: Mapping[str, object]) -> bytes:
     return buffer.getvalue()
 
 
+#: The release entry an export of this release writes.
+RELEASE_ENTRY: dict[str, object] = {profile_constants.ARCHIVE_RELEASE_PATH: [{"release": core_config.API_RELEASE}]}
+
+
 def profile_archive(user: users_schema.UserRead, **sections: object) -> bytes:
-    """Build an archive exported from a user's account, holding the sections given.
+    """Build an archive exported by this release from a user's account, holding the sections given.
 
     Args:
         user: The account the archive claims to come from; its username and email go into ``data/user.json``.
@@ -66,7 +71,7 @@ def profile_archive(user: users_schema.UserRead, **sections: object) -> bytes:
     Returns:
         The archive bytes.
     """
-    entries: dict[str, object] = {"data/user.json": [{"username": user.username, "email": user.email}]}
+    entries: dict[str, object] = {**RELEASE_ENTRY, "data/user.json": [{"username": user.username, "email": user.email}]}
     for name, records in sections.items():
         entries[f"data/{name}.json"] = records
     return archive_of(entries)

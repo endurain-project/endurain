@@ -22,12 +22,25 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.cleaning as activity_file_import_cleaning
 import modules.activities.activity_file_import.recording as activity_file_import_recording
+import modules.activities.activity_lengths.contracts as activity_lengths_contracts
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.computation as activities_computation
 
 #: The sport name FIT gives a lap-swimming session, whose working time comes from its lengths or split summaries.
 _LAP_SWIMMING = "lap_swimming"
+
+#: The ``length_type`` of a length swum, the others being rests.
+_SWUM = "active"
+
+#: The unit a pool is measured in, by the name FIT gives it.
+_POOL_LENGTH_UNITS = {
+    "metric": activity_constants.PoolLengthUnit.METRES,
+    "statute": activity_constants.PoolLengthUnit.YARDS,
+}
+
+#: The strokes by the name FIT gives them.
+_SWIM_STROKES = {stroke.value: stroke for stroke in activity_constants.SwimStroke}
 
 #: The longest name, tracker manufacturer and tracker model an activity holds.
 _MAX_TEXT_LENGTH = 250
@@ -489,19 +502,15 @@ def _active_time(session: activity_file_import_recording.Session, distance: floa
         timer: The session's timed seconds.
 
     Returns:
-        The seconds from the pool lengths or, without them, the split summaries; the timer otherwise.
+        The seconds from the pool lengths or, when they carry none, the split summaries; the timer otherwise.
     """
     if not distance or session.sport != _LAP_SWIMMING:
         return timer
-    if session.lengths:
-        return sum((length.total_timer_time or 0.0) for length in session.lengths if length.length_type == "active")
-    if session.split_summaries:
-        return sum(
-            split.total_timer_time
-            for split in session.split_summaries
-            if split.split_type != _REST_SPLIT and split.total_timer_time is not None
-        )
-    return timer
+    in_lengths = sum(length.total_timer_time or 0.0 for length in session.lengths if length.length_type == _SWUM)
+    in_splits = sum(
+        split.total_timer_time or 0.0 for split in session.split_summaries if split.split_type != _REST_SPLIT
+    )
+    return in_lengths or in_splits or timer
 
 
 def _timezone_from_offset(offset_seconds: int, reference_date: datetime, athlete_timezone: str) -> str:
@@ -1332,6 +1341,48 @@ def _laps(
     return _auto_laps(session, streams, distance, step_cadence, lap_distance_km, threshold)
 
 
+def _swim_lengths(
+    session: activity_file_import_recording.Session,
+) -> list[activity_lengths_contracts.ActivityLengthsCreate]:
+    """Build the pool lengths a lap swimmer swam, rests left out, each with the device lap it is in.
+
+    Args:
+        session: The session.
+
+    Returns:
+        The lengths in the order they were swum; empty for any other sport and when the file records none.
+    """
+    if session.sport != _LAP_SWIMMING:
+        return []
+    lap_starts = [lap.start_time for lap in session.laps]
+    return [
+        activity_lengths_contracts.ActivityLengthsCreate(
+            number=number,
+            # A length that starts before the first lap is in none.
+            lap_number=(bisect.bisect_right(lap_starts, length.start_time) or None) if length.start_time else None,
+            duration=length.total_timer_time,
+            strokes=length.total_strokes,
+            swim_stroke=_SWIM_STROKES.get(length.swim_stroke or ""),
+        )
+        for number, length in enumerate((item for item in session.lengths if item.length_type == _SWUM), start=1)
+    ]
+
+
+def _swim_stroke(
+    lengths: Sequence[activity_lengths_contracts.ActivityLengthsCreate],
+) -> activity_constants.SwimStroke | None:
+    """Name the stroke of a swim from its lengths, as not every device names it for the session.
+
+    Args:
+        lengths: The lengths swum.
+
+    Returns:
+        The stroke of the lengths that name one, ``MIXED`` when they name several, ``None`` when none does.
+    """
+    strokes = {length.swim_stroke for length in lengths if length.swim_stroke is not None}
+    return activity_constants.SwimStroke.MIXED if len(strokes) > 1 else next(iter(strokes), None)
+
+
 def _cut(text: str | None, length: int) -> str | None:
     """Cut a file's text to what an activity holds.
 
@@ -1382,6 +1433,21 @@ def _name(
     return default
 
 
+def _heart_rate_source(
+    recording: activity_file_import_recording.Recording, average_hr: int | None
+) -> activity_constants.HeartRateSource | None:
+    """Return the heart-rate source of an activity of a recording.
+
+    Args:
+        recording: The recording the activity comes from.
+        average_hr: The activity's average heart rate.
+
+    Returns:
+        The recording's source; ``None`` for an activity without a heart rate, whatever sensors the file names.
+    """
+    return None if average_hr is None else recording.heart_rate_source
+
+
 def _assemble_session(
     recording: activity_file_import_recording.Recording,
     session: activity_file_import_recording.Session,
@@ -1404,7 +1470,8 @@ def _assemble_session(
         is_leg: Whether the session is a leg of a multisport parent, which is named for its sport.
 
     Returns:
-        The parsed activity, its components keyed ``samples``, ``laps``, ``sets`` and ``workout_steps``.
+        The parsed activity, its components keyed ``samples``, ``laps``, ``lengths``, ``sets``, ``climbs``
+            and ``workout_steps``.
     """
     summary = session.summary
     streams = _build_streams(session)
@@ -1431,6 +1498,7 @@ def _assemble_session(
     elevation_gain, elevation_loss = _elevation(session, streams)
 
     laps = _laps(session, streams, distance, step_cadence, lap_distance_km, threshold)
+    lengths = _swim_lengths(session)
     start = core_timezone.to_utc_second(session.start_time)
 
     stored_type = activity_constants.ActivityType.from_stored(activity_type)
@@ -1462,7 +1530,13 @@ def _assemble_session(
         calories=summary.calories,
         tracker_manufacturer=_cut(recording.manufacturer, _MAX_TEXT_LENGTH),
         tracker_model=_cut(recording.product, _MAX_TEXT_LENGTH),
+        heart_rate_source=_heart_rate_source(recording, avg_hr),
         total_cycles=summary.total_cycles,
+        pool_length=summary.pool_length,
+        pool_length_unit=_POOL_LENGTH_UNITS.get(summary.pool_length_unit or ""),
+        # The active time is the lengths' own only when each has one, and it is what the count divides.
+        length_count=len(lengths) if lengths and all(length.duration for length in lengths) else None,
+        swim_stroke=_swim_stroke(lengths),
         start_latitude=streams.start_position[0] if streams.start_position else None,
         start_longitude=streams.start_position[1] if streams.start_position else None,
     )
@@ -1473,7 +1547,9 @@ def _assemble_session(
                 session, streams, start, step_cadence=step_cadence, distance=distance, threshold=threshold
             ),
             "laps": laps,
+            "lengths": lengths or None,
             "sets": list(session.sets) if session.sets else None,
+            "climbs": list(session.climbs) if session.climbs else None,
             "workout_steps": list(session.workout_steps) if session.workout_steps else None,
         },
     )
@@ -1539,7 +1615,7 @@ def _assemble_parent(
         activity_name: The name the caller gave, if any.
 
     Returns:
-        The parent activity: the legs' totals and no samples, laps, sets or workout steps.
+        The parent activity: the legs' totals and no samples, laps, lengths, sets or workout steps.
     """
     activities = [leg.activity for leg in legs]
     first, last = activities[0], activities[-1]
@@ -1554,6 +1630,7 @@ def _assemble_parent(
     # A FIT session starts on a whole second, so back-to-back legs overlap by a fraction of one and their span can
     # fall short of the timer; the elapsed time is never less than the time the device timed.
     elapsed = max((end - start).total_seconds(), timer)
+    average_hr = _timer_weighted_average(activities, "average_hr")
     activity = activity_contracts.ActivityCore(
         user_id=user_id,
         name=_name(recording, activity_name, _MULTISPORT_NAME),
@@ -1569,17 +1646,25 @@ def _assemble_parent(
         elevation_loss=_sum_or_none(leg.elevation_loss for leg in activities),
         average_power=_timer_weighted_average(activities, "average_power"),
         max_power=_max_or_none(leg.max_power for leg in activities),
-        average_hr=_timer_weighted_average(activities, "average_hr"),
+        average_hr=average_hr,
         max_hr=_max_or_none(leg.max_hr for leg in activities),
         calories=_sum_or_none(leg.calories for leg in activities),
         tracker_manufacturer=_cut(recording.manufacturer, _MAX_TEXT_LENGTH),
         tracker_model=_cut(recording.product, _MAX_TEXT_LENGTH),
+        heart_rate_source=_heart_rate_source(recording, average_hr),
         start_latitude=start_point.start_latitude,
         start_longitude=start_point.start_longitude,
     )
     return activity_contracts.ParsedActivity(
         activity=activity,
-        components={"samples": None, "laps": [], "sets": None, "workout_steps": None},
+        components={
+            "samples": None,
+            "laps": [],
+            "lengths": None,
+            "sets": None,
+            "climbs": None,
+            "workout_steps": None,
+        },
     )
 
 

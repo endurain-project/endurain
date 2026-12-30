@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Kunne ikke laste sammendrag",
-    "description": "Noe gikk galt under lasting av statistikken din. Sjekk tilkoblingen din og prøv igjen.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt under lasting av statistikken din. Sjekk tilkoblingen din og prøv igjen."
   }
 }

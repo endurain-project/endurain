@@ -11,11 +11,11 @@ from jasil.backends.state_memory import MemoryState
 import core.attempt_state as core_attempt_state
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
-import modules.garmin.link_state_store as garmin_link_state_store
+import modules.integrations.garmin.link_state_store as garmin_link_state_store
+import modules.integrations.strava.constants as strava_constants
+import modules.integrations.strava.sync_state_store as strava_sync_state_store
 import modules.jobs.schema as jobs_schema
 import modules.jobs.service as jobs_service
-import modules.strava.constants as strava_constants
-import modules.strava.sync_state_store as strava_sync_state_store
 import modules.users.users.constants as users_constants
 import modules.users.users.deletion_state_store as deletion_state_store
 from tests._factories.jobs import make_ingestion_job_at

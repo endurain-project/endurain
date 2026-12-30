@@ -17,6 +17,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
+import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
 import modules.auth.identity_providers.integration_service as idp_integration
 import modules.notifications.constants as notifications_constants
 import modules.notifications.crud as notifications_crud
@@ -256,6 +257,102 @@ def create_activity_created_notification(
     ws_message = notifications_constants.NEW_ACTIVITY_WS_MESSAGE
     return _record_event_notification(
         user_id, notification_type, ws_message, {"activity_id": str(activity_id)}, source_event_id, db
+    )
+
+
+def create_personal_record_notification(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    source_event_id: str,
+    db: Session,
+) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
+    """Record the notification that a new activity beat personal records, one for all of them.
+
+    Args:
+        user_id: The owner to notify.
+        activity_id: The new activity.
+        source_event_id: Stable durable event identifier.
+        db: Database session.
+
+    Returns:
+        The notification, the websocket message type the caller should push, and whether this call created it, or
+        None when the activity beat no record or no longer exists.
+    """
+    beaten = activity_best_efforts_integration.list_newly_beaten_records(activity_id, db)
+    if not beaten:
+        return None
+    options = notifications_schema.PersonalRecordNotificationOptions(
+        activity_id=activity_id, record_type=beaten[0], record_count=len(beaten)
+    )
+    return _record_event_notification(
+        user_id,
+        notifications_constants.NotificationType.PERSONAL_RECORD,
+        notifications_constants.PERSONAL_RECORD_WS_MESSAGE,
+        options.model_dump(mode="json"),
+        source_event_id,
+        db,
+    )
+
+
+def create_provider_sync_finished_notification(
+    user_id: uuid.UUID,
+    options: notifications_schema.ProviderSyncFinishedNotificationOptions,
+    source_event_id: str,
+    db: Session,
+) -> tuple[notifications_schema.NotificationRead, str, bool]:
+    """Record the notification that a date-range sync of a provider ended.
+
+    Args:
+        user_id: The user whose sync ended, who owns the notification row.
+        options: What the notification says: the provider, the data, the range and the outcome.
+        source_event_id: Stable durable event identifier.
+        db: Database session.
+
+    Returns:
+        The notification, the websocket message type the caller should push, and
+        whether this call created it (False for a redelivered event).
+
+    Raises:
+        NotFoundError: When the user no longer exists.
+    """
+    return _record_event_notification(
+        user_id,
+        notifications_constants.NotificationType.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        options.model_dump(mode="json"),
+        source_event_id,
+        db,
+    )
+
+
+def create_bulk_import_finished_notification(
+    user_id: uuid.UUID,
+    options: notifications_schema.BulkImportFinishedNotificationOptions,
+    source_event_id: str,
+    db: Session,
+) -> tuple[notifications_schema.NotificationRead, str, bool]:
+    """Record the notification that a bulk import ended.
+
+    Args:
+        user_id: The user whose import ended, who owns the notification row.
+        options: What the notification says: the format, the outcome and what happened to the files.
+        source_event_id: Stable durable event identifier.
+        db: Database session.
+
+    Returns:
+        The notification, the websocket message type the caller should push, and
+        whether this call created it (False for a redelivered event).
+
+    Raises:
+        NotFoundError: When the user no longer exists.
+    """
+    return _record_event_notification(
+        user_id,
+        notifications_constants.NotificationType.BULK_IMPORT_FINISHED,
+        notifications_constants.BULK_IMPORT_FINISHED_WS_MESSAGE,
+        options.model_dump(mode="json"),
+        source_event_id,
+        db,
     )
 
 
@@ -530,6 +627,7 @@ def create_account_security_changed_notification(
     *,
     access_type: str | None = None,
     backup_codes_remaining: int | None = None,
+    identity_links_removed: bool = False,
 ) -> tuple[notifications_schema.NotificationRead, str, bool]:
     """Record the notification that a security setting of the account changed.
 
@@ -544,6 +642,7 @@ def create_account_security_changed_notification(
         db: Database session.
         access_type: The access type the account now has, for a role change.
         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+        identity_links_removed: Whether a reset or an administrator's password removed identity-provider links.
 
     Returns:
         The notification, the websocket message type the caller should push, and
@@ -562,6 +661,8 @@ def create_account_security_changed_notification(
         options["access_type"] = access_type
     if backup_codes_remaining is not None:
         options["backup_codes_remaining"] = backup_codes_remaining
+    if identity_links_removed:
+        options["identity_links_removed"] = True
     return _record_event_notification(
         user_id,
         notifications_constants.NotificationType.ACCOUNT_SECURITY_CHANGED,

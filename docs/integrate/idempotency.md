@@ -26,7 +26,7 @@ The creates that return a secret or a single-use credential (`POST /profile/api-
 
 ## What a repeat gets
 
-The server remembers a request by the key and the account that sent it, and by what the request asked for: the method, the path, the query and the JSON body. The body is compared as data, so key order and whitespace do not matter. The key belongs to the account, not to the credential: a session and an API key of the same user share their keys, and another user can send the same key without any effect on yours.
+The server remembers a request by the key and the account that sent it, and by what the request asked for: the method, the path, the query and the JSON body. The body is compared as data, so key order and whitespace do not matter. An activity upload is compared by its file only, not by its `origin_app` and `origin_name` (see [Upload an activity file](background-operations.md#upload-an-activity-file)). The key belongs to the account, not to the credential: a session and an API key of the same user share their keys, and another user can send the same key without any effect on yours.
 
 | Situation | Answer |
 | --------- | ------ |

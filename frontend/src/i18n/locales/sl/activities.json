@@ -2,6 +2,10 @@
   "back": "Nazaj",
   "athlete": "Športnik",
   "virtual": "Virtualno",
+  "manualEntry": "Ročni vnos",
+  "uploadedWith": "Naloženo z aplikacijo {app}",
+  "recordedWith": "Posneto z aplikacijo {origin}",
+  "originViaApp": "{origin} prek {app}",
   "hidden": "Skrito",
   "privateNotes": "Zasebne opombe",
   "openInStrava": "Odpri v Stravi",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Aktivnosti",
     "subtitle": "Prebrskaj, filtriraj in razvrsti vse svoje aktivnosti.",
-    "searchPlaceholder": "Išči po imenu ali lokaciji",
+    "searchPlaceholder": "Ime ali lokacija",
     "clearSearch": "Počisti iskanje",
     "resultCount": "{count} aktivnost | {count} aktivnosti | {count} aktivnosti | {count} aktivnosti",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Aktivnosti ni bilo mogoče naložiti",
-      "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova.",
-      "retry": "Poskusi znova"
+      "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Pocentri zemljevid"
   },
   "heatmap": {
-    "mapLabel": "Toplotni zemljevid poti vaših dejavnosti",
-    "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Svoj toplotni zemljevid vidite samo vi.",
+    "title": "Toplotni zemljevid",
+    "subtitle": "Oglejte si kraje, skozi katere dejavnosti potekajo najpogosteje.",
+    "scope": {
+      "label": "Čigave dejavnosti prikazati",
+      "mine": "Moje aktivnosti",
+      "visible": "Vsi, ki jih lahko vidim"
+    },
+    "mapLabel": "Toplotni zemljevid poti dejavnosti",
+    "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Ta toplotni zemljevid vidite samo vi, vendar poti, ki jih delite, štejejo tudi v zemljevidih drugih.",
+    "explanationVisible": "Svetlejša območja so kraji, skozi katere poteka več dejavnosti: vaših in tistih, ki vam jih drugi dovolijo videti. Nikoli ne pokaže, čigave so.",
     "loading": "Nalaganje toplotnega zemljevida…",
-    "fit": "Prilagodi mojim dejavnostim",
+    "fit": "Prilagodi dejavnostim",
     "empty": "Nobena vaša dejavnost s potjo se ne ujema s temi filtri.",
+    "emptyVisible": "Nobena dejavnost s potjo, ki jo lahko vidite, se ne ujema s temi filtri.",
     "filters": {
       "type": "Vrsta aktivnosti",
       "allTypes": "Vse vrste",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Zemljevidi niso na voljo",
-      "description": "Ta namestitev ne vključuje izrisa zemljevidov."
+      "description": "Tvoj brskalnik ni mogel izrisati zemljevida. Zemljevidi potrebujejo WebGL 2."
     },
     "error": {
       "title": "Toplotnega zemljevida ni bilo mogoče naložiti",
-      "description": "Preverite povezavo in poskusite znova.",
-      "retry": "Poskusi znova"
+      "description": "Preverite povezavo in poskusite znova."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Spust",
     "avgHr": "Povp. srčni utrip",
     "maxHr": "Maks. srčni utrip",
+    "decoupling": "Aerobno razklapljanje",
+    "decouplingHint": "Izgubljeni učinek na srčni utrip v drugi polovici. Pod 5 % je običajno dobro.",
     "avgPower": "Povp. moč",
     "maxPower": "Maks. moč",
     "normalizedPower": "Normalizirana moč",
+    "variabilityIndex": "Indeks variabilnosti",
+    "efficiencyFactor": "Faktor učinkovitosti",
     "avgCadence": "Povp. kadenca",
     "maxCadence": "Maks. kadenca",
     "calories": "Kalorije",
     "caloriesFromPower": "Ocenjeno iz moči",
     "caloriesFromHeartRate": "Ocenjeno iz srčnega utripa",
     "caloriesFromActivity": "Ocenjeno iz vrste in trajanja dejavnosti",
-    "jumps": "Skoki"
+    "jumps": "Skoki",
+    "swolf": "SWOLF",
+    "poolLength": "Bazen {length}"
   },
   "streams": {
+    "title": "Grafikoni",
     "heartRate": "Srčni utrip",
     "power": "Moč",
     "cadence": "Kadenca",
@@ -122,8 +140,10 @@
     "basisDistance": "Razdalja",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Cone srčnega utripa",
+  "zones": {
+    "heartRate": "Cone srčnega utripa",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Cona"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Ogrevanje"
     }
   },
+  "lengths": {
+    "title": "Dolžine",
+    "length": "Dolžina",
+    "strokesPerLength": "Zaveslaji na dolžino",
+    "stroke": "Slog",
+    "rest": "Počitek",
+    "swolfAxis": "SWOLF (sekunde + zaveslaji)"
+  },
+  "swimStrokes": {
+    "freestyle": "Prosto",
+    "backstroke": "Hrbtno",
+    "breaststroke": "Prsno",
+    "butterfly": "Delfin",
+    "drill": "Vaja",
+    "mixed": "Različni slogi",
+    "im": "Mešano posamično"
+  },
+  "climbs": {
+    "title": "Vzponi",
+    "completed": "Dokončani",
+    "hardest": "Najtežji ({scale})",
+    "grade": "Ocena",
+    "result": "Rezultat",
+    "falls": "Padci",
+    "results": {
+      "sent": "Preplezano",
+      "completed": "Dokončano",
+      "attempted": "Poskus"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francoska",
+      "british_adjectival": "Britanska opisna",
+      "british_technical": "Britanska tehnična",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazilska",
+      "saxon": "Saška",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Najboljši dosežki",
+    "record": "Rekord",
+    "result": "Rezultat",
+    "section": "Odsek",
+    "showSection": "Označi {section}",
+    "ranks": {
+      "first": "Osebni rekord",
+      "second": "2. najboljši",
+      "third": "3. najboljši"
+    },
+    "more": "+{count} še med najboljšimi 3 | +{count} še med najboljšimi 3 | +{count} še med najboljšimi 3 | +{count} še med najboljšimi 3"
+  },
+  "completedGoals": {
+    "title": "Cilj dosežen",
+    "more": "+{count} dodaten cilj | +{count} dodatna cilja | +{count} dodatni cilji | +{count} dodatnih ciljev"
+  },
+  "records": {
+    "sportLabel": "Šport",
+    "history": "Zgodovina",
+    "date": "Datum",
+    "error": "Rekordov ni bilo mogoče naložiti",
+    "historyError": "Zgodovine ni bilo mogoče naložiti",
+    "historyEmpty": "Tukaj ni dosežkov, ki bi jih lahko videl",
+    "empty": {
+      "ownTitle": "Še ni rekordov",
+      "ownDescription": "Rekordi se prikažejo tukaj, ko imajo tvoje aktivnosti dosežke, ki štejejo.",
+      "otherTitle": "Ni rekordov za prikaz"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milja",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 milj",
+      "run_half_marathon": "Polmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Najdaljši tek",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Najdaljša kolesarska vožnja",
+      "bike_most_elevation": "Največji vzpon",
+      "bike_power_5s": "Moč v 5 s",
+      "bike_power_1min": "Moč v 1 min",
+      "bike_power_5min": "Moč v 5 min",
+      "bike_power_20min": "Moč v 20 min",
+      "bike_power_60min": "Moč v 60 min",
+      "swim_pool_longest": "Najdaljše plavanje v bazenu",
+      "swim_open_water_longest": "Najdaljše plavanje v odprtih vodah"
+    }
+  },
   "gear": {
     "title": "Oprema",
     "notSet": "Oprema ni dodeljena",
@@ -219,12 +340,10 @@
     "remove": "Odstrani opremo",
     "addTitle": "Dodaj opremo",
     "changeTitle": "Zamenjaj opremo",
-    "selectLabel": "Oprema",
-    "selectPlaceholder": "Izberi opremo",
     "noGears": "Ni združljive opreme. Najprej dodaj opremo na strani za opremo.",
+    "optionsError": "Opreme ni bilo mogoče naložiti.",
+    "unfitDropped": "Shranjevanje odstrani opremo, ki je ta vrsta dejavnosti ne uporablja.",
     "save": "Shrani",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "saveSuccess": "Oprema posodobljena",
     "saveError": "Opreme ni bilo mogoče posodobiti",
     "removeTitle": "Odstrani opremo",
@@ -238,8 +357,6 @@
     "edit": "Uredi aktivnost",
     "deleteTitle": "Izbriši aktivnost",
     "deleteBody": "Izbriši \"{name}\"? Tega dejanja ni mogoče razveljaviti.",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "deleteSuccess": "Aktivnost izbrisana",
     "deleteError": "Aktivnosti ni bilo mogoče izbrisati",
     "deleteMultisportBody": "Želite izbrisati \"{name}\" in vse njene etape? Tega dejanja ni mogoče razveljaviti.",
@@ -264,8 +381,6 @@
     "delete": "Izbriši",
     "deleteTitle": "Izbriši fotografijo",
     "deleteBody": "Izbriši to fotografijo? Tega ni mogoče razveljaviti.",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "deleteSuccess": "Fotografija izbrisana",
     "deleteError": "Fotografije ni bilo mogoče izbrisati",
     "expand": "Prikaži v polni velikosti",
@@ -286,14 +401,12 @@
     "unknownUser": "Neznan uporabnik",
     "likes": {
       "loadError": "Všečkov ni bilo mogoče naložiti",
-      "empty": "Še ni všečkov",
-      "loadMore": "Naloži več"
+      "empty": "Še ni všečkov"
     },
     "dialog": {
       "description": "Všečki in komentarji te aktivnosti.",
       "likesTab": "Všečki ({count})",
-      "commentsTab": "Komentarji ({count})",
-      "close": "Zapri"
+      "commentsTab": "Komentarji ({count})"
     },
     "comments": {
       "loadError": "Komentarjev ni bilo mogoče naložiti",
@@ -311,8 +424,6 @@
       "deleteTitle": "Brisanje komentarja",
       "deleteBody": "Želite izbrisati ta komentar? Tega dejanja ni mogoče razveljaviti.",
       "deleteConfirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "deleted": "Komentar je izbrisan",
       "deleteError": "Komentarja ni bilo mogoče izbrisati"
     }
@@ -322,8 +433,6 @@
     "loading": "Nalaganje aktivnosti",
     "loadError": "Aktivnosti ni bilo mogoče naložiti",
     "save": "Shrani spremembe",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "name": "Ime",
     "nameRequired": "Vnesi ime aktivnosti",
     "type": "Vrsta aktivnosti",
@@ -331,6 +440,8 @@
     "privateNotes": "Zasebne opombe",
     "visibility": "Vidnost",
     "isHidden": "Skrij to aktivnost pred vsemi",
+    "excludedFromThresholds": "Ne uporabi za pragove",
+    "excludedFromThresholdsHint": "Iz te aktivnosti se ne zazna noben prag, na primer največji srčni utrip ali FTP. Še vedno se upošteva v vaših skupnih vrednostih in trenažni obremenitvi.",
     "privacyTitle": "Skrij pred drugimi",
     "hideStartTime": "Skrij čas začetka",
     "hideLocation": "Skrij lokacijo",
@@ -342,18 +453,86 @@
     "hideSpeed": "Skrij hitrost",
     "hidePace": "Skrij tempo",
     "hideLaps": "Skrij kroge",
-    "hideWorkoutSetsSteps": "Skrij serije in korake vadbe",
+    "hideWorkoutSetsSteps": "Skrij serije, korake in vzpone vadbe",
     "hideGear": "Skrij opremo",
+    "hidePhotos": "Skrij fotografije",
     "hideCalories": "Skrij kalorije",
     "success": "Aktivnost posodobljena",
     "error": "Aktivnosti ni bilo mogoče posodobiti",
     "staleError": "Ta aktivnost je bila med urejanjem spremenjena drugje. Tvoje spremembe niso bile shranjene. Ponovno jo odpri, da vidiš trenutno različico.",
     "legPrivacyNote": "Zasebnost se nastavi pri večšportni dejavnosti in velja za vsako etapo.",
-    "multisportPrivacyNote": "Zasebnost velja za vsako etapo te dejavnosti."
+    "multisportPrivacyNote": "Zasebnost velja za vsako etapo te dejavnosti.",
+    "measuredHint": "Ta aktivnost je bila vnesena ročno, zato lahko spremeniš tudi to, kar bi izmeril posnetek.",
+    "measuredByRecording": "Posnetek je to aktivnost medtem izmeril, zato razdalje, časa, vzpona in kalorij ni več mogoče urejati. Aktivnost je bila osvežena."
+  },
+  "create": {
+    "title": "Ročno dodaj aktivnost",
+    "loading": "Priprava obrazca",
+    "submit": "Dodaj aktivnost",
+    "success": "Aktivnost dodana",
+    "error": "Aktivnosti ni bilo mogoče dodati",
+    "invalid": "Strežnik je zavrnil eno od vrednosti. Preveri jih in poskusi znova.",
+    "visibilityDefault": "Moja privzeta zasebnost",
+    "useDefaultGear": "Uporabi privzeto opremo tega športa"
+  },
+  "ratings": {
+    "title": "Kako je bilo",
+    "rpe": "Zaznani napor (RPE)",
+    "feeling": "Počutje",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Ni nastavljeno",
+    "rpeLevels": {
+      "veryEasy": "Zelo lahko",
+      "easy": "Lahko",
+      "moderate": "Zmerno",
+      "somewhatHard": "Precej težko",
+      "hard": "Težko",
+      "veryHard": "Zelo težko",
+      "maximal": "Največji napor"
+    },
+    "feelingLevels": {
+      "veryWeak": "Zelo slabo",
+      "weak": "Slabo",
+      "normal": "Običajno",
+      "strong": "Močno",
+      "veryStrong": "Zelo močno"
+    }
+  },
+  "measured": {
+    "start": "Začetek",
+    "startDate": "Datum začetka",
+    "startTime": "Čas začetka",
+    "timeZoneHint": "Časi so v časovnem pasu {timeZone}",
+    "duration": "Trajanje",
+    "hours": "Ure",
+    "minutes": "Minute",
+    "seconds": "Sekunde",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Razdalja ({unit})",
+    "elevation": "Vzpon ({unit})",
+    "calories": "Kalorije ({unit})",
+    "sameEffort": "Ta čas se prekriva z aktivnostjo, ki jo že imaš v združljivem športu.",
+    "sameEffortLink": "Poglej to aktivnost",
+    "error": {
+      "startRequired": "Vnesi datum in uro začetka aktivnosti",
+      "startInvalid": "Ta datum in ura v tem časovnem pasu ne obstajata, ker se takrat spremeni ura",
+      "durationRequired": "Vnesi, kako dolgo je aktivnost trajala",
+      "durationInvalid": "Vnesi cela števila ur, minut in sekund",
+      "durationTooLong": "Aktivnost lahko traja največ en teden",
+      "distanceInvalid": "Vnesi razdaljo, ki je nič ali več",
+      "elevationInvalid": "Vnesi vzpon, ki je nič ali več",
+      "caloriesInvalid": "Vnesi celo število kalorij, nič ali več",
+      "cannotClear": "To vrednost je mogoče spremeniti, ni pa je mogoče odstraniti"
+    }
   },
   "alerts": {
-    "hidden": "Ta aktivnost je skrita. Vidite jo samo ti.",
-    "privacy": "Nekateri podatki so skriti pred drugimi."
+    "hidden": "Ta aktivnost je skrita. Vidiš jo samo ti in ne šteje v tvoje cilje, statistiko, trenažno obremenitev ali osebne rekorde.",
+    "privacy": "Nekateri podatki so skriti pred drugimi.",
+    "detailDays": "Podrobnosti so na voljo za zadnji {count} dan | Podrobnosti so na voljo za zadnja {count} dneva | Podrobnosti so na voljo za zadnje {count} dni | Podrobnosti so na voljo za zadnjih {count} dni",
+    "detailUnavailable": "Podrobnosti za to aktivnost niso na voljo"
   },
   "multisport": {
     "switcher": "Preklop med etapami",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Te aktivnosti ni bilo mogoče naložiti",
-    "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova.",
-    "retry": "Poskusi znova"
+    "description": "Med nalaganjem aktivnosti je prišlo do napake. Prosim, poskusi znova."
   },
   "notFound": {
     "title": "Aktivnost ni na voljo",
@@ -422,6 +600,61 @@
     "inlineSkating": "Rolkanje",
     "hiit": "HIIT",
     "jumpRope": "Skakanje s kolebnico",
-    "multisport": "Multišport"
+    "multisport": "Multišport",
+    "rockClimbing": "Skalno plezanje",
+    "indoorClimbing": "Dvoransko plezanje",
+    "bouldering": "Balvansko plezanje",
+    "mountaineering": "Alpinizem",
+    "kitesurf": "Kajtanje"
+  },
+  "globalMap": {
+    "title": "Globalni zemljevid",
+    "subtitle": "Brskajte po sledeh svojih dejavnosti po tednih, mesecih ali letih.",
+    "label": "Zemljevid sledi tvojih aktivnosti",
+    "keyboardHint": "Zemljevid premikaj s puščicami, povečuj in pomanjšuj s plusom in minusom. Pritisni Enter za seznam aktivnosti v njegovem središču.",
+    "recenter": "Prilagodi zemljevid sledem",
+    "cluster": "{count} aktivnost tukaj | {count} aktivnosti tukaj | {count} aktivnosti tukaj | {count} aktivnosti tukaj",
+    "periodSize": "Združi po",
+    "periodSizes": {
+      "all": "Vsi",
+      "week": "Teden",
+      "month": "Mesec",
+      "year": "Leto"
+    },
+    "period": "Obdobje",
+    "previous": "Prejšnje obdobje z aktivnostmi",
+    "next": "Naslednje obdobje z aktivnostmi",
+    "allTime": "Vse skupaj",
+    "weekRange": "{start} – {end}",
+    "hint": "Klikni sled za seznam njenih aktivnosti. Mehurček šteje aktivnosti, ki so pri tej povečavi premajhne: klikni nanj za povečavo.",
+    "error": "Tvojih sledi ni bilo mogoče naložiti.",
+    "refreshError": "Tvojih sledi ni bilo mogoče osvežiti. Zemljevid jih prikazuje takšne, kot so bile nazadnje prebrane.",
+    "empty": {
+      "title": "Še ni sledi",
+      "description": "Aktivnosti, posnete z GPS, se prikažejo na tem zemljevidu."
+    },
+    "legend": {
+      "label": "Aktivnosti po športu",
+      "running": "Tek",
+      "cycling": "Kolesarjenje",
+      "swimming": "Plavanje",
+      "hiking": "Hoja in pohodi",
+      "multisport": "Multišport",
+      "other": "Drugo"
+    },
+    "panel": {
+      "label": "Podrobnosti zemljevida",
+      "show": "Prikaži",
+      "activities": "Aktivnosti",
+      "journeys": "Potovanja",
+      "noJourneys": "V tem obdobju ni potovanja. Potovanje sta dve ali več aktivnosti v več dneh, od katerih se vsaka začne tam, kjer se je prejšnja končala.",
+      "selection": "Izbrane aktivnosti",
+      "selected": "Izbrano: {count}",
+      "clear": "Počisti izbor",
+      "journey": "Potovanje",
+      "journeyActivities": "Aktivnosti: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Prikaži več"
+    }
   }
 }

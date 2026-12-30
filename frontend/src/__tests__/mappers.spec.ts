@@ -48,6 +48,8 @@ describe('mapUserProfile', () => {
       weightUnits: 'metric',
       currency: 'euro',
       firstDayOfWeek: 'sunday',
+      dateFormat: null,
+      timeFormat: null,
     })
   })
 
@@ -56,6 +58,13 @@ describe('mapUserProfile', () => {
     expect(mapUserProfile({ ...baseDto, units: 'imperial', weight_units: null }).weightUnits).toBe(
       'imperial',
     )
+  })
+
+  it('reads the date and time formats, null when the payload has none', () => {
+    const chosen = mapUserProfile({ ...baseDto, date_format: 'iso', time_format: '24_hour' })
+
+    expect([chosen.dateFormat, chosen.timeFormat]).toEqual(['iso', '24_hour'])
+    expect(mapUserProfile(baseDto)).toMatchObject({ dateFormat: null, timeFormat: null })
   })
 
   it('reads the link flags', () => {

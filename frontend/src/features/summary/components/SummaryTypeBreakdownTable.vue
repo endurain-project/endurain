@@ -4,15 +4,15 @@ import { useI18n } from 'vue-i18n'
 import type { Units } from '@/features/activities/utils/format'
 import type { SummaryTypeBreakdownRow } from '@/features/summary/types'
 
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { activityTypeIcon, presentActivityType } from '@/features/activities/utils/activityType'
 import {
   formatSummaryCalories,
-  formatSummaryDistance,
   formatSummaryDuration,
   formatSummaryElevation,
 } from '@/features/summary/utils/summaryFormat'
+import { formatTotalDistance } from '@/utils/units'
 
 defineProps<{
   /** The per-activity-type rows, ordered by activity count descending. */
@@ -32,9 +32,7 @@ function summaryDuration(seconds: number): string {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <h2 class="text-item-title">{{ t('summary.typeBreakdown.title') }}</h2>
-
+  <SectionCard :title="t('summary.typeBreakdown.title')">
     <p v-if="rows.length === 0" class="text-hint">{{ t('summary.empty.description') }}</p>
 
     <div v-else class="overflow-x-auto">
@@ -78,7 +76,7 @@ function summaryDuration(seconds: number): string {
               </span>
             </td>
             <td class="px-3 py-2 text-end tabular-nums">
-              {{ formatMetric(formatSummaryDistance(row.totalDistance, units)) }}
+              {{ formatMetric(formatTotalDistance(row.totalDistance, units)) }}
             </td>
             <td class="px-3 py-2 text-end tabular-nums">
               {{ summaryDuration(row.totalDuration) }}
@@ -96,5 +94,5 @@ function summaryDuration(seconds: number): string {
         </tbody>
       </table>
     </div>
-  </Card>
+  </SectionCard>
 </template>

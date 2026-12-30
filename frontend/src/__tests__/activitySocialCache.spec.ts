@@ -1,7 +1,11 @@
 import { QueryClient, type InfiniteData } from '@tanstack/vue-query'
 import { describe, expect, it } from 'vitest'
 
-import type { ActivityFeedSlice, ActivitySocial } from '@/features/activities/types'
+import type {
+  ActivityFeedSlice,
+  ActivitySocial,
+  WeekActivitiesPage,
+} from '@/features/activities/types'
 
 import {
   applyActivitySocialChange,
@@ -11,9 +15,11 @@ import {
   withLikeAdded,
   withLikeRemoved,
 } from '@/features/activitySocial/composables/useActivitySocial'
+import { mapActivityRecord } from '@/features/activities/services/bestEfforts'
 import { queryKeys } from '@/services/queryKeys'
 
 import { activityUuid, makeActivity, makeActivitySummary } from './fixtures/activity'
+import { makeActivityRecordDto } from './fixtures/bestEfforts'
 
 const ID = activityUuid(1)
 const OTHER = activityUuid(2)
@@ -73,15 +79,32 @@ describe('updateActivitySocialInCache', () => {
     expect(result.pageParams).toEqual([null, 'c'])
   })
 
-  it('updates a plain list and a records page', () => {
+  it('updates a page of the week browser and a records page', () => {
     const list = [makeActivitySummary({ id: ID, social: NOT_LIKED })]
 
-    expect(updateActivitySocialInCache(list, ID, withLikeAdded('k-1'))).toEqual([
-      { ...list[0], social: LIKED },
-    ])
+    expect(
+      updateActivitySocialInCache(
+        { pages: [{ items: list, nextPage: null }], pageParams: [1] },
+        ID,
+        withLikeAdded('k-1'),
+      ),
+    ).toEqual({
+      pages: [{ items: [{ ...list[0], social: LIKED }], nextPage: null }],
+      pageParams: [1],
+    })
     expect(
       updateActivitySocialInCache({ records: list, total: 1 }, ID, withLikeAdded('k-1')),
     ).toEqual({ records: [{ ...list[0], social: LIKED }], total: 1 })
+  })
+
+  it('takes an activity with personal records for an activity, not for a page of them', () => {
+    const record = mapActivityRecord(makeActivityRecordDto())
+    const data = makeActivity({ id: ID, social: NOT_LIKED, personalRecords: [record] })
+
+    expect(updateActivitySocialInCache(data, ID, withLikeAdded('k-1'))).toEqual({
+      ...data,
+      social: LIKED,
+    })
   })
 
   it('leaves an activity without a social summary alone', () => {
@@ -115,7 +138,10 @@ describe('applyActivitySocialChange and restoreActivitySocial', () => {
     const weekKey = queryKeys.activities.weekActivities('u', 0, 'monday')
     client.setQueryData(detailKey, makeActivity({ id: ID, social: NOT_LIKED }))
     client.setQueryData(feedKey, feed())
-    client.setQueryData(weekKey, [makeActivitySummary({ id: ID, social: NOT_LIKED })])
+    client.setQueryData(weekKey, {
+      pages: [{ items: [makeActivitySummary({ id: ID, social: NOT_LIKED })], nextPage: null }],
+      pageParams: [1],
+    })
     // A sub-resource under the detail prefix is not an activity and stays untouched.
     client.setQueryData(queryKeys.activities.laps(ID), [])
 
@@ -125,7 +151,9 @@ describe('applyActivitySocialChange and restoreActivitySocial', () => {
     expect(
       client.getQueryData<InfiniteData<ActivityFeedSlice>>(feedKey)?.pages[1]?.items[0]?.social,
     ).toEqual(LIKED)
-    expect(client.getQueryData<{ social: ActivitySocial }[]>(weekKey)?.[0]?.social).toEqual(LIKED)
+    expect(
+      client.getQueryData<InfiniteData<WeekActivitiesPage>>(weekKey)?.pages[0]?.items[0]?.social,
+    ).toEqual(LIKED)
     expect(client.getQueryData(queryKeys.activities.laps(ID))).toEqual([])
 
     restoreActivitySocial(client, ID, snapshot)
@@ -134,9 +162,9 @@ describe('applyActivitySocialChange and restoreActivitySocial', () => {
     expect(
       client.getQueryData<InfiniteData<ActivityFeedSlice>>(feedKey)?.pages[1]?.items[0]?.social,
     ).toEqual(NOT_LIKED)
-    expect(client.getQueryData<{ social: ActivitySocial }[]>(weekKey)?.[0]?.social).toEqual(
-      NOT_LIKED,
-    )
+    expect(
+      client.getQueryData<InfiniteData<WeekActivitiesPage>>(weekKey)?.pages[0]?.items[0]?.social,
+    ).toEqual(NOT_LIKED)
   })
 
   it('restores only its activity, so a later change to another in the same list stays', () => {

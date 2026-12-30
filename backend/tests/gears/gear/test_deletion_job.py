@@ -62,7 +62,7 @@ def _gear_with_activities(committed_sessions, owner, count: int) -> tuple[uuid.U
     """Commit a gear carried by ``count`` activities; return its id and theirs."""
     with committed_sessions() as db:
         gear = make_gear(db, owner.id)
-        ids = [make_activity(db, owner.id, gear_id=gear.id).id for _ in range(count)]
+        ids = [make_activity(db, owner.id, gear_ids=[gear.id]).id for _ in range(count)]
         db.commit()
     return gear.id, ids
 
@@ -73,8 +73,12 @@ def _stored_gear(committed_sessions, owner, gear_id):
 
 
 def _assigned(committed_sessions) -> dict[uuid.UUID, uuid.UUID | None]:
+    """The gear of each activity, None when it carries none (each carries at most one here)."""
     with committed_sessions() as db:
-        return dict(db.execute(select(activity_models.Activity.id, activity_models.Activity.gear_id)).all())
+        return {
+            activity.id: next(iter(activity.gear_ids), None)
+            for activity in db.scalars(select(activity_models.Activity)).all()
+        }
 
 
 def _payload(owner, gear_id, job_id) -> gears_events.DeletionRequestedPayload:
@@ -206,11 +210,9 @@ class TestApply:
         assert unassigned == 5
         assert _stored_gear(committed_sessions, owner, gear_id) is None
         with committed_sessions() as db:
-            rows = db.execute(
-                select(activity_models.Activity.id, activity_models.Activity.gear_id, activity_models.Activity.version)
-            ).all()
+            rows = db.scalars(select(activity_models.Activity)).all()
         assert {row.id for row in rows} == set(ids)
-        assert all(row.gear_id is None and row.version == versions[row.id] + 1 for row in rows)
+        assert all(row.gear_ids == [] and row.version == versions[row.id] + 1 for row in rows)
 
     def test_running_the_job_again_after_the_gear_is_gone_succeeds_without_changes(
         self, committed_sessions, monkeypatch, owner

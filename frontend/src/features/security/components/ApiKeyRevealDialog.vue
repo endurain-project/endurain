@@ -49,7 +49,7 @@ async function copyKey(): Promise<void> {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent :close-label="t('settings.security.close')">
+    <DialogContent :close-label="t('app.close')">
       <DialogHeader>
         <DialogTitle>{{ t('settings.security.apiKeys.revealTitle') }}</DialogTitle>
         <DialogDescription>

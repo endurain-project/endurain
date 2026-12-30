@@ -57,9 +57,9 @@ class UpgradeStatus(BaseModel):
 
     Attributes:
         in_progress: Whether the upgrade runs.
-        step: The data migration walk it is at, an open set (``activity_reprocess`` recomputes every activity, then
-            ``activity_merge`` merges the activities of one effort stored apart). ``None`` once it is done.
-        remaining: What the step has left, in the step's own unit (activities, users). ``None`` once it is done.
+        step: The data migration walk it is at, an open set (``activity_reprocess`` recomputes every activity).
+            ``None`` once it is done.
+        remaining: What the step has left, in the step's own unit. ``None`` once it is done.
     """
 
     in_progress: StrictBool = Field(..., description="Whether the upgrade runs")

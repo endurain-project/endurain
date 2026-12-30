@@ -41,7 +41,7 @@ import {
   UPLOADED_ICON,
   isBuiltinProviderIcon,
   resolveProviderLogo,
-} from '@/features/identityProviders/utils/providerIcon'
+} from '@/utils/providerIcon'
 import { compose, maxLength, pattern, required } from '@/utils/validators'
 import {
   useCreateIdentityProviderMutation,
@@ -121,7 +121,7 @@ function defaultValues(): ProviderFormValues {
 }
 
 /** Matches a slug that is not one of the fixed words of the public identity-provider routes (the backend's reserved slugs). */
-const RESERVED_SLUG_PATTERN = /^(?!(?:login|callback|icon|backchannel-logout)$)/
+const RESERVED_SLUG_PATTERN = /^(?!(?:login|link|callback|icon|backchannel-logout)$)/
 
 /**
  * Derives a URL-safe slug from a display name (lowercase, spaces to hyphens,
@@ -481,8 +481,8 @@ watch(
     :title="isEditing ? t('settings.idp.form.editTitle') : t('settings.idp.form.addTitle')"
     :description="t('settings.idp.form.description')"
     :submit-label="isEditing ? t('settings.idp.form.save') : t('settings.idp.form.create')"
-    :cancel-label="t('settings.idp.form.cancel')"
-    :close-label="t('settings.idp.form.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     :can-submit="isValid && !iconFileMissing && !iconFileError"
     content-class="max-w-2xl"

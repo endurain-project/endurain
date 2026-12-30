@@ -18,6 +18,7 @@
     "cycling": "Rattasõit",
     "swimming": "Ujumine",
     "walking": "Kõndimine ja matkamine",
+    "climbing": "Ronimine ja alpinism",
     "racquet": "Reketispordialad",
     "rowing": "Sõudmine ja aerutamine",
     "winterSports": "Talispordialad",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Otsing ebaõnnestus",
-    "description": "Sinu otsingut ei õnnestunud käivitada. Kontrolli ühendust ja proovi uuesti.",
-    "retry": "Proovi uuesti"
+    "description": "Sinu otsingut ei õnnestunud käivitada. Kontrolli ühendust ja proovi uuesti."
   }
 }

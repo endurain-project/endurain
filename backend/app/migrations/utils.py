@@ -6,14 +6,16 @@ from collections.abc import Callable
 from sqlalchemy.orm import Session
 
 import core.logger as core_logger
+import migrations.activity_text as migrations_activity_text
 import migrations.crud as migrations_crud
-import migrations.lost_strava_copies as migrations_lost_strava_copies
+import migrations.login_photo_webp as migrations_login_photo_webp
 
 logger = core_logger.get_logger(__name__)
 
 # Migration handlers keyed by migration ID. A migration ID with no handler is skipped here; a job of its own runs it.
 _SYNC_MIGRATIONS: dict[int, Callable[[Session], None]] = {
-    migrations_lost_strava_copies.MIGRATION_ID: migrations_lost_strava_copies.make_lost_strava_copies_private,
+    migrations_login_photo_webp.MIGRATION_ID: migrations_login_photo_webp.convert_login_photo_to_webp,
+    migrations_activity_text.MIGRATION_ID: migrations_activity_text.rewrite_escaped_activity_text,
 }
 
 

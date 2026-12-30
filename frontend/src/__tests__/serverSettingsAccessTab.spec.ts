@@ -27,6 +27,8 @@ function mountAccessTab(idleEnabled: boolean) {
       sessionIdleTimeoutHours: '24',
       sessionAbsoluteTimeoutHours: '720',
       apiKeyMaxLifetimeDays: '365',
+      defaultActivityVisibility: 'private',
+      defaultDiscoverable: true,
     }),
     errors: reactive({}),
     isSubmitting: ref(false),
@@ -92,6 +94,37 @@ describe('AccessTab password policy', () => {
 
     expect(wrapper.find('[data-setting="password-breach-check"]').exists()).toBe(true)
     expect(wrapper.get('[data-setting="section-password"]').text()).toContain('haveibeenpwned.com')
+  })
+})
+
+describe('AccessTab privacy defaults for new accounts', () => {
+  it('starts from the saved values', () => {
+    const wrapper = mountAccessTab(false)
+
+    const visibility = wrapper.get('[data-setting="privacy-default-visibility"] select')
+    expect((visibility.element as HTMLSelectElement).value).toBe('private')
+    const discoverable = wrapper.get('[data-setting="privacy-default-discoverable"] input')
+    expect((discoverable.element as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('says that existing accounts keep their settings', () => {
+    const wrapper = mountAccessTab(false)
+
+    expect(wrapper.get('[data-setting="section-privacy-defaults"]').text()).toContain(
+      'Existing accounts keep theirs',
+    )
+  })
+
+  it('shows every default the search can jump to', () => {
+    const wrapper = mountAccessTab(false)
+
+    const entries = SETTINGS_SEARCH_ENTRIES.filter(
+      (entry) => entry.sectionId === 'section-privacy-defaults',
+    )
+    expect(entries).toHaveLength(18)
+    for (const entry of entries) {
+      expect(wrapper.find(`[data-setting="${entry.id}"]`).exists()).toBe(true)
+    }
   })
 })
 

@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
 from sqlalchemy import update
 from sqlalchemy.orm import Session
@@ -15,8 +16,15 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.source_crud as activity_source_crud
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
+import modules.activities.activity_climbs.crud as activity_climbs_crud
+import modules.activities.activity_climbs.schema as activity_climbs_schema
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
+import modules.activities.activity_lengths.contracts as activity_lengths_contracts
+import modules.activities.activity_lengths.crud as activity_lengths_crud
+import modules.activities.activity_lengths.schema as activity_lengths_schema
+import modules.activities.activity_media.constants as activity_media_constants
 import modules.activities.activity_media.contracts as activity_media_contracts
 import modules.activities.activity_media.crud as activity_media_crud
 import modules.activities.activity_media.service as activity_media_service
@@ -27,11 +35,11 @@ import modules.activities.activity_social.contracts as activity_social_contracts
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.models as activity_social_models
 import modules.activities.activity_social.schema as activity_social_schema
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.models as activity_streams_models
-import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 import modules.activities.activity_workout_steps.crud as activity_workout_steps_crud
 import modules.activities.activity_workout_steps.schema as activity_workout_steps_schema
@@ -88,6 +96,7 @@ def make_activity(
         "hide_laps": False,
         "hide_workout_sets_steps": False,
         "hide_gear": False,
+        "hide_photos": False,
     }
     values.update(overrides)
     provider_sources = [] if source is None else [source]
@@ -188,7 +197,7 @@ def make_multisport(
         user_id: The activities' owner.
         start: Where the first leg and the parent start.
         legs: One mapping per leg: ``activity_type``, ``distance`` and ``minutes`` of duration, and any other
-            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_id`` ...) to set on the leg.
+            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_ids`` ...) to set on the leg.
         **overrides: Field values as for :func:`make_activity`, set on the parent and on every leg.
 
     Returns:
@@ -228,13 +237,16 @@ def make_multisport(
 
 
 def make_activity_children(db: Session, activity: activity_schema.ActivityRead) -> None:
-    """Stage one lap, one set, one workout step and one heart-rate sample for an activity (flushed, not committed).
+    """Stage one lap, pool length, set, climb, workout step and heart-rate sample (flushed, not committed).
 
     Args:
         db: Database session.
         activity: The parent activity.
     """
     activity_laps_crud.create_activity_laps([{"start_time": DEFAULT_START}], activity.id, db)
+    activity_lengths_crud.create_activity_lengths(
+        [activity_lengths_contracts.ActivityLengthsCreate(number=1)], activity.id, db
+    )
     activity_sets_crud.create_activity_sets(
         [
             activity_sets_contracts.ActivitySetsCreate(
@@ -243,6 +255,9 @@ def make_activity_children(db: Session, activity: activity_schema.ActivityRead) 
         ],
         activity.id,
         db,
+    )
+    activity_climbs_crud.create_activity_climbs(
+        [activity_climbs_contracts.ActivityClimbsCreate(start_time=DEFAULT_START)], activity.id, db
     )
     activity_workout_steps_crud.create_activity_workout_steps(
         [activity_workout_steps_contracts.ActivityWorkoutStepsCreate(message_index=0, duration_type="time")],
@@ -253,7 +268,7 @@ def make_activity_children(db: Session, activity: activity_schema.ActivityRead) 
 
 
 def make_activity_media(
-    db: Session, activity: activity_schema.ActivityRead, media_key: str
+    db: Session, activity: activity_schema.ActivityRead, media_key: str, *, content_hash: str | None = None
 ) -> activity_media_contracts.ActivityMediaRecord:
     """Stage a media record for an activity (flushed, not committed); no blob is stored.
 
@@ -261,11 +276,31 @@ def make_activity_media(
         db: Database session.
         activity: The parent activity.
         media_key: The storage key the record names.
+        content_hash: The hash of the photo as it was uploaded, when known.
 
     Returns:
         The staged record.
     """
-    return activity_media_crud.create_activity_media(activity.id, media_key, db)
+    return activity_media_crud.create_activity_media(activity.id, media_key, db, content_hash=content_hash)
+
+
+def store_media_file(
+    storage: platform_providers.StorageProvider, activity_id: uuid.UUID, file_name: str, data: bytes
+) -> str:
+    """Put a photo file in the media storage of an activity, without a media record.
+
+    Args:
+        storage: The storage provider.
+        activity_id: The activity.
+        file_name: The file name after the activity id.
+        data: The file's bytes.
+
+    Returns:
+        The storage key.
+    """
+    key = activity_media_service.media_key(activity_id, file_name)
+    storage.save(activity_media_constants.MEDIA_STORAGE_AREA, key, data)
+    return key
 
 
 def make_like(
@@ -408,6 +443,44 @@ def make_sets(
     return activity_sets_crud.get_activity_sets(activity.id, db)
 
 
+def make_lengths(
+    db: Session, activity: activity_schema.ActivityRead, lengths: Sequence[Mapping[str, object]]
+) -> list[activity_lengths_schema.ActivityLengthsRead]:
+    """Stage pool lengths for an activity through the module's create function (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity: The parent activity.
+        lengths: One mapping per length with the fields of ``ActivityLengthsCreate``.
+
+    Returns:
+        The activity's lengths as stored, in the order they were swum.
+    """
+    activity_lengths_crud.create_activity_lengths(
+        [activity_lengths_contracts.ActivityLengthsCreate(**values) for values in lengths], activity.id, db
+    )
+    return activity_lengths_crud.get_activity_lengths(activity.id, db)
+
+
+def make_climbs(
+    db: Session, activity: activity_schema.ActivityRead, climbs: Sequence[Mapping[str, object]]
+) -> list[activity_climbs_schema.ActivityClimbsRead]:
+    """Stage climbs for an activity through the module's create function (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity: The parent activity.
+        climbs: One mapping per climb with the fields of ``ActivityClimbsCreate``.
+
+    Returns:
+        The activity's climbs as stored, in start order.
+    """
+    activity_climbs_crud.create_activity_climbs(
+        [activity_climbs_contracts.ActivityClimbsCreate(**values) for values in climbs], activity.id, db
+    )
+    return activity_climbs_crud.get_activity_climbs(activity.id, db)
+
+
 def make_workout_steps(
     db: Session, activity: activity_schema.ActivityRead, steps: Sequence[Mapping[str, object]]
 ) -> list[activity_workout_steps_schema.ActivityWorkoutStepsRead]:
@@ -437,8 +510,8 @@ def make_samples(
 ) -> activity_streams_models.ActivitySamples:
     """Stage the columnar samples of an activity through the module's create function (flushed, not committed).
 
-    Positioned samples also get their heatmap track, as every stored samples row does, and set the activity's start
-    point, and its multisport parent's when that has none yet, as an import does.
+    Every samples row also gets its peaks and a positioned one its heatmap track, as stored samples do. Positioned
+    samples set the activity's start point, and its multisport parent's when that has none yet, as an import does.
 
     Args:
         db: Database session.
@@ -477,31 +550,30 @@ def make_samples(
     return row
 
 
-def make_stream(
+def make_best_efforts(
     db: Session,
     activity: activity_schema.ActivityRead,
-    stream_type: int,
-    waypoints: Sequence[Mapping[str, object]],
-) -> activity_streams_schema.ActivityStreamsRead:
-    """Stage one old-format stream for an activity, as an activity stored before v0.22 has it (flushed, not committed).
+    values: Mapping[activity_streams_constants.EffortKind, float],
+) -> None:
+    """Stage samples without channels for an activity, and best efforts of chosen values (flushed, not committed).
 
-    Nothing writes this format any more, so the row is added to the table directly.
+    Each effort starts one second into the activity; a fastest distance lasts its value and a power window its length.
 
     Args:
         db: Database session.
         activity: The parent activity.
-        stream_type: The stored stream type code.
-        waypoints: The stream's samples.
-
-    Returns:
-        The stream as stored.
+        values: The elapsed seconds of each distance and the mean watts of each power window.
     """
-    row = activity_streams_models.ActivityStreams(
-        activity_id=activity.id, stream_type=stream_type, stream_waypoints=[dict(w) for w in waypoints]
+    make_samples(db, activity, [0, 1000])
+    powers = activity_streams_constants.EFFORT_POWER_SECONDS
+    activity_streams_crud.create_best_efforts(
+        activity.id,
+        [
+            activity_streams_contracts.BestEffort(kind, value, 1000, 1000 + round(powers.get(kind, value) * 1000))
+            for kind, value in values.items()
+        ],
+        db,
     )
-    db.add(row)
-    db.flush()
-    return activity_streams_schema.ActivityStreamsRead.model_validate(row)
 
 
 def make_stored_media(

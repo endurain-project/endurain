@@ -18,6 +18,7 @@
     "cycling": "Cyklistika",
     "swimming": "Plávanie",
     "walking": "Chôdza a turistika",
+    "climbing": "Lezenie a horolezectvo",
     "racquet": "Raketové športy",
     "rowing": "Veslovanie a pádlovanie",
     "winterSports": "Zimné športy",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Hľadanie zlyhalo",
-    "description": "Vaše hľadanie sa nepodarilo spustiť. Skontrolujte pripojenie a skúste to znova.",
-    "retry": "Skúsiť znova"
+    "description": "Vaše hľadanie sa nepodarilo spustiť. Skontrolujte pripojenie a skúste to znova."
   }
 }

@@ -70,6 +70,6 @@ class TestProfileArchive:
 def test_other_modules_read_the_first_page_of_sets_of_an_activity_they_may_see(db, activity):
     make_sets(db, activity, [_SET])
 
-    page = sets_integration.list_for_activity(activity, activity.user_id, db)
+    page = sets_integration.list_for_activity(activity, activity.user_id, db, detail_locked=False)
 
     assert [s.set_type for s in page.items] == ["active"]

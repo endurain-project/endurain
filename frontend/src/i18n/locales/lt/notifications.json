@@ -8,8 +8,6 @@
   "dismiss": "Atmesti pranešimą",
   "dismissError": "Nepavyko atmesti pranešimo. Bandykite dar kartą.",
   "seeAll": "Žiūrėti visus",
-  "loadMore": "Įkelti daugiau",
-  "loading": "Įkeliama…",
   "badge": "{count} neperskaitytas pranešimas | {count} neperskaityti pranešimai | {count} neperskaitytų pranešimų",
   "empty": {
     "title": "Viskas perskaityta",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Nepavyko įkelti pranešimų",
-    "description": "Įkeliant jūsų pranešimus kažkas nepavyko.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant jūsų pranešimus kažkas nepavyko."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Naujas komentaras",
       "body": "{name} ({'@'}{username}) pakomentavo jūsų veiklą."
     },
+    "personalRecord": {
+      "title": "Naujas asmeninis rekordas",
+      "body": "Geriausias jūsų rezultatas iki šiol: {record}",
+      "bodyMore": "Geriausias jūsų rezultatas iki šiol: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nauja sekimo užklausa",
       "body": "{name} ({'@'}{username}) nori jus sekti."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect reikia dėmesio",
-      "body": "Jūsų Garmin Connect sesija baigėsi. Prijunkite iš naujo, kad sinchronizavimas tęstųsi."
+      "body": "Jūsų Garmin Connect sesija baigėsi. Prijunkite iš naujo, kad sinchronizavimas tęstųsi.",
+      "bodyApiKey": "Jūsų asmeninis „Garmin Connect“ API raktas baigė galioti arba buvo ištrintas. Sukurkite naują raktą ir prijunkite iš naujo."
     },
     "stravaTokenExpired": {
       "title": "Strava reikia dėmesio",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Slaptažodis nustatytas iš naujo",
-        "body": "Jūsų slaptažodis buvo nustatytas iš naujo naudojant atkūrimo nuorodą. Jei tai nebuvote Jūs, vėl nustatykite slaptažodį iš naujo ir peržiūrėkite saugumo nustatymus. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Jūsų slaptažodis buvo nustatytas iš naujo naudojant atkūrimo nuorodą. Jei tai nebuvote Jūs, vėl nustatykite slaptažodį iš naujo ir peržiūrėkite saugumo nustatymus. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Jūsų slaptažodis buvo nustatytas iš naujo naudojant atkūrimo nuorodą. Jei tai nebuvote Jūs, vėl nustatykite slaptažodį iš naujo ir peržiūrėkite saugumo nustatymus. Any API keys were revoked and any pending email change was cancelled. Su paskyra susieti prisijungimo teikėjai buvo pašalinti. Juos galima vėl susieti skiltyje Nustatymai → Saugumas."
       },
       "passwordSetByAdmin": {
         "title": "Slaptažodį nustatė administratorius",
-        "body": "Administratorius nustatė naują jūsų paskyros slaptažodį. Jei to nesitikėjote, susisiekite su administratoriumi. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administratorius nustatė naują jūsų paskyros slaptažodį. Jei to nesitikėjote, susisiekite su administratoriumi. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administratorius nustatė naują jūsų paskyros slaptažodį. Jei to nesitikėjote, susisiekite su administratoriumi. Any API keys were revoked and any pending email change was cancelled. Su paskyra susieti prisijungimo teikėjai buvo pašalinti. Juos galima vėl susieti skiltyje Nustatymai → Saugumas."
       },
       "mfaEnabled": {
         "title": "Dviejų veiksnių autentifikavimas įjungtas",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Pranešimas",
       "body": "Turite naują pranešimą."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Veiklos gautos",
+        "body": "{provider} veiklos nuo {start} iki {end} gautos."
+      },
+      "activitiesFailed": {
+        "title": "Nepavyko gauti veiklų",
+        "body": "Nepavyko gauti {provider} veiklų nuo {start} iki {end}."
+      },
+      "healthSucceeded": {
+        "title": "Sveikatos duomenys gauti",
+        "body": "{provider} sveikatos duomenys nuo {start} iki {end} gauti."
+      },
+      "healthFailed": {
+        "title": "Nepavyko gauti sveikatos duomenų",
+        "body": "Nepavyko gauti {provider} sveikatos duomenų nuo {start} iki {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importavimas baigtas",
+        "body": "Importuota failų: {imported}. Jau buvo: {skipped}. Nepavyko: {failed}."
+      },
+      "failed": {
+        "title": "Importuoti nepavyko"
+      }
     }
   }
 }

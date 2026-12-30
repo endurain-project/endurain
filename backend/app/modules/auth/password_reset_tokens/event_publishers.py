@@ -33,14 +33,17 @@ def publish_password_reset_requested(
     )
 
 
-def publish_password_reset_completed(user_id: uuid.UUID, db: Session) -> None:
+def publish_password_reset_completed(user_id: uuid.UUID, db: Session, *, identity_links_removed: bool) -> None:
     """Stage ``auth.password_reset_completed`` in the caller's transaction.
 
     Args:
         user_id: The user whose password was reset.
         db: The producer's DB session; the event is published when it commits.
+        identity_links_removed: Whether the reset removed identity-provider links.
     """
-    payload = password_reset_tokens_events.PasswordResetCompletedPayload(user_id=user_id)
+    payload = password_reset_tokens_events.PasswordResetCompletedPayload(
+        user_id=user_id, identity_links_removed=identity_links_removed
+    )
     platform_publisher.publish_on_commit(
         password_reset_tokens_events.PASSWORD_RESET_COMPLETED,
         payload.model_dump(mode="json"),

@@ -7,11 +7,13 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.ingestion_service as ingestion_service
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.source_crud as activity_source_crud
 from tests._factories.activities import (
@@ -384,3 +386,63 @@ class TestTheMatchingLock:
         with committed_sessions() as db:
             assert len(db.scalars(select(activity_models.Activity.id)).all()) == 1
             assert len(db.scalars(select(activity_models.ActivitySource.id)).all()) == 3
+
+
+class TestManualEntry:
+    """A manual entry is stored with the manual source, or refused when the owner already has its effort."""
+
+    @staticmethod
+    def _manual(user_id, **fields):
+        return _recording(user_id, source=None, **fields)
+
+    def test_it_is_stored_with_the_manual_source_and_stages_created(self, db, owner, published):
+        stored = ingestion_service.ingest_manual(self._manual(owner.id), db)
+        db.commit()
+
+        rows = db.scalars(
+            select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == stored.id)
+        ).all()
+        assert [(r.kind, r.external_id, r.file_sha256, r.session_start, r.precedence, r.channel) for r in rows] == [
+            ("manual", None, None, None, -1, "manual")
+        ]
+        [event] = published[activity_events.ACTIVITY_CREATED]
+        assert (event.payload["activity_id"], event.source) == (str(stored.id), "ingest:manual")
+
+    def test_an_overlapping_activity_of_the_same_sport_refuses_it_and_names_that_activity(self, db, owner):
+        recorded = _stored_with_file(db, owner, sport=_Type.RUN)
+
+        with pytest.raises(core_exceptions.SameEffortExistsError) as refused:
+            ingestion_service.ingest_manual(self._manual(owner.id, sport=_Type.RUN), db)
+
+        assert refused.value.activity_id == recorded.id
+        assert refused.value.extensions == {"activity_id": str(recorded.id)}
+        assert _sources_of(db, recorded.id) == [("file", 2)]
+        assert len(db.scalars(select(activity_models.Activity.id)).all()) == 1
+
+    def test_an_overlapping_activity_of_an_incompatible_sport_does_not_refuse_it(self, db, owner):
+        _stored_with_file(db, owner, sport=_Type.RUN)
+
+        stored = ingestion_service.ingest_manual(self._manual(owner.id, sport=_Type.LAP_SWIMMING), db)
+
+        assert _sources_of(db, stored.id) == [("manual", -1)]
+        assert len(db.scalars(select(activity_models.Activity.id)).all()) == 2
+
+    def test_an_overlapping_multisport_activity_refuses_it(self, db, owner):
+        parent, _legs = make_multisport(db, owner.id, start=DEFAULT_START)
+
+        with pytest.raises(core_exceptions.SameEffortExistsError) as refused:
+            ingestion_service.ingest_manual(self._manual(owner.id, sport=_Type.LAP_SWIMMING), db)
+
+        assert refused.value.activity_id == parent.id
+
+    def test_an_activity_of_another_owner_does_not_refuse_it(self, db, owner):
+        _stored_with_file(db, owner, sport=_Type.RUN)
+
+        stored = ingestion_service.ingest_manual(self._manual(make_user(db, timezone="UTC").id, sport=_Type.RUN), db)
+
+        assert _sources_of(db, stored.id) == [("manual", -1)]
+
+    def test_the_integration_service_stores_it(self, db, owner):
+        stored = activity_integration.store_manual_activity(self._manual(owner.id), db)
+
+        assert _sources_of(db, stored.id) == [("manual", -1)]

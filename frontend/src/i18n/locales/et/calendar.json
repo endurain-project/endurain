@@ -1,0 +1,18 @@
+{
+  "title": "Kalender",
+  "subtitle": "Sinu tegevused, treening ja tervis päevade kaupa",
+  "today": "Täna",
+  "week": "Nädal",
+  "shown": "Näidatakse igal päeval ({count}/{max})",
+  "metric": "Näidatakse igal päeval",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} veel",
+  "noActivities": "Sel päeval tegevusi pole",
+  "locked": "Selle päeva kohta pole saadaval",
+  "average": "{metric} (kesk.)",
+  "metricsError": "Laadimine ebaõnnestus: {metrics}",
+  "error": {
+    "title": "Kalendri laadimine ebaõnnestus",
+    "description": "Sinu tegevuste laadimisel läks midagi valesti. Võid uuesti proovida."
+  }
+}

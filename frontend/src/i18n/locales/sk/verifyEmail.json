@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Overovanie e-mailu nie je na tomto serveri zapnuté.",
   "errorNotFound": "Pre tento odkaz sme nenašli žiadny účet.",
   "errorGeneral": "Váš e-mail sa nepodarilo overiť. Skúste to znova.",
-  "retry": "Skúsiť znova",
   "backToLogin": "Späť na prihlásenie",
   "resendTitle": "Potrebujete nový odkaz?",
   "resendBody": "Zadajte adresu, s ktorou ste sa zaregistrovali, a ak stále čaká na overenie, pošleme nový overovací e-mail.",

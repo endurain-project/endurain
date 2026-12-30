@@ -8,8 +8,6 @@
   "dismiss": "Noraidīt paziņojumu",
   "dismissError": "Neizdevās noraidīt paziņojumu. Mēģiniet vēlreiz.",
   "seeAll": "Skatīt visus",
-  "loadMore": "Ielādēt vairāk",
-  "loading": "Notiek ielāde…",
   "badge": "{count} nelasīti paziņojumi | {count} nelasīts paziņojums | {count} nelasīti paziņojumi",
   "empty": {
     "title": "Viss ir izskatīts",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Neizdevās ielādēt paziņojumus",
-    "description": "Ielādējot paziņojumus, kaut kas nogāja greizi.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot paziņojumus, kaut kas nogāja greizi."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Jauns komentārs",
       "body": "{name} ({'@'}{username}) komentēja jūsu aktivitāti."
     },
+    "personalRecord": {
+      "title": "Jauns personiskais rekords",
+      "body": "Jūsu līdz šim labākais rezultāts: {record}",
+      "bodyMore": "Jūsu līdz šim labākais rezultāts: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Jauns sekošanas pieprasījums",
       "body": "{name} ({'@'}{username}) vēlas jums sekot."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect nepieciešama uzmanība",
-      "body": "Jūsu Garmin Connect sesijai beidzies derīgums. Atjaunojiet savienojumu, lai turpinātu sinhronizāciju."
+      "body": "Jūsu Garmin Connect sesijai beidzies derīgums. Atjaunojiet savienojumu, lai turpinātu sinhronizāciju.",
+      "bodyApiKey": "Jūsu personiskās Garmin Connect API atslēgas derīgums beidzās vai tā tika dzēsta. Izveidojiet jaunu atslēgu un pievienojiet vēlreiz."
     },
     "stravaTokenExpired": {
       "title": "Strava nepieciešama uzmanība",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Parole atiestatīta",
-        "body": "Jūsu parole tika atiestatīta, izmantojot atiestatīšanas saiti. Ja tas neesat bijis Jūs, atkal atiestatiet paroli un pārskatiet drošības iestatījumus. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Jūsu parole tika atiestatīta, izmantojot atiestatīšanas saiti. Ja tas neesat bijis Jūs, atkal atiestatiet paroli un pārskatiet drošības iestatījumus. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Jūsu parole tika atiestatīta, izmantojot atiestatīšanas saiti. Ja tas neesat bijis Jūs, atkal atiestatiet paroli un pārskatiet drošības iestatījumus. Any API keys were revoked and any pending email change was cancelled. Ar kontu saistītie pieteikšanās pakalpojumu sniedzēji tika noņemti. Tos var atkal piesaistīt sadaļā Iestatījumi → Drošība."
       },
       "passwordSetByAdmin": {
         "title": "Administrators iestatīja paroli",
-        "body": "Administrators iestatīja jūsu kontam jaunu paroli. Ja negaidījāt to, sazinieties ar administratoru. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administrators iestatīja jūsu kontam jaunu paroli. Ja negaidījāt to, sazinieties ar administratoru. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administrators iestatīja jūsu kontam jaunu paroli. Ja negaidījāt to, sazinieties ar administratoru. Any API keys were revoked and any pending email change was cancelled. Ar kontu saistītie pieteikšanās pakalpojumu sniedzēji tika noņemti. Tos var atkal piesaistīt sadaļā Iestatījumi → Drošība."
       },
       "mfaEnabled": {
         "title": "Divfaktoru autentifikācija ieslēgta",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Paziņojums",
       "body": "Jums ir jauns paziņojums."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktivitātes iegūtas",
+        "body": "{provider} aktivitātes no {start} līdz {end} ir iegūtas."
+      },
+      "activitiesFailed": {
+        "title": "Aktivitātes neizdevās iegūt",
+        "body": "{provider} aktivitātes no {start} līdz {end} neizdevās iegūt."
+      },
+      "healthSucceeded": {
+        "title": "Veselības dati iegūti",
+        "body": "{provider} veselības dati no {start} līdz {end} ir iegūti."
+      },
+      "healthFailed": {
+        "title": "Veselības datus neizdevās iegūt",
+        "body": "{provider} veselības datus no {start} līdz {end} neizdevās iegūt."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Imports pabeigts",
+        "body": "Importētie faili: {imported}. Jau esoši: {skipped}. Neizdevās: {failed}."
+      },
+      "failed": {
+        "title": "Imports neizdevās"
+      }
     }
   }
 }

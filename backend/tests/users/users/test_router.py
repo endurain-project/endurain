@@ -890,7 +890,7 @@ class TestUserPhotos:
         forged = client.get(f"{_URL}/{subject.id}/photo?t=forged")
 
         assert served.status_code == 200
-        assert served.headers["content-type"] == "image/png"
+        assert served.headers["content-type"] == "image/webp"
         assert served.headers["Cache-Control"] == "private, max-age=3600"
         assert not images.has_metadata(served.content)
         assert forged.status_code == 404

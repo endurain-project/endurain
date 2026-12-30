@@ -6,13 +6,17 @@ replica) can still reach it. Nothing here is mocked: the processes share only Re
 """
 
 import json
+import signal
 import subprocess
 import sys
 import time
 import uuid
 
+import pytest
+from websockets.exceptions import ConnectionClosed
 from websockets.sync.client import connect
 
+from tests._helpers import probes as probe_client
 from tests.distributed.cluster import _APP_DIR, _SUPPORT_DIR
 
 _USER_ID = uuid.UUID("2f6d8b52-47a0-4c3e-9a51-0c1e5d7b8a90")
@@ -72,4 +76,29 @@ def test_a_replica_that_does_not_hold_the_socket_does_not_swallow_the_hint(clust
         message = json.loads(socket.recv(timeout=15))
 
     assert message["message"] == "NEW_FOLLOWER_REQUEST_NOTIFICATION"
+    assert cluster.error_lines() == []
+
+
+def test_a_stopped_replica_serves_until_the_drain_ends_then_asks_its_sockets_to_reconnect(cluster):
+    """A load balancer sees the readiness probe fail and moves the traffic before the replica stops."""
+    api = cluster.start_api(distributed=True, drain_seconds=5)
+    ready_before = probe_client.status(api.port, "ready")
+
+    with _connect(cluster, api) as socket:
+        _wait_until_held(cluster, api)
+        stopped_at = time.monotonic()
+        api.popen.send_signal(signal.SIGTERM)
+
+        assert cluster.wait_for(lambda: probe_client.status(api.port, "ready") == 503, 2, interval=0.05)
+        assert probe_client.status(api.port, "live") == 200
+        with pytest.raises(TimeoutError):
+            socket.recv(timeout=1)
+        with pytest.raises(ConnectionClosed) as closed:
+            socket.recv(timeout=15)
+        drained_for = time.monotonic() - stopped_at
+
+    api.popen.wait(timeout=20)
+    assert ready_before == 200
+    assert closed.value.rcvd.code == 1012
+    assert drained_for >= 5
     assert cluster.error_lines() == []

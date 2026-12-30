@@ -27,6 +27,7 @@ import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.job_status as core_job_status
 import core.logger as core_logger
+import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.audit_actions as profile_audit_actions
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.event_publishers as profile_event_publishers
@@ -49,6 +50,7 @@ _REJECTION_CODES: tuple[tuple[type[Exception], profile_constants.ImportFailure],
     (profile_exceptions.ImportTimeoutError, _Failure.TIMED_OUT),
     (profile_exceptions.ImportAccountMismatchError, _Failure.WRONG_ACCOUNT),
     (profile_exceptions.ImportArchiveFromOlderVersionError, _Failure.OLDER_VERSION),
+    (profile_exceptions.ImportArchiveFromNewerVersionError, _Failure.NEWER_VERSION),
     (profile_exceptions.ImportValidationError, _Failure.INVALID_FILE),
     (profile_exceptions.FileFormatError, _Failure.INVALID_FILE),
     (profile_exceptions.ZipStructureError, _Failure.INVALID_FILE),
@@ -88,8 +90,8 @@ def request_import(
 ) -> profile_schema.ProfileImportStatus:
     """Validate an upload, stage it and queue its import.
 
-    The claim and the pool are checked before the body is read, so a request that will be refused never
-    pays for receiving up to 500 MB. The archive goes to disk and from there into storage in chunks, so
+    The account's limit, the claim and the pool are checked before the body is read, so a request that will be
+    refused never pays for receiving up to 500 MB. The archive goes to disk and from there into storage in chunks, so
     it is never held in memory.
 
     Args:
@@ -103,13 +105,29 @@ def request_import(
         The import's initial status, with the id of the job that reads it.
 
     Raises:
+        BulkImportNotAllowedError: When the account may not import in bulk.
         JobAlreadyRunningError: When the user already has an import pending.
         ServiceUnavailableError: When there is no durable worker and the in-process pool is full.
         DomainError: When the shared upload validators reject the archive.
     """
+    try:
+        users_integration.require_bulk_import_allowed(user_id, db)
+    except core_exceptions.BulkImportNotAllowedError:
+        jasil_audit.record_detached(
+            profile_audit_actions.PROFILE_IMPORT_REQUEST,
+            outcome=jasil_audit.Outcome.DENIED,
+            target_type="user",
+            target_id=str(user_id),
+            target_owner_id=str(user_id),
+        )
+        raise
     if not core_config.settings.JOBS_ENABLED:
         profile_transfer_pool.pool.require_capacity()
     job = states.begin(user_id, conflict="A profile import is already in progress")
+
+    # The authentication read holds a pooled connection until the transaction ends; the archive can be
+    # 500 MiB, so staging it must not keep that connection.
+    db.commit()
 
     staged_key = f"{profile_constants.import_staged_prefix(user_id)}{uuid.uuid4()}.zip"
     with tempfile.TemporaryDirectory(prefix="profile-import-") as incoming_dir:

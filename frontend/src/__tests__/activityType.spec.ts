@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { Bike, Footprints, Route, Sailboat, Waves } from '@lucide/vue'
+import { Bike, Footprints, Mountain, Route, Sailboat, Waves, Wind } from '@lucide/vue'
 
 import { activityBadgeClasses } from '@/components/ui/activity-type-badge'
 
 import {
   activityBadgeCategory,
+  activityTypeIsClimbing,
   activityTypeIsCycling,
   activityTypeIsRunning,
   activityTypeIsSwimming,
   activityTypeIsVirtual,
-  activityTypeToGearType,
+  activityTypeGearTypes,
   activityTypeUsesKnots,
   activityTypeUsesPace,
   lapCyclesLabelKey,
@@ -22,27 +23,43 @@ import { GEAR_TYPE } from '@/features/gears/utils/gearType'
 /** A type a newer backend may send that this client does not know yet. */
 const UNKNOWN = 'curling' as ActivityType
 
-describe('activityTypeToGearType', () => {
+describe('activityTypeGearTypes', () => {
   it('maps each activity family to its gear type', () => {
-    expect(activityTypeToGearType('ride')).toBe(GEAR_TYPE.BICYCLE)
-    expect(activityTypeToGearType('run')).toBe(GEAR_TYPE.SHOES)
-    expect(activityTypeToGearType('walk')).toBe(GEAR_TYPE.SHOES)
-    expect(activityTypeToGearType('lap_swimming')).toBe(GEAR_TYPE.WETSUIT)
-    expect(activityTypeToGearType('tennis')).toBe(GEAR_TYPE.RACQUET)
-    expect(activityTypeToGearType('alpine_ski')).toBe(GEAR_TYPE.SKIS)
-    expect(activityTypeToGearType('snowboard')).toBe(GEAR_TYPE.SNOWBOARD)
-    expect(activityTypeToGearType('windsurf')).toBe(GEAR_TYPE.WINDSURF)
-    expect(activityTypeToGearType('stand_up_paddling')).toBe(GEAR_TYPE.WATER_SPORTS_BOARD)
-    expect(activityTypeToGearType('surf')).toBe(GEAR_TYPE.WATER_SPORTS_BOARD)
+    expect(activityTypeGearTypes('ride')).toEqual([GEAR_TYPE.BICYCLE])
+    expect(activityTypeGearTypes('run')).toEqual([GEAR_TYPE.SHOES])
+    expect(activityTypeGearTypes('walk')).toEqual([GEAR_TYPE.SHOES])
+    expect(activityTypeGearTypes('lap_swimming')).toEqual([GEAR_TYPE.WETSUIT])
+    expect(activityTypeGearTypes('tennis')).toEqual([GEAR_TYPE.RACQUET])
+    expect(activityTypeGearTypes('alpine_ski')).toEqual([GEAR_TYPE.SKIS])
+    expect(activityTypeGearTypes('snowboard')).toEqual([GEAR_TYPE.SNOWBOARD])
+    expect(activityTypeGearTypes('windsurf')).toEqual([GEAR_TYPE.WINDSURF])
+    expect(activityTypeGearTypes('stand_up_paddling')).toEqual([GEAR_TYPE.WATER_SPORTS_BOARD])
+    expect(activityTypeGearTypes('surf')).toEqual([GEAR_TYPE.WATER_SPORTS_BOARD])
+    expect(activityTypeGearTypes('kitesurf')).toEqual([GEAR_TYPE.WATER_SPORTS_BOARD])
   })
 
-  it('prefers shoes over snow gear for snowshoeing (snow_shoeing, in both groups)', () => {
-    expect(activityTypeToGearType('snow_shoeing')).toBe(GEAR_TYPE.SHOES)
+  it('pairs shoes with a treadmill indoors on foot and a bike with a trainer indoors on a bike', () => {
+    for (const type of ['treadmill_run', 'virtual_run', 'indoor_walk'] as const) {
+      expect(activityTypeGearTypes(type)).toEqual([GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL])
+    }
+    for (const type of ['indoor_ride', 'virtual_ride'] as const) {
+      expect(activityTypeGearTypes(type)).toEqual([GEAR_TYPE.BICYCLE, GEAR_TYPE.BIKE_TRAINER])
+    }
   })
 
-  it('returns null for activity families with no associated gear', () => {
-    expect(activityTypeToGearType('strength_training')).toBeNull()
-    expect(activityTypeToGearType('hiit')).toBeNull()
+  it('gives snowshoeing shoes', () => {
+    expect(activityTypeGearTypes('snow_shoeing')).toEqual([GEAR_TYPE.SHOES])
+  })
+
+  it('gives mountaineering shoes, and climbing none', () => {
+    expect(activityTypeGearTypes('mountaineering')).toEqual([GEAR_TYPE.SHOES])
+    expect(activityTypeGearTypes('bouldering')).toEqual([])
+  })
+
+  it('returns no gear type for activity families with no associated gear', () => {
+    expect(activityTypeGearTypes('strength_training')).toEqual([])
+    expect(activityTypeGearTypes('hiit')).toEqual([])
+    expect(activityTypeGearTypes(UNKNOWN)).toEqual([])
   })
 })
 
@@ -53,6 +70,13 @@ describe('activity type predicates', () => {
     expect(activityTypeIsCycling('ride')).toBe(true)
     expect(activityTypeIsSwimming('lap_swimming')).toBe(true)
     expect(activityTypeIsSwimming('open_water_swimming')).toBe(true)
+  })
+
+  it('classifies the climbing types, which mountaineering is not one of', () => {
+    for (const type of ['rock_climbing', 'indoor_climbing', 'bouldering'] as const) {
+      expect(activityTypeIsClimbing(type)).toBe(true)
+    }
+    expect(activityTypeIsClimbing('mountaineering')).toBe(false)
   })
 
   it('flags virtual run/ride types', () => {
@@ -66,11 +90,13 @@ describe('activity type predicates', () => {
     expect(activityTypeUsesPace('lap_swimming')).toBe(true)
     expect(activityTypeUsesPace('rowing')).toBe(true)
     expect(activityTypeUsesPace('ride')).toBe(false)
+    expect(activityTypeUsesPace('kitesurf')).toBe(false)
   })
 
   it('uses knots for marine sports', () => {
     expect(activityTypeUsesKnots('sailing')).toBe(true)
     expect(activityTypeUsesKnots('windsurf')).toBe(true)
+    expect(activityTypeUsesKnots('kitesurf')).toBe(true)
     expect(activityTypeUsesKnots('ride')).toBe(false)
   })
 })
@@ -121,6 +147,24 @@ describe('presentActivityType', () => {
     expect(presentActivityType('ride').icon).toBe(Bike)
     expect(presentActivityType('lap_swimming').icon).toBe(Waves)
     expect(presentActivityType('sailing').icon).toBe(Sailboat)
+  })
+
+  it('gives kitesurfing the wind icon, as windsurfing', () => {
+    expect(presentActivityType('kitesurf')).toMatchObject({
+      labelKey: 'activities.types.kitesurf',
+      icon: Wind,
+    })
+  })
+
+  it('gives climbing and mountaineering a mountain', () => {
+    expect(presentActivityType('bouldering')).toMatchObject({
+      labelKey: 'activities.types.bouldering',
+      icon: Mountain,
+    })
+    expect(presentActivityType('mountaineering')).toMatchObject({
+      labelKey: 'activities.types.mountaineering',
+      icon: Mountain,
+    })
   })
 
   it('gives multisport a dedicated icon, badge and label', () => {

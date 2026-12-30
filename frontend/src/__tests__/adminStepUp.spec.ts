@@ -279,6 +279,7 @@ describe('UserSessionsList revoke', () => {
       createdAt: '2026-06-01T10:00:00Z',
       lastActivityAt: '2026-06-02T11:00:00Z',
       expiresAt: '2026-06-08T10:00:00Z',
+      app: { appId: null, appName: null },
       appRedirectUri,
       isCurrent: false,
     }
@@ -412,6 +413,7 @@ describe('UserDetailView identity-provider return', () => {
         plugins: plugins(),
         stubs: {
           ...stubs,
+          PhotoCropDialog: true,
           UserDeleteDialog: {
             props: ['variant', 'resume'],
             template: '<i :data-variant="variant" />',
@@ -463,6 +465,7 @@ describe('UserDetailView identity-provider return', () => {
         plugins: plugins(),
         stubs: {
           ...stubs,
+          PhotoCropDialog: true,
           UserDeleteDialog: true,
           UserFormDialog: true,
           UserPasswordDialog: true,

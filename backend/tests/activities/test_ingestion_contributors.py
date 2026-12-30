@@ -8,8 +8,14 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
+import modules.activities.activity_climbs.crud as activity_climbs_crud
+import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.integration_service as activity_laps_integration
+import modules.activities.activity_lengths.contracts as activity_lengths_contracts
+import modules.activities.activity_lengths.crud as activity_lengths_crud
+import modules.activities.activity_lengths.integration_service as activity_lengths_integration
 import modules.activities.activity_sets.contracts as activity_sets_contracts
 import modules.activities.activity_sets.crud as activity_sets_crud
 import modules.activities.activity_sets.integration_service as activity_sets_integration
@@ -32,6 +38,14 @@ def _set_durations(db: Session, activity: activity_schema.ActivityRead) -> list[
     return [row.duration for row in activity_sets_crud.get_activity_sets(activity.id, db)]
 
 
+def _length_numbers(db: Session, activity: activity_schema.ActivityRead) -> list[Any]:
+    return [length.number for length in activity_lengths_crud.get_activity_lengths(activity.id, db)]
+
+
+def _climb_grades(db: Session, activity: activity_schema.ActivityRead) -> list[Any]:
+    return [climb.grade for climb in activity_climbs_crud.get_activity_climbs(activity.id, db)]
+
+
 def _step_duration_types(db: Session, activity: activity_schema.ActivityRead) -> list[Any]:
     return [step.duration_type for step in activity_workout_steps_crud.get_activity_workout_steps(activity.id, db)]
 
@@ -41,6 +55,10 @@ _SET = activity_sets_contracts.ActivitySetsCreate(
     duration=30.0,
     set_type="active",
     start_time="2024-01-01T00:00:00Z",
+)
+_LENGTH = activity_lengths_contracts.ActivityLengthsCreate(number=1, duration=25.5, strokes=14)
+_CLIMB = activity_climbs_contracts.ActivityClimbsCreate(
+    start_time="2024-01-01T00:00:00Z", grade_scale="font", grade_code=8
 )
 _STEP = activity_workout_steps_contracts.ActivityWorkoutStepsCreate(message_index=0, duration_type="time")
 
@@ -53,7 +71,9 @@ _ACTIVITY_CONTRIBUTORS = [
         _lap_start_times,
         id="laps",
     ),
+    pytest.param(activity_lengths_integration, [_LENGTH], 1, _length_numbers, id="lengths"),
     pytest.param(activity_sets_integration, [_SET], 1, _set_durations, id="sets"),
+    pytest.param(activity_climbs_integration, [_CLIMB], 1, _climb_grades, id="climbs"),
     pytest.param(activity_workout_steps_integration, [_STEP], 1, _step_duration_types, id="workout-steps"),
 ]
 
@@ -146,19 +166,6 @@ class TestSamplesComponent:
 
         assert activity_streams_crud.get_activity_samples(activity.id, db) is None
         assert activity_streams_crud.get_activity_samples(other.id, db) is not None
-
-    def test_clear_also_deletes_the_old_waypoint_streams_a_reprocess_would_leave_behind(self, db: Session):
-        owner = user_factory.make_user(db).id
-        activity = activity_factory.make_activity(db, owner)
-        other = activity_factory.make_activity(db, owner, start_time=activity_factory.DEFAULT_START + timedelta(days=1))
-        activity_factory.make_samples(db, activity, [0], heart_rate=[1])
-        activity_factory.make_stream(db, activity, 1, [{"time": "2025-03-10T08:00:00", "hr": 1}])
-        activity_factory.make_stream(db, other, 1, [{"time": "2025-03-10T08:00:00", "hr": 2}])
-
-        activity_streams_integration.samples_ingestion_contributor().clear(activity.id, db)
-
-        assert activity_streams_crud.get_activity_streams(activity.id, db) == []
-        assert len(activity_streams_crud.get_activity_streams(other.id, db)) == 1
 
     def test_only_the_samples_contributor_stores_streams(self):
         keys = [contributor.key for contributor in contributor_registry.activity_ingestion_contributors()]

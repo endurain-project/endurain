@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.known_devices.contracts as known_devices_contracts
 import modules.auth.known_devices.crud as known_devices_crud
 import modules.auth.known_devices.models as known_devices_models
@@ -66,6 +67,7 @@ def make_device_session(db: Session, user: users_schema.UserRead, device_hash: s
         db,
         amr=["pwd"],
         device_hash=device_hash,
+        client_app=auth_contracts.ClientApp(),
     )
     db.flush()
     return session_id

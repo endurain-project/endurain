@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Bu değişikliği siz yapmadıysanız, isteğin üzerinden {days} gün geçmeden yukarıdaki düğmeyi kullanın. Önceki adresiniz hâlâ boşsa onu geri koyar, hesabınızın her yerden oturumunu kapatır ve API anahtarlarını iptal eder. Ardından parolanızı sıfırlayın, çünkü başkası bilebilir.",
   "security_change.greeting": "Merhaba {name},",
   "security_change.recovery_effects": "Hesaptaki tüm API anahtarları iptal edildi, bu yüzden Ayarlar → Güvenlik bölümünden yenilerini oluşturun; bekleyen e-posta değişikliği de iptal edildi.",
+  "security_change.identity_links_removed": "Hesaba bağlı giriş sağlayıcıları kaldırıldı. Ayarlar → Güvenlik bölümünden yeniden bağlanabilirler.",
   "security_change.security_label": "Güvenlik uyarısı:",
   "security_change.security_notice": "Bu değişikliği siz yapmadıysanız parolanızı hemen sıfırlayın ve hesabınızın güvenlik ayarlarını gözden geçirin, çünkü hesabınıza başkası erişmiş olabilir.",
   "security_change.security_notice_admin": "Bu değişikliği beklemiyorsanız hemen Endurain yöneticinizle iletişime geçin, çünkü hesabınıza başkası erişmiş olabilir.",

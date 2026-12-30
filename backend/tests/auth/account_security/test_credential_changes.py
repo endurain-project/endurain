@@ -5,6 +5,7 @@ The owner's change runs on ``/profile/password/change``; the administrator's on 
 
 import uuid
 
+import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
@@ -13,6 +14,7 @@ import modules.auth.account_security.audit_actions as account_security_audit_act
 import modules.auth.api_keys.constants as api_keys_constants
 import modules.auth.api_keys.models as api_keys_models
 import modules.auth.credentials.integration_service as credentials_integration
+import modules.auth.identity_provider_links.integration_service as identity_links_integration
 import modules.auth.password_reset_tokens.models as password_reset_models
 import modules.auth.security_generation.integration_service as security_generation_integration
 from tests._factories.account_security import deliver_notices, sent_to, session_ids
@@ -173,6 +175,32 @@ class TestAdministratorSetsPassword:
         (row,) = audit_rows(committed_sessions, account_security_audit_actions.PASSWORD_SET)
         assert (row.target_id, row.details["sessions_revoked"]) == (str(managed.user.id), 1)
         assert len(sent_to(managed.user.email)) == 1
+
+    @pytest.mark.parametrize(
+        ("password_sign_in", "links_left"), [(True, 0), (False, 1)], ids=["password sign-in on", "password sign-in off"]
+    )
+    def test_the_users_provider_links_go_only_when_the_password_can_replace_them(
+        self, committed_sessions, sign_in, password_sign_in, links_left
+    ):
+        deliver_notices()
+        managed = _Managed(committed_sessions, sign_in)
+        with committed_sessions() as db:
+            make_identity_link(db, managed.user.id, make_identity_provider(db, "acme"), "subject")
+            edit_server_settings(db, local_login_enabled=password_sign_in)
+            db.commit()
+
+        response = managed.admin.client.post(
+            f"{_USERS}/{managed.user.id}/password/change", json={"password": _NEW_PASSWORD, "step_up": _STEP_UP}
+        )
+
+        assert response.status_code == 204
+        with committed_sessions() as db:
+            left = identity_links_integration.get_identity_link_counts_for_users([managed.user.id], db)
+        assert left.get(managed.user.id, 0) == links_left
+        (row,) = audit_rows(committed_sessions, account_security_audit_actions.PASSWORD_SET)
+        assert row.details == {"sessions_revoked": 1, "identity_links_removed": 1 - links_left}
+        (message,) = sent_to(managed.user.email)
+        assert ("sign-in providers linked to the account were removed" in message.text) is password_sign_in
 
     def test_the_administrators_own_password_is_what_is_checked(self, committed_sessions, sign_in):
         managed = _Managed(committed_sessions, sign_in)

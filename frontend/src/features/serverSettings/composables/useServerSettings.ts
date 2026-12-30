@@ -15,6 +15,7 @@ import type {
 
 import { queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
+import { useIsAdmin } from '@/features/auth/composables/useCurrentUser'
 import {
   clearLogs,
   deleteLoginPhoto,
@@ -30,19 +31,19 @@ import {
 } from '@/features/serverSettings/services/serverSettings'
 
 /**
- * The singleton server settings (admin scope). Gated on authentication; the
- * route guard already restricts the page to admins, so this only needs the
- * auth gate to avoid firing before a session exists.
+ * The singleton server settings. Only an administrator may read them, so they are
+ * never requested for anyone else, nor before a session exists.
  *
  * @returns The TanStack Query result for the server settings.
  */
 export function useServerSettingsQuery() {
   const { isAuthenticated } = storeToRefs(useAuthStore())
+  const isAdmin = useIsAdmin()
 
   return useQuery({
     queryKey: queryKeys.serverSettings.detail(),
     queryFn: ({ signal }) => fetchServerSettings(signal),
-    enabled: isAuthenticated,
+    enabled: computed(() => isAuthenticated.value && isAdmin.value),
   })
 }
 

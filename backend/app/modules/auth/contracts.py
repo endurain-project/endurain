@@ -18,11 +18,32 @@ __all__ = [
     "AccessTokenCred",
     "AnyCredential",
     "ApiKeyCred",
+    "ClientApp",
     "OAuthCred",
     "PasswordCred",
     "Principal",
     "SessionCookieCred",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Client app
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ClientApp:
+    """The app a request came from, as its credential tells it.
+
+    A label the client claims. It proves nothing about which app it is and grants nothing.
+
+    Attributes:
+        app_id: Reverse-domain name of the app; ``None`` for an API key and for an app that did not name itself.
+        app_name: The name the app gave itself, or the name of the API key.
+    """
+
+    app_id: str | None = None
+    app_name: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -50,11 +71,13 @@ class AccessTokenCred:
             present.
         session_id: Session identifier (``sid`` claim).
         issued_at: Token issue time (``iat`` claim).
+        client_app: The app the session was signed in with.
     """
 
     session_id: uuid.UUID
     jti: str | None = None
     issued_at: datetime | None = None
+    client_app: ClientApp = ClientApp()
 
 
 @dataclass(frozen=True)
@@ -66,10 +89,12 @@ class ApiKeyCred:
             key row.
         key_prefix: Human-readable prefix used in
             audit logs.
+        name: The label its owner gave the key.
     """
 
     api_key_id: uuid.UUID
     key_prefix: str
+    name: str
 
 
 @dataclass(frozen=True)
@@ -185,6 +210,19 @@ class Principal:
         if isinstance(self.credential, OAuthCred):
             return f"{self.credential.provider}:{self.credential.external_id}"
         return None
+
+    def client_app(self) -> ClientApp:
+        """Return the app the request came from, as the credential tells it.
+
+        Returns:
+            ClientApp: The app of the session, the name of the
+                API key, or an empty one when neither is known.
+        """
+        if isinstance(self.credential, AccessTokenCred):
+            return self.credential.client_app
+        if isinstance(self.credential, ApiKeyCred):
+            return ClientApp(app_name=self.credential.name)
+        return ClientApp()
 
     def credential_type(self) -> str:
         """Return a stable name for how this principal authenticated.

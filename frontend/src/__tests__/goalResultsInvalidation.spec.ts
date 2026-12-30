@@ -5,11 +5,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, useQuery, VueQueryPlugin } from '@tanstack/vue-query'
 
 import type { ActivityFeedSlice, ActivityMedia } from '@/features/activities/types'
+import type { GoalInput } from '@/features/goals/types'
 import type { ActivityIngestionJob } from '@/features/upload/types'
 
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
 import { editActivity, refreshActivities } from '@/features/activities/services/activities'
 import { useEditActivityMutation } from '@/features/activities/composables/useActivityDetail'
+import {
+  useCreateGoalMutation,
+  useDeleteGoalMutation,
+  useUpdateGoalMutation,
+} from '@/features/goals/composables/useGoals'
 import { useRefreshActivitiesMutation } from '@/features/home/composables/useHome'
 import { useBulkImportJobQuery } from '@/features/import/composables/useImport'
 import { uploadActivityFile } from '@/features/upload/services/upload'
@@ -23,6 +29,11 @@ vi.mock('@/features/activities/services/activities', async (importOriginal) => (
   ...(await importOriginal<typeof import('@/features/activities/services/activities')>()),
   editActivity: vi.fn<typeof editActivity>(),
   refreshActivities: vi.fn<typeof refreshActivities>(),
+}))
+vi.mock('@/features/goals/services/goals', () => ({
+  createGoal: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  updateGoal: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  deleteGoal: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
 }))
 vi.mock('@/features/upload/services/upload', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/upload/services/upload')>()),
@@ -86,6 +97,37 @@ afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
   vi.clearAllMocks()
+})
+
+describe('activities follow goal changes, as they carry the goals they completed', () => {
+  const goal = { interval: 'weekly', activityType: 'run', goalType: 'distance' } as GoalInput
+
+  it.each([
+    [
+      'created',
+      (client: QueryClient) => mountHook(client, useCreateGoalMutation).mutateAsync(goal),
+    ],
+    [
+      'changed',
+      (client: QueryClient) =>
+        mountHook(client, useUpdateGoalMutation).mutateAsync({ id: 'g', input: goal, version: 1 }),
+    ],
+    [
+      'deleted',
+      (client: QueryClient) =>
+        mountHook(client, useDeleteGoalMutation).mutateAsync({ id: 'g', version: 1 }),
+    ],
+  ])('a goal that is %s marks the activities stale', async (_change, write) => {
+    const client = seededClient()
+
+    await write(client)
+    await flushPromises()
+
+    expect(goalResultsStale(client)).toBe(true)
+    expect(
+      client.getQueryState(queryKeys.activities.stats(userUuid(1), 'week'))?.isInvalidated,
+    ).toBe(true)
+  })
 })
 
 describe('goal results follow activity changes', () => {

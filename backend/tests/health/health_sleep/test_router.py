@@ -101,6 +101,16 @@ class TestList:
 
         assert ([i["date"] for i in body["items"]], body["total"]) == (["2025-03-01"], 1)
 
+    @pytest.mark.parametrize(("route", "kept"), [("", "true"), ("/days", "true"), ("", "false"), ("/days", "false")])
+    def test_the_overnight_hrv_filter_keeps_the_total_in_step(self, me, user, make_record, route, kept):
+        make_record(user, date=date(2025, 3, 1), overnight_hrv_ms=48.5)
+        make_record(user, date=date(2025, 3, 2))
+
+        body = me.client.get(f"{_URL}{route}", params={"has_overnight_hrv": kept}).json()
+
+        expected = "2025-03-01" if kept == "true" else "2025-03-02"
+        assert ([i["date"] for i in body["items"]], body["total"]) == ([expected], 1)
+
     def test_an_interval_looks_back_from_the_users_today(self, me, user, make_record):
         make_record(user, date=_today())
         make_record(user, date=_today() - timedelta(days=40))
@@ -130,10 +140,19 @@ class TestChart:
         ]
         assert [(p["date"], p["value"]) for p in rate["points"]] == [(_today().isoformat(), 48.0)]
 
-    def test_another_users_nights_are_not_charted(self, me, other, make_record):
-        make_record(other, date=_today())
+    def test_the_overnight_hrv_is_charted_with_its_fraction(self, me, user, make_record):
+        make_record(user, date=_today(), overnight_hrv_ms=48.5)
+        make_record(user, date=_today() - timedelta(days=1))
 
-        assert me.client.get(f"{_URL}/chart").json()["points"] == []
+        body = me.client.get(f"{_URL}/chart/overnight-hrv").json()
+
+        assert [(p["date"], p["value"]) for p in body["points"]] == [(_today().isoformat(), 48.5)]
+
+    @pytest.mark.parametrize("route", ["chart", "chart/overnight-hrv"])
+    def test_another_users_nights_are_not_charted(self, me, other, make_record, route):
+        make_record(other, date=_today(), overnight_hrv_ms=48.5)
+
+        assert me.client.get(f"{_URL}/{route}").json()["points"] == []
 
 
 class TestRead:
@@ -203,7 +222,9 @@ class TestCreate:
         [
             {"total_sleep_seconds": 3_000_000_000},
             {"awake_count": 3_000_000_000},
-            {"avg_respiration": 3_000_000_000},
+            {"avg_respiration": 100.1},
+            {"overnight_hrv_ms": 0.9},
+            {"overnight_hrv_ms": 300.1},
             {"avg_skin_temp_deviation": 1e9},
             {"sleep_start_time_gmt": "2024-01-15T22:00:00Z", "sleep_end_time_gmt": "2024-01-15T06:00:00"},
             {"total_sleep_seconds": "8h"},
@@ -215,6 +236,19 @@ class TestCreate:
     def test_a_body_the_schema_refuses_is_422_and_nothing_is_stored(self, me, body):
         assert me.client.post(_URL, json={"date": "2025-03-10", **body}).status_code == 422
         assert me.client.get(_URL).json()["total"] == 0
+
+    def test_respiration_and_overnight_hrv_keep_their_decimal(self, me):
+        readings = {
+            "avg_respiration": 14.6,
+            "lowest_respiration": 11.0,
+            "highest_respiration": 18.2,
+            "overnight_hrv_ms": 62.5,
+        }
+
+        created = me.client.post(_URL, json={"date": "2025-03-10", "total_sleep_seconds": 28800, **readings}).json()
+
+        read = me.client.get(f"{_URL}/{created['id']}").json()
+        assert {name: read[name] for name in readings} == readings
 
 
 class TestScoresAreTheServers:

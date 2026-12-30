@@ -42,7 +42,7 @@ Experience Endurain without installation:
 Endurain is a self-hosted fitness tracking service designed to give users full control over their data and hosting environment. It's similar to Strava but focused on privacy and customization. Built with:
 
 - **Frontend:** Vue.js 3 with TypeScript, Tailwind CSS and shadcn-vue components, with Pinia and TanStack Query for state management
-- **Backend:** Python FastAPI, Alembic, SQLAlchemy, stravalib and python-garminconnect for Strava and Garmin Connect integration, fitdecode for .fit file import, and Endurain's own streaming decoders (on defusedxml) for .gpx and .tcx
+- **Backend:** Python FastAPI, Alembic, SQLAlchemy, stravalib for Strava, python-garminconnect for Garmin Connect username and password links, Garmin's official Personal API (through Endurain's own client) for Garmin Connect personal API key links, fitdecode for .fit file import, and Endurain's own streaming decoders (on defusedxml) for .gpx and .tcx
 - **Database:** PostgreSQL for efficient data management
 - **Integrations:** Supports Strava and Garmin Connect. Manual upload of activities using .gpx, .tcx and .fit files are also supported
 

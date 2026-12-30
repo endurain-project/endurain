@@ -1,21 +1,25 @@
 """Public persistence and derivation operations for activity streams."""
 
 import uuid
-from collections.abc import Callable, Sequence
-from dataclasses import asdict
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import asdict, replace
+from datetime import datetime
 from typing import Any
 
 from pydantic import InstanceOf, TypeAdapter
 from sqlalchemy.orm import Session
 
+import core.pagination as core_pagination
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.effort as activity_streams_effort
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
-import modules.activities.activity_streams.service as activity_streams_service
 import modules.activities.contributors as activities_contributors
 import modules.users.users_profile.contracts as users_profile_contracts
 
@@ -61,16 +65,13 @@ def _persist_samples(
 
 
 def _clear_samples(activity_id: uuid.UUID, db: Session) -> None:
-    """Stage the removal of an activity's samples and of the old waypoint streams it may still have.
-
-    A reprocess stores the samples again, so a stream stored before v0.22 must not outlive it.
+    """Stage the removal of an activity's samples.
 
     Args:
         activity_id: ID of the activity.
         db: Database session.
     """
     activity_streams_crud.delete_activity_samples(activity_id, db)
-    activity_streams_crud.delete_activity_streams(activity_id, db)
 
 
 def samples_ingestion_contributor() -> activities_contributors.ActivityIngestionContributor:
@@ -86,64 +87,6 @@ def samples_ingestion_contributor() -> activities_contributors.ActivityIngestion
     )
 
 
-def _legacy_samples_of(
-    activity_ids: list[uuid.UUID], db: Session
-) -> dict[uuid.UUID, activity_streams_contracts.ParsedSamples]:
-    """Convert the old waypoint streams of activities to samples, without persisting them.
-
-    Args:
-        activity_ids: IDs of the activities to read, already scoped to the caller.
-        db: Database session.
-
-    Returns:
-        The samples by activity ID; an activity with no old stream holding a value is absent.
-    """
-    converted: dict[uuid.UUID, activity_streams_contracts.ParsedSamples] = {}
-    for activity_id in activity_ids:
-        streams = activity_streams_crud.get_activity_streams(activity_id, db)
-        activity = activity_integration.get_activity(activity_id, db) if streams else None
-        if activity is None or activity.start_time is None:
-            continue
-        samples = activity_streams_samples.samples_from_streams(streams, activity.start_time)
-        if samples is not None:
-            converted[activity_id] = samples
-    return converted
-
-
-def convert_legacy_streams(activity_id: uuid.UUID, db: Session) -> bool:
-    """Stage the conversion of an activity's old waypoint streams to its samples row, and delete the old streams.
-
-    For an activity no reprocess rewrote, whose streams are all it has: no file, an unreadable one, or none that
-    holds its session. The activity is locked first, so a recompute that stores samples at the same time is waited
-    for, and an activity that already has samples only loses its old streams. Streams that hold no sample are deleted
-    too, as a read of them yields nothing. The activity takes the first positioned sample as its start point when it
-    has none, which is what the thumbnail and location backfills look for. The caller commits.
-
-    Args:
-        activity_id: ID of the activity.
-        db: Database session.
-
-    Returns:
-        ``True`` when the activity had old streams and they were deleted.
-    """
-    if not activity_integration.lock_activity(activity_id, db):
-        return False
-    streams = activity_streams_crud.get_activity_streams(activity_id, db)
-    if not streams:
-        return False
-    activity = activity_integration.get_activity(activity_id, db)
-    if activity is not None and activity.start_time is not None:
-        samples = activity_streams_crud.get_activity_samples(activity_id, db)
-        if samples is None:
-            samples = activity_streams_samples.samples_from_streams(streams, activity.start_time)
-            if samples is not None:
-                _store_samples(activity_id, samples, db)
-        if samples is not None:
-            _set_start_point_from(activity_id, samples, db)
-    activity_streams_crud.delete_activity_streams(activity_id, db)
-    return True
-
-
 def _set_start_point_from(
     activity_id: uuid.UUID, samples: activity_streams_contracts.ParsedSamples, db: Session
 ) -> None:
@@ -154,27 +97,9 @@ def _set_start_point_from(
         samples: Its samples.
         db: Database session.
     """
-    start = _route_of(samples.latitude, samples.longitude)[:1]
+    start = activity_streams_samples.route_of(samples.latitude, samples.longitude)[:1]
     if start:
         activity_integration.set_start_point(activity_id, start[0][0], start[0][1], db)
-
-
-def _samples_for_activities(
-    activity_ids: list[uuid.UUID], db: Session
-) -> dict[uuid.UUID, activity_streams_contracts.ParsedSamples]:
-    """Return the samples of several activities, converting the old streams of those with no samples row.
-
-    Activities stored before v0.22 have only old streams until the reprocess converts them.
-
-    Args:
-        activity_ids: IDs of the activities to read, already scoped to the caller.
-        db: Database session.
-
-    Returns:
-        The samples by activity ID; an activity with none is absent.
-    """
-    stored = activity_streams_crud.get_activities_samples(activity_ids, db)
-    return stored | _legacy_samples_of([activity_id for activity_id in activity_ids if activity_id not in stored], db)
 
 
 def _list_samples_for_activities(
@@ -192,7 +117,7 @@ def _list_samples_for_activities(
     """
     return [
         activity_streams_schema.ActivitySamplesArchive(activity_id=activity_id, **asdict(samples))
-        for activity_id, samples in _samples_for_activities(activity_ids, db).items()
+        for activity_id, samples in activity_streams_crud.get_activities_samples(activity_ids, db).items()
     ]
 
 
@@ -228,47 +153,6 @@ def _restore_samples_records(
     return 0
 
 
-def _restore_legacy_stream_records(
-    records: list[dict[str, Any]],
-    original_activity_id: uuid.UUID,
-    new_activity: activity_schema.ActivityRead,
-    db: Session,
-) -> int:
-    """Validate the old waypoint stream records of one activity and restore them as samples.
-
-    An archive written before v0.22 carries the streams of an activity as one record per type.
-
-    Args:
-        records: Profile records to restore.
-        original_activity_id: The activity id the records were exported under.
-        new_activity: The activity the records are restored onto.
-        db: Database session.
-
-    Returns:
-        The number of stream records read.
-
-    Raises:
-        ValidationError: When a record is not a valid stream.
-    """
-    streams: list[activity_streams_schema.ActivityStreamsBase] = []
-    for record in records:
-        if users_profile_contracts.archived_id(record.get("activity_id")) != original_activity_id:
-            continue
-        data = dict(record)
-        data.pop("id", None)
-        # Archives written while zones were stored carry them; they are computed when the streams are served.
-        data.pop("zone_percentages", None)
-        data["activity_id"] = new_activity.id
-        streams.append(activity_streams_schema.ActivityStreamsBase.model_validate(data))
-
-    if new_activity.start_time is not None:
-        samples = activity_streams_samples.samples_from_streams(streams, new_activity.start_time)
-        if samples is not None:
-            _store_samples(new_activity.id, samples, db)
-            _set_start_point_from(new_activity.id, samples, db)
-    return len(streams)
-
-
 def profile_contributor() -> activities_contributors.ProfileActivityContributor:
     """Return the activity-samples profile contribution.
 
@@ -285,126 +169,105 @@ def profile_contributor() -> activities_contributors.ProfileActivityContributor:
     )
 
 
-def legacy_profile_contributor() -> activities_contributors.ProfileActivityContributor:
-    """Return the contribution that reads the streams of an archive written before v0.22.
-
-    It only restores: the export writes samples.
-
-    Returns:
-        The contributor.
-    """
-    return activities_contributors.ProfileActivityContributor(
-        key="streams",
-        archive_path="data/activity_streams.json",
-        count_key="activity_streams",
-        split=True,
-        export=None,
-        restore=_restore_legacy_stream_records,
-    )
-
-
-def _route_of(
-    latitudes: Sequence[float | None] | None, longitudes: Sequence[float | None] | None
-) -> list[tuple[float, float]]:
-    """Return the ``(latitude, longitude)`` of the samples that have a position, in order.
-
-    Args:
-        latitudes: Latitude per sample, or ``None`` when there is none.
-        longitudes: Longitude per sample, or ``None`` when there is none.
-
-    Returns:
-        The route points.
-    """
-    if latitudes is None or longitudes is None:
-        return []
-    return [(lat, lon) for lat, lon in zip(latitudes, longitudes, strict=True) if lat is not None and lon is not None]
-
-
-def _routes(
-    activity_ids: list[uuid.UUID],
-    own_routes: Callable[[list[uuid.UUID]], dict[uuid.UUID, list[tuple[float, float]]]],
-    db: Session,
-) -> dict[uuid.UUID, list[tuple[float, float]]]:
-    """Return the route of several activities, a multisport activity's being its legs' joined in start order.
-
-    A multisport activity has no samples of its own; a leg without a position adds nothing, and neither does a leg
-    that is live Strava API data: the multisport activity's thumbnail is shown to whoever may see it, and such a leg
-    only to its owner.
-
-    Args:
-        activity_ids: IDs of the activities to read.
-        own_routes: Reads the route of each activity and leg from its own samples.
-        db: Database session.
-
-    Returns:
-        The route points by activity ID; an activity with no route is absent.
-    """
-    legs = activity_integration.get_leg_ids_by_parent(activity_ids, db, without_live_strava=True)
-    own = own_routes([*activity_ids, *(leg_id for leg_ids in legs.values() for leg_id in leg_ids)])
-    routes: dict[uuid.UUID, list[tuple[float, float]]] = {}
-    for activity_id in activity_ids:
-        route = (
-            [point for leg_id in legs[activity_id] for point in own.get(leg_id, [])]
-            if activity_id in legs
-            else own.get(activity_id, [])
-        )
-        if route:
-            routes[activity_id] = route
-    return routes
-
-
-def get_routes_for_activities(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, list[tuple[float, float]]]:
+def get_routes_for_activities(
+    activity_ids: list[uuid.UUID], db: Session
+) -> dict[uuid.UUID, list[activity_streams_contracts.RouteLine]]:
     """Return the route of several activities from their samples' positions, with one query that reads only those.
 
-    A route is the ``(latitude, longitude)`` of the samples that have a position, in order. A multisport activity
-    has no samples of its own, so its route is its legs' routes joined in the legs' start order; a leg without a
-    position or that is live Strava API data adds nothing. An activity with no route is absent from the result.
+    A route line is the ``(latitude, longitude)`` of the samples that have a position, in order, in the sport they
+    were recorded in. A multisport activity has no samples of its own, so its route is one line per leg, each in the
+    leg's sport, in the legs' start order; a leg without a position or that is live Strava API data adds no line. An
+    activity with no line is absent from the result.
 
     Args:
         activity_ids: IDs of the activities to read.
         db: Database session.
 
     Returns:
-        The route points by activity ID.
+        The route lines by activity ID.
     """
 
-    def own_routes(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
+    def read_points(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
+        """Return the points of the routes of some activities.
+
+        Args:
+            ids: IDs of the activities.
+
+        Returns:
+            The points by activity ID.
+        """
         return {
-            activity_id: _route_of(latitudes, longitudes)
+            activity_id: activity_streams_samples.route_of(latitudes, longitudes)
             for activity_id, (latitudes, longitudes) in activity_streams_crud.get_activities_positions(ids, db).items()
         }
 
-    return _routes(activity_ids, own_routes, db)
+    routes = _route_lines(activity_ids, read_points, db)
+    return {activity_id: list(lines.values()) for activity_id, lines in routes.items()}
 
 
-def get_routes_for_reprocess(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, list[tuple[float, float]]]:
-    """Return the routes of several activities, from their old streams when they have no samples yet.
+def outline_routes(
+    moments: Mapping[uuid.UUID, tuple[uuid.UUID, int]], db: Session
+) -> dict[uuid.UUID, activity_streams_contracts.RouteOutline]:
+    """Return how far the route of several activities reaches and where their athlete was at a moment of each.
 
-    The routes are those of :func:`get_routes_for_activities`. The reprocess compares an activity's route before and
-    after, and an activity stored before v0.22 has only old streams until the reprocess converts it.
+    The routes are those of ``get_routes_for_activities``, reduced in the database, so no samples are read.
 
     Args:
-        activity_ids: IDs of the activities to read.
+        moments: For each activity, the moment to find: the activity that was recording, itself or one of its legs,
+            and the milliseconds from the start of that one.
         db: Database session.
 
     Returns:
-        The route points by activity ID.
+        The outlines by activity ID, with the point of the sample closest to the moment that has a position; an
+        activity without a route, or whose route leaves out the leg that was recording, is absent.
     """
+    routes = _route_lines(list(moments), lambda ids: activity_streams_crud.get_route_reaches(ids, db), db)
+    on_route = {
+        activity_id: moments[activity_id] for activity_id, lines in routes.items() if moments[activity_id][0] in lines
+    }
+    points = activity_streams_crud.get_positions_at(dict(on_route.values()), db)
+    return {
+        activity_id: activity_streams_contracts.RouteOutline(
+            lines=tuple(routes[activity_id].values()), point=points[line_id]
+        )
+        for activity_id, (line_id, _) in on_route.items()
+    }
 
-    def own_routes(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
-        return {
-            activity_id: _route_of(samples.latitude, samples.longitude)
-            for activity_id, samples in _samples_for_activities(ids, db).items()
+
+def _route_lines(
+    activity_ids: list[uuid.UUID],
+    read_points: Callable[[list[uuid.UUID]], Mapping[uuid.UUID, Sequence[tuple[float, float]]]],
+    db: Session,
+) -> dict[uuid.UUID, dict[uuid.UUID, activity_streams_contracts.RouteLine]]:
+    """Return the route lines of several activities, by the activity or leg each is from.
+
+    Args:
+        activity_ids: IDs of the activities to read.
+        read_points: Reads the points of the line of several activities; one without a position has none.
+        db: Database session.
+
+    Returns:
+        For each activity with a route, its lines in the legs' start order.
+    """
+    # A live Strava leg is shown to its owner only, and a multisport activity's thumbnail to whoever may see it.
+    legs = activity_integration.get_leg_ids_by_parent(activity_ids, db, without_live_strava=True)
+    all_ids = [*activity_ids, *(leg_id for leg_ids in legs.values() for leg_id in leg_ids)]
+    points = read_points(all_ids)
+    types = activity_integration.get_types_of_activities(all_ids, db)
+    routes: dict[uuid.UUID, dict[uuid.UUID, activity_streams_contracts.RouteLine]] = {}
+    for activity_id in activity_ids:
+        lines = {
+            line_id: activity_streams_contracts.RouteLine(activity_type=types[line_id], points=tuple(points[line_id]))
+            for line_id in legs.get(activity_id, [activity_id])
+            if points.get(line_id) and line_id in types
         }
-
-    return _routes(activity_ids, own_routes, db)
+        if lines:
+            routes[activity_id] = lines
+    return routes
 
 
 def get_samples(activity: activity_schema.ActivityRead, db: Session) -> activity_streams_contracts.ParsedSamples | None:
     """Return an activity's samples, unmasked, for a caller that has already decided the requester owns it.
-
-    An activity stored before v0.22 that the reprocess has not converted yet has its old waypoint streams converted,
-    without persisting the result.
 
     Args:
         activity: The activity.
@@ -413,4 +276,148 @@ def get_samples(activity: activity_schema.ActivityRead, db: Session) -> activity
     Returns:
         The samples, or ``None`` when the activity has none.
     """
-    return activity_streams_service.stored_samples_of(activity, db)
+    return activity_streams_crud.get_activity_samples(activity.id, db)
+
+
+def training_effort_of(
+    activity: activity_schema.ActivityRead, db: Session
+) -> activity_streams_contracts.TrainingEffort | None:
+    """Return what an activity's samples say about how hard it was, whatever the athlete's thresholds.
+
+    Args:
+        activity: The activity.
+        db: Database session.
+
+    Returns:
+        The effort, carrying when the samples it was computed from were stored; empty when the samples hold no
+        heart-rate time or moving speed; ``None`` when the activity has no samples.
+    """
+    # The stamp is read first: samples replaced in between leave a stamp older than them, so the effort reads as stale
+    # and is settled again, never the reverse.
+    stored_at = activity_streams_crud.get_samples_stored_at(activity.id, db)
+    samples = activity_streams_crud.get_activity_samples(activity.id, db)
+    if samples is None:
+        return None
+    on_foot = activity_constants.is_step_cadence_type(activity.activity_type.stored)
+    return replace(activity_streams_effort.effort_of(samples, on_foot=on_foot), samples_stored_at=stored_at)
+
+
+def list_samples_stamps(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[tuple[uuid.UUID, datetime]]:
+    """Return one id-ordered page of the activities that have a samples row, with when each was stored.
+
+    Args:
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of pairs to return.
+
+    Returns:
+        ``(activity_id, stored_at)`` pairs; an effort computed from the samples has the same ``stored_at`` until they
+        are replaced.
+    """
+    return activity_streams_crud.list_samples_stamps(db, after_id=after_id, limit=limit)
+
+
+def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = None) -> int:
+    """Count the activities that have a samples row.
+
+    Args:
+        db: Database session.
+        after_id: Count only activities with an id greater than this.
+
+    Returns:
+        How many there are.
+    """
+    return activity_streams_crud.count_activities_with_samples(db, after_id=after_id)
+
+
+def list_best_efforts(
+    activity_id: uuid.UUID, believable: Mapping[activity_streams_constants.EffortKind, float], db: Session
+) -> list[activity_streams_contracts.BestEffort]:
+    """Return the believable best efforts an activity holds of some kinds.
+
+    Performs no access check: whether the caller may read the activity is decided before this is reached.
+
+    Args:
+        activity_id: The activity.
+        believable: For each kind read, the fewest seconds of a distance or the most watts of a power window.
+        db: Database session.
+
+    Returns:
+        The efforts, at most one of each kind, in no particular order.
+    """
+    return activity_streams_crud.list_best_efforts(activity_id, believable, db)
+
+
+def list_top_best_efforts(
+    selections: Sequence[activity_streams_contracts.BestEffortSelection], db: Session, *, limit: int
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return the best efforts of every kind of some selections, ranked in one statement.
+
+    Args:
+        selections: The activities, scoped to what the caller may see, and the kinds of each.
+        db: Database session.
+        limit: How many places each kind has.
+
+    Returns:
+        The efforts of each kind together, best first; equal values rank the earlier activity first.
+    """
+    return activity_streams_crud.list_top_best_efforts(selections, db, limit=limit)
+
+
+def list_best_effort_places(
+    selections: Sequence[activity_streams_contracts.BestEffortSelection],
+    activity_ids: Collection[uuid.UUID],
+    db: Session,
+    *,
+    limit: int,
+) -> list[list[activity_streams_contracts.BestEffortPlace]]:
+    """Return the places the efforts of some activities took when they were set, in one statement.
+
+    Args:
+        selections: The activities, scoped to what the caller may see, and the kinds of each.
+        activity_ids: The activities whose efforts to place.
+        db: Database session.
+        limit: How many places each kind has.
+
+    Returns:
+        The places taken in each selection, in the order given; an earlier effort that is as good ranks ahead.
+    """
+    return activity_streams_crud.list_best_effort_places(selections, activity_ids, db, limit=limit)
+
+
+def list_best_effort_history(
+    selection: activity_streams_contracts.BestEffortSelection,
+    db: Session,
+    *,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+) -> list[activity_streams_contracts.ActivityBestEffort]:
+    """Return one keyset slice of the counting efforts of a selection, newest activity first.
+
+    Args:
+        selection: The activities, scoped to what the caller may see, and the one kind read.
+        db: Database session.
+        after: The start and id of the last activity of the slice before, or ``None`` for the first slice.
+        limit: Maximum number of efforts.
+
+    Returns:
+        The efforts, by the start of their activity and then its id, both descending.
+    """
+    return activity_streams_crud.list_best_effort_history(selection, db, after=after, limit=limit)
+
+
+def get_peaks(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, activity_streams_contracts.ActivityPeaks]:
+    """Return the peaks of several activities' samples, for the training threshold detection.
+
+    Performs no access check: which activities the caller may read is decided before this is reached.
+
+    Args:
+        activity_ids: IDs of the activities to read, already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        The peaks by activity ID; an activity without samples is absent.
+    """
+    return activity_streams_crud.get_activities_peaks(activity_ids, db)

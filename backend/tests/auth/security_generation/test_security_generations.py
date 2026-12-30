@@ -11,6 +11,7 @@ import core.exceptions as core_exceptions
 import modules.auth.access_tokens.integration_service as access_tokens_integration
 import modules.auth.authentication.service as authentication_service
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.security_generation.integration_service as security_generation_integration
 import modules.auth.sessions.models as sessions_models
 from tests._factories.users import make_user
@@ -256,6 +257,7 @@ def _web_sign_in(db, user, stamp):
         mfa=False,
         security_generation=stamp,
         device_hash=None,
+        client_app=auth_contracts.ClientApp(),
     )
 
 

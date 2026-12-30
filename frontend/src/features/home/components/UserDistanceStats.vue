@@ -6,6 +6,7 @@ import type { ActivityStats } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
 
 import { Card } from '@/components/ui/card'
+import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUnitFormat } from '@/composables/useUnitFormat'
@@ -22,6 +23,13 @@ const props = defineProps<{
   units: Units
   /** Whether the underlying stats queries are still loading. */
   isLoading?: boolean
+  /** Whether a stats query failed. */
+  isError?: boolean
+}>()
+
+const emit = defineEmits<{
+  /** The user asked to read the data again after a failure. */
+  retry: []
 }>()
 
 const { t } = useI18n()
@@ -90,6 +98,14 @@ function formatValue(row: SportStatRow): string {
         <Skeleton class="h-5 w-2/3" />
       </div>
     </div>
+
+    <ErrorState
+      v-else-if="isError"
+      class="py-4"
+      :title="t('app.error.title')"
+      :retry-label="t('app.error.retry')"
+      @retry="emit('retry')"
+    />
 
     <template v-else>
       <!-- This week -->

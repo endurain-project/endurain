@@ -21,8 +21,10 @@ import {
   activityTypeIsVirtual,
   presentActivityType,
 } from '@/features/activities/utils/activityType'
+import { isManualEntry } from '@/features/activities/utils/manualEntry'
 import { canViewField, isActivityOwner } from '@/features/activities/utils/privacy'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { clientAppLabel } from '@/utils/clientApp'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   activity: Activity
@@ -35,7 +37,8 @@ const props = defineProps<{
   downloads?: ActivityDownloads
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useDateTimeFormat()
 
 const presentation = computed(() => presentActivityType(props.activity.activityType))
 const isVirtual = computed(() => activityTypeIsVirtual(props.activity.activityType))
@@ -60,13 +63,10 @@ const canSeeLocation = computed(() =>
   canViewField(props.activity, 'hideLocation', props.currentUserId),
 )
 
-const dateTimeLabel = computed(
-  () =>
-    formatZonedDateTime(props.activity.startTime, props.activity.timezone, locale.value, {
-      dateStyle: 'medium',
-      timeStyle: canSeeStartTime.value ? 'short' : undefined,
-    }) || null,
-)
+const dateTimeLabel = computed(() => {
+  const format = canSeeStartTime.value ? formatDateTime : formatDate
+  return format(props.activity.startTime, props.activity.timezone) || null
+})
 
 const locationLabel = computed(() => {
   if (!canSeeLocation.value) {
@@ -86,6 +86,22 @@ const garminUrl = computed(() =>
     ? `https://connect.garmin.com/modern/activity/${props.activity.garminActivityId}`
     : null,
 )
+
+/** The app the owner uploaded the activity with, and the one it relayed the recording for. */
+const uploadLabel = computed(() => {
+  const upload = props.activity.upload
+  if (upload === null) {
+    return null
+  }
+  const app = clientAppLabel(upload.app)
+  const { origin } = upload
+  if (app === null) {
+    return origin === null ? null : t('activities.recordedWith', { origin })
+  }
+  return origin === null
+    ? t('activities.uploadedWith', { app })
+    : t('activities.originViaApp', { origin, app })
+})
 
 const isOwner = computed(() => isActivityOwner(props.activity, props.currentUserId))
 
@@ -114,6 +130,9 @@ const showPrivateNotes = computed(
               {{ t(presentation.labelKey) }}
             </ActivityTypeBadge>
             <Badge v-if="isVirtual" variant="outline">{{ t('activities.virtual') }}</Badge>
+            <Badge v-if="isManualEntry(activity)" variant="outline">{{
+              t('activities.manualEntry')
+            }}</Badge>
             <Badge variant="secondary" class="gap-1">
               <component :is="visibilityIcon" class="size-3.5 shrink-0" aria-hidden="true" />
               {{ t(visibilityLabel) }}
@@ -127,6 +146,7 @@ const showPrivateNotes = computed(
             <span v-if="dateTimeLabel && locationLabel"> · </span>
             <span v-if="locationLabel">{{ locationLabel }}</span>
           </p>
+          <p v-if="uploadLabel" class="mt-1 break-words text-hint">{{ uploadLabel }}</p>
         </div>
       </div>
 

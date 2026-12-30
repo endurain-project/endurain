@@ -17,6 +17,8 @@ Auth consumes users data through `modules.users.users.integration_service`. User
 
 The credential is a discriminated union of `PasswordCred`, `AccessTokenCred`, `ApiKeyCred`, `SessionCookieCred`, and `OAuthCred`. Each variant contains only fields relevant to that method. Prefer `Principal` helpers such as `is_api_key()` and `credential_id()` over matching on credential internals.
 
+`Principal.client_app()` returns the `ClientApp` a request came from: the app its session was signed in with, or the name of its API key. It is what the app claims about itself. Use it to label what the request writes, never to decide what the request may do, and never put it in audit `details`, which hold no text a client chose.
+
 `modules.auth.authentication.principal_service` resolves access tokens and API keys. Request dependencies call the published `authentication.integration_service` and cache the resolved principal for the request.
 
 ## Ownership map
@@ -27,6 +29,7 @@ The credential is a discriminated union of `PasswordCred`, `AccessTokenCred`, `A
 | `api_keys` | API-key persistence, scopes, hashing and serialization |
 | `authentication` | Login, MFA login, refresh/logout, principal resolution and failed-login state |
 | `account_security` | Password changes, session management, step-up, MFA workflows, API-key routes and IdP link management |
+| `client_apps` | The id and name an app gives itself: their format, and the id an SSO redirect address stands for |
 | `credentials` | Local password hashes and password policy |
 | `identity_provider_links` | User-to-provider link persistence |
 | `identity_providers` | Provider configuration, OIDC flows, callbacks and provider tokens |
@@ -54,6 +57,8 @@ A proof that lets someone finish later what they started must not outlive a secu
 - **Bump:** a security change calls `security_generation.integration_service.stage_bump` in its own transaction, as its first write. The changes that bump are a password set, change or reset, admin require-change, MFA enable, disable or reset, an identity-provider unlink, an email change taking effect, deactivation, a deletion request, sign-out everywhere and admin revoke-all.
 - **Stamp:** a proof records `current_generation` when it is created. The value is read before the credential that justifies the proof is verified, so a change that commits during the check outdates it.
 - **Check:** the redeem calls `matches_locked` in the transaction that completes it, before its own writes. A missing stamp never matches. A mismatch is refused with the flow's existing dead-proof answer and audited with the reason `security_changed`.
+
+A step-up follows the same rules within one request. `verify_step_up_credentials` reads the generation before the password hash and calls `matches_locked` once every factor passed, so a password that a reset replaced meanwhile authorises nothing. The lock lasts until the caller's transaction ends, so a caller that makes a network call after the step-up commits first. An administrative step-up (`StepUpAction.is_administrative`) compares the generation without holding the lock: a reset of the administrator ends nothing the operation writes, and an operation that bumps the generation of the account it acts on would otherwise hold two of these locks, and two administrators acting on each other would deadlock.
 
 The generation row is always the first lock a transaction takes, in both bumps and redeems. A concurrent redeem and security change therefore serialize instead of deadlocking, and a session the redeem creates is seen by the change's later deletes. A new pending proof follows the same three rules. A new security change bumps.
 

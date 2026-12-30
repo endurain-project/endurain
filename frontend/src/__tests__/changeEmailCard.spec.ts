@@ -6,10 +6,14 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 
 import i18n from '@/i18n'
 import ChangeEmailCard from '@/features/security/components/ChangeEmailCard.vue'
+import { fieldByLabel } from './fixtures/field'
 
 const start = vi.fn<(...args: unknown[]) => Promise<void>>()
 
 const toastSuccess = vi.fn<(message: string) => void>()
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/composables/useToasts', () => ({
   useToasts: () => ({ success: toastSuccess, error: vi.fn<() => void>() }),
 }))
@@ -98,7 +102,7 @@ describe('ChangeEmailCard', () => {
     })
     await nextTick()
     expect(wrapper.find<HTMLInputElement>('[role="switch"]').element.checked).toBe(true)
-    expect(wrapper.find<HTMLInputElement>('#security-new-email').element.value).toBe('')
+    expect(fieldByLabel(wrapper, 'New email')!.element.value).toBe('')
   })
 
   it('does not submit the current address as a change', async () => {
@@ -108,11 +112,11 @@ describe('ChangeEmailCard', () => {
       pending: {},
     })
     await nextTick()
-    await wrapper.find('#security-new-email').setValue(' Joao@Example.com ')
+    await fieldByLabel(wrapper, 'New email')!.setValue(' Joao@Example.com ')
     expect(wrapper.text()).toContain('This is already your email address.')
     expect(wrapper.find<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(true)
 
-    await wrapper.find('#security-new-email').setValue('other@example.com')
+    await fieldByLabel(wrapper, 'New email')!.setValue('other@example.com')
     expect(wrapper.find<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(false)
   })
 
@@ -129,7 +133,7 @@ describe('ChangeEmailCard', () => {
       pending: {},
     })
     await nextTick()
-    await wrapper.find('#security-new-email').setValue('other@example.com')
+    await fieldByLabel(wrapper, 'New email')!.setValue('other@example.com')
     await wrapper.find('form').trigger('submit')
 
     expect(change).toHaveBeenCalledTimes(1)

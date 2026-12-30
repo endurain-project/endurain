@@ -4,11 +4,19 @@ A new installation has no default account. Complete the onboarding page with the
 
 ## Docker Deployment
 
-Endurain provides a Docker image for simplified deployment. To get started, check out the `docker-compose.yml.example` file in the project repository and adjust it according to your setup. Supported tags are:
+Endurain provides a Docker image for simplified deployment. To get started, check out the `docker-compose.yml.example` file in the project repository and adjust it according to your setup. Three images are published:
+
+| Image | Use it for |
+| --- | --- |
+| `ghcr.io/endurain-project/endurain` | Most installs: the API and the web app in one container |
+| `ghcr.io/endurain-project/endurain-distributed` | The same application with the Redis and S3 clients. Use it when you set `REDIS_URL` or an address that starts with `redis://` or `s3://`. See [Scaling and background jobs](scaling-and-background-jobs.md) |
+| `ghcr.io/endurain-project/endurain-web` | The web app alone, beside one of the other two. See [Serve the web app separately](reverse-proxy.md#serve-the-web-app-separately) |
+
+All three have the same tags:
 
 - **latest:** contains the latest released version;
-- **major.minor version, example "v0.18":** latest patch release within the v0.18.x train;
-- **version, example "v0.3.0":** contains the app state available at the time of the version specified;
+- **year.month version, example "v2027.1":** latest fix release of the v2027.1.x line. Releases before v2027.1 use major.minor, for example "v0.22";
+- **version, example "v2027.1.0":** contains the app state available at the time of the version specified;
 - **development version, example "dev-<commit sha>":** contains a development build of the commit specified. This is not a stable release and may contain issues and bugs. Please do not open issues if using a version like this unless asked by me.
 
 ## Supported Environment Variables
@@ -19,10 +27,11 @@ Table below shows supported environment variables. Variables marked with optiona
 | LOCAL_PATH | /var/opt/endurain | Yes | Root directory for Docker volume mounts. Controls where activity files, images, logs, and database data are stored on the host. |
 | TZ | UTC | Yes | Timezone definition. Useful for TZ calculation for activities that do not have coordinates associated, like indoor swim or weight training. If not specified UTC will be used. List of available time zones [here](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Format `Europe/Lisbon` expected |
 | FRONTEND_DIR | `/app/frontend/dist` | Yes | You will only need to change this value if installing using bare metal method |
+| SERVE_FRONTEND | true | Yes | Whether the API also serves the web app from `FRONTEND_DIR`. Set to `false` when the `endurain-web` image, a web server or a CDN serves it: the API then answers `404` for every path outside `/api`. See [Serve the web app separately](reverse-proxy.md#serve-the-web-app-separately) |
 | BACKEND_DIR | `/app/backend` | Yes | You will only need to change this value if installing using bare metal method |
 | DATA_DIR | `/app/backend/data` | Yes | You will only need to change this value if installing using bare metal method |
 | LOGS_DIR | `/app/backend/logs` | Yes | You will only need to change this value if installing using bare metal method |
-| FILES_DIR | `$DATA_DIR/activity_files` | Yes | Directory for activity files (processed, bulk import, upload staging). You will only need to change this value if installing using bare metal method |
+| FILES_DIR | `$DATA_DIR/activity_files` | Yes | Directory for activity files (bulk import, upload staging). You will only need to change this value if installing using bare metal method |
 | ENDURAIN_HOST | No default set | `No` | Required for internal communication and Strava. For Strava https must be used. Host or local ip (example: http://192.168.1.10:8080 or https://endurain.com). Must be only `scheme://host[:port]`: no user info, path, trailing slash, query or fragment, or Endurain refuses to start. Endurain lower-cases the scheme and host and drops the default port (`:443` for `https`, `:80` for `http`), so `HTTPS://Endurain.Example.com:443` is used as `https://endurain.example.com`; that form is the token issuer and audience and the allowed browser origin. Plain `http` logs a warning at startup except for `localhost`, `127.0.0.1` and `::1` |
 | DB_HOST | postgres | Yes | postgres |
 | DB_PORT | 5432 | Yes | PostgreSQL port |
@@ -46,20 +55,43 @@ Table below shows supported environment variables. Variables marked with optiona
 | ALLOWED_REDIRECT_URIS | `com.endurain.endurain:/auth/sso/callback` | Yes | An app listed here receives tokens with every scope the signing-in user holds, administrator scopes included, so list only apps you trust with the whole account. Comma-separated list of the exact redirect addresses mobile apps may use after SSO (e.g., `com.endurain.endurain:/auth/sso/callback,nodomain.freeyourgadget.gadgetbridge://endurain/oauth/callback`). It is the only redirect allow-list: a redirect with a scheme must equal a listed address, and relative paths need no entry. The default is the callback of the Endurain mobile app. Setting the variable replaces the default, so keep `com.endurain.endurain:/auth/sso/callback` in the list. The scheme is matched case-insensitively and the rest exactly, so the same scheme with another path, or with a query string or fragment, is refused. Each entry is `scheme:target`, the `//` after the scheme optional (`org.endurain.app:/callback` and `org.endurain.app://callback` both work), or an exact `https://host/path` address for an Android App Link or iOS Universal Link, which needs a host, no user info and a valid port. Startup fails on an entry with a control character, without a target, with `http`, `javascript`, `data`, `file`, `vbscript` or `blob`, or with a malformed `https` address. See [Mobile SSO with PKCE](../integrate/oauth-sso-pkce.md#redirect-schemes) |
 | TRUSTED_PROXIES | No default set | Yes (required when `BEHIND_PROXY` is `true`) | Comma-separated list of trusted proxy IPs, CIDR ranges, or hostnames for correct client IP detection. Endurain reads `X-Forwarded-For` only from a connecting peer that matches an entry. `BEHIND_PROXY` is read only by the container entrypoint, which requires this variable when it is `true`. Defaults to `[]` (no proxy trusted) in every environment. `*` trusts every peer and lets a client forge its address with `X-Forwarded-For`, so use it only when nothing but the proxy can reach Endurain. Endurain joins repeated `X-Forwarded-For` lines into one list, reads it from the right, and takes the first address that is not a trusted proxy as the client; a hop is an IP address with an optional port, and a hop that is not one makes Endurain use the address of the connecting peer instead. **Hostname support:** You can use hostnames (e.g., `proxy.internal` or Docker container names like `caddy`) which are resolved to IPs at application startup and refreshed every minute in memory. This is useful in Docker deployments where container IPs may change on restart. If a hostname cannot be resolved, a warning is logged and the entry is skipped (graceful degradation). |
 | SSRF_ALLOWED_HOSTS | No default set | Yes | Comma-separated allowlist of exact hostnames (case-insensitive) and/or explicit IP CIDR ranges that may resolve to private/internal or other non-public addresses (including shared address space such as Tailscale, `100.64.0.0/10`) for admin-configured outbound calls (identity provider discovery, signing keys, token, userinfo and revocation calls, and the sign-in redirect). A listed host may also use plain `http://` for these; any other identity provider URL must use `https://`. Enables self-hosted identity providers (Authentik, Pocket ID, Keycloak, ...) reachable only over a private network. Example: `auth.internal.example.com,10.10.0.0/24,fd00::/64`. Wildcards (`*`) are rejected; CIDRs must be at least `/8` for IPv4 and `/32` for IPv6. Also covers the reverse-geocoding host and the map tile server used for activity thumbnails. Every allowlisted outbound call is audit-logged at INFO. |
-| CSP_ADDITIONAL_CONNECT_SRC | No default set | Yes | Comma-separated list of extra origins appended to the `Content-Security-Policy` `connect-src` directive. Set this when Endurain is behind a forward-auth reverse proxy (e.g. Pangolin) that redirects API calls to its own domain for session validation; without its origin here the browser blocks the redirect with a CSP error and the app fails to load. Example: `https://auth.example.com`. Use specific origins: overly broad values that would defeat `connect-src` are ignored with a warning at startup — the bare wildcard `*` and scheme-only sources like `https:` (host wildcards such as `https://*.example.com` are fine). Entries containing whitespace or `;` are also ignored (to prevent header injection). Default: empty (`connect-src` stays `'self'` plus `https://api.github.com` for the update check). |
+| CSP_ADDITIONAL_CONNECT_SRC | No default set | Yes | Comma-separated list of extra origins appended to the `Content-Security-Policy` `connect-src` directive. Set this when Endurain is behind a forward-auth reverse proxy (e.g. Pangolin) that redirects API calls to its own domain for session validation; without its origin here the browser blocks the redirect with a CSP error and the app fails to load. Example: `https://auth.example.com`. Use specific origins: overly broad values that would defeat `connect-src` are ignored with a warning at startup — the bare wildcard `*` and scheme-only sources like `https:` (host wildcards such as `https://*.example.com` are fine). Entries containing whitespace or `;` are also ignored (to prevent header injection). Default: empty (`connect-src` stays `'self'`, `https://api.github.com` for the update check, and the map tile servers). |
 | HSTS_PRELOAD | false | Yes | Adds `preload` to the `Strict-Transport-Security` header (`max-age=31536000; includeSubDomains; preload`). The header is sent only in deployed environments. `preload` has an effect only after you submit your domain to [hstspreload.org](https://hstspreload.org); browsers then force HTTPS for the domain and all its subdomains, and removal from the list takes months, so enable it only when every subdomain serves HTTPS permanently. |
 | RATE_LIMIT_ENABLED | true | Yes | Enable or disable API rate limiting. Set to `false` to disable for development or testing. Accepted values are `true` and `false` |
 | DEPLOYMENT_PROFILE | local | Yes | Deployment shape selecting the backend for all shared state. `local` (default) uses in-process memory; `distributed` requires Redis and `JOBS_ENABLED=true`; `custom` has no defaults and every capability must be set (see [Scaling and background jobs](scaling-and-background-jobs.md)). A `distributed` or multi-worker deployment wired to memory is rejected at startup. |
 | WEB_WORKERS | 1 | Yes | Number of web-server worker processes. When `> 1`, shared state (Redis) is required even under the `local` profile. |
 | STATE_URI | No default set | Yes | Explicit override for the shared ephemeral-state backend (rate-limit counters, login/step-up lockout, pending-MFA, MFA setup secrets, Garmin MFA codes, websocket tickets). Takes precedence over `REDIS_URL`. `memory://` or `redis://…`. |
 | REDIS_URL | No default set | Yes | Shared Redis DSN for every Redis capability with no explicit URI. Required for `distributed` or `WEB_WORKERS > 1`. |
-| EVENT_LOG_RETENTION_DAYS | 90 | Yes | Age in days after which event-log observability rows are pruned by a scheduled cleanup (runs daily and once at startup). The `jasil_event_log` table records every background event's lifecycle for diagnostics; it is best-effort and safe to lose, so every row older than this is removed. Accepts up to 36500. Set to `0` (or negative) to disable pruning and keep rows forever. |
 | EVENT_LOG_ENABLED | true | Yes | Record every background event's lifecycle in the `jasil_event_log` table. Set to `false` to skip those writes. See [Troubleshooting](troubleshooting.md#follow-one-event). |
 | AUDIT_SIGNING_KEY | No default set | Yes | Optional Ed25519 private key that signs the audit trail's checkpoints, so a changed row can be told from a resealed one. See [Audit trail](#audit-trail) to generate one. Alternatively, use `AUDIT_SIGNING_KEY_FILE` for Docker secrets |
 | AUDIT_EXTERNAL_SINK_URI | No default set | Yes | Optional write-once copy of every audit checkpoint, kept outside the database: `file:///absolute/directory` or `s3://bucket/prefix`. See [Audit trail](#audit-trail) |
-| STORAGE_URI, EVENTS_URI, LOCK_URI, JOBS_ENABLED, JOBS_*, APP_ROLE | see page | Yes | Blob storage, event bus, coordination lock and the durable job queue. Documented in [Scaling and background jobs](scaling-and-background-jobs.md). |
-| JOBS_RETENTION_DAYS | 90 | Yes | Age in days after which completed durable-job bookkeeping is pruned by the same scheduled cleanup: relayed outbox rows and completed background-job rows. In-flight work (pending/running jobs, unrelayed outbox rows) and dead-lettered jobs (kept for review) are never pruned. The durable-job part is only relevant when the durable job queue is enabled. The same age also prunes ingestion job records and the failed bulk-import files in `bulk_import_errors`, with or without the queue. Accepts up to 36500; set to `0` (or a negative value) to disable pruning. |
+| STORAGE_URI, EVENTS_URI, LOCK_URI, JOBS_ENABLED, JOBS_*, APP_ROLE, MIGRATE_ON_STARTUP, SCHEDULER_ENABLED, SHUTDOWN_DRAIN_SECONDS, HEALTH_PORT | see page | Yes | Blob storage, event bus, coordination lock, the durable job queue, what each container runs, how it stops and where it answers health probes. Documented in [Scaling and background jobs](scaling-and-background-jobs.md). |
+| ACCOUNT_PORTAL_LINKS | No default set | Yes | Links every user sees in the settings menu, such as a billing portal. Used only with `DEPLOYMENT_PROFILE=distributed`; other profiles show none. See [Account links](#account-links) |
+| ADMIN_CONSOLE_URL | No default set | Yes | Admin console linked in the settings menu of administrators, under **Administration**. An `https://` address, or a path on the same origin such as `/admin/`; anything else stops startup. Used only with `DEPLOYMENT_PROFILE=distributed`. Only administrators are told the address, but the console must still check who signs in to it |
 | ALLOW_API_KEY_QUERY_PARAM | false | Yes | Allow API keys to be passed as a `?api_key=` query parameter. Disabled by default because query-string credentials appear in server access logs, reverse-proxy logs, and browser history. Enable only for integrations that cannot set custom request headers (e.g. some webhook senders). The `X-API-Key` header is always preferred. When enabled, every request that uses the query parameter emits a warning in the application log. |
+
+### Account links
+
+`ACCOUNT_PORTAL_LINKS` adds external links to every user's settings menu, under **Account**, in the order written. It applies only with `DEPLOYMENT_PROFILE=distributed`. It is a JSON list:
+
+```env
+ACCOUNT_PORTAL_LINKS='[{"url":"/billing/","label":"Manage account","translations":{"pt-PT":"Gerir conta","de":"Konto verwalten"}},{"url":"https://help.example.com","label":"Help centre"}]'
+```
+
+In a Compose `environment:` list, quote the whole entry, not the value after `=`, which would keep the quotes and stop startup:
+
+```yaml
+environment:
+  - 'ACCOUNT_PORTAL_LINKS=[{"url":"/billing/","label":"Manage account"}]'
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `url` | Yes | An `https://` address, or a path on the same origin such as `/other/`. Other schemes and `//host` values are refused |
+| `label` | Yes | The link text, shown when there is no translation for the user's language |
+| `translations` | No | The link text per language, keyed by the language code Endurain uses, such as `pt-PT` or `zh-Hans` |
+
+A value that breaks these rules, an unknown language code or an unknown key stops startup, on every profile. The links are part of the public server settings, so do not put a secret in them.
 
 ### TRUSTED_PROXIES Examples
 
@@ -216,7 +248,29 @@ Health entries, gear, goals, notifications, media, single activity uploads and d
 
 Each row says who acted, from which address, on what, and how it ended. Work that runs in the background names the system as the actor, with the id of the request that started it. A row never holds a password, token, code, key or email address: only ids, counts, reasons and the names of the fields that changed. A row is written in the same transaction as the change it describes, so a change is never saved without its row. Endurain has no screen for the trail; query the table directly.
 
-**Retention.** The trail is kept for 90 days and this is not configurable. The database refuses to drop anything younger than 30 days. Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it keeps the partitions a week ahead and drops those older than 90 days, a whole day at a time.
+**Retention.** The trail is kept for 90 days by default. Two server settings change that:
+
+| Setting | Default | What it does |
+| ------- | ------- | ------------ |
+| `audit_retention_days` | `90` | Days the trail is kept: `0` keeps everything, otherwise 30 to 3650. The database refuses to drop anything younger than 30 days |
+| `audit_legal_hold` | `false` | `true` stops all deletion from the trail, whatever the number of days, until it is set back to `false` |
+
+Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it reads both settings, keeps the partitions a week ahead and drops those past the retention, a whole day at a time. A change applies without a restart, and deletion follows once the job has sealed a checkpoint under the new values, usually within half an hour. A shorter retention, or lifting a legal hold, deletes the older days for good.
+
+The settings are changed through the API only; the Server settings page does not show them, and saving that page keeps their values. The change needs an administrator's signed-in session (an API key cannot make it) and that administrator's password, plus an MFA code if the account has MFA. The API replaces the whole settings record, so read it first, change it and send it back. With `$TOKEN` an administrator's [access token](../integrate/authentication.md#sign-in-steps):
+
+```bash
+URL=https://endurain.example.com/api/v1/server-settings
+
+curl -s -H "Authorization: Bearer $TOKEN" "$URL" > settings.json
+
+jq 'del(.id, .version, .login_photo_set, .tileserver_api_key_set, .geocoding_api_key_set, .step_up_fields, .logs_viewer_enabled)
+  + {audit_retention_days: 365, audit_legal_hold: false, step_up: {current_password: env.ADMIN_PASSWORD}}' settings.json |
+  curl -X PUT "$URL" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -H "If-Match: \"$(jq .version settings.json)\"" --data-binary @-
+```
+
+Export `ADMIN_PASSWORD` first, and add `mfa_code` to `step_up` when the account has MFA. An account without a local password proves a [fresh identity provider sign-in](../integrate/account-security.md#step-up-for-accounts-without-a-password) instead.
 
 **Tamper evidence.** The same job seals the trail every 15 minutes into a hash chain of checkpoints (`jasil_audit_checkpoints`). Updating, deleting or truncating rows is refused by the database. To sign the checkpoints, generate a key pair and set `AUDIT_SIGNING_KEY` to the private key:
 
@@ -233,6 +287,54 @@ Keep the public key for whoever verifies the trail, and the private key with you
 !!! warning "What the audit trail does not prevent"
     Endurain connects to PostgreSQL with one role, which owns the audit table. Anyone with that role or superuser access can disable the protection and rewrite rows. The signature and, above all, the external copy are what reveal it. Restoring a database backup also rolls the trail back to the backup.
 
+## Event log and job history retention
+
+Two server settings say how long Endurain keeps the records of its background work:
+
+| Setting | Default | What it deletes once it is that many days old |
+| ------- | ------- | --------------------------------------------- |
+| `event_log_retention_days` | `90` | The rows of `jasil_event_log`, which record each background event for [diagnostics](troubleshooting.md#follow-one-event) |
+| `jobs_retention_days` | `90` | Completed background jobs and relayed events of the durable job queue, finished ingestion job records, and the files that failed in a bulk import (`bulk_import_errors`), for good. The last two apply with or without the durable job queue |
+
+Both take 0 to 36500, and `0` keeps everything. Jobs still pending or running, events not yet relayed and dead-lettered jobs are never deleted.
+
+The deletion runs daily and reads the settings each time, so a change applies without a restart. The records of the event log and of the job queue are also cleaned up when Endurain starts.
+
+Like the audit retention, both are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing `jobs_retention_days` needs the administrator's password (and MFA code), because it deletes users' files; `event_log_retention_days` does not.
+
+They replace the `EVENT_LOG_RETENTION_DAYS` and `JOBS_RETENTION_DAYS` environment variables, whose values the upgrade to v2027.1 saves. See [Changes from v0.22 to v2027.1](../integrate/changes-v0.22-to-v2027.1.md#before-you-upgrade).
+
+## Account limits
+
+An administrator can limit what an account stores, imports or sees in detail. Nothing is limited by default. Four server settings hold the defaults for every account:
+
+| Setting | Default | What it limits |
+| ------- | ------- | -------------- |
+| `activity_detail_days` | `0` | How many days back the detail of an account's activities is served, counted from the day an activity was recorded. `0` to 36500; `0` sets no limit |
+| `health_detail_days` | `0` | How many days back the health data of an account is served, counted from the day of a record. `0` to 36500; `0` sets no limit |
+| `media_quota_bytes` | `0` | How many bytes the activity photos of an account may take. `0` sets no limit |
+| `bulk_import_allowed` | `true` | Whether an account may import history in bulk |
+
+An activity older than `activity_detail_days` keeps its page with the totals, photos and comments, but its map, its charts, its time in zones, its laps, its pool lengths, its climbs, its workout sets and steps, its best efforts and where its photos were taken are not shown, and its original file and the GPX and TCX exports are refused. That holds for everyone who may see the activity. Its age is counted in whole UTC days from the day it started, not from when it was uploaded. Its owner does not see its training load, nor the days before the limit in the training load charts; the days after it keep their values, because they are still calculated from the whole history. The list of all efforts for a record leaves it out, but the records still count it. The map of all activities counts it but does not draw its route. Its thumbnail, the heatmap, the weekly streak, the thresholds and the profile export still use all the data. Nothing is deleted: raising or lifting the limit shows the detail again.
+
+Weight, steps, sleep, water, bowel movement and fasting records older than `health_detail_days` are not shown, in the app or through the API: the lists and the charts start at the first day inside the limit, and the dashboard leaves out a latest weight that is older. That includes records typed in by hand: one with an older date is stored and does not appear. The days are counted back from today in the time zone of the account. An older record cannot be edited, but the API still deletes it. A fast in progress is always shown, and the fasting statistics, the training thresholds, the calorie estimates and the profile export still use all the records. Nothing is deleted: raising or lifting the limit shows them again.
+
+An account that may not import in bulk cannot start a bulk import from a ZIP or from its import folder, the hourly import of the folders passes it over, and it cannot import a profile export. A **Retrieve activities** may start at most `activity_detail_days` days ago and a **Retrieve health data** at most `health_detail_days` days ago, or 30 when the setting is `0`. The health data an app sends in a batch, and the data fetched after connecting Garmin Connect, go back no further than that either. It can still upload activity files one at a time, however old they are, undo an earlier import, import gear and components from CSV files, and export its profile. An account that may import in bulk can retrieve everything, whatever its `activity_detail_days` and `health_detail_days`.
+
+The quota counts the activity photos of an account with the size they are stored in, so [storing them as WebP](../features/server-settings.md#activity-photos) makes room. It is checked before each photo is stored: an account that has reached it is refused the next one, and may pass it by the last photo it was let in, or by several sent at once. Photos already stored are never deleted, also when the quota is lowered. A Strava import and a profile import leave out the photos that do not fit and keep the activities. The profile photo and the original activity files do not count. After an upgrade to v2027.1 the photos stored before count as nothing until a [background task](background-work-by-module.md#scheduled-jobs) has read their sizes.
+
+They are changed through the API only: use the commands under [Audit trail](#audit-trail) with these names. Changing one needs the administrator's password (and MFA code).
+
+A user has the same four fields. `null`, the value of every account until an administrator changes it, follows the server setting; any other value wins over it, so `0` or `true` lifts a limit for one account. Set them with `PATCH /api/v1/users/{user_id}`, sending the `ETag` of `GET /api/v1/users/{user_id}` as `If-Match`:
+
+```json
+{"activity_detail_days": 90, "health_detail_days": 90, "media_quota_bytes": 1000000000, "bulk_import_allowed": null}
+```
+
+Users cannot change their own limits, and a profile export or import does not carry them. `GET /api/v1/profile/limits` tells a user which limits apply to them and how much their photos take. The audit trail records who changed which limit, for whom and when, but not the values.
+
+A change applies to new requests. Work already accepted, such as a running import, finishes.
+
 ## Volumes
 
 Docker image runs as a non-root user (`appuser`, UID and GID 1000 by default). For named Docker volumes, permissions are handled automatically. For host bind mounts, ensure target directories on the host are writable by the container's UID (default 1000). Use `user:` in docker-compose to run as a custom UID/GID, and ensure host bind mounts are writable by that user. It is recommended to configure the following volumes for data persistence:
@@ -247,18 +349,35 @@ Docker image runs as a non-root user (`appuser`, UID and GID 1000 by default). F
 It is possible to personalize the login image in the login page. To do that, map the data/server_images directory for image persistence on container updates (with local storage; with object storage the image is kept there) and:
 
  - Set the image in the server settings zone of the settings page
- - A square image is expected. Default one uses 1000px vs 1000px
- - Up to 5 MB. The settings page accepts PNG; the API also accepts JPEG and WebP
+ - A JPEG, PNG or WebP image of up to 5 MB and at least 1000 by 1000 pixels. You choose the square part to show, which is stored as a 1000 by 1000 pixel WebP
 
 
 ## Map tile server
 
-Administrators choose the map tiles in the server settings page, under the maps section: a preset, or a custom tile URL with its attribution. A custom URL must use `https://` (`http://` is accepted only for `localhost` and `127.0.0.1`) and contain the `{z}`, `{x}` and `{y}` placeholders.
+Administrators choose the map tiles in the server settings page, under the maps section: a preset, or a custom tile URL with its attribution. A custom URL must use `https://` (`http://` is accepted only for `localhost` and `127.0.0.1`) and either contain the `{z}`, `{x}` and `{y}` placeholders or name a MapLibre style.
+
+Browsers draw every map with [MapLibre](https://maplibre.org/), which needs WebGL 2. The map server must send CORS headers that allow Endurain's address; without them the map shows only the tracks, on a plain background.
+
+### Vector maps
+
+A custom URL whose path ends in `.json`, for example `https://maps.example.com/style.json`, is a [MapLibre style](https://maplibre.org/maplibre-style-spec/): Endurain draws the vector tiles the style names, from any vector tile server or from a [PMTiles](https://docs.protomaps.com/pmtiles/) file (`pmtiles://https://maps.example.com/region.pmtiles` as the source's `url` in the style).
+
+- For a PMTiles file, the map server must support range requests.
+- The Content-Security-Policy allows the host of the style. If the style's tiles, fonts or icons are on another host, add that host to `CSP_ADDITIONAL_CONNECT_SRC`.
+- Map thumbnails show the route on the plain map background colour, because the backend cannot draw a style.
+
+### Tile requests and API keys
 
 Two parts of Endurain request tiles, and they treat the URL and the API key differently:
 
 - **Maps in the browser** use the tile URL as it is saved. The URL is part of the public server settings, which can be read without signing in, and the browser sends it to the tile provider. Anything written in the URL, including a key, is therefore visible to anyone who can reach the server.
-- **Map thumbnails** are rendered by the backend. It uses the tile URL and, if set, the **Tile server API key** field. The key is stored encrypted and is never sent to the browser, not even to the settings page: the field stays empty after saving, and leaving it empty keeps the stored key.
+- **Map thumbnails** are rendered by the backend. It uses the tile URL and, if set, the **Tile server API key** field. The key is stored encrypted and is never sent to the browser, not even to the settings page: the field stays empty after saving, and leaving it empty keeps the stored key. The key belongs to the server it was entered for: when you change the tile URL to another host, port or scheme, enter the key again or remove it.
+
+The backend must be able to reach the tile server itself. Maps that work in the browser do not prove that it can: the browser and the Endurain container can resolve the tile server's name differently and take different network paths.
+
+A tile server whose name resolves to a private address is refused by default. Add its exact hostname to `SSRF_ALLOWED_HOSTS`, for example `SSRF_ALLOWED_HOSTS=tiles.example.com`, and recreate the container. Prefer the hostname over an IP address or range, which also allows everything else at that address.
+
+A common case is a tile server on the same network as Endurain, published under a public name, behind a router without hairpin NAT. The name resolves to the router's public address, which the container cannot connect to from inside the network. Make the name resolve to the tile server's private address with internal DNS, and add the name to `SSRF_ALLOWED_HOSTS`.
 
 How the backend sends the key for thumbnails:
 
@@ -269,4 +388,4 @@ How the backend sends the key for thumbnails:
 
 Only Stadia Maps is sent the key in a header. For any other provider the parameter name is always `api_key`. Many providers document a different name for their key, for example `key`, `apikey`, `apiKey`, `access_token` or `access-token`, so a key entered in the field may not be accepted. For those providers, leave the **Tile server API key** field empty and write the key into the tile URL with the parameter name the provider documents, for example `https://tiles.example.com/{z}/{x}/{y}.png?key=YOUR_KEY`. Check your provider's documentation for the exact name.
 
-Putting a key in the URL has a cost: the key is stored unencrypted in the server settings and is exposed as described above. Keys in a URL query string can also appear in the provider's access logs and in the logs of proxies between Endurain and the provider. Use a key that can only read tiles, if your provider offers one. Endurain does not write the tile URL to its own log when a thumbnail fails, only the error type.
+Putting a key in the URL has a cost: the key is stored unencrypted in the server settings and is exposed as described above. Keys in a URL query string can also appear in the provider's access logs and in the logs of proxies between Endurain and the provider. Use a key that can only read tiles, if your provider offers one. When a thumbnail fails, Endurain logs the error type and, if tiles could not be fetched, the HTTP status or connection error, but never the tile URL.

@@ -1,4 +1,7 @@
-"""Recovery commands an operator runs on the server, outside the API, with the application's own configuration.
+"""Commands an operator runs on the server, outside the API, with the application's own configuration.
+
+``python -m cli check-config`` says whether a process would start with the environment it is run in, without starting
+one (``config_check``). The other commands recover an account.
 
 ``python -m cli reset-mfa USERNAME`` turns off two-step verification for an account and ends its sessions, for the one
 case the API cannot serve: an administrator who lost both the authenticator and the backup codes, or whose
@@ -11,33 +14,37 @@ letters, digits and the symbols ``!@#%+=-`` (no look-alike characters) and never
 ends the account's sessions, revokes its API keys and reset
 links, and requires a new password at the next sign-in, as an administrator setting a password does.
 
-A command touches the same database and shared state store as the API. With the in-memory state store the API keeps
-its own lock counters in its own process; the account has no second factor after the reset, and setting two-step
+A recovery command touches the same database and shared state store as the API. With the in-memory state store the API
+keeps its own lock counters in its own process; the account has no second factor after the reset, and setting two-step
 verification up again forgets the lock.
+
+The application modules are imported lazily: importing them reads the configuration, which ``check-config`` must be able
+to report as invalid.
 """
 
 import argparse
 import sys
 from collections.abc import Sequence
 
-import jasil.audit as jasil_audit
-import jasil.container as platform_container
-import jasil.lifecycle as jasil_lifecycle
-import jasil.runtime as platform_runtime
-import jasil.settings as jasil_settings
+lazy import jasil.audit as jasil_audit
+lazy import jasil.container as platform_container
+lazy import jasil.lifecycle as jasil_lifecycle
+lazy import jasil.runtime as platform_runtime
+lazy import jasil.settings as jasil_settings
 
-import core.config as core_config
-import core.database as core_database
-import core.exceptions as core_exceptions
+import config_check
 import core.logger as core_logger
-import core.platform_settings as core_platform_settings
-import model_registry as orm_model_registry
-import module_registry as runtime_module_registry
-import modules.auth.account_security.integration_service as account_security_integration
-import modules.auth.credentials.integration_service as credentials_integration
-import modules.server_settings.integration_service as server_settings_integration
-import modules.users.users.integration_service as users_integration
-import modules.users.users.schema as users_schema
+lazy import core.config as core_config
+lazy import core.database as core_database
+lazy import core.exceptions as core_exceptions
+lazy import core.platform_settings as core_platform_settings
+lazy import model_registry as orm_model_registry
+lazy import module_registry as runtime_module_registry
+lazy import modules.auth.account_security.integration_service as account_security_integration
+lazy import modules.auth.credentials.integration_service as credentials_integration
+lazy import modules.server_settings.integration_service as server_settings_integration
+lazy import modules.users.users.integration_service as users_integration
+lazy import modules.users.users.schema as users_schema
 
 logger = core_logger.get_logger(__name__)
 
@@ -126,10 +133,14 @@ def build_parser() -> argparse.ArgumentParser:
     """Return the command-line parser.
 
     Returns:
-        The parser, with one sub-command per recovery action.
+        The parser, with one sub-command per command.
     """
-    parser = argparse.ArgumentParser(prog="python -m cli", description="Endurain recovery commands.")
+    parser = argparse.ArgumentParser(prog="python -m cli", description="Endurain server commands.")
     commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check-config", help="Check the configuration without starting anything.")
+    check.add_argument(
+        "--connect", action="store_true", help="Also check that PostgreSQL, Redis and the S3 storage answer."
+    )
     reset = commands.add_parser("reset-mfa", help="Turn off two-step verification for an account.")
     reset.add_argument("username", help="The account's username.")
     password = commands.add_parser("set-password", help="Set a generated password and print it once.")
@@ -138,7 +149,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Validate the environment, start the platform and run one command.
+    """Run one command; a recovery command first validates the environment and starts the platform.
 
     Args:
         argv: The arguments after the program name; ``None`` reads them from the command line.
@@ -147,6 +158,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         The process exit code.
     """
     args = build_parser().parse_args(argv)
+    if args.command == "check-config":
+        return config_check.check_config(connect=args.connect)
     core_config.check_environment()
     core_logger.setup_main_logger()
     _start_platform()

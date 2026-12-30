@@ -6,7 +6,7 @@ lives in :mod:`modules.gears.gear.integration_service`.
 """
 
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -155,7 +155,7 @@ def create_gear(gear: gears_schema.GearCreateRequest, user_id: uuid.UUID, db: Se
     return created
 
 
-def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> None:
+def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
     """Stage new gears for a user; the caller commits.
 
     Drops entries without a nickname; the database skips repeated nicknames and nicknames the user
@@ -166,15 +166,20 @@ def stage_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.U
         user_id: Owner user ID.
         db: Database session.
 
+    Returns:
+        The ids of the gears staged.
+
     Raises:
         ConflictError: If a Strava or Garmin Connect gear ID is already taken.
     """
     new_gears = [gear for gear in gears if gear is not None and gear.nickname.strip()]
-    if skipped := len(new_gears) - gears_crud.create_gears(new_gears, user_id, db):
+    created = gears_crud.create_gears(new_gears, user_id, db)
+    if skipped := len(new_gears) - len(created):
         logger.debug(
             "Skipped gears whose nickname the user already has",
             extra=core_logger.context(user_id=user_id, count=skipped),
         )
+    return created
 
 
 def restore_profile_gears(
@@ -245,14 +250,14 @@ def _restore_gear(gear: gears_schema.GearCreate, user_id: uuid.UUID, db: Session
         return gears_crud.create_gear(without_ids, user_id, db).id
 
 
-def _require_components_fit_type_change(
+def _require_type_change_fits(
     gear_id: uuid.UUID, new_type: gears_schema.GearType, user_id: uuid.UUID, db: Session, *, if_match: str
 ) -> None:
-    """Refuse a gear type change that leaves components the new type does not allow.
+    """Refuse a gear type change that leaves components, activities or default gear the new type does not fit.
 
-    The gear row is locked first, so a component create, which locks it too, cannot add a
-    component of the old type between this check and the commit. The ``If-Match`` precondition is checked
-    against the locked row before the components are counted, so a stale edit answers 412, not 409.
+    The gear row is locked first, so a component create or a gear assignment, which lock it too, cannot add a
+    component of the old type or a holder of the gear between this check and the commit. The ``If-Match`` precondition
+    is checked against the locked row before anything is counted, so a stale edit answers 412, not 409.
 
     Args:
         gear_id: The gear being edited.
@@ -265,6 +270,8 @@ def _require_components_fit_type_change(
         NotFoundError: If the user has no such gear.
         PreconditionFailedError: If the gear changed since the client read it.
         ComponentsOutsideGearTypeError: If the type changes and a component is not valid for the new type.
+        GearTypeInUseError: If the type changes and an activity or default gear assignment holding the gear does not
+            take the new type, or already holds another gear of it.
     """
     gears_crud.lock_gear(gear_id, user_id, db)
     current = gears_crud.get_gear_user_by_id(user_id, gear_id, db)
@@ -276,6 +283,12 @@ def _require_components_fit_type_change(
     readers = gears_contributor_registry.readers()
     if readers.count_components_outside_type(gear_id, user_id, new_type, db) > 0:
         raise core_exceptions.ComponentsOutsideGearTypeError()
+    same_type_gear_ids = gears_crud.get_gear_ids_of_type(user_id, new_type, db)
+    if (
+        readers.count_activities_refusing_type(gear_id, user_id, new_type, same_type_gear_ids, db) > 0
+        or readers.count_default_gear_refusing_type(gear_id, user_id, new_type, same_type_gear_ids, db) > 0
+    ):
+        raise core_exceptions.GearTypeInUseError()
 
 
 def edit_gear(
@@ -288,8 +301,8 @@ def edit_gear(
 ) -> gears_schema.GearRead:
     """Update a user's gear.
 
-    Changing the gear type locks the gear until the commit and is refused while the gear has
-    components that are not valid for the new type.
+    Changing the gear type locks the gear until the commit and is refused while the gear has components that are not
+    valid for the new type, or is held by an activity or default gear assignment that would not take it as that type.
 
     Args:
         gear_id: Gear ID to update.
@@ -306,6 +319,8 @@ def edit_gear(
         ConflictError: If the new nickname is already taken.
         ComponentsOutsideGearTypeError: If the gear type changes while the gear has components that are
             not valid for the new type.
+        GearTypeInUseError: If the gear type changes while an activity or default gear assignment holding the gear
+            does not take the new type, or already holds another gear of it.
         PreconditionFailedError: If the gear changed since the client read it.
     """
     with core_etag.refuse_stale_write(
@@ -315,7 +330,7 @@ def edit_gear(
         "Gear not found",
     ):
         if gear.gear_type is not None:
-            _require_components_fit_type_change(gear_id, gear.gear_type, user_id, db, if_match=if_match)
+            _require_type_change_fits(gear_id, gear.gear_type, user_id, db, if_match=if_match)
         updated = gears_crud.edit_gear(gear_id, gear, user_id, db, if_match=if_match)
         db.commit()
     logger.info("Edited a gear", extra=core_logger.context(user_id=user_id, gear_id=gear_id))
@@ -344,20 +359,57 @@ def delete_gear(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match
         lambda: gears_crud.get_gear_user_by_id(user_id, gear_id, db) is not None,
         "Gear not found",
     ):
-        # Locked first, so an activity cannot be assigned the gear between the clear and the delete.
-        gears_crud.lock_gear(gear_id, user_id, db)
-        while (
-            gears_contributor_registry.readers().clear_activities_gear(
-                gear_id, user_id, gears_constants.DELETION_BATCH_SIZE, db
-            )
-            == gears_constants.DELETION_BATCH_SIZE
-        ):
-            pass
-        gears_contributor_registry.readers().clear_default_gear([gear_id], user_id, db)
-        gears_contributor_registry.readers().record_component_deletions([gear_id], user_id, db)
-        gears_crud.delete_gear(gear_id, user_id, db, if_match=if_match)
+        while not _unassign_and_lock(gear_id, user_id, db):
+            db.rollback()
+        stage_gear_deletion(gear_id, user_id, db, if_match=if_match)
         db.commit()
     logger.info("Deleted a gear", extra=core_logger.context(user_id=user_id, gear_id=gear_id))
+
+
+def _unassign_and_lock(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> bool:
+    """Stage unassigning a gear from every activity that carries it, then lock the gear so none can take it again.
+
+    The activities are locked before the gear, the order an edit of an activity and an assignment of gear take them
+    in, so neither deadlocks with a deletion.
+
+    Args:
+        gear_id: The gear being deleted.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        False when an activity was given the gear after the unassigning and before the lock. Unassigning it would lock
+        that activity after the gear, so the caller rolls back and starts again.
+
+    Raises:
+        NotFoundError: If the user has no such gear.
+    """
+    readers = gears_contributor_registry.readers()
+    batch_size = gears_constants.DELETION_BATCH_SIZE
+    while readers.clear_activities_gear(gear_id, user_id, batch_size, db) == batch_size:
+        pass
+    gears_crud.lock_gear(gear_id, user_id, db)
+    return not readers.is_gear_on_activities(gear_id, user_id, db)
+
+
+def stage_gear_deletion(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
+    """Stage the deletion of a gear no activity carries, with its components and its default gear settings.
+
+    The caller commits, having locked the gear and checked that no activity carries it.
+
+    Args:
+        gear_id: Gear ID to delete.
+        user_id: Owner user ID.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+
+    Raises:
+        NotFoundError: If the user has no such gear.
+        PreconditionFailedError: If the gear changed since the client read it.
+    """
+    gears_contributor_registry.readers().clear_default_gear([gear_id], user_id, db)
+    gears_contributor_registry.readers().record_component_deletions([gear_id], user_id, db)
+    gears_crud.delete_gear(gear_id, user_id, db, if_match=if_match)
 
 
 def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
@@ -369,29 +421,36 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
         user_id: Owner user ID.
         db: Database session.
     """
-    gear_ids = gears_crud.get_strava_gear_ids_for_user(user_id, db)
+    # Locked before the default gear settings, the order an edit of them takes the two in.
+    gear_ids = gears_crud.lock_strava_gear_for_user(user_id, db)
     gears_contributor_registry.readers().clear_default_gear(gear_ids, user_id, db)
     gears_contributor_registry.readers().record_component_deletions(gear_ids, user_id, db)
     gears_crud.delete_all_strava_gear_for_user(user_id, db)
 
 
-def require_owned_gears(user_id: uuid.UUID, gear_ids: Iterable[uuid.UUID | None], db: Session) -> None:
-    """Require every given gear to belong to the user.
+def get_owned_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each given gear, locked against a type change until the commit, requiring it to be the user's.
 
     Gear ids arrive from the client on several write paths, so each must be resolved
-    through the owner-scoped lookup before it is stored. ``None`` (clearing a gear) is always allowed.
+    through the owner-scoped lookup before it is stored.
 
     Args:
         user_id: The user who must own the gears.
-        gear_ids: Client-supplied gear IDs; ``None`` entries are skipped.
+        gear_ids: Client-supplied gear IDs.
         db: Database session.
+
+    Returns:
+        The type of each gear, by gear id.
 
     Raises:
         NotFoundError: If a gear does not exist or is not the user's.
     """
-    for gear_id in {gear_id for gear_id in gear_ids if gear_id is not None}:
-        if gears_crud.get_gear_user_by_id(user_id, gear_id, db) is None:
-            raise core_exceptions.NotFoundError("Gear not found")
+    gear_types = gears_crud.get_gear_types(user_id, gear_ids, db)
+    if len(gear_types) != len(set(gear_ids)):
+        raise core_exceptions.NotFoundError("Gear not found")
+    return gear_types
 
 
 def prune_gear_deletions(now: datetime, db: Session) -> int:

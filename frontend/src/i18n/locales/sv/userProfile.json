@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Kunde inte ladda profil",
-    "description": "Något gick fel när den här profilen laddades.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när den här profilen laddades."
   },
   "editProfile": "Redigera profil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktiviteter",
+    "records": "Rekord",
     "following": "Följer",
     "followers": "Följare"
   },
   "activitiesError": {
     "title": "Kunde inte ladda aktiviteter",
-    "description": "Något gick fel när aktiviteterna laddades.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när aktiviteterna laddades."
   },
   "listError": {
     "title": "Kunde inte ladda listan",
-    "description": "Något gick fel. Försök igen.",
-    "retry": "Försök igen"
+    "description": "Något gick fel. Försök igen."
   },
   "follow": {
     "follow": "Följ",
@@ -40,8 +38,6 @@
     "following": "Följer",
     "withdraw": "Dra tillbaka förfrågan",
     "unfollow": "Sluta följa",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "followError": "Kunde inte skicka följarförfrågan.",
     "unfollowError": "Kunde inte uppdatera följarförfrågan.",
     "confirmCancelTitle": "Dra tillbaka förfrågan",
@@ -54,8 +50,6 @@
     "decline": "Neka",
     "remove": "Ta bort",
     "unfollow": "Sluta följa",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "accepted": "Accepterad",
     "pending": "Väntande",
     "acceptError": "Kunde inte acceptera förfrågan.",

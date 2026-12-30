@@ -273,7 +273,7 @@ class TestInitializeOperationCounts:
         counts = profile_utils.initialize_operation_counts()
         assert counts["user_images"] == 0
         assert counts["user"] == 0
-        assert len(counts) == 7
+        assert len(counts) == 6
 
     def test_with_user_count(self):
         counts = profile_utils.initialize_operation_counts(include_user_count=True)
@@ -287,7 +287,6 @@ class TestInitializeOperationCounts:
             "user_default_gear",
             "user_goals",
             "user_identity_providers",
-            "user_integrations",
             "user_privacy_settings",
         }
         assert set(counts.keys()) == expected_keys

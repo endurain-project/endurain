@@ -1,14 +1,17 @@
 import {
   Activity,
   Bell,
+  FolderInput,
   KeyRound,
   LockKeyhole,
   LogIn,
   MessageCircle,
+  RefreshCw,
   ShieldAlert,
   ThumbsUp,
   UserCheck,
   Trash2,
+  Trophy,
   Unplug,
   UserPlus,
   Watch,
@@ -18,7 +21,9 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import type { Notification } from '@/features/notifications/types'
 
-import { formatMediumDate } from '@/utils/datetime'
+import { providerLabel } from '@/constants/providerBrands'
+import { BEST_EFFORTS_ANCHOR, recordLabelKey } from '@/features/activities/utils/records'
+import { bulkImportFailureKey } from '@/features/import/services/failure'
 
 /**
  * i18n key segment of each account-security change the backend reports in the
@@ -58,6 +63,7 @@ const ACCOUNT_SECURITY_CHANGE_KEY: Record<string, string> = {
  * @property titleKey - i18n key for the bold headline.
  * @property bodyKey - i18n key for the supporting line.
  * @property bodyParams - Interpolation values for `bodyKey` (e.g. a username).
+ * @property bodyParamKeys - Interpolation values for `bodyKey` that are i18n keys themselves (e.g. a record's name).
  * @property to - The intended navigation target, or `null` when the
  *   notification is not navigable. The target is emitted aspirationally even
  *   for routes that do not exist yet; the row guards it against the router so
@@ -68,15 +74,18 @@ export interface NotificationPresentation {
   titleKey: string
   bodyKey: string
   bodyParams?: Record<string, string>
+  bodyParamKeys?: Record<string, string>
   to: RouteLocationRaw | null
 }
 
-/** Optional rendering context the presenter can't infer from the model alone. */
+/** Rendering context the presenter can't infer from the model alone. */
 export interface NotificationPresenterContext {
   /** The viewing user's id, used to deep-link follower requests to their list. */
   currentUserId?: string | null
-  /** The viewer's locale, used to format dates a notification names. */
-  locale?: string
+  /** Writes a date a notification names in the viewer's format, given its time zone. */
+  formatDate: (date: string, timeZone: string) => string
+  /** Tells whether a message exists (vue-i18n's `te`), used to name why an import failed. */
+  hasMessage?: (key: string) => boolean
 }
 
 /**
@@ -86,14 +95,15 @@ export interface NotificationPresenterContext {
  * blank.
  *
  * @param notification - The notification to present.
- * @param context - Optional rendering context (e.g. the current user's id).
+ * @param context - Rendering context (e.g. the viewer's date format).
  * @returns The presentation model for the notification.
  */
 export function presentNotification(
   notification: Notification,
-  context: NotificationPresenterContext = {},
+  context: NotificationPresenterContext,
 ): NotificationPresentation {
   const base = 'notifications.types'
+  const { formatDate } = context
 
   switch (notification.type) {
     case 'new_activity': {
@@ -162,12 +172,80 @@ export function presentNotification(
         },
       }
     }
+    case 'personal_record': {
+      const { activity_id, record_type, record_count } = notification.options
+      return {
+        icon: Trophy,
+        titleKey: `${base}.personalRecord.title`,
+        bodyKey:
+          record_count > 1 ? `${base}.personalRecord.bodyMore` : `${base}.personalRecord.body`,
+        bodyParams: { count: String(record_count - 1) },
+        bodyParamKeys: { record: recordLabelKey(record_type) },
+        to: { name: 'activity', params: { id: activity_id }, hash: `#${BEST_EFFORTS_ANCHOR}` },
+      }
+    }
     case 'garmin_token_expired': {
       return {
         icon: Watch,
         titleKey: `${base}.garminTokenExpired.title`,
-        bodyKey: `${base}.garminTokenExpired.body`,
+        // A rejected or deleted personal API key needs a new key, not a new sign-in.
+        bodyKey:
+          notification.options.method === 'personal_api_key'
+            ? `${base}.garminTokenExpired.bodyApiKey`
+            : `${base}.garminTokenExpired.body`,
         to: { name: 'settings', query: { tab: 'integrations' } },
+      }
+    }
+    case 'provider_sync_finished': {
+      const { provider, data, outcome, start_date, end_date } = notification.options
+      const prefix = `${base}.providerSyncFinished.${data}${outcome === 'succeeded' ? 'Succeeded' : 'Failed'}`
+      return {
+        icon: provider === 'garmin' ? Watch : RefreshCw,
+        titleKey: `${prefix}.title`,
+        bodyKey: `${prefix}.body`,
+        bodyParams: {
+          provider: providerLabel(provider),
+          // A date-only value, so it is read in UTC to never shift a day.
+          start: formatDate(start_date, 'UTC'),
+          end: formatDate(end_date, 'UTC'),
+        },
+        to: { name: 'settings', query: { tab: 'integrations' } },
+      }
+    }
+    case 'bulk_import_finished': {
+      const { outcome, import_source, error_code, files_imported, files_skipped, files_failed } =
+        notification.options
+      const to = { name: 'settings-import' }
+      if (outcome === 'failed') {
+        return {
+          icon: FolderInput,
+          titleKey: `${base}.bulkImportFinished.failed.title`,
+          bodyKey: bulkImportFailureKey(
+            import_source,
+            error_code,
+            context.hasMessage ?? (() => false),
+          ),
+          to,
+        }
+      }
+      if (files_imported + files_skipped + files_failed === 0) {
+        return {
+          icon: FolderInput,
+          titleKey: `${base}.bulkImportFinished.succeeded.title`,
+          bodyKey: 'settings.import.job.finishedWithoutActivities',
+          to,
+        }
+      }
+      return {
+        icon: FolderInput,
+        titleKey: `${base}.bulkImportFinished.succeeded.title`,
+        bodyKey: `${base}.bulkImportFinished.succeeded.body`,
+        bodyParams: {
+          imported: String(files_imported),
+          skipped: String(files_skipped),
+          failed: String(files_failed),
+        },
+        to,
       }
     }
     case 'strava_token_expired': {
@@ -180,7 +258,7 @@ export function presentNotification(
           ? `${base}.stravaTokenExpired.bodyRevoked`
           : `${base}.stravaTokenExpired.body`,
         ...(deleteOn && {
-          bodyParams: { date: formatMediumDate(deleteOn, context.locale, 'UTC') },
+          bodyParams: { date: formatDate(deleteOn, 'UTC') },
         }),
         to: { name: 'settings', query: { tab: 'integrations' } },
       }
@@ -220,6 +298,11 @@ export function presentNotification(
         bodyKey = `${prefix}.bodyAdmin`
       } else if (changeKey === 'roleChangedByAdmin' && accessType === 'regular') {
         bodyKey = `${prefix}.bodyRegular`
+      } else if (
+        (changeKey === 'passwordReset' || changeKey === 'passwordSetByAdmin') &&
+        notification.options.identity_links_removed
+      ) {
+        bodyKey = `${prefix}.bodyLinksRemoved`
       }
       return {
         icon: LockKeyhole,

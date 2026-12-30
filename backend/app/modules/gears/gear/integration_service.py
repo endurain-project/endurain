@@ -6,13 +6,14 @@ writes stage and the caller commits.
 """
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import datetime
 from typing import Any
 
 from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
 
+import core.etag as core_etag
 import core.job_status as core_job_status
 import core.sync as core_sync
 import modules.gears.gear.crud as gears_crud
@@ -111,7 +112,9 @@ def restore_profile_gears(
     return gears_service.restore_profile_gears(records, user_id, ids, db)
 
 
-def create_multiple_gears(gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session) -> None:
+def create_multiple_gears(
+    gears: Iterable[gears_schema.GearCreate | None], user_id: uuid.UUID, db: Session
+) -> list[uuid.UUID]:
     """Stage the gears a user does not have yet; the caller commits.
 
     Entries without a nickname and nicknames the user already has are skipped.
@@ -121,10 +124,29 @@ def create_multiple_gears(gears: Iterable[gears_schema.GearCreate | None], user_
         user_id: Owner user ID.
         db: Database session.
 
+    Returns:
+        The ids of the gears staged.
+
     Raises:
         ConflictError: If a provider gear ID is already taken.
     """
-    gears_service.stage_gears(gears, user_id, db)
+    return gears_service.stage_gears(gears, user_id, db)
+
+
+def delete_unused_gear(gear_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of a gear no activity carries, with its components; the caller commits.
+
+    The caller has locked the gear (:func:`lock_gear`) and checked that no activity carries it.
+
+    Args:
+        gear_id: Gear ID to delete.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If the user has no such gear.
+    """
+    gears_service.stage_gear_deletion(gear_id, user_id, db, if_match=core_etag.WILDCARD)
 
 
 def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
@@ -137,18 +159,39 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
     gears_service.delete_all_strava_gear_for_user(user_id, db)
 
 
-def require_owned_gears(user_id: uuid.UUID, gear_ids: Iterable[uuid.UUID | None], db: Session) -> None:
-    """Require every given gear to belong to the user.
+def get_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each of a user's gears among some ids, locked against a type change until the commit.
+
+    Args:
+        user_id: Owner user ID.
+        gear_ids: The gear IDs to look up.
+        db: Database session.
+
+    Returns:
+        The type of each gear the user owns, by gear id; an id the user does not own is left out.
+    """
+    return gears_crud.get_gear_types(user_id, gear_ids, db)
+
+
+def get_owned_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each given gear, locked against a type change until the commit, requiring it to be the user's.
 
     Args:
         user_id: The user who must own the gears.
-        gear_ids: Client-supplied gear IDs; ``None`` entries are skipped.
+        gear_ids: Client-supplied gear IDs.
         db: Database session.
+
+    Returns:
+        The type of each gear, by gear id.
 
     Raises:
         NotFoundError: If a gear does not exist or is not the user's.
     """
-    gears_service.require_owned_gears(user_id, gear_ids, db)
+    return gears_service.get_owned_gear_types(user_id, gear_ids, db)
 
 
 def list_changed_gears(

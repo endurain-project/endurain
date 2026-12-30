@@ -112,16 +112,53 @@ class ActivityMediaResolver(Protocol):
     """Resolve the media of several activities to their client-facing read models."""
 
     def __call__(
-        self, activity_ids: list[uuid.UUID], db: Session
+        self, activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID | None, db: Session
     ) -> Mapping[uuid.UUID, Sequence[activity_schema.ActivityMediaEmbedded]]:
         """Return the media of the given activities in one query.
 
         Args:
-            activity_ids: IDs of the activities, already scoped to the requester.
+            activities: The activities, which the requester may read.
+            requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
             db: Database session.
 
         Returns:
-            The media keyed by activity ID; an activity without media has no entry.
+            The media the requester may see keyed by activity ID; an activity without any has no entry.
+        """
+
+
+class ActivityRecordsResolver(Protocol):
+    """Resolve the places several activities took in their owner's records, for one viewer."""
+
+    def __call__(
+        self, activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+    ) -> Mapping[uuid.UUID, list[activity_schema.ActivityRecordEmbedded]]:
+        """Return the places of the given activities in a constant number of queries.
+
+        Args:
+            activities: The activities the requester may read.
+            requester_user_id: The authenticated caller.
+            db: Database session.
+
+        Returns:
+            The places keyed by activity ID, best first; an activity that took none has no entry.
+        """
+
+
+class ActivityCompletedGoalsResolver(Protocol):
+    """Resolve the goals of their owner several activities completed, for one viewer."""
+
+    def __call__(
+        self, activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+    ) -> Mapping[uuid.UUID, list[activity_schema.ActivityCompletedGoalEmbedded]]:
+        """Return the goals the given activities completed in a constant number of queries.
+
+        Args:
+            activities: The activities the requester may read.
+            requester_user_id: The authenticated caller.
+            db: Database session.
+
+        Returns:
+            The goals keyed by activity ID, longest period first; an activity that completed none has no entry.
         """
 
 
@@ -209,17 +246,13 @@ class ActivityIngestionContributor:
 
 @dataclass(frozen=True, slots=True)
 class ProfileActivityContributor:
-    """Package contribution for activity-scoped profile JSON records.
-
-    ``export`` is ``None`` for records an older archive carries and the export no longer writes: the import reads
-    them, the export skips them.
-    """
+    """Package contribution for activity-scoped profile JSON records."""
 
     key: str
     archive_path: str
     count_key: str
     split: bool
-    export: ExportActivityRecords | None
+    export: ExportActivityRecords
     restore: RestoreActivityRecords
 
 

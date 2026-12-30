@@ -60,18 +60,25 @@ class TestForASignedInViewer:
         assert (detail.laps.total, detail.sets.total, detail.workout_steps.total) == (1, 1, 1)
         assert detail.owner is not None and detail.owner.id == owner.id
 
-    def test_a_viewer_gets_a_public_activity_masked_without_media_and_with_the_owners_profile(
+    def test_a_viewer_gets_a_public_activity_masked_with_its_photos_and_the_owners_profile(
         self, db, owner, viewer, activity
     ):
-        make_activity_media(db, activity, "photo.jpg")
+        photo = make_activity_media(db, activity, "photo.jpg")
 
         detail = detail_service.get_activity_detail(activity.id, viewer.id, db)
 
         assert detail.activity.private_notes is None
-        assert detail.activity.media == []
+        assert [media.id for media in detail.activity.media] == [photo.id]
         assert detail.activity.sources == []
         assert detail.owner.id == owner.id
         assert detail.laps.total == 1
+
+    def test_only_the_owner_gets_the_photos_an_activity_hides(self, db, owner, viewer):
+        hidden = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, hide_photos=True)
+        make_activity_media(db, hidden, "photo.jpg")
+
+        assert detail_service.get_activity_detail(hidden.id, viewer.id, db).activity.media == []
+        assert len(detail_service.get_activity_detail(hidden.id, owner.id, db).activity.media) == 1
 
     def test_the_steps_and_sets_carry_their_labels_and_the_name_goes_only_where_the_steps_do(self, db, owner, viewer):
         coded = {"exercise_category": 28, "exercise_name": 61, "name": "Heavy day with Bob"}
@@ -103,7 +110,15 @@ class TestForASignedInViewer:
             "Heavy day with Bob"
         )
 
-    @pytest.mark.parametrize(("flag", "collection"), [("hide_laps", "laps"), ("hide_workout_sets_steps", "sets")])
+    @pytest.mark.parametrize(
+        ("flag", "collection"),
+        [
+            ("hide_laps", "laps"),
+            ("hide_laps", "lengths"),
+            ("hide_workout_sets_steps", "sets"),
+            ("hide_workout_sets_steps", "climbs"),
+        ],
+    )
     def test_a_collection_the_owner_hides_is_an_empty_page_for_a_viewer_and_whole_for_the_owner(
         self, db, owner, viewer, flag, collection
     ):
@@ -280,7 +295,8 @@ class TestRoutes:
         assert response.headers["ETag"] == '"1"'
         body = response.json()
         assert body["activity"]["id"] == str(mine.id)
-        assert (body["laps"]["total"], body["sets"]["total"], body["workout_steps"]["total"]) == (1, 1, 1)
+        collections = ("laps", "lengths", "sets", "climbs", "workout_steps")
+        assert [body[name]["total"] for name in collections] == [1, 1, 1, 1, 1]
         assert body["owner"]["id"] == str(stored.author.id)
 
     def test_an_activity_the_caller_may_not_see_and_a_malformed_id_are_refused(self, me, stored):
@@ -380,7 +396,7 @@ class TestTheSharedLinkNeverNamesTheOwnersAccount:
 
         assert photo.startswith(f"{_PUBLIC_URL}/{shared.id}/owner-photo?t=")
         served = client.get(photo)
-        assert (served.status_code, served.headers["content-type"]) == (200, "image/png")
+        assert (served.status_code, served.headers["content-type"]) == (200, "image/webp")
 
         arrange(lambda db: edit_server_settings(db, public_shareable_links_user_info=False))
         assert client.get(photo).status_code == 404

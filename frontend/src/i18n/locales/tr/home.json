@@ -1,5 +1,9 @@
 {
   "addActivity": "Etkinlik ekle",
+  "addActivityMenu": {
+    "upload": "Dosya yükle",
+    "manual": "Elle giriş"
+  },
   "upload": {
     "uploading": "Yükleniyor…",
     "success": "Etkinlik başarıyla yüklendi",
@@ -24,12 +28,9 @@
     "scopeLabel": "Akış kapsamı",
     "myActivities": "Etkinliklerim",
     "following": "Takip edilenler",
-    "loadMore": "Daha fazla yükle",
-    "loading": "Yükleniyor…",
     "error": {
       "title": "Etkinlikler yüklenemedi",
-      "description": "Akış yüklenirken bir şeyler ters gitti.",
-      "retry": "Tekrar dene"
+      "description": "Akış yüklenirken bir şeyler ters gitti."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Yelken",
     "snow_shoeing": "Kar ayakkabısı yürüyüşü",
     "inline_skating": "Tekerlekli paten",
+    "climbing": "Tırmanış",
+    "kitesurf": "Uçurtma sörfü",
     "other": "Diğer"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Hedef belirlenmedi",
       "description": "İlerlemenizi burada takip etmek için ayarlarda hedefler belirleyin."
+    }
+  },
+  "streak": {
+    "title": "Haftalık seri",
+    "current": "Mevcut seri",
+    "weeks": "{count} hafta | {count} hafta",
+    "personalBest": "Kişisel rekor",
+    "loadError": "Seriniz yüklenemedi",
+    "day": {
+      "none": "{day}: etkinlik yok",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} etkinlik, en son: {type} | {day}: {count} etkinlik, en son: {type}"
+    },
+    "days": {
+      "met": "Bu hafta tamamlandı: {count} aktif gün | Bu hafta tamamlandı: {count} aktif gün",
+      "progress": "Bu hafta {done}/{target} gün | Bu hafta {done}/{target} gün",
+      "atRisk": "Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha | Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha",
+      "weekMet": "{date} haftası: {count} aktif gün, hedefe ulaşıldı | {date} haftası: {count} aktif gün, hedefe ulaşıldı",
+      "weekMissed": "{date} haftası: {count} aktif gün | {date} haftası: {count} aktif gün"
+    },
+    "activities": {
+      "met": "Bu hafta tamamlandı: {count} etkinlik | Bu hafta tamamlandı: {count} etkinlik",
+      "progress": "Bu hafta {done}/{target} etkinlik | Bu hafta {done}/{target} etkinlik",
+      "atRisk": "Serinizi korumak için bu hafta gereken: {remaining} etkinlik daha | Serinizi korumak için bu hafta gereken: {remaining} etkinlik daha",
+      "weekMet": "{date} haftası: {count} etkinlik, hedefe ulaşıldı | {date} haftası: {count} etkinlik, hedefe ulaşıldı",
+      "weekMissed": "{date} haftası: {count} etkinlik | {date} haftası: {count} etkinlik"
+    },
+    "longest": {
+      "none": "Henüz seri yok. Başlatmak için bir etkinlik kaydedin!",
+      "range": "En uzun seri: {weeks} ({start} – {end} haftaları)"
+    },
+    "history": {
+      "label": "Son haftalar",
+      "weeksAgo": "{count} hafta önce"
     }
   }
 }

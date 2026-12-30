@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, useRoute, type RouteLocationRaw } from 'vue-router'
+import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, LogOut, Settings } from '@lucide/vue'
 
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
+import LocaleSwitcher from '@/components/layout/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import AppLogo from '@/components/AppLogo.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -19,7 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useAppConfig } from '@/features/config/composables/useAppConfig'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
-import { useNavigation, type NavLink } from '@/composables/useNavigation'
+import { useNavigation, type NavLink } from '@/components/layout/useNavigation'
 import { useSignOut } from '@/features/auth/composables/useSignOut'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import { useUpdateCheck } from '@/features/core/composables/useUpdateCheck'
@@ -32,18 +32,21 @@ const auth = useAuthStore()
 const { signOut } = useSignOut()
 const { data: currentUser } = useCurrentUser()
 const route = useRoute()
+const router = useRouter()
 const { updateAvailable, latestVersion } = useUpdateCheck()
 
 /**
  * Whether a nav entry maps to the active route, so its trigger/link can show
  * the active styling. Grouped entries match when any child route is active;
- * single entries match their own route.
+ * single entries match their own path and any route nested beneath it (the
+ * zones of a section such as `/training/zones`).
  */
 function isLinkActive(link: NavLink): boolean {
   if (link.children?.length) {
     return link.children.some((child) => child.name === route.name)
   }
-  return link.name === route.name
+  const base = router.resolve({ name: link.name }).path
+  return route.path === base || route.path.startsWith(`${base}/`)
 }
 
 /**
@@ -63,7 +66,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
       <!-- Brand -->
       <RouterLink
         :to="{ name: 'home' }"
-        class="flex items-center gap-2 font-medium text-foreground"
+        class="flex shrink-0 items-center gap-2 font-medium text-foreground"
       >
         <AppLogo width="24" height="24" class="size-6" />
         <span>{{ config.branding.appName }}</span>
@@ -77,7 +80,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
             <DropdownMenuTrigger
               :class="
                 cn(
-                  'flex cursor-pointer items-center gap-1.5 rounded-input px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+                  'flex cursor-pointer items-center gap-1.5 rounded-input px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground xl:px-3 focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
                   isLinkActive(link) ? 'text-foreground' : 'text-muted-foreground',
                 )
               "
@@ -102,7 +105,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
             :to="{ name: link.name }"
             :class="
               cn(
-                'flex items-center gap-1.5 rounded-input px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground',
+                'flex items-center gap-1.5 rounded-input px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground xl:px-3',
                 isLinkActive(link) ? 'text-foreground' : 'text-muted-foreground',
               )
             "

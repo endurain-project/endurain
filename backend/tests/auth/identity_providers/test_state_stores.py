@@ -1,5 +1,5 @@
-"""What SSO keeps in the platform state: link tickets, step-up tickets, staged sign-ins, refresh claims and the logout
-tokens already used.
+"""What SSO keeps in the platform state: browser tickets, step-up tickets, staged sign-ins, refresh claims and the
+logout tokens already used.
 
 The state is the platform's in-memory backend; an outage is a backend that is down.
 """
@@ -14,10 +14,12 @@ from jasil.providers import StateBackendUnavailableError
 
 import core.attempt_state as core_attempt_state
 import core.exceptions as core_exceptions
+import core.refresh_claim as core_refresh_claim
+import modules.auth.identity_providers.constants as idp_constants
 import modules.auth.identity_providers.contracts as idp_contracts
 import modules.auth.identity_providers.logout_token_replay_store as logout_token_replay_store
 import modules.auth.identity_providers.refresh_claim_store as refresh_claim_store
-from modules.auth.identity_providers.link_ticket_store import LinkTicketStore
+from modules.auth.identity_providers.browser_ticket_store import BrowserTicketStore
 from modules.auth.identity_providers.staged_sign_in_store import StagedSignInStore
 from modules.auth.identity_providers.step_up_ticket_store import StepUpTicketStore
 
@@ -47,12 +49,17 @@ class DownState(MemoryState):
     def get_and_delete(self, key):
         raise StateBackendUnavailableError("down")
 
+    def delete_if_equals(self, key, expected):
+        raise StateBackendUnavailableError("down")
+
 
 def _keys(state: MemoryState) -> list[str]:
     return list(state.iter_keys(""))
 
 
-LINK = idp_contracts.LinkTicket(authorization_url="https://idp.example.com/authorize?state=s", browser_binding="b" * 43)
+BROWSER = idp_contracts.BrowserTicket(
+    authorization_url="https://idp.example.com/authorize?state=s", browser_binding="b" * 43
+)
 STEP_UP = idp_contracts.StepUpTicket(
     user_id=USER_ID, session_id=SESSION_ID, idp_id=IDP_ID, code_challenge="c" * 43, action="api_key_create"
 )
@@ -65,18 +72,18 @@ STAGED = idp_contracts.StagedSignIn(
 )
 
 
-class TestLinkTickets:
+class TestBrowserTickets:
     def test_a_ticket_redeems_once_to_what_was_issued(self):
-        store = LinkTicketStore(MemoryState(jasil_testing.FixedClock()))
-        value = store.issue(LINK)
+        store = BrowserTicketStore(MemoryState(jasil_testing.FixedClock()))
+        value = store.issue(BROWSER)
 
-        assert store.redeem(value) == LINK
+        assert store.redeem(value) == BROWSER
         assert store.redeem(value) is None
 
     def test_tickets_are_distinct_url_safe_and_unknown_ones_redeem_to_nothing(self):
-        store = LinkTicketStore(MemoryState(jasil_testing.FixedClock()))
+        store = BrowserTicketStore(MemoryState(jasil_testing.FixedClock()))
 
-        first, second = store.issue(LINK), store.issue(LINK)
+        first, second = store.issue(BROWSER), store.issue(BROWSER)
 
         assert first != second
         assert len(first) >= 43 and all(character.isalnum() or character in "-_" for character in first)
@@ -85,24 +92,24 @@ class TestLinkTickets:
     def test_the_state_holds_the_digest_of_the_ticket_never_the_ticket(self):
         state = MemoryState(jasil_testing.FixedClock())
 
-        value = LinkTicketStore(state).issue(LINK)
+        value = BrowserTicketStore(state).issue(BROWSER)
 
         assert len(_keys(state)) == 1
         assert value not in _keys(state)[0]
 
     def test_a_malformed_stored_ticket_redeems_to_nothing(self):
         state = MemoryState(jasil_testing.FixedClock())
-        value = LinkTicketStore(state).issue(LINK)
+        value = BrowserTicketStore(state).issue(BROWSER)
         (key,) = _keys(state)
         state.set(key, b"not json", ttl_seconds=60)
 
-        assert LinkTicketStore(state).redeem(value) is None
+        assert BrowserTicketStore(state).redeem(value) is None
 
     def test_an_outage_fails_closed(self):
-        store = LinkTicketStore(DownState())
+        store = BrowserTicketStore(DownState())
 
         with pytest.raises(core_attempt_state.StateUnavailableError):
-            store.issue(LINK)
+            store.issue(BROWSER)
         with pytest.raises(core_attempt_state.StateUnavailableError):
             store.redeem("t")
 
@@ -200,18 +207,32 @@ class TestRefreshClaims:
     def test_one_refresh_of_a_session_holds_the_claim_until_it_is_released(self):
         claims = refresh_claim_store.IdpRefreshClaimStore(MemoryState(jasil_testing.FixedClock()))
 
-        assert claims.claim(SESSION_ID) is True
-        assert claims.claim(SESSION_ID) is False
-        assert claims.claim(uuid.uuid4()) is True
-        claims.release(SESSION_ID)
-        assert claims.claim(SESSION_ID) is True
+        owner = claims.claim(SESSION_ID)
+        assert owner is not None
+        assert claims.claim(SESSION_ID) is None
+        assert claims.claim(uuid.uuid4()) is not None
+        claims.release(SESSION_ID, owner)
+        assert claims.claim(SESSION_ID) is not None
+
+    def test_a_release_after_the_claim_expired_leaves_the_new_holders_claim(self):
+        clock = jasil_testing.FixedClock()
+        state = MemoryState(clock)
+        first = refresh_claim_store.IdpRefreshClaimStore(state).claim(SESSION_ID)
+        assert first is not None
+        clock.advance(idp_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS + 1)
+        assert refresh_claim_store.IdpRefreshClaimStore(state).claim(SESSION_ID) is not None
+
+        refresh_claim_store.IdpRefreshClaimStore(state).release(SESSION_ID, first)
+
+        assert refresh_claim_store.IdpRefreshClaimStore(state).claim(SESSION_ID) is None
 
     def test_an_outage_lets_the_refresh_go_on_and_the_release_fail_quietly(self, caplog):
         claims = refresh_claim_store.IdpRefreshClaimStore(DownState())
 
         with caplog.at_level(logging.WARNING):
-            assert claims.claim(SESSION_ID) is True
-            claims.release(SESSION_ID)
+            owner = claims.claim(SESSION_ID)
+            assert owner == core_refresh_claim.UNRECORDED_OWNER
+            claims.release(SESSION_ID, owner)
 
         assert "refreshing anyway" in caplog.text
         assert "expires on its own" in caplog.text

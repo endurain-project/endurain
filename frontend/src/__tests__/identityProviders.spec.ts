@@ -19,10 +19,7 @@ import {
   updateIdentityProvider,
   uploadIdentityProviderIcon,
 } from '@/features/identityProviders/services/identityProviders'
-import {
-  isBuiltinProviderIcon,
-  resolveProviderLogo,
-} from '@/features/identityProviders/utils/providerIcon'
+import { isBuiltinProviderIcon, resolveProviderLogo } from '@/utils/providerIcon'
 
 vi.mock('@/services/http', () => ({
   apiFetch: vi.fn<typeof apiFetch>(),
@@ -359,7 +356,7 @@ describe('identity providers service requests', () => {
 
     const [path, init] = vi.mocked(apiFetch).mock.calls[0] ?? ['', {}]
     expect(path).toBe('/identity-providers/00000000-0000-4000-8000-000000000003/icon')
-    expect(init).toMatchObject({ method: 'PUT', responseType: 'void' })
+    expect(init).toMatchObject({ method: 'PUT', responseType: 'void', timeoutMs: 0 })
     expect((init as { body: FormData }).body.get('file')).toBe(file)
   })
 

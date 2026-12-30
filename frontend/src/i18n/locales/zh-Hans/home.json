@@ -1,5 +1,9 @@
 {
   "addActivity": "添加活动",
+  "addActivityMenu": {
+    "upload": "上传文件",
+    "manual": "手动录入"
+  },
   "upload": {
     "uploading": "上传中…",
     "success": "活动上传成功",
@@ -24,12 +28,9 @@
     "scopeLabel": "动态范围",
     "myActivities": "我的活动",
     "following": "关注",
-    "loadMore": "加载更多",
-    "loading": "加载中…",
     "error": {
       "title": "无法加载活动",
-      "description": "加载动态时出现问题。",
-      "retry": "重试"
+      "description": "加载动态时出现问题。"
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "帆船",
     "snow_shoeing": "雪鞋行走",
     "inline_skating": "直排轮滑",
+    "climbing": "攀岩",
+    "kitesurf": "风筝冲浪",
     "other": "其他"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "未设置目标",
       "description": "在设置中设定目标以在此处追踪您的进度。"
+    }
+  },
+  "streak": {
+    "title": "每周连续记录",
+    "current": "当前连续记录",
+    "weeks": "{count} 周",
+    "personalBest": "个人最佳",
+    "loadError": "无法加载你的连续记录",
+    "day": {
+      "none": "{day}：无活动",
+      "one": "{day}：{type}",
+      "several": "{day}：{count} 个活动，最近一次：{type}"
+    },
+    "days": {
+      "met": "本周已完成：{count} 个活跃日",
+      "progress": "本周 {done}/{target} 天",
+      "atRisk": "本周要保持连续记录还需：{remaining} 个活跃日",
+      "weekMet": "{date} 当周：{count} 个活跃日，已达成目标",
+      "weekMissed": "{date} 当周：{count} 个活跃日"
+    },
+    "activities": {
+      "met": "本周已完成：{count} 个活动",
+      "progress": "本周 {done}/{target} 个活动",
+      "atRisk": "本周要保持连续记录还需：{remaining} 个活动",
+      "weekMet": "{date} 当周：{count} 个活动，已达成目标",
+      "weekMissed": "{date} 当周：{count} 个活动"
+    },
+    "longest": {
+      "none": "暂无连续记录。记录一项活动即可开始！",
+      "range": "最长连续：{weeks}（{start} 至 {end} 当周）"
+    },
+    "history": {
+      "label": "最近几周",
+      "weeksAgo": "{count} 周前"
     }
   }
 }

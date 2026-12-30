@@ -1,10 +1,10 @@
 import type { UnitKey } from '@/i18n'
 import type { Schemas } from '@/types'
 
-import type { ActivityType } from '../types'
+import type { ActivityType, PoolLengthUnit } from '../types'
 
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
-import { kmToMiles } from '@/utils/units'
+import { celsiusToFahrenheit, kmToMiles, milesToKm } from '@/utils/units'
 
 import {
   activityTypeIsRowing,
@@ -25,9 +25,9 @@ const MS_TO_MPH = 2.23694
 /** Metres-per-second to knots. */
 const MS_TO_KNOTS = 1.94384
 /** Metres in one mile. */
-const METERS_PER_MILE = 1609.34
+export const METERS_PER_MILE = 1609.34
 /** Metres in one yard. */
-const METERS_PER_YARD = 0.9144
+export const METERS_PER_YARD = 0.9144
 /** Metres to feet. */
 const METERS_TO_FEET = 3.28084
 
@@ -235,6 +235,25 @@ export function distanceToDisplay(
 }
 
 /**
+ * Converts a distance entered in the unit {@link distanceUnitLabel} names for the activity back to metres.
+ *
+ * @param value - Distance in metres/yards for swimming, kilometres/miles otherwise.
+ * @param activityType - Numeric activity type.
+ * @param units - The user's unit system.
+ * @returns The distance in metres.
+ */
+export function displayToDistanceMeters(
+  value: number,
+  activityType: ActivityType,
+  units: Units,
+): number {
+  if (activityTypeIsSwimming(activityType)) {
+    return units === 'imperial' ? value * METERS_PER_YARD : value
+  }
+  return (units === 'imperial' ? milesToKm(value) : value) * 1000
+}
+
+/**
  * Formats a distance from metres. Swimming is shown in metres/yards; other
  * sports in kilometres/miles.
  *
@@ -260,6 +279,25 @@ export function formatDistance(
 }
 
 /**
+ * Formats the length of a pool in the unit it is measured in, whatever units the viewer uses: a 25 yd pool is never a
+ * 23 m one.
+ *
+ * @param meters - Pool length in metres.
+ * @param unit - The unit the pool is measured in; metres when not recorded.
+ * @returns The split pool length.
+ */
+export function formatPoolLength(meters: number, unit: PoolLengthUnit | null): FormattedMetric {
+  const inYards = unit === 'yards'
+  return {
+    value: formatNumber(inYards ? meters / METERS_PER_YARD : meters, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }),
+    unit: inYards ? 'yd' : 'm',
+  }
+}
+
+/**
  * Converts metres to feet.
  *
  * @param meters - Elevation in metres.
@@ -281,6 +319,17 @@ export function elevationToDisplay(meters: number, units: Units): number {
 }
 
 /**
+ * Converts an elevation entered in the display unit back to metres.
+ *
+ * @param value - Elevation in metres or feet.
+ * @param units - The user's unit system.
+ * @returns The elevation in metres.
+ */
+export function displayToElevationMeters(value: number, units: Units): number {
+  return units === 'imperial' ? value / METERS_TO_FEET : value
+}
+
+/**
  * Formats an elevation from metres into metres or feet.
  *
  * @param meters - Elevation in metres.
@@ -293,16 +342,6 @@ export function formatElevation(meters: number | null | undefined, units: Units)
     return { value: '--', unit }
   }
   return { value: formatNumber(elevationToDisplay(meters, units)), unit }
-}
-
-/**
- * Converts Celsius to Fahrenheit.
- *
- * @param celsius - Temperature in Celsius.
- * @returns The equivalent Fahrenheit.
- */
-export function celsiusToFahrenheit(celsius: number): number {
-  return (celsius * 9) / 5 + 32
 }
 
 /**

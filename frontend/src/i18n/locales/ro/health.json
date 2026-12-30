@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Introdu o valoare mai mare decât 0 sau lasă gol pentru a elimina obiectivul.",
   "chartError": "Nu am putut încărca graficul pentru acest interval de timp.",
+  "detailDays": "Datele de sănătate sunt disponibile pentru ultima {count} zi | Datele de sănătate sunt disponibile pentru ultimele {count} zile | Datele de sănătate sunt disponibile pentru ultimele {count} de zile",
+  "emptyDetailDays": "Nicio înregistrare din ultima {count} zi | Nicio înregistrare din ultimele {count} zile | Nicio înregistrare din ultimele {count} de zile",
+  "interval": {
+    "label": "Interval de timp",
+    "last_7_days": "Ultimele 7 zile",
+    "last_30_days": "Ultimele 30 de zile",
+    "last_90_days": "Ultimele 90 de zile",
+    "last_year": "Ultimul an",
+    "all_time": "Tot timpul"
+  },
   "nav": {
     "label": "Secțiuni de sănătate",
-    "soon": "În curând",
     "dashboard": "Tablou de bord",
     "sleep": "Somn",
     "rhr": "Puls în repaus",
+    "hrv": "Variabilitatea pulsului",
     "steps": "Pași",
     "weight": "Greutate",
     "fasting": "Post",
     "water": "Aport de apă",
-    "poop": "Tranzit intestinal"
+    "poop": "Tranzit intestinal",
+    "sources": "Surse"
   },
   "dashboard": {
     "title": "Tablou de bord",
     "subtitle": "Starea ta zilnică de bine dintr-o privire",
+    "groups": {
+      "recovery": "Recuperare",
+      "body": "Corp",
+      "daily": "Obiceiuri zilnice"
+    },
     "sleep": "Somn",
     "restingHeartRate": "Puls în repaus",
+    "overnightHrv": "HRV nocturn",
     "avgSkinTemperatureDeviation": "Dev. temp. piele",
     "weight": "Greutate",
     "bmi": "IMC",
@@ -52,28 +69,19 @@
     "hrvLow": "Scăzut",
     "hrvPoor": "Slab",
     "labelNoData": "Fără date",
+    "measured": "Măsurat {when}",
     "errorTitle": "Nu am putut încărca datele tale de sănătate",
-    "errorDescription": "Ceva nu a mers bine la încărcarea statisticilor tale zilnice de sănătate. Te rugăm să încerci din nou.",
-    "retry": "Încearcă din nou"
+    "errorDescription": "Ceva nu a mers bine la încărcarea statisticilor tale zilnice de sănătate. Te rugăm să încerci din nou."
   },
   "weight": {
     "title": "Greutate",
     "subtitle": "Urmărește-ți greutatea și compoziția corporală de-a lungul timpului",
     "logButton": "Înregistrează greutatea",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "toggleDetails": "Comută detaliile compoziției corporale",
     "chartTitle": "Tendința greutății",
     "chartWeightSeries": "Greutate",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -101,8 +109,6 @@
       "muscleMass": "Masă musculară",
       "create": "Înregistrează",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Greutate înregistrată.",
       "updateSuccess": "Înregistrarea de greutate a fost actualizată.",
       "saveError": "Nu am putut salva înregistrarea ta de greutate. Te rugăm să încerci din nou."
@@ -113,8 +119,6 @@
       "weight": "Greutate țintă",
       "hint": "Lasă gol pentru a-ți elimina obiectivul.",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "saveSuccess": "Obiectivul de greutate a fost actualizat.",
       "saveError": "Nu am putut actualiza obiectivul tău de greutate. Te rugăm să încerci din nou."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Nu am putut încărca istoricul greutății tale",
-      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de greutate. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de greutate. Te rugăm să încerci din nou."
     },
     "delete": {
       "title": "Șterge înregistrarea de greutate",
       "body": "Această înregistrare de greutate va fi ștearsă definitiv. Această acțiune nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Înregistrare de greutate ștearsă.",
       "error": "Nu am putut șterge înregistrarea de greutate. Te rugăm să încerci din nou."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Urmărește-ți numărul zilnic de pași de-a lungul timpului",
     "logButton": "Înregistrează pașii",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "chartTitle": "Tendința pașilor",
     "chartStepsSeries": "Pași",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Introdu un număr de pași mai mare decât zero.",
       "create": "Înregistrează",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Pași înregistrați.",
       "updateSuccess": "Înregistrarea de pași a fost actualizată.",
       "saveError": "Nu am putut salva înregistrarea ta de pași. Te rugăm să încerci din nou."
@@ -181,8 +171,6 @@
       "steps": "Pași zilnici țintă",
       "hint": "Lasă gol pentru a-ți elimina obiectivul.",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "saveSuccess": "Obiectivul de pași a fost actualizat.",
       "saveError": "Nu am putut actualiza obiectivul tău de pași. Te rugăm să încerci din nou."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nu am putut încărca istoricul pașilor tăi",
-      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de pași. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de pași. Te rugăm să încerci din nou."
     },
     "delete": {
       "title": "Șterge înregistrarea de pași",
       "body": "Această înregistrare de pași va fi ștearsă definitiv. Această acțiune nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Înregistrare de pași ștearsă.",
       "error": "Nu am putut șterge înregistrarea de pași. Te rugăm să încerci din nou."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Puls în repaus",
     "subtitle": "Urmărește-ți pulsul în repaus de-a lungul timpului",
-    "sourceGarmin": "De la Garmin Connect",
     "chartTitle": "Tendința pulsului în repaus",
     "chartSeries": "Puls în repaus",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "empty": {
       "title": "Încă niciun fel de date despre pulsul în repaus",
       "description": "Pulsul în repaus este înregistrat împreună cu somnul tău. Sincronizează un dispozitiv care îl urmărește pentru a-ți vedea tendința aici."
     },
     "error": {
       "title": "Nu am putut încărca istoricul pulsului tău în repaus",
-      "description": "Ceva nu a mers bine la încărcarea datelor tale despre pulsul în repaus. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea datelor tale despre pulsul în repaus. Te rugăm să încerci din nou."
+    }
+  },
+  "hrv": {
+    "title": "Variabilitatea pulsului",
+    "subtitle": "Urmărește-ți variabilitatea medie nocturnă a pulsului (HRV) de-a lungul timpului",
+    "chartTitle": "Tendința HRV",
+    "chartSeries": "HRV nocturn",
+    "empty": {
+      "title": "Încă niciun fel de date despre HRV",
+      "description": "HRV este înregistrat împreună cu somnul tău. Sincronizează un dispozitiv care îl urmărește pentru a-ți vedea tendința aici."
+    },
+    "error": {
+      "title": "Nu am putut încărca istoricul tău HRV",
+      "description": "Ceva nu a mers bine la încărcarea datelor tale HRV. Te rugăm să încerci din nou."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Urmărește-ți durata și calitatea somnului de-a lungul timpului",
     "logButton": "Înregistrează somnul",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "toggleDetails": "Comută detaliile somnului",
     "chartTitle": "Tendința somnului",
     "chartSleepSeries": "Somn",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Treaz",
       "score": "Scor de somn",
+      "scoredBy": "Punctat de",
       "quality": "Calitate",
       "duration": "Durată",
       "restingHeartRate": "Puls în repaus",
+      "overnightHrv": "HRV nocturn",
+      "overnightHrvSdnn": "HRV nocturn (SDNN)",
       "avgHeartRate": "Puls mediu",
       "minHeartRate": "Puls minim",
       "maxHeartRate": "Puls maxim",
       "skinTempDeviation": "Dev. temp. piele",
+      "skinTemp": "Temp. piele",
       "hrv": "Stare HRV",
       "spo2": "SpO₂ mediu",
       "lowestSpo2": "SpO₂ minim",
@@ -326,7 +310,6 @@
       "rem": "Somn REM",
       "awake": "Treaz",
       "metrics": "Indicatori (opțional)",
-      "sleepScore": "Scor de somn (0–100)",
       "restingHeartRate": "Puls în repaus (bpm)",
       "skinTempDeviation": "Deviație temp. piele (°C)",
       "spo2": "SpO₂ mediu (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Durată",
       "create": "Înregistrează",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Somn înregistrat.",
       "updateSuccess": "Înregistrarea de somn a fost actualizată.",
       "saveError": "Nu am putut salva înregistrarea ta de somn. Te rugăm să încerci din nou.",
@@ -375,8 +356,6 @@
       "minutes": "Minute",
       "hint": "Lasă gol pentru a-ți elimina obiectivul.",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "saveSuccess": "Obiectivul de somn a fost actualizat.",
       "saveError": "Nu am putut actualiza obiectivul tău de somn. Te rugăm să încerci din nou."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nu am putut încărca istoricul somnului tău",
-      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de somn. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de somn. Te rugăm să încerci din nou."
     },
     "delete": {
       "title": "Șterge înregistrarea de somn",
       "body": "Această înregistrare de somn va fi ștearsă definitiv. Această acțiune nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Înregistrare de somn ștearsă.",
       "error": "Nu am putut șterge înregistrarea de somn. Te rugăm să încerci din nou."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Urmărește-ți aportul zilnic de apă de-a lungul timpului",
     "logButton": "Înregistrează apa",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "chartTitle": "Tendința aportului de apă",
     "chartWaterSeries": "Apă",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -431,12 +398,9 @@
       "amountInvalid": "Introdu o cantitate mai mare decât zero.",
       "create": "Înregistrează",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Apă înregistrată.",
       "updateSuccess": "Înregistrarea de apă a fost actualizată.",
-      "saveError": "Nu am putut salva înregistrarea ta de apă. Te rugăm să încerci din nou.",
-      "dayTakenError": "Există deja o înregistrare de apă pentru acea zi. Editeaz-o în loc să adaugi alta."
+      "saveError": "Nu am putut salva înregistrarea ta de apă. Te rugăm să încerci din nou."
     },
     "target": {
       "title": "Setează obiectivul de apă",
@@ -444,8 +408,6 @@
       "amount": "Obiectiv zilnic",
       "hint": "Lasă gol pentru a-ți elimina obiectivul.",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "saveSuccess": "Obiectivul de apă a fost actualizat.",
       "saveError": "Nu am putut actualiza obiectivul tău de apă. Te rugăm să încerci din nou."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Nu am putut încărca istoricul tău de apă",
-      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de apă. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale de apă. Te rugăm să încerci din nou."
     },
     "delete": {
       "title": "Șterge înregistrarea de apă",
       "body": "Această înregistrare de apă va fi ștearsă definitiv. Această acțiune nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Înregistrare de apă ștearsă.",
       "error": "Nu am putut șterge înregistrarea de apă. Te rugăm să încerci din nou."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Frecvență zilnică",
     "chartCountSeries": "Scaune",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -499,6 +450,15 @@
       "dateTime": "Dată și oră",
       "dateTimeRequired": "Te rugăm să alegi o dată și o oră.",
       "bristolType": "Tip de scaun Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Bucăți tari, separate",
+        "type_2": "Bristol 2: În formă de cârnat, cu cocoloașe",
+        "type_3": "Bristol 3: În formă de cârnat, cu crăpături",
+        "type_4": "Bristol 4: Cârnat neted și moale",
+        "type_5": "Bristol 5: Bucăți moi cu margini clare",
+        "type_6": "Bristol 6: Păstos, cu margini neregulate",
+        "type_7": "Bristol 7: Lichid, fără bucăți solide"
+      },
       "color": "Culoare",
       "notes": "Note",
       "none": "Niciunul",
@@ -514,8 +474,6 @@
       },
       "create": "Înregistrează",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Scaun înregistrat.",
       "updateSuccess": "Scaun actualizat.",
       "saveError": "Nu am putut salva înregistrarea ta. Te rugăm să încerci din nou."
@@ -526,8 +484,6 @@
       "count": "Obiectiv pe zi",
       "hint": "Lasă gol pentru a-ți elimina obiectivul.",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "saveSuccess": "Obiectivul de tranzit intestinal a fost actualizat.",
       "saveError": "Nu am putut actualiza obiectivul tău. Te rugăm să încerci din nou."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Nu am putut încărca istoricul tău",
-      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea înregistrărilor tale. Te rugăm să încerci din nou."
     },
     "delete": {
       "title": "Șterge înregistrarea",
       "body": "Această înregistrare va fi ștearsă definitiv. Această acțiune nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Înregistrare ștearsă.",
       "error": "Nu am putut șterge înregistrarea. Te rugăm să încerci din nou."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Începe un post, urmărește-ți progresul și revizuiește-ți istoricul",
     "startButton": "Începe postul",
     "targetButton": "Setează obiectivul",
-    "sourceGarmin": "De la Garmin Connect",
     "active": {
       "title": "Post în desfășurare",
       "started": "Început",
@@ -591,14 +543,6 @@
       "broken": "Întrerupt",
       "cancelled": "Anulat"
     },
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează postul",
       "delete": "Șterge postul"
@@ -619,8 +563,6 @@
       "notes": "Note",
       "create": "Începe",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "createSuccess": "Post început.",
       "updateSuccess": "Sesiunea de post a fost actualizată.",
       "saveError": "Nu am putut salva sesiunea ta de post. Te rugăm să încerci din nou.",
@@ -634,8 +576,6 @@
       "minutes": "Minute",
       "hint": "Lasă ambele goale pentru a-ți elimina obiectivul.",
       "save": "Salvează",
-      "cancel": "Anulează",
-      "close": "Închide",
       "saveSuccess": "Obiectivul de post a fost actualizat.",
       "saveError": "Nu am putut actualiza obiectivul tău de post. Te rugăm să încerci din nou."
     },
@@ -654,8 +594,7 @@
         "body": "Postul se termină acum și este salvat ca anulat. Acțiunea nu poate fi anulată.",
         "confirm": "Anulează postul"
       },
-      "cancel": "Continuă postul",
-      "close": "Închide"
+      "cancel": "Continuă postul"
     },
     "empty": {
       "title": "Încă niciun post",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Nu am putut încărca istoricul tău de post",
-      "description": "Ceva nu a mers bine la încărcarea sesiunilor tale de post. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea sesiunilor tale de post. Te rugăm să încerci din nou."
     },
     "delete": {
       "title": "Șterge sesiunea de post",
       "body": "Această sesiune de post va fi ștearsă definitiv. Această acțiune nu poate fi anulată.",
       "confirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "success": "Sesiune de post ștearsă.",
       "error": "Nu am putut șterge sesiunea de post. Te rugăm să încerci din nou."
+    }
+  },
+  "sources": {
+    "title": "Surse de date",
+    "subtitle": "De unde provin datele tale de sănătate și ce sursă este folosită prima",
+    "listTitle": "Surse",
+    "added": "Adăugată pe {date}",
+    "noKey": "Fără cheie",
+    "count": "{count} sursă | {count} surse | {count} de surse",
+    "save": "Salvează",
+    "saveError": "Nu am putut salva modificarea. Te rugăm să încerci din nou.",
+    "dateTaken": "Ai deja o înregistrare pentru această zi. Editează acea înregistrare.",
+    "label": {
+      "manual": "Introdus în Endurain",
+      "apiKey": "Cheie API {prefix}",
+      "unnamed": "Sursă fără nume"
+    },
+    "rename": {
+      "button": "Redenumește",
+      "title": "Redenumește sursa de date",
+      "description": "Dă acestei surse un nume pe care îl recunoști.",
+      "name": "Nume",
+      "hint": "Lasă gol pentru a afișa cheia API.",
+      "hintApp": "Lasă gol pentru a afișa numele aplicației.",
+      "success": "Sursa de date a fost redenumită."
+    },
+    "changeKey": {
+      "button": "Schimbă cheia",
+      "title": "Schimbă cheia API",
+      "description": "Înregistrările scrise cu cheia aleasă aparțin de acum acestei surse. O cheie folosită de altă sursă se mută la aceasta.",
+      "descriptionOrigin": "Înregistrările din {origin} scrise cu cheia aleasă aparțin de acum acestei surse. O cheie folosită de altă sursă {origin} trece la aceasta.",
+      "key": "Cheie API",
+      "success": "Cheia API a fost schimbată."
+    },
+    "priority": {
+      "title": "Ordinea surselor",
+      "explanation": "Când o zi are date din mai multe surse, se folosește prima sursă cu date. Schimbarea ordinii modifică și zilele trecute.",
+      "moveUp": "Mută în sus: {source}",
+      "moveDown": "Mută în jos: {source}",
+      "success": "Ordinea surselor a fost salvată."
+    },
+    "error": {
+      "title": "Nu am putut încărca sursele tale de date",
+      "description": "Ceva nu a mers bine la încărcarea surselor tale de date. Te rugăm să încerci din nou."
     }
   }
 }

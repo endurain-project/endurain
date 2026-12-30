@@ -5,14 +5,15 @@
     "label": "Iestatījumu sadaļas",
     "account": "Konts",
     "administration": "Administrēšana",
-    "profile": "Mans profils",
-    "goals": "Mani mērķi",
+    "profile": "Profils",
+    "goals": "Mērķi un sērija",
     "security": "Drošība",
     "integrations": "Integrācijas",
     "import": "Imports",
     "users": "Lietotāji",
     "idp": "Identitātes pakalpojumu sniedzēji",
-    "server": "Servera iestatījumi"
+    "server": "Servera iestatījumi",
+    "adminConsole": "Administrēšanas konsole"
   },
   "users": {
     "title": "Lietotāji",
@@ -43,8 +44,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt lietotājus",
-      "description": "Ielādējot lietotājus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot lietotājus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "empty": {
       "title": "Vēl nav lietotāju",
@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Mārciņas (lb)",
       "height": "Augums",
       "heightInvalid": "Augumam jābūt no 50 līdz 272 cm",
-      "maxHeartRateInvalid": "Maksimālajam sirdsdarbības ātrumam jābūt no 30 līdz 250 sitieniem minūtē",
       "feetInvalid": "Pēdām jābūt no 0 līdz 10",
       "inchesInvalid": "Collām jābūt no 0 līdz 11",
-      "maxHeartRate": "Maks. sirdsdarbība",
       "currency": "Valūta",
       "currencies": {
         "euro": "Eiro",
@@ -140,6 +138,9 @@
         "pound": "Mārciņa"
       },
       "firstDayOfWeek": "Nedēļas pirmā diena",
+      "dateFormat": "Datuma formāts",
+      "timeFormat": "Laika formāts",
+      "formatAutomatic": "Pēc valodas",
       "timezone": "Laika josla",
       "timezoneNotSet": "Nav iestatīts",
       "timezoneUseBrowser": "Izmantot mana pārlūka laika joslu ({timezone})",
@@ -163,8 +164,6 @@
       "requiredField": "Obligāts lauks",
       "create": "Pievienot lietotāju",
       "save": "Saglabāt izmaiņas",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Lietotājs pievienots",
       "updateSuccess": "Lietotājs atjaunināts",
       "conflict": "Šis lietotājvārds vai e-pasts jau tiek izmantots",
@@ -180,8 +179,6 @@
       "title": "Dzēst lietotāju",
       "body": "Vai tiešām vēlaties dzēst \"{name}\"? Šo nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Lietotājs dzēsts",
       "error": "Neizdevās dzēst lietotāju. Lūdzu, mēģiniet vēlreiz.",
       "failed": "Neizdevās izdzēst lietotāju. Konts paliek deaktivizēts; lai mēģinātu vēlreiz, izdzēsiet to atkārtoti."
@@ -193,10 +190,10 @@
       "notFoundDescription": "Šis konts, iespējams, ir dzēsts",
       "securityTitle": "Drošība",
       "securitySubtitle": "Pārvaldiet šī konta pieteikšanos",
+      "ownSecurityManagedIn": "Jūsu parole un divfaktoru autentifikācija tiek mainīta drošības iestatījumos.",
       "error": {
         "title": "Neizdevās ielādēt lietotāju",
-        "description": "Ielādējot šo lietotāju, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-        "retry": "Mēģināt vēlreiz"
+        "description": "Ielādējot šo lietotāju, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
       }
     },
     "password": {
@@ -207,8 +204,6 @@
       "confirmLabel": "Apstiprināt jauno paroli",
       "required": "Parole ir obligāta",
       "submit": "Atiestatīt paroli",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Parole atjaunināta",
       "error": "Neizdevās atjaunināt paroli. Lūdzu, mēģiniet vēlreiz."
     },
@@ -235,9 +230,9 @@
       "subtitle": "Ierīces, kas pašlaik ir pieteiktas šajā kontā",
       "empty": "Nav aktīvu sesiju",
       "error": "Neizdevās ielādēt sesijas",
-      "retry": "Mēģināt vēlreiz",
       "lastActive": "Pēdējoreiz aktīvs {date}",
       "viaApp": "Pierakstīšanās, izmantojot lietotni: {address}",
+      "unknownApp": "Nezināma lietotne",
       "current": "Pašreizējā sesija",
       "revokeOthers": "Atsaukt citas sesijas",
       "revokeOthersTitle": "Atsaukt citas sesijas",
@@ -257,8 +252,6 @@
       "subtitle": "Komentāri, ko šis lietotājs atstājis aktivitātēm",
       "empty": "Šim lietotājam nav komentāru",
       "error": "Neizdevās ielādēt komentārus",
-      "retry": "Mēģināt vēlreiz",
-      "loadMore": "Ielādēt vairāk",
       "viewActivity": "Skatīt aktivitāti",
       "delete": "Dzēst komentāru",
       "deleteTitle": "Dzēst komentāru",
@@ -271,7 +264,6 @@
       "title": "API atslēgas",
       "subtitle": "API atslēgas, ko šis lietotājs izveidojis skriptiem un trešo pušu rīkiem",
       "error": "Neizdevās ielādēt API atslēgas",
-      "retry": "Mēģināt vēlreiz",
       "empty": "Šim lietotājam nav API atslēgu",
       "revoke": "Atsaukt",
       "revokeTitle": "Atsaukt šo API atslēgu?",
@@ -293,8 +285,6 @@
       "removeTitle": "Noņemt fotoattēlu",
       "removeBody": "Noņemt lietotāja {username} profila fotoattēlu? Šo nevar atsaukt.",
       "removeConfirm": "Noņemt fotoattēlu",
-      "removeCancel": "Atcelt",
-      "removeClose": "Aizvērt",
       "invalid": "Izvēlieties attēlu, kas mazāks par 10 MB",
       "uploadSuccess": "Fotoattēls atjaunināts",
       "uploadError": "Neizdevās augšupielādēt fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
@@ -313,24 +303,19 @@
       "rejectError": "Neizdevās noraidīt reģistrāciju. Lūdzu, mēģiniet vēlreiz.",
       "rejectTitle": "Noraidīt reģistrāciju",
       "rejectBody": "Noraidīt un dzēst lietotāja {username} kontu, kas gaida apstiprinājumu? Šo nevar atsaukt.",
-      "rejectConfirm": "Noraidīt reģistrāciju",
-      "rejectCancel": "Atcelt",
-      "rejectClose": "Aizvērt"
+      "rejectConfirm": "Noraidīt reģistrāciju"
     },
     "identityProviders": {
       "title": "Identitātes pakalpojumu sniedzēji",
       "subtitle": "Ar šo lietotāju saistītie vienotās pieteikšanās konti",
       "empty": "Nav saistītu identitātes pakalpojumu sniedzēju",
       "error": "Neizdevās ielādēt identitātes pakalpojumu sniedzējus",
-      "retry": "Mēģināt vēlreiz",
       "linkedAt": "Saistīts {date}",
       "unknownProvider": "Identitātes pakalpojumu sniedzējs",
       "unlink": "Atsaistīt pakalpojumu sniedzēju",
       "unlinkTitle": "Atsaistīt pakalpojumu sniedzēju",
       "unlinkBody": "Atsaistīt {provider} no šī konta? Lietotājs vairs nevarēs ar to pieteikties.",
       "unlinkConfirm": "Atsaistīt",
-      "unlinkCancel": "Atcelt",
-      "unlinkClose": "Aizvērt",
       "unlinkSuccess": "Identitātes pakalpojumu sniedzējs atsaistīts",
       "unlinkError": "Neizdevās atsaistīt pakalpojumu sniedzēju. Lūdzu, mēģiniet vēlreiz.",
       "unlinkLastError": "Šī ir lietotāja vienīgā pieteikšanās metode. Vispirms iestatiet paroli, pēc tam atsaistiet."
@@ -366,13 +351,11 @@
       "title": "Pamest lapu bez saglabāšanas?",
       "description": "Jums ir nesaglabātas izmaiņas. Ja pametīsiet šo lapu, tās tiks zaudētas.",
       "confirm": "Pamest bez saglabāšanas",
-      "stay": "Palikt lapā",
-      "close": "Aizvērt"
+      "stay": "Palikt lapā"
     },
     "loadError": {
       "title": "Neizdevās ielādēt servera iestatījumus",
-      "description": "Ielādējot servera iestatījumus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot servera iestatījumus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "general": {
       "title": "Vispārīgi",
@@ -437,6 +420,19 @@
         "none": "Neviens oriģinālais fails netiek glabāts. Jau saglabātie faili tiek izdzēsti nākamajā ikdienas izpildē, un dzēšanu nevar atsaukt."
       }
     },
+    "bulkImport": {
+      "folderScan": "Katru stundu importēt jaunos failus no lietotāju importa mapēm",
+      "folderScanHint": "Aktivitāšu faili, ko lietotāji ievieto savā lielapjoma importa mapē serverī, tiek importēti automātiski un pēc tam izņemti no mapes."
+    },
+    "activityPhotos": {
+      "title": "Aktivitāšu fotoattēli",
+      "webp": "Glabāt aktivitāšu fotoattēlus WebP formātā",
+      "webpHint": "WebP fotoattēli aizņem mazāk vietas. Jaunie fotoattēli tiek glabāti WebP formātā, bet jau saglabātie tiek pārveidoti fonā ar nelielu kvalitātes zudumu, un to oriģinālie faili tiek izdzēsti. To nevar atsaukt.",
+      "webpEnabledHint": "Aktivitāšu fotoattēli tiek glabāti WebP formātā. To nevar izslēgt, jo pēc fotoattēlu pārveidošanas oriģinālie faili tiek izdzēsti.",
+      "webpConfirmTitle": "Vai glabāt aktivitāšu fotoattēlus WebP formātā?",
+      "webpConfirmDescription": "Kad saglabāsiet iestatījumus, visi visu lietotāju aktivitāšu fotoattēli tiks pārveidoti WebP formātā un to oriģinālie faili tiks izdzēsti. Atpakaļceļa nav: to vairs nevar izslēgt, un oriģinālos failus nevar atgūt.",
+      "webpConfirm": "Ieslēgt"
+    },
     "signup": {
       "title": "Reģistrācija",
       "enabled": "Atļaut jaunu lietotāju reģistrāciju",
@@ -460,6 +456,10 @@
       "userInfo": "Rādīt lietotāja informāciju publiskās saitēs",
       "userInfoWarning": "Publiskās saites atklās aktivitātes īpašnieka vārdu un profila fotoattēlu"
     },
+    "privacyDefaults": {
+      "title": "Jauno kontu privātuma noklusējumi",
+      "subtitle": "Privātuma iestatījumi, ar kuriem sāk katrs jauns konts. Esošie konti saglabā savus, un katrs lietotājs var mainīt savējos."
+    },
     "maps": {
       "title": "Kartes",
       "template": "Flīžu servera priekšiestatījums",
@@ -467,9 +467,9 @@
       "apiKeyBackendWarning": "Šim priekšiestatījumam nepieciešama API atslēga, kas konfigurēta aizmugursistēmā",
       "apiKeyFrontendWarning": "Šim priekšiestatījumam nepieciešama API atslēga, kas konfigurēta priekšpusē",
       "url": "Flīžu servera URL",
-      "urlHint": "Jāizmanto https un jāiekļauj z, x un y flīžu vietturi",
+      "urlHint": "Jāizmanto https un vai nu jāiekļauj z, x un y flīžu vietturi, vai jānorāda MapLibre stils (.json)",
       "urlRequired": "Flīžu servera URL ir obligāts",
-      "urlInvalid": "URL jāiekļauj z, x un y flīžu vietturi",
+      "urlInvalid": "URL jāiekļauj z, x un y flīžu vietturi vai jānorāda MapLibre stils (.json)",
       "attribution": "Atsauce",
       "apiKey": "Flīžu servera API atslēga",
       "apiKeyWarning": "API atslēga tiek glabāta šifrēta. Atstājiet tukšu, ja jūsu flīžu serverim tā nav nepieciešama.",
@@ -487,6 +487,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Resursdators",
       "hostHint": "Resursdatora nosaukums ar neobligātu portu, bez shēmas. Resursdatoram privātā tīklā jābūt norādītam SSRF_ALLOWED_HOSTS.",
+      "path": "Ceļš",
+      "pathHint": "Tas, kas ir pirms /reverse, piemēram, /v1/photon. Atstājiet tukšu, ja tā nav.",
+      "pathInvalid": "Starp slīpsvītrām izmantojiet burtus, ciparus un - . _ ~.",
       "useHttps": "Savienoties, izmantojot HTTPS",
       "rateLimit": "Pieprasījumi sekundē",
       "rateLimitHint": "0 izslēdz ierobežošanu. Publiskajiem Nominatim un Photon pakalpojumiem atstājiet 1.",
@@ -494,7 +497,13 @@
       "apiKey": "API atslēga",
       "apiKeyStored": "Atslēga ir saglabāta. Atstājiet tukšu, lai to paturētu.",
       "apiKeyRemove": "Noņemt saglabāto API atslēgu",
-      "apiKeyRequired": "geocode.maps.co ir nepieciešama API atslēga."
+      "apiKeyRequired": "geocode.maps.co ir nepieciešama API atslēga.",
+      "apiKeyReenter": "Saglabātā atslēga nav ievadīta šiem iestatījumiem. Ievadiet API atslēgu vēlreiz vai noņemiet to.",
+      "apiKeyNeedsHttps": "API atslēgu var nosūtīt tikai, izmantojot HTTPS.",
+      "apiKeyHeader": "API atslēgas galvene",
+      "apiKeyHeaderHint": "Galvene, no kuras pakalpojums nolasa atslēgu, piemēram, X-Api-Key.",
+      "apiKeyHeaderInvalid": "Ievadiet derīgu galvenes nosaukumu.",
+      "apiKeyHeaderRequired": "Ievadiet galveni, kurā tiek nosūtīta atslēga."
     },
     "photo": {
       "title": "Pieteikšanās fotoattēls",
@@ -503,15 +512,13 @@
       "add": "Augšupielādēt pieteikšanās fotoattēlu",
       "replace": "Aizstāt pieteikšanās fotoattēlu",
       "delete": "Noņemt pieteikšanās fotoattēlu",
-      "invalidType": "Lūdzu, izvēlieties PNG attēlu.",
+      "invalidType": "Lūdzu, izvēlieties attēla failu.",
       "uploadSuccess": "Pieteikšanās fotoattēls atjaunināts",
       "uploadError": "Neizdevās augšupielādēt pieteikšanās fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
       "deleteTitle": "Noņemt pieteikšanās fotoattēlu",
       "deleteConfirm": "Noņemt pielāgoto pieteikšanās fotoattēlu? Tiks izmantots noklusējuma attēls.",
       "deleteSuccess": "Pieteikšanās fotoattēls noņemts",
-      "deleteError": "Neizdevās noņemt pieteikšanās fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
-      "cancel": "Atcelt",
-      "close": "Aizvērt"
+      "deleteError": "Neizdevās noņemt pieteikšanās fotoattēlu. Lūdzu, mēģiniet vēlreiz."
     },
     "logs": {
       "title": "Servera žurnāli",
@@ -541,7 +548,6 @@
       "configured": "E-pasts ir konfigurēts.",
       "notConfigured": "E-pasts nav konfigurēts:",
       "send": "Nosūtīt testa e-pastu",
-      "sending": "Sūta…",
       "sendHint": "Testa e-pasts tiek nosūtīts uz jūsu pašu adresi.",
       "sent": "Testa e-pasts nosūtīts",
       "failed": "Testa e-pastu neizdevās nosūtīt",
@@ -590,8 +596,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt identitātes pakalpojumu sniedzējus",
-      "description": "Ielādējot pakalpojumu sniedzējus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot pakalpojumu sniedzējus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "empty": {
       "title": "Vēl nav identitātes pakalpojumu sniedzēju",
@@ -610,8 +615,6 @@
       "description": "Konfigurējiet ārēju pakalpojumu sniedzēju vienotai pieteikšanās",
       "create": "Pievienot pakalpojumu sniedzēju",
       "save": "Saglabāt izmaiņas",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "template": "Sākt no priekšiestatījuma",
       "templateCustom": "Pielāgots (bez priekšiestatījuma)",
       "name": "Nosaukums",
@@ -675,10 +678,9 @@
     }
   },
   "goals": {
-    "title": "Mani mērķi",
-    "subtitle": "Iestatiet mērķus savām aktivitātēm un izsekojiet savu progresu",
+    "title": "Mērķi un sērija",
+    "subtitle": "Iestatiet mērķus savām aktivitātēm, izsekojiet savu progresu un izvēlieties, kas uztur jūsu nedēļas sēriju",
     "buttonAdd": "Pievienot mērķi",
-    "count": "Kopā ir {count} mērķi: | Kopā ir {count} mērķis: | Kopā ir {count} mērķi:",
     "filters": "Filtri",
     "filter": {
       "all": "Visi",
@@ -713,13 +715,14 @@
       "duration": "Ilgums"
     },
     "list": {
+      "title": "Mērķi",
+      "subtitle": "Dienas, nedēļas, mēneša vai gada mērķi jūsu aktivitātēm",
       "edit": "Rediģēt mērķi {name}",
       "delete": "Dzēst mērķi {name}"
     },
     "error": {
       "title": "Neizdevās ielādēt mērķus",
-      "description": "Ielādējot jūsu mērķus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu mērķus, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "empty": {
       "title": "Vēl nav mērķu",
@@ -729,8 +732,6 @@
       "title": "Dzēst mērķi",
       "body": "Vai tiešām vēlaties dzēst šo mērķi? Šo nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Mērķis dzēsts",
       "error": "Neizdevās dzēst mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -741,8 +742,6 @@
       "description": "Iestatiet mērķi aktivitātei atkārtotā periodā",
       "create": "Pievienot mērķi",
       "save": "Saglabāt izmaiņas",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "interval": "Intervāls",
       "activityType": "Aktivitātes veids",
       "metric": "Mērķa veids",
@@ -751,14 +750,35 @@
       "createSuccess": "Mērķis pievienots",
       "updateSuccess": "Mērķis atjaunināts",
       "saveError": "Neizdevās saglabāt mērķi. Lūdzu, mēģiniet vēlreiz."
+    },
+    "streak": {
+      "title": "Nedēļas sērija",
+      "subtitle": "Saglabājiet sēriju, katru nedēļu sasniedzot savu mērķi. Nedēļas sākas ar jūsu profilā norādīto nedēļas pirmo dienu.",
+      "enabled": "Izsekot manu nedēļas sēriju",
+      "targetUnit": "Kas tiek skaitīts",
+      "days": {
+        "label": "Aktīvas dienas",
+        "perWeek": "Aktīvas dienas nedēļā",
+        "hint": "Dienas ar vismaz vienu aktivitāti. Divas aktivitātes vienā dienā tiek skaitītas kā viena diena."
+      },
+      "activities": {
+        "label": "Aktivitātes",
+        "perWeek": "Aktivitātes nedēļā",
+        "hint": "Tiek skaitīta katra aktivitāte, arī vairākas vienā dienā. Multisporta aktivitāte tiek skaitīta kā viena."
+      },
+      "targetInvalid": "Ievadiet veselu skaitli no 1 līdz {max}.",
+      "allTypes": "Skaitīt visus aktivitāšu veidus",
+      "typesLegend": "Aktivitāšu veidi, kas tiek skaitīti (atlasīti: {count})",
+      "typesRequired": "Atlasiet vismaz vienu aktivitātes veidu vai skaitiet visus veidus.",
+      "save": "Saglabāt sērijas iestatījumus",
+      "saveSuccess": "Sērijas iestatījumi saglabāti",
+      "saveError": "Neizdevās saglabāt sērijas iestatījumus. Lūdzu, mēģiniet vēlreiz.",
+      "loadError": "Neizdevās ielādēt sērijas iestatījumus"
     }
   },
   "security": {
     "title": "Drošība",
     "subtitle": "Pārvaldiet savu paroli, divfaktoru autentifikāciju un aktīvās sesijas",
-    "retry": "Mēģināt vēlreiz",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "showPassword": "Rādīt paroli",
     "hidePassword": "Slēpt paroli",
     "mfaCode": "Autentifikācijas kods",
@@ -836,6 +856,7 @@
       "current": "Šī ierīce",
       "lastActive": "Pēdējoreiz aktīvs {date}",
       "viaApp": "Pierakstīšanās, izmantojot lietotni: {address}",
+      "unknownApp": "Nezināma lietotne",
       "revoke": "Izrakstīt šo sesiju",
       "revokeTitle": "Izrakstīt šo sesiju?",
       "revokeBody": "Šī ierīce tiks izrakstīta, un tai būs jāpiesakās vēlreiz.",
@@ -955,6 +976,7 @@
       "empty": "Jums vēl nav neviena API atslēgas.",
       "name": "Nosaukums",
       "namePlaceholder": "piem., Garmin augšupielādes skripts",
+      "nameHint": "Tiek rādīts pie aktivitātēm un veselības datiem, kas nosūtīti ar šo atslēgu.",
       "scopes": "Atļaujas",
       "scopesHint": "Izvēlieties, ko šī atslēga drīkst darīt. Nepieciešama vismaz viena.",
       "scopeGroups": {
@@ -964,6 +986,7 @@
         "gears": "Aprīkojums",
         "health": "Veselība",
         "healthTargets": "Veselības mērķi",
+        "training": "Treniņi",
         "notifications": "Paziņojumi",
         "users": "Lietotāji"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Rakstīt veselības datus",
         "healthTargetsRead": "Lasīt veselības mērķus",
         "healthTargetsWrite": "Mainīt veselības mērķus",
+        "trainingRead": "Lasīt treniņu sliekšņus",
+        "trainingWrite": "Mainīt treniņu sliekšņus",
         "notificationsRead": "Lasīt paziņojumus",
         "notificationsWrite": "Pārvaldīt paziņojumus",
         "usersRead": "Meklēt citu lietotāju publiskos profilus"
@@ -1045,9 +1070,6 @@
   "integrations": {
     "title": "Integrācijas",
     "subtitle": "Savienojiet Strava un Garmin Connect, lai importētu savas aktivitātes un inventāru",
-    "retry": "Mēģināt vēlreiz",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "connect": "Savienot",
     "connected": "Savienots",
     "options": "Opcijas",
@@ -1067,7 +1089,7 @@
       "days": "Dienu skaits",
       "startDate": "Sākuma datums",
       "endDate": "Beigu datums",
-      "rangeTooLong": "Izvēlieties periodu līdz {count} dienām. | Izvēlieties periodu līdz {count} dienai. | Izvēlieties periodu līdz {count} dienām."
+      "startBeforeFloor": "Izvēlieties sākuma datumu no {date} vai vēlāku."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1105,7 @@
       "scopeError": "Strava nesaņēma visas Endurain nepieciešamās atļaujas. Pievienojieties vēlreiz un atstājiet visas atļaujas atzīmētas.",
       "completing": "Notiek Strava savienojuma pabeigšana…",
       "linkSuccess": "Strava savienots",
+      "linkBusy": "Strava joprojām savienojas vai atvienojas. Savienojieties vēlreiz, kad tas būs pabeigts.",
       "retrieveActivitiesTitle": "Iegūt Strava aktivitātes",
       "retrievingActivities": "Notiek jūsu Strava aktivitāšu iegūšana fonā…",
       "retrieveActivitiesError": "Neizdevās sākt Strava aktivitāšu iegūšanu. Lūdzu, mēģiniet vēlreiz.",
@@ -1092,6 +1115,8 @@
       "unlinkBody": "Endurain pārtrauks importēšanu no Strava un izdzēsīs no Strava sinhronizētās aktivitātes un aprīkojumu. Aktivitātes no citiem avotiem, tostarp augšupielādētie Strava eksporta faili, tiks saglabātas.",
       "unlinkSuccess": "Strava atvienots",
       "unlinkError": "Neizdevās atvienot Strava. Lūdzu, mēģiniet vēlreiz.",
+      "unlinkRateLimited": "Strava pašlaik ierobežo pieprasījumus. Atvienošana turpināsies automātiski {time}.",
+      "unlinkAlreadyRunning": "Strava jau tiek atvienota, un tas beigsies automātiski.",
       "revokedNotice": "Piekļuve Strava beidzās {revokedAt}. Ar Strava sinhronizētās aktivitātes un aprīkojums tiks dzēsti {deletionAt}, ja nepievienosies atkārtoti."
     },
     "garmin": {
@@ -1110,6 +1135,22 @@
       "invalidCredentials": "Jūsu Garmin Connect lietotājvārds vai parole ir nepareizs.",
       "linkError": "Neizdevās savienoties ar Garmin Connect. Lūdzu, mēģiniet vēlreiz.",
       "mfaError": "Neizdevās iesniegt kodu. Lūdzu, mēģiniet vēlreiz.",
+      "methodApiKey": "Personiskā API atslēga (ieteicams)",
+      "methodPassword": "Lietotājvārds un parole",
+      "apiKey": "Personiskā API atslēga",
+      "apiKeyStepOpen": "Atveriet lapu Personal API Token pakalpojumā Garmin Connect",
+      "apiKeyStepOpenCn": "Atveriet to pašu lapu Personal API Token vietnē connect.garmin.cn",
+      "apiKeyStepCreate": "Izveidojiet atslēgu, pieņemiet noteikumus un izvēlieties, cik ilgi tā derēs.",
+      "apiKeyStepCopy": "Nokopējiet atslēgu (Garmin to parāda tikai vienu reizi) un ielīmējiet zemāk.",
+      "apiKeyNoteStored": "Jūsu atslēga tiek glabāta šifrēta.",
+      "apiKeyNoteExpiry": "Kad atslēgas derīgums beigsies, Endurain atvienos Garmin Connect un jūs informēs. Pievienojiet vēlreiz ar jaunu atslēgu.",
+      "apiKeyNoteUnavailable": "Aprīkojums, miega stadijas un ādas temperatūra netiek sinhronizēti ar personisko API atslēgu.",
+      "invalidApiKey": "Garmin Connect noraidīja šo personisko API atslēgu. Pārbaudiet, vai nokopējāt to pilnībā un vai tās derīgums nav beidzies.",
+      "apiKeyInvalidCharacters": "Atslēgā drīkst būt tikai redzami ASCII rakstzīmes bez atstarpēm. Pārbaudiet, vai to nokopējāt pareizi.",
+      "tooManyRequests": "Garmin Connect šobrīd ierobežo pieprasījumus. Lūdzu, mēģiniet vēlreiz pēc dažām minūtēm.",
+      "linkedWithApiKey": "Pievienots ar personisko API atslēgu",
+      "linkedWithPassword": "Pievienots ar lietotājvārdu un paroli",
+      "unavailableWithKey": "Aprīkojums, miega stadijas un ādas temperatūra nav pieejami ar personisko API atslēgu.",
       "retrieveActivitiesTitle": "Iegūt Garmin Connect aktivitātes",
       "retrievingActivities": "Notiek jūsu Garmin Connect aktivitāšu iegūšana fonā…",
       "retrieveActivitiesError": "Neizdevās sākt Garmin Connect aktivitāšu iegūšanu. Lūdzu, mēģiniet vēlreiz.",
@@ -1126,57 +1167,148 @@
     },
     "retrieveFinished": "Jūsu datu iegūšana no {provider} ir pabeigta.",
     "retrieveFailed": "Neizdevās iegūt jūsu datus no {provider}. Lūdzu, mēģiniet vēlreiz.",
-    "retrieveAlreadyRunning": "Datu iegūšana no {provider} jau notiek. Jūs saņemsiet paziņojumu, kad tā beigsies."
+    "retrieveAlreadyRunning": "Datu iegūšana no {provider} jau notiek. Jūs saņemsiet paziņojumu, kad tā beigsies.",
+    "retrieveRateLimited": "{provider} pašlaik ierobežo pieprasījumus. Datu iegūšana turpināsies automātiski {time}.",
+    "rangeSyncActivities": "Tiek iegūtas aktivitātes no {start} līdz {end}…",
+    "rangeSyncHealth": "Tiek iegūti veselības dati no {start} līdz {end}…",
+    "rangeSyncRateLimited": "Tiek gaidīts {provider} pieprasījumu ierobežojums; turpināsies {time}"
   },
   "import": {
     "title": "Imports",
     "subtitle": "Importējiet aktivitātes un inventāru no failiem, Strava lielapjoma eksporta vai Garmin datu eksporta",
-    "beta": "Beta",
+    "menu": "Importēt",
+    "activitiesUpload": "Importēt aktivitātes (augšupielādēt ZIP)",
+    "activitiesFolder": "Importēt aktivitātes (servera mape)",
     "bulk": {
       "title": "Lielapjoma imports",
       "subtitle": "Importējiet aktivitāšu failus, kas ievietoti servera lielapjoma importa mapē",
-      "uploadButton": "Augšupielādēt ZIP",
-      "folderButton": "Importēt no mapes",
       "started": "Notiek aktivitāšu importēšana fonā…",
       "alreadyRunning": "Masveida imports jau darbojas. Uzgaidiet, līdz tas beigsies.",
-      "error": "Neizdevās sākt importu. Lūdzu, mēģiniet vēlreiz."
+      "error": "Neizdevās sākt importu. Lūdzu, mēģiniet vēlreiz.",
+      "startError": {
+        "tooLarge": "ZIP fails ir pārāk liels augšupielādei. Ievietojiet eksportu savā mapē serverī un importējiet no mapes.",
+        "refusedArchive": "ZIP fails tika noraidīts: tas var būt bojāts vai nedrošs. Pārbaudiet to un mēģiniet vēlreiz.",
+        "noImportableFiles": "Nav aktivitāšu failu, ko importēt.",
+        "missingManifest": "Tas nav pilns Strava eksports: trūkst activities.csv.",
+        "exportInFolder": "Eksports ir mapē ZIP failā. Iepakojiet eksporta saturu (activities.csv un mapi activities), nevis mapi, kurā tas atrodas."
+      }
     },
     "strava": {
       "title": "Strava imports",
-      "subtitle": "Importējiet no Strava lielapjoma eksporta, kas ievietots servera strava-import mapē",
-      "import": "Importēt",
+      "subtitle": "Importējiet Strava lielapjoma eksporta aktivitātes, fotoattēlus un inventāru no ZIP vai servera mapes",
       "activities": "Importēt aktivitātes",
+      "everythingUpload": "Importēt visu (augšupielādēt ZIP)",
+      "everythingFolder": "Importēt visu (servera mape)",
       "bikes": "Importēt velosipēdus",
       "shoes": "Importēt apavus",
-      "activitiesQueued": "Strava aktivitātes ievietotas rindā importēšanai; statusu skatiet žurnālos…",
-      "activitiesError": "Neizdevās ievietot rindā Strava aktivitāšu importu. Lūdzu, mēģiniet vēlreiz.",
-      "bikesSuccess": "Strava velosipēdi importēti",
+      "components": "Importēt komponentes",
+      "activitiesQueued": "Strava eksports ir ievietots importēšanas rindā. Varat pamest šo lapu; imports turpinās fonā.",
+      "activitiesError": "Neizdevās ievietot rindā Strava eksporta importu. Lūdzu, mēģiniet vēlreiz.",
+      "bikesSuccess": "Strava velosipēdi importēti: izveidots {imported}, izlaists {skipped}",
       "bikesError": "Neizdevās importēt Strava velosipēdus. Lūdzu, mēģiniet vēlreiz.",
-      "shoesSuccess": "Strava apavi importēti",
+      "shoesSuccess": "Strava apavi importēti: izveidots {imported}, izlaists {skipped}",
       "shoesError": "Neizdevās importēt Strava apavus. Lūdzu, mēģiniet vēlreiz.",
-      "activitiesUpload": "Importēt aktivitātes (augšupielādēt ZIP)",
-      "activitiesFolder": "Importēt aktivitātes (servera mape)"
+      "componentsSuccess": "Strava komponentes importētas: izveidots {imported}, izlaists {skipped}",
+      "componentsError": "Neizdevās importēt Strava komponentes. Lūdzu, mēģiniet vēlreiz.",
+      "privacyNotice": "Strava privātuma zonas un atsevišķu aktivitāšu redzamība netiek importētas. Importētās aktivitātes izmanto jūsu noklusējuma Endurain privātuma iestatījumus.",
+      "privacyNoticeLink": "Pārskatīt privātuma iestatījumus"
     },
     "garmin": {
       "title": "Garmin imports",
-      "subtitle": "Importējiet Garmin datu eksportu ar nosaukumiem no Garmin Connect: atarhivējiet tajā esošos UploadedFiles ZIP failus, pēc tam augšupielādējiet ZIP vai izmantojiet savu mapi serverī"
+      "subtitle": "Importējiet Garmin datu eksporta aktivitātes, aprīkojumu un veselības vēsturi no tā ZIP vai savas mapes serverī",
+      "upload": "Importēt aktivitātes, inventāru un veselības vēsturi (augšupielādēt ZIP)",
+      "folder": "Importēt aktivitātes, inventāru un veselības vēsturi (servera mape)",
+      "startError": {
+        "missingManifest": "Tas nav Garmin datu eksports: tajā nav ne summarizedActivities.json, ne veselības failu."
+      },
+      "failure": {
+        "missing_manifest": "Imports neizdevās: eksportā nav ne summarizedActivities.json, ne veselības failu.",
+        "invalid_gear_file": "Imports neizdevās: eksporta failu gear.json neizdevās nolasīt, tāpēc nekas netika importēts."
+      }
     },
     "job": {
       "preparing": "Tiek sagatavots imports…",
       "progress": "Importēti {done} no {total} failiem (neizdevās {failed})… | Importēts {done} no {total} faila (neizdevās {failed})… | Importēti {done} no {total} failiem (neizdevās {failed})…",
       "finished": "Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}. | Imports pabeigts: importēts {done} no {total} faila, neizdevās {failed}. | Imports pabeigts: importēti {done} no {total} failiem, neizdevās {failed}.",
+      "finishedWithoutActivities": "Imports pabeigts. Tajā nebija aktivitāšu.",
+      "alreadyPresent": "Jau esošie: {skipped}.",
+      "leftOut": "Izlaistie faili bez aktivitātes, piemēram, novērošanas dati: {count}.",
+      "rowsUnmatched": "Rindas, kuras neizdevās piesaistīt multisporta aktivitātes posmam: {count}.",
+      "gear": "Inventārs: izveidots {created}, izlaists {skipped}.",
+      "components": "Komponenti: izveidots {created}, izlaists {skipped}.",
+      "health": "{kind} – pievienotas dienas: {created}, papildinātas: {updated}, jau ir: {unchanged}, izlaistas: {skipped}.",
+      "healthFilesFailed": "Veselības faili, kurus neizdevās nolasīt: {count}.",
+      "failedFiles": "Faili, kas neizdevās:",
+      "failedReason": {
+        "unsupported_format": "Šis faila veids netiek atbalstīts",
+        "invalid_file": "Bojāts vai satur nederīgas vērtības",
+        "no_activities_found": "Šajā failā nav ierakstītas aktivitātes",
+        "processing_failed": "Importējot radās kļūda"
+      },
+      "failedFilesMore": "…un vēl {count}",
       "failed": "Importu neizdevās pabeigt.",
       "failure": {
         "unsupported_format": "Imports neizdevās: failu formāts netiek atbalstīts.",
         "invalid_file": "Imports neizdevās: fails nav derīgs.",
+        "missing_manifest": "Imports neizdevās: eksportā nav activities.csv.",
+        "unknown_export_layout": "Imports neizdevās: Endurain neatpazīst eksporta faila activities.csv kolonnas.",
+        "invalid_gear_file": "Imports neizdevās: eksporta failu bikes.csv, shoes.csv vai components.csv neizdevās nolasīt, tāpēc nekas netika importēts.",
         "no_activities_found": "Imports neizdevās: aktivitātes netika atrastas.",
         "processing_failed": "Imports neizdevās failu apstrādes laikā.",
         "provider_unavailable": "Imports neizdevās: pakalpojuma sniedzējs nav pieejams. Mēģiniet vēlāk."
       }
+    },
+    "history": {
+      "title": "Iepriekšējie importi",
+      "subtitle": "Skatiet, ko katrs imports pievienoja, un atsauciet to.",
+      "empty": "Importu vēl nav",
+      "error": "Neizdevās ielādēt jūsu importus.",
+      "running": "Notiek",
+      "failed": "Neizdevās",
+      "filesFailed": "Neizdevās: {count}",
+      "source": {
+        "generic": "Aktivitāšu faili",
+        "strava": "Strava eksports",
+        "garmin": "Garmin eksports"
+      },
+      "kind": {
+        "activity": "Aktivitāte",
+        "gear": "Inventārs",
+        "component": "Komponents",
+        "steps": "Soļi",
+        "weight": "Svars",
+        "sleep": "Miegs"
+      },
+      "none": "No šī importa nekas nav palicis. Endurain nav saraksta arī par importiem, kas veikti pirms versijas 2027.1.",
+      "changed": "Mainīta pēc importa",
+      "reason": {
+        "not_created": "Tiek paturēta: tā pastāvēja pirms šī importa",
+        "multisport_leg": "Tiek paturēta: tagad tā ir multisporta aktivitātes daļa",
+        "later_import": "Tiek paturēta: vēlāks imports to papildināja",
+        "other_source": "Tiek paturēta: tā nāca arī no cita avota",
+        "gear_in_use": "Tiek paturēts: to izmanto cita aktivitāte",
+        "gear_has_other_components": "Tiek paturēts: tam ir citi komponenti",
+        "gear_kept": "Tiek paturēts: tā inventārs tiek paturēts"
+      }
+    },
+    "undo": {
+      "button": "Atsaukt importu",
+      "until": "Var atsaukt līdz {date}.",
+      "nothing": "Nav ko atsaukt: viss atlikušais tiek paturēts.",
+      "title": "Atsaukt šo importu?",
+      "deletes": "Tiks dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
+      "changed": "No tām pēc importa mainītās aktivitātes: {changed}.",
+      "keeps": "Tiks paturēts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
+      "final": "Šo darbību nevar atcelt.",
+      "confirm": "Dzēst",
+      "progress": "Importa atsaukšana… Dzēstās aktivitātes: {activities}.",
+      "done": "Imports atsaukts. Dzēsts – aktivitātes: {activities}, inventārs: {gear}, komponenti: {components}, veselības ieraksti: {health_records}.",
+      "failed": "Atsaukšana apstājās pirms pabeigšanas. Varat mēģināt vēlreiz.",
+      "error": "Neizdevās atsaukt importu. Lūdzu, mēģiniet vēlreiz."
     }
   },
   "profile": {
-    "title": "Mans profils",
+    "title": "Profils",
     "subtitle": "Pārvaldiet sava konta detaļas un privātumu",
     "notSet": "Nav iestatīts",
     "emailManagedIn": "Jūsu e-pasts tiek mainīts drošības iestatījumos.",
@@ -1184,8 +1316,7 @@
     "usernameManagedIn": "Jūsu lietotājvārds tiek mainīts drošības iestatījumos.",
     "error": {
       "title": "Neizdevās ielādēt jūsu profilu",
-      "description": "Ielādējot jūsu profilu, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu profilu, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
     },
     "edit": {
       "button": "Rediģēt profilu",
@@ -1204,9 +1335,7 @@
       "deleteTitle": "Noņemt fotoattēlu",
       "deleteConfirm": "Noņemt savu profila fotoattēlu? Tiks izmantots noklusējuma avatārs.",
       "deleteSuccess": "Fotoattēls noņemts",
-      "deleteError": "Neizdevās noņemt fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
-      "cancel": "Atcelt",
-      "close": "Aizvērt"
+      "deleteError": "Neizdevās noņemt fotoattēlu. Lūdzu, mēģiniet vēlreiz."
     },
     "privacy": {
       "title": "Privātums",
@@ -1222,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Mainīt esošo aktivitāšu redzamību?",
       "bulkVisibilityConfirmBody": "Tas atjaunina katru esošo aktivitāti jūsu kontā uz atlasīto redzamību.",
       "bulkVisibilityConfirm": "Mainīt redzamību",
-      "bulkVisibilityCancel": "Atcelt",
-      "bulkVisibilityClose": "Aizvērt",
       "bulkVisibilitySuccess": "Esošo aktivitāšu redzamība atjaunināta",
       "bulkVisibilityError": "Neizdevās atjaunināt esošo aktivitāšu redzamību. Lūdzu, mēģiniet vēlreiz.",
       "hideTitle": "Slēpt no koplietotajām aktivitātēm",
@@ -1237,13 +1364,17 @@
       "hideSpeed": "Ātrums",
       "hidePace": "Temps",
       "hideLaps": "Apļi",
-      "hideWorkoutSetsSteps": "Treniņa piegājieni un soļi",
+      "hideWorkoutSetsSteps": "Treniņa piegājieni, soļi un kāpieni",
       "hideGear": "Inventārs",
+      "hidePhotos": "Fotoattēli",
       "hideCalories": "Kalorijas",
       "discoverable": "Ļaut citiem mani atrast meklēšanā",
       "discoverableHint": "Citi lietotāji var jūs atrast pēc lietotājvārda, meklējot. Jūsu profils joprojām ir pieejams, izmantojot tiešo saiti.",
+      "goalCompletionsShared": "Rādīt citiem, kad sasniedzu mērķi",
+      "goalCompletionsSharedHint": "Kas var redzēt aktivitāti, redz arī to, kurš mērķis ar to sasniegts. Mērķa vērtība un progress paliek privāti.",
+      "streakShared": "Rādīt citiem manu nedēļas sēriju",
+      "streakSharedHint": "Tie, kas atver jūsu profilu, redz sēriju, kas aprēķināta no viņiem redzamajām aktivitātēm.",
       "save": "Saglabāt privātumu",
-      "saving": "Notiek saglabāšana…",
       "saveSuccess": "Privātuma iestatījumi atjaunināti",
       "saveError": "Neizdevās atjaunināt privātuma iestatījumus. Lūdzu, mēģiniet vēlreiz."
     },
@@ -1253,34 +1384,18 @@
       "notDefined": "Nav definēts",
       "unavailable": "Noklusējuma inventārs vēl nav pieejams jūsu kontam.",
       "save": "Saglabāt noklusējuma inventāru",
-      "saving": "Notiek saglabāšana…",
       "saveSuccess": "Noklusējuma inventārs atjaunināts",
       "saveError": "Neizdevās atjaunināt noklusējuma inventāru. Lūdzu, mēģiniet vēlreiz.",
       "error": {
         "title": "Neizdevās ielādēt noklusējuma inventāru",
-        "description": "Ielādējot jūsu inventāru, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
-        "retry": "Mēģināt vēlreiz"
+        "description": "Ielādējot jūsu inventāru, kaut kas nogāja greizi. Varat mēģināt vēlreiz."
       },
       "shoeActivities": "Apavu aktivitātes",
       "bikeActivities": "Velosipēda aktivitātes",
       "waterActivities": "Ūdens aktivitātes",
       "racquetActivities": "Rakešu aktivitātes",
       "snowActivities": "Sniega aktivitātes",
-      "run": "Skrējiens",
-      "trailRun": "Taku skrējiens",
-      "virtualRun": "Virtuāls skrējiens",
-      "walk": "Pastaiga",
-      "hike": "Pārgājiens",
-      "ride": "Brauciens",
-      "mtbRide": "Kalnu riteņbraukšana",
-      "gravelRide": "Grants brauciens",
-      "virtualRide": "Virtuāls brauciens",
-      "ows": "Peldēšana atklātā ūdenī",
-      "windsurf": "Vindsērfings",
-      "tennis": "Teniss",
-      "alpineSki": "Kalnu slēpošana",
-      "nordicSki": "Distanču slēpošana",
-      "snowboard": "Snovbords"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Jūsu dati",
@@ -1326,7 +1441,8 @@
         "files_incomplete": "jūsu dati tika importēti, bet daži faili trūkst. Neimportējiet tos vēlreiz, jo dati dublēsies.",
         "processing_failed": "radās kļūda. Nekas netika importēts, tāpēc varat mēģināt vēlreiz.",
         "wrong_account": "arhīvs tika eksportēts no cita konta. Nekas netika importēts.",
-        "older_version": "arhīvs tika eksportēts ar vecāku Endurain versiju. Nekas netika importēts."
+        "older_version": "arhīvs tika eksportēts ar vecāku Endurain versiju. Nekas netika importēts.",
+        "newer_version": "arhīvs tika eksportēts ar jaunāku Endurain versiju. Nekas netika importēts; vispirms atjauniniet šo serveri."
       }
     },
     "blockedUsers": {
@@ -1335,8 +1451,7 @@
       "empty": "Tu neesi nevienu bloķējis.",
       "unblock": "Atbloķēt",
       "unblockError": "Neizdevās atbloķēt šo lietotāju. Mēģini vēlreiz.",
-      "loadError": "Neizdevās ielādēt bloķētos lietotājus.",
-      "retry": "Mēģināt vēlreiz"
+      "loadError": "Neizdevās ielādēt bloķētos lietotājus."
     },
     "tabs": {
       "label": "Profila sadaļas",

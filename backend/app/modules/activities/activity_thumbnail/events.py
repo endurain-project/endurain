@@ -7,7 +7,7 @@ from pydantic import ConfigDict
 
 # Published by the hourly tick and at every API start to ask for one pass that renders the thumbnails
 # still missing. A durable subscriber runs it on an enrichment worker; without durable jobs the bus
-# subscriber runs it on the in-process subscriber pool.
+# subscriber runs it on the in-process network subscriber pool.
 THUMBNAIL_BACKFILL_REQUESTED = "activity_thumbnail.backfill_requested"
 
 

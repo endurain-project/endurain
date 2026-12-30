@@ -2,8 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { LoaderCircle } from '@lucide/vue'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -44,7 +44,7 @@ const isEmpty = computed(
     <div v-else-if="likes.isError.value" class="flex flex-col items-start gap-2">
       <p class="text-hint" role="alert">{{ t('activities.social.likes.loadError') }}</p>
       <Button type="button" variant="outline" size="sm" @click="() => likes.refetch()">
-        {{ t('activities.error.retry') }}
+        {{ t('app.error.retry') }}
       </Button>
     </div>
 
@@ -71,21 +71,10 @@ const isEmpty = computed(
       </li>
     </ul>
 
-    <Button
+    <LoadMoreButton
       v-if="likes.hasNextPage.value"
-      type="button"
-      variant="outline"
-      size="sm"
-      class="self-center"
-      :disabled="likes.isFetchingNextPage.value"
-      @click="() => likes.fetchNextPage()"
-    >
-      <LoaderCircle
-        v-if="likes.isFetchingNextPage.value"
-        class="size-4 animate-spin"
-        aria-hidden="true"
-      />
-      {{ t('activities.social.likes.loadMore') }}
-    </Button>
+      :pending="likes.isFetchingNextPage.value"
+      @load="likes.fetchNextPage()"
+    />
   </div>
 </template>

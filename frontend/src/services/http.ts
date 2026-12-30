@@ -1,19 +1,20 @@
 import type { AuthTokenResponse, Schemas } from '@/types'
 
+import { withTimeout } from '@/lib/abortSignal'
 import {
   clearAuthTokens,
   getAccessToken,
+  getSessionId,
   isWebTokenAnswer,
+  SessionReplacedError,
   setAuthTokens,
   UnsupportedTokenAnswerError,
 } from './authTokens'
 import { emitMfaEnrolmentRequired } from './mfaEnrolment'
 import { getApiBaseUrl } from './runtime'
 import { emitSessionExpired } from './sessionExpiry'
+import { emitSessionReplaced } from './sessionReplaced'
 import { emitUpgradeInProgress } from './upgradeInProgress'
-
-/** API base URL resolved from `/env.js`, then `VITE_API_URL`, then same-origin. */
-export const API_BASE_URL = getApiBaseUrl()
 
 const REFRESH_PATH = '/auth/refresh'
 
@@ -49,6 +50,11 @@ export interface ApiFetchOptions extends RequestInit {
    * answered with the first outcome instead of creating the resource twice. The key is generated once per call.
    */
   idempotent?: boolean
+  /**
+   * Called with the whole percentage (0–100) of the body sent so far; 100 means the server has all of it and its
+   * answer is awaited. A replay after a 401 refresh starts again from the beginning.
+   */
+  onUploadProgress?: (percent: number) => void
 }
 
 /** Error thrown for non-2xx API responses, carrying the HTTP status. */
@@ -67,6 +73,8 @@ export class HttpError extends Error {
    *   sent with a 429 or 503); `null` when absent or unusable.
    * @param jobId - The running job a `409` conflict names (`job_id`), so a client can follow it;
    *   `null` when the response names none.
+   * @param activityId - The activity a `409` same-effort refusal names (`activity_id`), so a client can
+   *   link to it; `null` when the response names none.
    */
   constructor(
     readonly status: number,
@@ -77,6 +85,7 @@ export class HttpError extends Error {
     readonly errors: readonly Schemas['FieldError'][] = [],
     readonly retryAfterSeconds: number | null = null,
     readonly jobId: string | null = null,
+    readonly activityId: string | null = null,
   ) {
     super(getErrorMessage(status, statusText, detail))
     this.name = 'HttpError'
@@ -90,6 +99,7 @@ interface ProblemDocument {
   request_id?: unknown
   errors?: unknown
   job_id?: unknown
+  activity_id?: unknown
 }
 
 /** The parsed pieces of a failed response the client keeps. */
@@ -99,6 +109,7 @@ interface ParsedError {
   requestId: string | null
   errors: Schemas['FieldError'][]
   jobId: string | null
+  activityId: string | null
 }
 
 /**
@@ -127,7 +138,14 @@ function getErrorMessage(status: number, statusText: string, detail: unknown): s
  * @returns The problem type, detail and request id, as far as they are present.
  */
 async function parseError(response: Response): Promise<ParsedError> {
-  const empty: ParsedError = { detail: null, type: null, requestId: null, errors: [], jobId: null }
+  const empty: ParsedError = {
+    detail: null,
+    type: null,
+    requestId: null,
+    errors: [],
+    jobId: null,
+    activityId: null,
+  }
   const text = await response.text()
   if (!text) {
     return empty
@@ -140,6 +158,7 @@ async function parseError(response: Response): Promise<ParsedError> {
       requestId: typeof parsed.request_id === 'string' ? parsed.request_id : null,
       errors: Array.isArray(parsed.errors) ? (parsed.errors as Schemas['FieldError'][]) : [],
       jobId: typeof parsed.job_id === 'string' ? parsed.job_id : null,
+      activityId: typeof parsed.activity_id === 'string' ? parsed.activity_id : null,
     }
   } catch {
     return { ...empty, detail: text }
@@ -206,12 +225,7 @@ function buildHeaders(init: ApiFetchOptions): Headers {
  */
 function buildSignal(init: ApiFetchOptions): AbortSignal | undefined {
   const timeoutMs = init.timeoutMs ?? DEFAULT_TIMEOUT_MS
-  const timeoutSignal = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined
-
-  if (init.signal && timeoutSignal) {
-    return AbortSignal.any([init.signal, timeoutSignal])
-  }
-  return init.signal ?? timeoutSignal
+  return timeoutMs > 0 ? withTimeout(init.signal, timeoutMs) : (init.signal ?? undefined)
 }
 
 /**
@@ -259,7 +273,12 @@ let refreshPromise: Promise<AuthTokenResponse> | null = null
  * is re-thrown unchanged and leaves the tokens in place, so a transient outage
  * does not log the user out.
  *
+ * An answer for another session than this page holds is refused: someone signed in elsewhere in this browser, and
+ * the tabs share one refresh cookie. The page's own session stays recorded, so every later refresh is refused too
+ * and nothing is sent as the other account until the page is loaded again.
+ *
  * @returns The refreshed auth token response.
+ * @throws {SessionReplacedError} When the refresh answers tokens of another session.
  * @throws {unknown} The refresh failure. An {@link HttpError} for a non-2xx response,
  *   or the fetch rejection (TypeError, timeout or abort DOMException) otherwise.
  */
@@ -272,11 +291,17 @@ async function refreshAuthTokens(): Promise<AuthTokenResponse> {
       if (!isWebTokenAnswer(response)) {
         throw new UnsupportedTokenAnswerError()
       }
-      setAuthTokens(response.access_token)
+      const heldSessionId = getSessionId()
+      if (heldSessionId !== null && response.session_id !== heldSessionId) {
+        throw new SessionReplacedError()
+      }
+      setAuthTokens(response.access_token, response.session_id)
       return response
     })
     .catch((error: unknown) => {
-      if (
+      if (error instanceof SessionReplacedError) {
+        emitSessionReplaced()
+      } else if (
         error instanceof UnsupportedTokenAnswerError ||
         (error instanceof HttpError && error.type === SESSION_ENDED_PROBLEM)
       ) {
@@ -293,21 +318,69 @@ async function refreshAuthTokens(): Promise<AuthTokenResponse> {
 }
 
 /**
+ * Sends a request like `fetch`, reporting how much of its body was sent, which `fetch` cannot tell.
+ *
+ * @param url - The absolute or same-origin URL.
+ * @param init - The method, headers, body and abort signal; credentials are always included.
+ * @param onUploadProgress - Called with the whole percentage of the body sent so far.
+ * @returns The response, as `fetch` would resolve it.
+ * @throws {TypeError} When the network fails.
+ * @throws {unknown} The signal's reason when the request is aborted.
+ */
+function fetchWithUploadProgress(
+  url: string,
+  init: { method?: string; headers: Headers; body?: BodyInit | null; signal?: AbortSignal },
+  onUploadProgress: (percent: number) => void,
+): Promise<Response> {
+  const { signal } = init
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted()
+    const request = new XMLHttpRequest()
+    request.open(init.method ?? 'GET', url)
+    request.withCredentials = true
+    request.responseType = 'arraybuffer'
+    init.headers.forEach((value, name) => request.setRequestHeader(name, value))
+    request.upload.onprogress = ({ lengthComputable, loaded, total }) => {
+      if (lengthComputable) {
+        onUploadProgress(Math.floor((loaded / total) * 100))
+      }
+    }
+    request.onload = () => {
+      const headers = new Headers()
+      for (const line of request.getAllResponseHeaders().split('\r\n')) {
+        const separator = line.indexOf(':')
+        if (separator > 0) {
+          headers.append(line.slice(0, separator), line.slice(separator + 1).trim())
+        }
+      }
+      const { status, statusText } = request
+      // A Response refuses a body, even an empty one, for a status that has none.
+      const body = status === 204 ? null : (request.response as ArrayBuffer)
+      resolve(new Response(body, { status, statusText, headers }))
+    }
+    request.onerror = () => reject(new TypeError('Failed to fetch'))
+    request.onabort = () => reject(signal?.reason)
+    signal?.addEventListener('abort', () => request.abort(), { once: true })
+    request.send(init.body as XMLHttpRequestBodyInit | null | undefined)
+  })
+}
+
+/**
  * Performs one request without retry handling.
  *
  * @typeParam T - Expected response body.
- * @param path - Path relative to {@link API_BASE_URL}.
+ * @param path - Path relative to the API base URL.
  * @param init - Fetch options.
  * @returns The parsed response body.
  * @throws {HttpError} When the response status is not 2xx.
  */
 async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    credentials: 'include',
-    headers: buildHeaders(init),
-    signal: buildSignal(init),
-  })
+  const url = `${getApiBaseUrl()}${path}`
+  const headers = buildHeaders(init)
+  const signal = buildSignal(init)
+  const response = init.onUploadProgress
+    ? await fetchWithUploadProgress(url, { ...init, headers, signal }, init.onUploadProgress)
+    : await fetch(url, { ...init, credentials: 'include', headers, signal })
 
   if (!response.ok) {
     const parsed = await parseError(response)
@@ -326,6 +399,7 @@ async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise
       parsed.errors,
       parseRetryAfter(response.headers.get('Retry-After')),
       parsed.jobId,
+      parsed.activityId,
     )
   }
 
@@ -367,13 +441,15 @@ async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise
  * With `idempotent: true` the call sends one `Idempotency-Key` (a quoted UUID) that the 401 replay reuses, so a repeat
  * of the call that the server already served is answered with its first outcome.
  *
+ * With `onUploadProgress` the caller is told how much of the body was sent; everything else stays the same.
+ *
  * A 403 whose problem type is `urn:endurain:error:mfa-enrolment-required` (the server requires MFA of this
  * account, which has none) signals the handler registered with `onMfaEnrolmentRequired`, then is thrown as-is.
  * A 503 whose problem type is `urn:endurain:error:upgrade-in-progress` (the server is upgrading its stored data)
  * signals the handler registered with `onUpgradeInProgress`, then is thrown as-is.
  *
  * @typeParam T - Expected shape of the parsed JSON response.
- * @param path - Path relative to {@link API_BASE_URL} (e.g. `/config`).
+ * @param path - Path relative to the API base URL (e.g. `/config`).
  * @param options - Standard `fetch` options plus auth, retry and idempotency options.
  * @returns The parsed JSON response body.
  * @throws {HttpError} When the response status is not 2xx.

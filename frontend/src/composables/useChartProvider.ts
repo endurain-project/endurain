@@ -27,6 +27,16 @@ export interface ChartSeries {
    * without dashed support fall back to a solid line.
    */
   dashed?: boolean
+  /** Formatter of this series' values in the tooltip, in place of {@link ChartRenderOptions.valueFormat}. */
+  valueFormat?: (value: number) => string
+}
+
+/** The first part of the charted time, when the server does not send it. */
+export interface ChartLockedDays {
+  /** Its share of the charted time, above 0 and up to 1. */
+  share: number
+  /** What the chart says in its place. */
+  message: string
 }
 
 /** Options controlling a single chart render. */
@@ -38,6 +48,12 @@ export interface ChartRenderOptions {
   /** X-axis category labels aligned to each series' values. */
   labels?: string[]
   /**
+   * The charted time before the first label that the server does not send; omitted when it sends everything. It is
+   * drawn on the same axes as a blurred, made-up shape with its message. Its width follows its share only between a
+   * third and half of the chart, so the message fits and the values that are sent stay readable.
+   */
+  locked?: ChartLockedDays
+  /**
    * X positions aligned to each series' values, plotted on a linear axis in place of
    * {@link ChartRenderOptions.labels}, so the samples sit at their real distance or time. `NaN`
    * leaves a sample out.
@@ -47,6 +63,12 @@ export interface ChartRenderOptions {
   xTitle?: string
   /** Formatter for the x values of {@link ChartRenderOptions.xValues} on the ticks and in the tooltip. */
   xFormat?: (value: number) => string
+  /** Title beside the y-axis; omitted, the axis has none. */
+  yTitle?: string
+  /**
+   * The {@link ChartRenderOptions.labels} a new group starts at, by index, each with a dashed line in front of it.
+   */
+  dividers?: number[]
   /**
    * Optional unit suffix for x-axis values (e.g. `km`, `mi`). Appended to the
    * tooltip's x value so a hover reads `0.7 km` rather than a bare `0.7`; axis
@@ -61,6 +83,11 @@ export interface ChartRenderOptions {
    */
   valueFormat?: (value: number) => string
   /**
+   * Stacks the series of a bar chart on each other; the tooltip then lists them all and names their sum with this
+   * label, unless a value is missing.
+   */
+  stackedTotal?: string
+  /**
    * Inverts the y-axis so smaller values sit at the top. Used for pace charts
    * where a lower (faster) pace is "better".
    */
@@ -72,10 +99,18 @@ export interface ChartRenderOptions {
   zoom?: boolean
 }
 
+/** A section of a chart's linear x-axis, between two of its x values. */
+export interface ChartSection {
+  from: number
+  to: number
+}
+
 /** Imperative handle to a mounted chart, returned by {@link ChartProvider.mount}. */
 export interface ChartInstance {
   /** Re-renders the chart with new options (e.g. after data refresh). */
   update(options: ChartRenderOptions): void
+  /** Shades a section of the x-axis, or none for `null`, and keeps the zoom. It stays through an update. */
+  highlight(section: ChartSection | null): void
   /** Tears down the chart and releases resources. */
   destroy(): void
 }
@@ -100,6 +135,7 @@ const noopChartProvider: ChartProvider = {
   mount() {
     return {
       update() {},
+      highlight() {},
       destroy() {},
     }
   },

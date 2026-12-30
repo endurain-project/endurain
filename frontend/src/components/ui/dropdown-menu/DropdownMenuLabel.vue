@@ -12,7 +12,7 @@ const props = defineProps<DropdownMenuLabelProps & { class?: HTMLAttributes['cla
     data-slot="dropdown-menu-label"
     :as="props.as"
     :as-child="props.asChild"
-    :class="cn('px-2 py-1.5 text-meta font-medium text-foreground', props.class)"
+    :class="cn('px-3 py-1.5 lg:px-2 text-meta font-medium text-foreground', props.class)"
   >
     <slot />
   </DropdownMenuLabel>

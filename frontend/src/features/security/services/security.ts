@@ -60,6 +60,7 @@ export const API_KEY_SCOPE_GROUPS = [
   'gears',
   'health',
   'healthTargets',
+  'training',
   'notifications',
   'users',
 ] as const
@@ -82,6 +83,8 @@ const API_KEY_SCOPE_GROUP: Record<ApiKeyScope, (typeof API_KEY_SCOPE_GROUPS)[num
   'health:write': 'health',
   'health-targets:read': 'healthTargets',
   'health-targets:write': 'healthTargets',
+  'training:read': 'training',
+  'training:write': 'training',
   'notifications:read': 'notifications',
   'notifications:write': 'notifications',
   'users:read': 'users',
@@ -157,6 +160,7 @@ export function mapSecuritySession(dto: SecuritySessionDto): SecuritySession {
     createdAt: dto.created_at,
     lastActivityAt: dto.last_activity_at,
     expiresAt: dto.expires_at,
+    app: { appId: dto.app_id ?? null, appName: dto.app_name ?? null },
     appRedirectUri: dto.app_redirect_uri ?? null,
     isCurrent: dto.is_current,
   }

@@ -8,8 +8,6 @@
   "dismiss": "Avfärda avisering",
   "dismissError": "Det gick inte att avfärda aviseringen. Försök igen.",
   "seeAll": "Se alla",
-  "loadMore": "Ladda fler",
-  "loading": "Laddar…",
   "badge": "{count} oläst avisering | {count} olästa aviseringar",
   "empty": {
     "title": "Du är uppdaterad",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Kunde inte ladda aviseringar",
-    "description": "Något gick fel när dina aviseringar laddades.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när dina aviseringar laddades."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Ny kommentar",
       "body": "{name} ({'@'}{username}) kommenterade din aktivitet."
     },
+    "personalRecord": {
+      "title": "Nytt personligt rekord",
+      "body": "Ditt bästa hittills: {record}",
+      "bodyMore": "Ditt bästa hittills: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Ny följarförfrågan",
       "body": "{name} ({'@'}{username}) vill följa dig."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect behöver åtgärd",
-      "body": "Din Garmin Connect-session har gått ut. Återanslut den för att fortsätta synkronisera."
+      "body": "Din Garmin Connect-session har gått ut. Återanslut den för att fortsätta synkronisera.",
+      "bodyApiKey": "Din personliga API-nyckel för Garmin Connect har gått ut eller tagits bort. Skapa en ny nyckel och anslut igen."
     },
     "stravaTokenExpired": {
       "title": "Strava behöver åtgärdas",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Lösenordet återställdes",
-        "body": "Ditt lösenord återställdes med en återställningslänk. Om det inte var du, återställ lösenordet igen och granska dina säkerhetsinställningar. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Ditt lösenord återställdes med en återställningslänk. Om det inte var du, återställ lösenordet igen och granska dina säkerhetsinställningar. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Ditt lösenord återställdes med en återställningslänk. Om det inte var du, återställ lösenordet igen och granska dina säkerhetsinställningar. Any API keys were revoked and any pending email change was cancelled. Inloggningsleverantörerna som var kopplade till kontot togs bort. De kan kopplas igen i Inställningar → Säkerhet."
       },
       "passwordSetByAdmin": {
         "title": "Lösenord inställt av en administratör",
-        "body": "En administratör har ställt in ett nytt lösenord för ditt konto. Om du inte väntade dig det, kontakta din administratör. Any API keys were revoked and any pending email change was cancelled."
+        "body": "En administratör har ställt in ett nytt lösenord för ditt konto. Om du inte väntade dig det, kontakta din administratör. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "En administratör har ställt in ett nytt lösenord för ditt konto. Om du inte väntade dig det, kontakta din administratör. Any API keys were revoked and any pending email change was cancelled. Inloggningsleverantörerna som var kopplade till kontot togs bort. De kan kopplas igen i Inställningar → Säkerhet."
       },
       "mfaEnabled": {
         "title": "Tvåfaktorsautentisering aktiverad",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Avisering",
       "body": "Du har en ny avisering."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktiviteter hämtade",
+        "body": "Aktiviteterna från {provider} från {start} till {end} har hämtats."
+      },
+      "activitiesFailed": {
+        "title": "Aktiviteterna kunde inte hämtas",
+        "body": "Aktiviteterna från {provider} från {start} till {end} kunde inte hämtas."
+      },
+      "healthSucceeded": {
+        "title": "Hälsodata hämtad",
+        "body": "Hälsodata från {provider} från {start} till {end} har hämtats."
+      },
+      "healthFailed": {
+        "title": "Hälsodatan kunde inte hämtas",
+        "body": "Hälsodata från {provider} från {start} till {end} kunde inte hämtas."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importen är klar",
+        "body": "Importerade filer: {imported}. Fanns redan: {skipped}. Misslyckades: {failed}."
+      },
+      "failed": {
+        "title": "Importen misslyckades"
+      }
     }
   }
 }

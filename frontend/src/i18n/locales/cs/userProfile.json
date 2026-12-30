@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Nepodařilo se načíst profil",
-    "description": "Při načítání tohoto profilu se něco pokazilo.",
-    "retry": "Zkusit znovu"
+    "description": "Při načítání tohoto profilu se něco pokazilo."
   },
   "editProfile": "Upravit profil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktivity",
+    "records": "Rekordy",
     "following": "Sledovaní",
     "followers": "Sledující"
   },
   "activitiesError": {
     "title": "Nepodařilo se načíst aktivity",
-    "description": "Při načítání aktivit se něco pokazilo.",
-    "retry": "Zkusit znovu"
+    "description": "Při načítání aktivit se něco pokazilo."
   },
   "listError": {
     "title": "Nepodařilo se načíst seznam",
-    "description": "Něco se pokazilo. Zkuste to prosím znovu.",
-    "retry": "Zkusit znovu"
+    "description": "Něco se pokazilo. Zkuste to prosím znovu."
   },
   "follow": {
     "follow": "Sledovat",
@@ -40,8 +38,6 @@
     "following": "Sledujete",
     "withdraw": "Zrušit žádost",
     "unfollow": "Přestat sledovat",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "followError": "Nepodařilo se odeslat žádost o sledování.",
     "unfollowError": "Nepodařilo se aktualizovat žádost o sledování.",
     "confirmCancelTitle": "Zrušit žádost",
@@ -54,8 +50,6 @@
     "decline": "Odmítnout",
     "remove": "Odebrat",
     "unfollow": "Přestat sledovat",
-    "cancel": "Zrušit",
-    "close": "Zavřít",
     "accepted": "Přijato",
     "pending": "Čeká se",
     "acceptError": "Nepodařilo se přijmout žádost.",

@@ -1,4 +1,4 @@
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +8,9 @@ import { useRetrievalOutcome } from '@/features/integrations/composables/useInte
 import { HttpError } from '@/services/http'
 import { followJob, JobTimeoutError } from '@/services/jobStatus'
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/services/jobStatus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/jobStatus')>()),
   followJob: vi.fn<typeof followJob>(),
@@ -55,8 +58,23 @@ describe('useRetrievalOutcome', () => {
     await mountOutcome().follow('00000000-0000-4000-8000-0000000000a1')
     await flushPromises()
 
-    expect(followJob).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000a1')
+    expect(followJob).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000a1', {
+      until: expect.any(Function),
+    })
     expect(toastKindsSince(before)).toEqual(['success'])
+  })
+
+  it('says when a job that waits for a rate limit continues', async () => {
+    vi.mocked(followJob).mockResolvedValue({
+      ...job,
+      status: 'queued',
+      retry_after: '2026-12-19T12:00:00Z',
+    } as never)
+    const before = useToasts().toasts.value.length
+    await mountOutcome().follow('00000000-0000-4000-8000-0000000000a1')
+
+    expect(toastKindsSince(before)).toEqual(['info'])
+    expect(useToasts().toasts.value.slice(-1)[0]?.message).toContain('continues by itself at')
   })
 
   it('toasts an error when the followed job fails or cannot be read', async () => {
@@ -95,8 +113,30 @@ describe('useRetrievalOutcome', () => {
     expect(mountOutcome().resumeOnConflict(conflict)).toBe(true)
     await flushPromises()
 
-    expect(followJob).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000a9')
+    expect(followJob).toHaveBeenCalledWith('00000000-0000-4000-8000-0000000000a9', {
+      until: expect.any(Function),
+    })
     expect(toastKindsSince(before)).toEqual(['info', 'success'])
+  })
+
+  it('says a date-range retrieval is already open without following it', () => {
+    const before = useToasts().toasts.value.length
+    const conflict = new HttpError(
+      409,
+      'Conflict',
+      null,
+      null,
+      null,
+      [],
+      null,
+      '00000000-0000-4000-8000-0000000000a9',
+    )
+    const outcome = mountOutcome()
+
+    expect(outcome.reportAlreadyRunning(conflict)).toBe(true)
+    expect(outcome.reportAlreadyRunning(new HttpError(409, 'Conflict'))).toBe(false)
+    expect(followJob).not.toHaveBeenCalled()
+    expect(toastKindsSince(before)).toEqual(['info'])
   })
 
   it('leaves any other failure, including a 409 that names no job, to the caller', () => {

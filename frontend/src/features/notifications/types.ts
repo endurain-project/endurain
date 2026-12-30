@@ -10,11 +10,15 @@ export type NotificationDto =
   | Schemas['ActivityNotificationRead']
   | Schemas['UserReferenceNotificationRead']
   | Schemas['AccountNoticeNotificationRead']
+  | Schemas['GarminTokenExpiredNotificationRead']
   | Schemas['StravaTokenExpiredNotificationRead']
+  | Schemas['ProviderSyncFinishedNotificationRead']
+  | Schemas['BulkImportFinishedNotificationRead']
   | Schemas['IdpLinkedNotificationRead']
   | Schemas['AccountSecurityChangedNotificationRead']
   | Schemas['NewDeviceSignInNotificationRead']
   | Schemas['ActivityInteractionNotificationRead']
+  | Schemas['PersonalRecordNotificationRead']
 
 /** What a notification is about, as the backend names it. */
 export type NotificationType = NotificationDto['type']

@@ -4,56 +4,56 @@ Strava linking, sync and bulk export import. See [Integrations](../features/inte
 
 ## Routes
 
-::: backend.app.modules.strava.router
+::: backend.app.modules.integrations.strava.router
     handler: python
     options:
       docstring_style: google
 
 ## Account linking
 
-::: backend.app.modules.strava.service
+::: backend.app.modules.integrations.strava.service
     handler: python
     options:
       docstring_style: google
 
 ## Activity sync
 
-::: backend.app.modules.strava.activity_service
+::: backend.app.modules.integrations.strava.activity_service
     handler: python
     options:
       docstring_style: google
 
 ## Gear sync
 
-::: backend.app.modules.strava.gear_service
+::: backend.app.modules.integrations.strava.gear_service
     handler: python
     options:
       docstring_style: google
 
 ## Bulk import
 
-::: backend.app.modules.strava.bulk_import_service
+::: backend.app.modules.integrations.strava.bulk_import_service
     handler: python
     options:
       docstring_style: google
 
 ## Client and token handling
 
-::: backend.app.modules.strava.client_service
+::: backend.app.modules.integrations.strava.client_service
     handler: python
     options:
       docstring_style: google
 
 ## Rate limits
 
-::: backend.app.modules.strava.rate_limit_store
+::: backend.app.modules.integrations.strava.rate_limit_store
     handler: python
     options:
       docstring_style: google
 
 ## Schemas
 
-::: backend.app.modules.strava.schema
+::: backend.app.modules.integrations.strava.schema
     handler: python
     options:
       docstring_style: google

@@ -1,4 +1,5 @@
 import type { Schemas } from '@/types'
+import type { ClientApp } from '@/utils/clientApp'
 
 /** Change-password request body (snake_case wire shape). */
 export type PasswordChangeDto = Schemas['UserEditPassword']
@@ -148,6 +149,7 @@ export interface BackupCodesResult {
  * @property createdAt - When the session was created (ISO).
  * @property lastActivityAt - When the session was last active (ISO).
  * @property expiresAt - When the session expires (ISO).
+ * @property app - The app the session was signed in with, as the app names itself.
  * @property appRedirectUri - Redirect address of the native app the session was signed in through, or null.
  * @property isCurrent - Whether this is the session the request is made from.
  */
@@ -162,6 +164,7 @@ export interface SecuritySession {
   createdAt: string
   lastActivityAt: string
   expiresAt: string
+  app: ClientApp
   appRedirectUri: string | null
   isCurrent: boolean
 }

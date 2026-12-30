@@ -13,10 +13,15 @@ import type {
   ChartInstance,
   ChartProvider,
   ChartRenderOptions,
+  ChartSection,
 } from '@/composables/useChartProvider'
 import { numberLocale } from '@/utils/formatNumber'
 
-Chart.register(...registerables, zoomPlugin)
+import { dividersPlugin } from './dividersPlugin'
+import { lockedDaysPlugin } from './lockedDaysPlugin'
+import { sectionPlugin, shadeSection } from './sectionPlugin'
+
+Chart.register(...registerables, zoomPlugin, dividersPlugin, lockedDaysPlugin, sectionPlugin)
 
 /** Design-token-aligned series palette, brand teal first. */
 export const DEFAULT_CHART_PALETTE: readonly string[] = [
@@ -88,6 +93,23 @@ function pointRadiiFor(data: readonly number[], xValues: readonly number[] | und
   )
 }
 
+/** The least of the width the days that are not sent take, so their message fits. */
+const MIN_LOCKED_SHARE = 1 / 3
+/** The most of the width they take, so the others stay readable. */
+const MAX_LOCKED_SHARE = 1 / 2
+
+/**
+ * How many empty slots stand for the days that are not sent, before the ones that are.
+ *
+ * @param sent - How many values each series has.
+ * @param share - The share of the charted time that is not sent, above 0 and up to 1.
+ * @returns The number of slots.
+ */
+function lockedSlotsFor(sent: number, share: number): number {
+  const drawn = Math.min(Math.max(share, MIN_LOCKED_SHARE), MAX_LOCKED_SHARE)
+  return Math.max(1, Math.round((sent * drawn) / (1 - drawn)))
+}
+
 /**
  * Drops the round tick next to the first or last tick when it sits closer than half a tick
  * spacing, so the bound labels Chart.js adds at the data's ends never overprint it.
@@ -125,13 +147,23 @@ export function buildChartConfiguration(
   palette: readonly string[] = DEFAULT_CHART_PALETTE,
 ): ChartConfiguration<'line' | 'bar'> {
   const type: 'line' | 'bar' = options.kind === 'bar' ? 'bar' : 'line'
-  const { xValues, xFormat } = options
+  const { xValues, xFormat, stackedTotal } = options
+  const stacked = stackedTotal !== undefined
+  const formatY = (value: number): string => options.valueFormat?.(value) ?? String(value)
   // On a linear x-axis each value is a point at its x; on a category axis it sits at its label.
   const points = (data: number[]): number[] | { x: number; y: number }[] =>
     xValues ? data.map((y, index) => ({ x: xValues[index] ?? Number.NaN, y })) : data
+  const labels = options.labels ?? []
+  const lockedSlots = options.locked ? lockedSlotsFor(labels.length, options.locked.share) : 0
+  const lockedValues = (value: number): number[] => Array.from({ length: lockedSlots }, () => value)
   const formatX = (value: number): string => xFormat?.(value) ?? String(value)
 
   const datasets: ChartDataset<'line' | 'bar'>[] = options.series.map((series, index) => {
+    // A reference line is known for every day; the values of the others are not.
+    const data = [
+      ...lockedValues(series.dashed ? (series.data[0] ?? Number.NaN) : Number.NaN),
+      ...series.data,
+    ]
     const color = colorFor(index, series.color, palette)
     // A dashed series is a reference/target line: render it as a dashed line
     // overlay regardless of the chart's geometry, so it sits on top of bars as a
@@ -140,14 +172,14 @@ export function buildChartConfiguration(
       return {
         type: 'line',
         label: series.label,
-        data: points(series.data),
+        data: points(data),
         borderColor: color,
         backgroundColor: color,
         borderWidth: 2,
         borderDash: [6, 6],
         fill: false,
         tension: 0,
-        pointRadius: pointRadiiFor(series.data, xValues),
+        pointRadius: pointRadiiFor(data, xValues),
       }
     }
     // Line/area charts get a flat translucent fill below the line (a calm tint,
@@ -155,20 +187,20 @@ export function buildChartConfiguration(
     const filled = type === 'line'
     return {
       label: series.label,
-      data: points(series.data),
+      data: points(data),
       borderColor: color,
       backgroundColor: filled ? hexToRgba(color, AREA_FILL_ALPHA) : color,
       borderWidth: 2,
       fill: filled,
       tension: 0.3,
-      pointRadius: pointRadiiFor(series.data, xValues),
+      pointRadius: pointRadiiFor(data, xValues),
     }
   })
 
   return {
     type,
     data: {
-      labels: xValues ? undefined : (options.labels ?? []),
+      labels: xValues ? undefined : [...Array.from({ length: lockedSlots }, () => ''), ...labels],
       datasets,
     },
     options: {
@@ -176,8 +208,12 @@ export function buildChartConfiguration(
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
+      // A stacked bar is read whole, wherever the pointer is on it.
+      ...(stacked && { interaction: { mode: 'index', intersect: false } }),
       plugins: {
         legend: { display: options.series.length > 1 },
+        dividers: { before: options.dividers ?? [] },
+        lockedDays: { slots: lockedSlots, message: options.locked?.message ?? '' },
         tooltip: {
           callbacks: {
             // X value (tooltip title): append the axis unit (e.g. `0.7 km`) so a
@@ -197,8 +233,15 @@ export function buildChartConfiguration(
               if (y === null || y === undefined) {
                 return ctx.dataset.label ?? ''
               }
-              const formatted = options.valueFormat?.(y) ?? String(y)
+              const formatted = options.series[ctx.datasetIndex]?.valueFormat?.(y) ?? formatY(y)
               return ctx.dataset.label ? `${ctx.dataset.label}: ${formatted}` : formatted
+            },
+            footer: (items) => {
+              const values = items.map((item) => item.parsed.y ?? Number.NaN)
+              const total = values.reduce((sum, value) => sum + value, 0)
+              return stacked && values.length === options.series.length && Number.isFinite(total)
+                ? `${stackedTotal}: ${formatY(total)}`
+                : ''
             },
           },
         },
@@ -220,6 +263,7 @@ export function buildChartConfiguration(
       scales: {
         x: {
           display: true,
+          stacked,
           title: { display: Boolean(options.xTitle), text: options.xTitle ?? '' },
           // A linear axis spans the data, so it ends at the last sample rather than a round tick.
           ...(xValues
@@ -233,7 +277,9 @@ export function buildChartConfiguration(
         },
         y: {
           display: true,
+          stacked,
           reverse: options.invertY ?? false,
+          title: { display: Boolean(options.yTitle), text: options.yTitle ?? '' },
           ticks: options.valueFormat
             ? { callback: (value) => options.valueFormat?.(Number(value)) ?? String(value) }
             : {},
@@ -277,6 +323,9 @@ export function createChartJsChartProvider(config: ChartJsChartProviderConfig = 
           // All of them, not only the locale: the formatters live in the options too.
           chart.options = nextConfig.options ?? {}
           chart.update()
+        },
+        highlight(section: ChartSection | null): void {
+          shadeSection(chart, section)
         },
         destroy(): void {
           chart.destroy()

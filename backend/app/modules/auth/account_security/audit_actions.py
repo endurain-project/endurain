@@ -58,6 +58,22 @@ class ApiKeysRevokedDetails(VersionedPayload):
     api_keys_revoked: int
 
 
+class PasswordSetDetails(VersionedPayload):
+    """Details of ``auth.password.set``.
+
+    Attributes:
+        sessions_revoked: How many of the user's sessions the change ended.
+        identity_links_removed: How many of the user's identity-provider links the change removed.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    sessions_revoked: int
+    identity_links_removed: int = 0
+
+
 class IdentityLinkDetails(VersionedPayload):
     """Details of an identity-provider link change.
 
@@ -87,7 +103,7 @@ PASSWORD_SET = jasil_audit.AuditAction(
     severity=jasil_audit.Severity.HIGH,
     description_key="audit.auth.password.set",
     description_default="An administrator set a user's password",
-    details_model=sessions_audit_actions.SessionsRevokedDetails,
+    details_model=PasswordSetDetails,
 )
 
 MFA_ENABLE = jasil_audit.AuditAction(

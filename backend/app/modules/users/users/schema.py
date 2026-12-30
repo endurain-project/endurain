@@ -133,6 +133,32 @@ class WeekDay(Enum):
     SATURDAY = "saturday"
 
 
+class DateFormat(StrEnum):
+    """How a user reads dates, written in numbers so every language shows them alike.
+
+    Attributes:
+        DAY_FIRST: 28/12/2026.
+        MONTH_FIRST: 12/28/2026.
+        ISO: 2026-12-28.
+    """
+
+    DAY_FIRST = "day_first"
+    MONTH_FIRST = "month_first"
+    ISO = "iso"
+
+
+class TimeFormat(StrEnum):
+    """The clock a user reads times on.
+
+    Attributes:
+        TWELVE_HOUR: 2:30 PM.
+        TWENTY_FOUR_HOUR: 14:30.
+    """
+
+    TWELVE_HOUR = "12_hour"
+    TWENTY_FOUR_HOUR = "24_hour"
+
+
 class UserAccessType(StrEnum):
     """User access level enumeration.
 
@@ -212,6 +238,18 @@ UserRequestHeight = Annotated[
 ]
 
 
+_ACTIVITY_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the detail of the user's activities is served: 0 sets no limit, null follows the server default"
+)
+_HEALTH_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the user's health data is served: 0 sets no limit, null follows the server default"
+)
+_MEDIA_QUOTA_BYTES_DESCRIPTION = (
+    "Bytes the user's activity media may take: 0 sets no limit, null follows the server default"
+)
+_BULK_IMPORT_ALLOWED_DESCRIPTION = "Whether the user may import history in bulk; null follows the server default"
+
+
 class UserBase(BaseModel):
     """Base users schema with common fields.
 
@@ -228,8 +266,9 @@ class UserBase(BaseModel):
         weight_units: Weight units override (metric - kg, imperial - lb);
             null follows units.
         height: User's height in centimeters (1-300).
-        max_heart_rate: Maximum heart rate in bpm (30-250).
         first_day_of_week: First day of the week.
+        date_format: Date format; null follows the language.
+        time_format: Time format; null follows the language.
         currency: User currency (euro, dollar, pound).
         timezone: IANA timezone the athlete lives in.
     """
@@ -268,15 +307,17 @@ class UserBase(BaseModel):
         le=300,
         description="Height in centimeters",
     )
-    max_heart_rate: StrictInt | None = Field(
-        default=None,
-        ge=30,
-        le=250,
-        description="Maximum heart rate in bpm",
-    )
     first_day_of_week: WeekDay = Field(
         default=WeekDay.MONDAY,
         description="First day of the week",
+    )
+    date_format: DateFormat | None = Field(
+        default=None,
+        description="Date format (day_first, month_first, iso), follows the language when null",
+    )
+    time_format: TimeFormat | None = Field(
+        default=None,
+        description="Time format (12_hour, 24_hour), follows the language when null",
     )
     currency: server_settings_schema.Currency = Field(
         default=server_settings_schema.Currency.EURO,
@@ -347,6 +388,11 @@ class UserRead(User):
         pending_email: Address awaiting confirmation, which replaces ``email`` once confirmed.
         pending_email_expires_at: When the confirmation link for ``pending_email`` expires.
         deletion_requested_at: When the account was queued for deletion, ``None`` when no deletion is queued.
+        activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
+            default.
+        health_detail_days: Days back the user's health data is served: 0 for no limit, ``None`` for the server default.
+        media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
+        bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
     """
 
     mfa_enabled: StrictBool = Field(
@@ -381,6 +427,16 @@ class UserRead(User):
     deletion_requested_at: datetime | None = Field(
         default=None, description="When the account was queued for deletion; null when no deletion is queued"
     )
+    activity_detail_days: server_settings_schema.DetailDays | None = Field(
+        default=None, description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION
+    )
+    health_detail_days: server_settings_schema.DetailDays | None = Field(
+        default=None, description=_HEALTH_DETAIL_DAYS_DESCRIPTION
+    )
+    media_quota_bytes: server_settings_schema.MediaQuotaBytes | None = Field(
+        default=None, description=_MEDIA_QUOTA_BYTES_DESCRIPTION
+    )
+    bulk_import_allowed: StrictBool | None = Field(default=None, description=_BULK_IMPORT_ALLOWED_DESCRIPTION)
 
 
 class UserPublicRead(BaseModel):
@@ -434,12 +490,12 @@ class UserMe(UserRead):
 
     Attributes:
         privacy_settings_version: Version of the privacy settings, for ``If-Match``.
-        integrations_version: Version of the integrations, for ``If-Match`` when the Strava client is set.
         is_strava_linked: Strava integration status.
         strava_revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
             access is intact.
         is_garminconnect_linked: Garmin Connect status.
+        garminconnect_link_method: How Garmin Connect is linked, ``None`` while it is not.
         default_activity_visibility: Default visibility level.
         hide_activity_start_time: Hide start time setting.
         hide_activity_location: Hide location setting.
@@ -455,17 +511,16 @@ class UserMe(UserRead):
         hide_activity_workout_sets_steps: Hide workout
             sets/steps.
         hide_activity_gear: Hide gear setting.
+        hide_activity_photos: Hide photos setting.
         discoverable: Whether other users can find the user in username search.
+        goal_completions_shared: Whether others see which activities completed a goal.
+        streak_shared: Whether others see the weekly streak on the profile.
         has_local_password: Whether the account has a local
             password (False for an account with no password).
     """
 
     privacy_settings_version: StrictInt | None = Field(
         default=None, description="Version of the privacy settings, sent back in If-Match when they are edited"
-    )
-    integrations_version: StrictInt | None = Field(
-        default=None,
-        description="Version of the integrations, sent back in If-Match when the Strava client is set",
     )
     is_strava_linked: StrictBool | None = Field(default=None, description="Whether Strava is linked")
     strava_revoked_at: datetime | None = Field(
@@ -475,6 +530,9 @@ class UserMe(UserRead):
         default=None, description="When Strava-synced activities and gear are deleted unless Strava is relinked"
     )
     is_garminconnect_linked: StrictBool | None = Field(default=None, description="Whether Garmin Connect is linked")
+    garminconnect_link_method: Literal["password", "personal_api_key"] | None = Field(
+        default=None, description="How Garmin Connect is linked; null when not linked"
+    )
     default_activity_visibility: activity_constants.ActivityVisibility | None = Field(
         default=None, description="Default activity visibility"
     )
@@ -493,7 +551,12 @@ class UserMe(UserRead):
         default=None, description="Hide activity workout sets and steps"
     )
     hide_activity_gear: StrictBool | None = Field(default=None, description="Hide activity gear")
+    hide_activity_photos: StrictBool | None = Field(default=None, description="Hide activity photos")
     discoverable: StrictBool | None = Field(default=None, description="Appear in other users' username search")
+    goal_completions_shared: StrictBool | None = Field(
+        default=None, description="Show others which activities completed a goal"
+    )
+    streak_shared: StrictBool | None = Field(default=None, description="Show others the weekly streak on the profile")
     has_local_password: StrictBool = Field(
         ...,
         description=(
@@ -778,8 +841,9 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
         units: Preferred unit system.
         weight_units: Preferred weight units, independent of units; null follows units.
         height: User's height in centimeters.
-        max_heart_rate: Maximum heart rate in bpm.
         first_day_of_week: First day of the week.
+        date_format: Date format; null follows the language.
+        time_format: Time format; null follows the language.
         currency: Preferred currency.
         timezone: IANA timezone the athlete lives in.
 
@@ -811,8 +875,9 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
     units: server_settings_schema.Units | None = None
     weight_units: server_settings_schema.Units | None = None
     height: UserRequestHeight | None = None
-    max_heart_rate: StrictInt | None = Field(default=None, ge=30, le=250)
     first_day_of_week: WeekDay | None = None
+    date_format: DateFormat | None = None
+    time_format: TimeFormat | None = None
     currency: server_settings_schema.Currency | None = None
     timezone: core_types.IanaTimezone | None = Field(default=None, max_length=250)
 
@@ -831,7 +896,7 @@ class UserEdit(ProfileUpdate):
     nothing a read adds: ``id`` is the path, and ``external_auth_count``, the photo URL and the pending email
     change are derived. ``mfa_enabled`` and ``pending_admin_approval`` are read-only projections and are not
     fields. A name already stored is re-applied as it is, even if it would not pass as new input. A writer that
-    re-applies a whole user sends every field, as :meth:`from_read` does.
+    re-applies a whole user sends every field but the account limits, as :meth:`from_read` does.
 
     Attributes:
         username: Unique username.
@@ -839,6 +904,11 @@ class UserEdit(ProfileUpdate):
         access_type: User access level.
         active: Whether the user is active.
         email_verified: Whether email is verified.
+        activity_detail_days: Days back the user's activity detail is served: 0 for no limit, ``None`` for the server
+            default.
+        health_detail_days: Days back the user's health data is served: 0 for no limit, ``None`` for the server default.
+        media_quota_bytes: Bytes the user's activity media may take: 0 for no limit, ``None`` for the server default.
+        bulk_import_allowed: Whether the user may import in bulk, ``None`` for the server default.
     """
 
     not_clearable: ClassVar[tuple[str, ...]] = (
@@ -857,10 +927,22 @@ class UserEdit(ProfileUpdate):
     access_type: UserAccessType | None = Field(default=None, description="User access level")
     active: StrictBool | None = Field(default=None, description="Whether the user is active")
     email_verified: StrictBool | None = Field(default=None, description="Whether email is verified")
+    activity_detail_days: server_settings_schema.DetailDays | None = Field(
+        default=None, description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION
+    )
+    health_detail_days: server_settings_schema.DetailDays | None = Field(
+        default=None, description=_HEALTH_DETAIL_DAYS_DESCRIPTION
+    )
+    media_quota_bytes: server_settings_schema.MediaQuotaBytes | None = Field(
+        default=None, description=_MEDIA_QUOTA_BYTES_DESCRIPTION
+    )
+    bulk_import_allowed: StrictBool | None = Field(default=None, description=_BULK_IMPORT_ALLOWED_DESCRIPTION)
 
     @classmethod
     def from_read(cls, user: UserRead) -> UserEdit:
         """Build the edit that re-applies a user as stored, for a caller that changes a few fields.
+
+        The account limits are left out, so such a caller never undoes a change an administrator makes meanwhile.
 
         Args:
             user: The user as read, usually with the changes already applied.
@@ -880,6 +962,10 @@ class UserEdit(ProfileUpdate):
                     "pending_email",
                     "pending_email_expires_at",
                     "deletion_requested_at",
+                    "activity_detail_days",
+                    "health_detail_days",
+                    "media_quota_bytes",
+                    "bulk_import_allowed",
                 }
             ),
             context={core_types.STORED_CONTEXT: True},

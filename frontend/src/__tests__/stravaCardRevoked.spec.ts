@@ -13,7 +13,7 @@ function mountCard(props: {
   dataDeletionAt: string | null
 }) {
   return mount(StravaCard, {
-    props: { ...props, integrationsVersion: 1, resume: null },
+    props: { ...props, resume: null },
     global: {
       plugins: [createPinia(), i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
     },

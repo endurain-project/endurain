@@ -20,7 +20,7 @@ import {
  */
 const open = defineModel<boolean>('open', { required: true })
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** Dialog heading. */
     title: string
@@ -48,10 +48,23 @@ const emit = defineEmits<{
   /** The form was submitted (validation is the caller's responsibility). */
   submit: []
 }>()
+
+/**
+ * Applies an open change the dialog asks for (the X button, Escape, a click outside), except a
+ * close while a submit is in flight, so its outcome lands on the form that sent it.
+ *
+ * @param value - Whether the dialog should be open.
+ */
+function changeOpen(value: boolean): void {
+  if (!value && props.submitting) {
+    return
+  }
+  open.value = value
+}
 </script>
 
 <template>
-  <Dialog v-model:open="open">
+  <Dialog :open="open" @update:open="changeOpen">
     <DialogContent :close-label="closeLabel" :class="contentClass">
       <form novalidate @submit.prevent="emit('submit')">
         <DialogHeader>

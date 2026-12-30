@@ -140,7 +140,7 @@ function confirmDelete(): void {
       <div v-else-if="comments.isError.value" class="flex flex-col items-start gap-2">
         <p class="text-hint" role="alert">{{ t('activities.social.comments.loadError') }}</p>
         <Button type="button" variant="outline" size="sm" @click="() => comments.refetch()">
-          {{ t('activities.error.retry') }}
+          {{ t('app.error.retry') }}
         </Button>
       </div>
 
@@ -221,8 +221,8 @@ function confirmDelete(): void {
       :title="t('activities.social.comments.deleteTitle')"
       :description="t('activities.social.comments.deleteBody')"
       :confirm-label="t('activities.social.comments.deleteConfirm')"
-      :cancel-label="t('activities.social.comments.cancel')"
-      :close-label="t('activities.social.comments.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteComment.isPending.value"
       @confirm="confirmDelete"
     />

@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Falls Sie diese Änderung nicht vorgenommen haben, nutzen Sie die Schaltfläche oben innerhalb von {days} Tagen nach dem Antrag. Sie stellt Ihre vorherige Adresse wieder her, sofern sie noch frei ist, meldet Ihr Konto überall ab und widerruft seine API-Schlüssel. Setzen Sie anschließend Ihr Passwort zurück, da jemand anderes es kennen könnte.",
   "security_change.greeting": "Hallo {name},",
   "security_change.recovery_effects": "Alle API-Schlüssel des Kontos wurden widerrufen, erstellen Sie daher unter Einstellungen → Sicherheit neue, und eine ausstehende E-Mail-Änderung wurde abgebrochen.",
+  "security_change.identity_links_removed": "Die mit dem Konto verknüpften Anmeldeanbieter wurden entfernt. Sie können unter Einstellungen → Sicherheit erneut verknüpft werden.",
   "security_change.security_label": "Sicherheitshinweis:",
   "security_change.security_notice": "Falls Sie diese Änderung nicht vorgenommen haben, setzen Sie umgehend Ihr Passwort zurück und prüfen Sie die Sicherheitseinstellungen Ihres Kontos, da möglicherweise jemand anderes Zugriff auf Ihr Konto hat.",
   "security_change.security_notice_admin": "Falls Sie diese Änderung nicht erwartet haben, wenden Sie sich umgehend an Ihre Endurain-Administration, da möglicherweise jemand anderes Zugriff auf Ihr Konto hat.",

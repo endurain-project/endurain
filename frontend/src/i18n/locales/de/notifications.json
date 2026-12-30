@@ -8,8 +8,6 @@
   "dismiss": "Benachrichtigung verwerfen",
   "dismissError": "Die Benachrichtigung konnte nicht verworfen werden. Bitte versuche es erneut.",
   "seeAll": "Alle anzeigen",
-  "loadMore": "Mehr laden",
-  "loading": "Lädt…",
   "badge": "{count} ungelesene Benachrichtigung | {count} ungelesene Benachrichtigungen",
   "empty": {
     "title": "Alles auf dem neuesten Stand",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Benachrichtigungen konnten nicht geladen werden",
-    "description": "Beim Laden deiner Benachrichtigungen ist etwas schiefgelaufen.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden deiner Benachrichtigungen ist etwas schiefgelaufen."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Neuer Kommentar",
       "body": "{name} ({'@'}{username}) hat deine Aktivität kommentiert."
     },
+    "personalRecord": {
+      "title": "Neue Bestleistung",
+      "body": "Dein bisher bester Wert: {record}",
+      "bodyMore": "Dein bisher bester Wert: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Neue Follower-Anfrage",
       "body": "{name} ({'@'}{username}) möchte dir folgen."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect benötigt Aufmerksamkeit",
-      "body": "Deine Garmin Connect-Sitzung ist abgelaufen. Verbinde es erneut, um die Synchronisierung fortzusetzen."
+      "body": "Deine Garmin Connect-Sitzung ist abgelaufen. Verbinde es erneut, um die Synchronisierung fortzusetzen.",
+      "bodyApiKey": "Dein persönlicher Garmin-Connect-API-Schlüssel ist abgelaufen oder wurde gelöscht. Erstelle einen neuen Schlüssel und verbinde erneut."
     },
     "stravaTokenExpired": {
       "title": "Strava braucht deine Aufmerksamkeit",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Passwort zurückgesetzt",
-        "body": "Dein Passwort wurde über einen Link zum Zurücksetzen zurückgesetzt. Wenn du das nicht warst, setze dein Passwort erneut zurück und prüfe deine Sicherheitseinstellungen. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Dein Passwort wurde über einen Link zum Zurücksetzen zurückgesetzt. Wenn du das nicht warst, setze dein Passwort erneut zurück und prüfe deine Sicherheitseinstellungen. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Dein Passwort wurde über einen Link zum Zurücksetzen zurückgesetzt. Wenn du das nicht warst, setze dein Passwort erneut zurück und prüfe deine Sicherheitseinstellungen. Any API keys were revoked and any pending email change was cancelled. Die mit dem Konto verknüpften Anmeldeanbieter wurden entfernt. Sie können unter Einstellungen → Sicherheit erneut verknüpft werden."
       },
       "passwordSetByAdmin": {
         "title": "Passwort von einem Administrator festgelegt",
-        "body": "Ein Administrator hat ein neues Passwort für dein Konto festgelegt. Wenn du das nicht erwartet hast, wende dich an deinen Administrator. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Ein Administrator hat ein neues Passwort für dein Konto festgelegt. Wenn du das nicht erwartet hast, wende dich an deinen Administrator. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Ein Administrator hat ein neues Passwort für dein Konto festgelegt. Wenn du das nicht erwartet hast, wende dich an deinen Administrator. Any API keys were revoked and any pending email change was cancelled. Die mit dem Konto verknüpften Anmeldeanbieter wurden entfernt. Sie können unter Einstellungen → Sicherheit erneut verknüpft werden."
       },
       "mfaEnabled": {
         "title": "Zwei-Faktor-Authentifizierung aktiviert",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Benachrichtigung",
       "body": "Du hast eine neue Benachrichtigung."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktivitäten abgerufen",
+        "body": "Die Aktivitäten von {provider} vom {start} bis {end} wurden abgerufen."
+      },
+      "activitiesFailed": {
+        "title": "Aktivitäten konnten nicht abgerufen werden",
+        "body": "Die Aktivitäten von {provider} vom {start} bis {end} konnten nicht abgerufen werden."
+      },
+      "healthSucceeded": {
+        "title": "Gesundheitsdaten abgerufen",
+        "body": "Die Gesundheitsdaten von {provider} vom {start} bis {end} wurden abgerufen."
+      },
+      "healthFailed": {
+        "title": "Gesundheitsdaten konnten nicht abgerufen werden",
+        "body": "Die Gesundheitsdaten von {provider} vom {start} bis {end} konnten nicht abgerufen werden."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import abgeschlossen",
+        "body": "Importierte Dateien: {imported}. Bereits vorhanden: {skipped}. Fehlgeschlagen: {failed}."
+      },
+      "failed": {
+        "title": "Import fehlgeschlagen"
+      }
     }
   }
 }

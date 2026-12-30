@@ -12,7 +12,7 @@ from pydantic import (
     StrictStr,
 )
 
-import core.pagination as core_pagination
+import modules.activities.activity.schema as activity_schema
 
 
 class ActivitySetsBase(BaseModel):
@@ -84,4 +84,4 @@ class ActivitySetsRead(ActivitySetsExport):
 
 #: One page of an activity's workout sets. A strength session's set count has no
 #: domain ceiling, so the read is paginated rather than returning the whole set.
-ActivitySetsPage = core_pagination.Page[ActivitySetsRead]
+ActivitySetsPage = activity_schema.ActivityChildPage[ActivitySetsRead]

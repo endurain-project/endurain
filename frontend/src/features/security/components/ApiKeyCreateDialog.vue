@@ -129,8 +129,8 @@ function onSubmit(): void {
     :title="t('settings.security.apiKeys.createTitle')"
     :description="t('settings.security.apiKeys.createDescription')"
     :submit-label="t('settings.security.apiKeys.create')"
-    :cancel-label="t('settings.security.cancel')"
-    :close-label="t('settings.security.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="pending"
     :can-submit="canSubmit"
     @submit="onSubmit"
@@ -143,9 +143,13 @@ function onSubmit(): void {
           v-model="name"
           maxlength="100"
           :placeholder="t('settings.security.apiKeys.namePlaceholder')"
+          aria-describedby="apikey-name-hint"
           :disabled="pending"
           class="w-full"
         />
+        <p id="apikey-name-hint" class="text-hint">
+          {{ t('settings.security.apiKeys.nameHint') }}
+        </p>
       </div>
 
       <div class="flex flex-col gap-2">

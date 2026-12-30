@@ -11,10 +11,12 @@
     "retry": "Încearcă din nou",
     "toast": "Ceva nu a mers bine. Te rugăm să încerci din nou."
   },
+  "loadMore": "Încarcă mai multe",
+  "cancel": "Anulează",
+  "close": "Închide",
   "configError": {
     "title": "Eroare de configurare",
     "message": "Aplicația nu a putut contacta backendul Endurain. Acest lucru este cauzat de obicei de o variabilă de mediu ENDURAIN_HOST lipsă sau configurată greșit, ori de backendul care nu rulează.",
-    "notSet": "(nesetat)",
     "help": "Verifică dacă ENDURAIN_HOST indică URL-ul la care instanța ta Endurain este accesibilă (de exemplu https://endurain.example.com) și dacă backendul rulează, apoi reîncarcă pagina.",
     "reload": "Reîncarcă"
   },
@@ -24,8 +26,7 @@
     "title": "Endurain se actualizează",
     "message": "Serverul îți actualizează datele pentru această versiune. Endurain nu este disponibil până la finalizare, iar această pagină se va reîncărca singură atunci.",
     "steps": {
-      "activityReprocess": "Activități rămase de recalculat: {remaining}",
-      "activityMerge": "Utilizatori rămași de verificat pentru activități duplicate: {remaining}"
+      "activityReprocess": "Activități rămase de recalculat: {remaining}"
     },
     "stepOther": "Rămase în acest pas: {remaining}"
   },
@@ -78,5 +79,21 @@
   "retryAfter": {
     "tooManyAttempts": "Prea multe încercări. Încearcă din nou peste {seconds} secunde.",
     "unavailable": "Autentificarea este temporar indisponibilă. Încearcă din nou peste {seconds} secunde."
+  },
+  "photoCrop": {
+    "title": "Decupează fotografia",
+    "description": "Trage fotografia pentru a alege ce se vede în cerc și mărește cu glisorul.",
+    "descriptionSquare": "Trage fotografia pentru a alege ce se vede și mărește cu glisorul.",
+    "area": "Zona de decupare a fotografiei. Folosește săgețile pentru a muta fotografia și + sau - pentru zoom.",
+    "zoom": "Zoom",
+    "save": "Salvează fotografia",
+    "loadError": "Această imagine nu a putut fi deschisă. Alege o imagine JPEG, PNG sau WebP.",
+    "exportError": "Fotografia nu a putut fi pregătită. Încearcă din nou.",
+    "tooSmall": "Această fotografie este prea mică. Alege una de cel puțin {size} × {size} pixeli."
+  },
+  "upload": {
+    "uploading": "Se încarcă…",
+    "checking": "Se verifică fișierul…",
+    "keepOpen": "Ține această filă deschisă până se termină încărcarea."
   }
 }

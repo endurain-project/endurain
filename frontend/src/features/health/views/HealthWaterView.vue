@@ -5,45 +5,40 @@ import { Droplet, Plus, Target } from '@lucide/vue'
 
 import type { HealthInterval, WaterEntry } from '@/features/health/types'
 
+import HealthChartPending from '@/features/health/components/HealthChartPending.vue'
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
+import HealthIntervalSelect from '@/features/health/components/HealthIntervalSelect.vue'
 import HealthWaterChart from '@/features/health/components/HealthWaterChart.vue'
 import HealthWaterFormDialog from '@/features/health/components/HealthWaterFormDialog.vue'
 import HealthWaterListItem from '@/features/health/components/HealthWaterListItem.vue'
 import HealthWaterTargetDialog from '@/features/health/components/HealthWaterTargetDialog.vue'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
-import { Select } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
+import { PageHeader } from '@/components/ui/page-header'
 import { useChartProvider } from '@/composables/useChartProvider'
 import { useListPagination } from '@/composables/useListPagination'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPage'
+import { useDataSourceLabels } from '@/features/health/composables/useDataSourceLabels'
 import {
   useDeleteWaterEntryMutation,
   useHealthTargetsQuery,
-  useWaterEntriesQuery,
+  useWaterDaysQuery,
   useHealthChartQuery,
 } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const toasts = useToasts()
 const { data: currentUser } = useCurrentUser()
 const chart = useChartProvider()
+const { labelOf } = useDataSourceLabels()
 
 const units = computed(() => currentUser.value?.units ?? 'metric')
-
-/** Selectable time windows for the water history, in display order. */
-const INTERVAL_OPTIONS: HealthInterval[] = [
-  'last_7_days',
-  'last_30_days',
-  'last_90_days',
-  'last_year',
-  'all_time',
-]
 
 const interval = ref<HealthInterval>('last_7_days')
 const page = ref(1)
@@ -55,12 +50,12 @@ const targetsQuery = useHealthTargetsQuery()
 const targets = computed(() => targetsQuery.data.value ?? null)
 const targetMl = computed(() => targets.value?.waterMl ?? null)
 
-const listQuery = useWaterEntriesQuery(page, recordsPerPage, interval)
+const listQuery = useWaterDaysQuery(page, recordsPerPage, interval)
 const chartQuery = useHealthChartQuery('water', interval)
 
-/** Water entries on the current page (newest first). */
-const entries = computed(() => listQuery.data.value?.records ?? [])
-/** Server-reported total across all pages. */
+/** Days with water on the current page (newest first), each with the record of every source. */
+const days = computed(() => listQuery.data.value?.records ?? [])
+/** Server-reported number of days across all pages. */
 const totalCount = computed(() => listQuery.data.value?.total ?? 0)
 
 // Numbered pagination: derives the page count and clamps the page when the
@@ -69,7 +64,7 @@ const { totalPages, reset: resetPage } = useListPagination(page, totalCount, rec
 
 const isPending = computed(() => listQuery.isPending.value)
 const isError = computed(() => listQuery.isError.value)
-const isEmpty = computed(() => !isPending.value && !isError.value && entries.value.length === 0)
+const isEmpty = computed(() => !isPending.value && !isError.value && days.value.length === 0)
 
 /**
  * The whole interval's chart series, independent of the list's page. `null` when no chart
@@ -79,6 +74,8 @@ const chartSeries = computed(() => {
   const series = chartQuery.data.value
   return chart.isAvailable && series && series.points.length > 0 ? series : null
 })
+
+const { detailDays, locked } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -147,39 +144,36 @@ function confirmDelete(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('health.water.title') }}</h1>
-      <p class="text-body">{{ t('health.water.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('health.water.title')" :description="t('health.water.subtitle')">
+      <template #actions>
+        <Button variant="outline" :disabled="!targets" @click="openTarget">
+          <Target class="size-4" aria-hidden="true" />
+          {{ t('health.water.targetButton') }}
+        </Button>
+        <Button @click="openAdd">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ t('health.water.logButton') }}
+        </Button>
+      </template>
+    </PageHeader>
 
-    <!-- Action bar: log / set-target buttons on the left, interval filter on the right. -->
-    <div class="flex flex-wrap items-center gap-2">
-      <Button @click="openAdd">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('health.water.logButton') }}
-      </Button>
-      <Button variant="outline" :disabled="!targets" @click="openTarget">
-        <Target class="size-4" aria-hidden="true" />
-        {{ t('health.water.targetButton') }}
-      </Button>
-      <div class="ms-auto w-full sm:w-36">
-        <Select v-model="interval" :aria-label="t('health.water.interval.label')">
-          <option v-for="option in INTERVAL_OPTIONS" :key="option" :value="option">
-            {{ t(`health.water.interval.${option}`) }}
-          </option>
-        </Select>
-      </div>
-    </div>
+    <HealthIntervalSelect v-model="interval" />
 
+    <!-- The chart shows this in place of the days it leaves out, where a screen reader cannot read it. -->
+    <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" class="sr-only" />
     <HealthWaterChart
       v-if="chartSeries"
       :series="chartSeries"
+      :locked="locked"
       :target-ml="targetMl"
       :units="units"
     />
-    <Alert v-else-if="chartQuery.isError.value" kind="error">
-      {{ t('health.chartError') }}
-    </Alert>
+    <HealthChartPending
+      v-else-if="chart.isAvailable && !chartQuery.isSuccess.value"
+      :title="t('health.water.chartTitle')"
+      :is-error="chartQuery.isError.value"
+      @retry="chartQuery.refetch()"
+    />
 
     <ListPanel
       v-model:page="page"
@@ -189,25 +183,16 @@ function confirmDelete(): void {
       :show-header="false"
       :error-title="t('health.water.error.title')"
       :error-description="t('health.water.error.description')"
-      :retry-label="t('health.water.error.retry')"
+      :retry-label="t('app.error.retry')"
       paginated
       :total-pages="totalPages"
       @retry="listQuery.refetch()"
     >
-      <template #loading>
-        <div class="divide-y divide-border" aria-busy="true">
-          <div v-for="n in 6" :key="n" class="px-4 py-3">
-            <Skeleton class="h-4 w-1/4" />
-            <Skeleton class="mt-2 h-3 w-1/3" />
-          </div>
-        </div>
-      </template>
-
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.water.empty.title')"
           :description="t('health.water.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <Droplet class="size-8" aria-hidden="true" />
@@ -218,19 +203,21 @@ function confirmDelete(): void {
               {{ t('health.water.logButton') }}
             </Button>
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
-        <li v-for="entry in entries" :key="entry.id">
+        <li v-for="day in days" :key="day.date">
           <HealthWaterListItem
-            :entry="entry"
+            :day="day"
+            :label-of="labelOf"
             :units="units"
             @edit="openEdit"
             @delete="openDelete"
           />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
 
     <HealthWaterFormDialog
@@ -253,8 +240,8 @@ function confirmDelete(): void {
       :title="t('health.water.delete.title')"
       :description="t('health.water.delete.body')"
       :confirm-label="t('health.water.delete.confirm')"
-      :cancel-label="t('health.water.delete.cancel')"
-      :close-label="t('health.water.delete.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

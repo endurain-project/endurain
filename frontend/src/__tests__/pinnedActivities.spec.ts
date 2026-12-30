@@ -11,7 +11,7 @@ import {
   pinActivities,
   unpinActivity,
   updatePinnedActivities,
-} from '@/features/upload/composables/usePinnedActivities'
+} from '@/features/activities/composables/usePinnedActivities'
 import { replaceActivitiesInFeed } from '@/features/upload/composables/useUpload'
 
 import { makeActivity, activityUuid, userUuid } from './fixtures/activity'

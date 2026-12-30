@@ -33,20 +33,21 @@ import {
 import { useAdminStepUp, useResumeOnce } from '@/features/security/composables/useAdminStepUp'
 import { LAST_ADMINISTRATOR_TYPE } from '@/features/security/services/security'
 import { APPROVAL_PENDING_TYPE } from '@/features/users/services/users'
-import { toNumberOrNull } from '@/utils/number'
 import { cmToFeetInches } from '@/utils/units'
 import { compose, email, maxLength, pattern, required } from '@/utils/validators'
 import {
   CURRENCY_OPTIONS,
+  DATE_FORMAT_OPTIONS,
   GENDER_OPTIONS,
   heightCmValidator,
-  maxHeartRateValidator,
   numberRange,
   resolveHeightCm,
   sortLanguageCodes,
   TEXT_MAX,
+  TIME_FORMAT_OPTIONS,
   WEEKDAY_OPTIONS,
 } from '@/features/users/utils/userFieldOptions'
+import { dateFormatExample, timeFormatExample } from '@/features/users/utils/formatExamples'
 import { useCreateUserMutation, useUpdateUserMutation } from '@/features/users/composables/useUsers'
 import { useMailSettingsQuery } from '@/features/serverSettings/composables/useServerSettings'
 
@@ -106,12 +107,13 @@ interface UserFormValues {
   weightUnits: 'default' | Schemas['Units']
   currency: Schemas['Currency']
   firstDayOfWeek: Schemas['WeekDay']
+  dateFormat: 'automatic' | Schemas['DateFormat']
+  timeFormat: 'automatic' | Schemas['TimeFormat']
   city: string
   birthdate: string
   heightCm: number | null
   heightFeet: number | null
   heightInches: number | null
-  maxHeartRate: number | null
 }
 
 /** How a new account gets its password: the user chooses it from an emailed invitation, or the administrator sets it. */
@@ -135,12 +137,13 @@ function defaultValues(): UserFormValues {
     weightUnits: 'default',
     currency: 'euro',
     firstDayOfWeek: 'monday',
+    dateFormat: 'automatic',
+    timeFormat: 'automatic',
     city: '',
     birthdate: '',
     heightCm: null,
     heightFeet: null,
     heightInches: null,
-    maxHeartRate: null,
   }
 }
 
@@ -172,8 +175,9 @@ async function submitForm(
   const height = resolveHeightCm(formValues, props.user?.height ?? null)
   // `v-model.number` leaves a stale '' in place instead of `null` when a
   // cleared field can't parse as a finite number.
-  const maxHeartRate = toNumberOrNull(formValues.maxHeartRate ?? '')
   const weightUnits = formValues.weightUnits === 'default' ? null : formValues.weightUnits
+  const dateFormat = formValues.dateFormat === 'automatic' ? null : formValues.dateFormat
+  const timeFormat = formValues.timeFormat === 'automatic' ? null : formValues.timeFormat
   try {
     if (props.user) {
       await updateMutation.mutateAsync({
@@ -192,10 +196,11 @@ async function submitForm(
           weightUnits,
           currency: formValues.currency,
           firstDayOfWeek: formValues.firstDayOfWeek,
+          dateFormat,
+          timeFormat,
           city,
           birthdate,
           height,
-          maxHeartRate,
         },
       })
       emit('success', t('settings.users.form.updateSuccess'))
@@ -216,10 +221,11 @@ async function submitForm(
           weightUnits,
           currency: formValues.currency,
           firstDayOfWeek: formValues.firstDayOfWeek,
+          dateFormat,
+          timeFormat,
           city,
           birthdate,
           height,
-          maxHeartRate,
         },
       })
       emit(
@@ -303,7 +309,6 @@ const FORM_KEYS = [
   'birthdate',
   'heightCm',
   'heightFeet',
-  'maxHeartRate',
 ] as const
 
 const {
@@ -350,7 +355,6 @@ const {
         ? null
         : required<string>(t('settings.users.form.confirmPasswordRequired'))(value),
     heightCm: heightCmValidator(t('settings.users.form.heightInvalid')),
-    maxHeartRate: maxHeartRateValidator(t('settings.users.form.maxHeartRateInvalid')),
     // Height is captured per unit system and only the active system's inputs
     // are rendered. Skip the imperial validators in metric mode (and vice
     // versa) so a hidden field's seed value can't silently fail validation and
@@ -500,10 +504,11 @@ function populate(): void {
   values.weightUnits = user.weightUnits ?? 'default'
   values.currency = user.currency
   values.firstDayOfWeek = user.firstDayOfWeek
+  values.dateFormat = user.dateFormat ?? 'automatic'
+  values.timeFormat = user.timeFormat ?? 'automatic'
   values.city = user.city ?? ''
   values.birthdate = user.birthdate ?? ''
   values.heightCm = user.height
-  values.maxHeartRate = user.maxHeartRate
   if (user.height !== null) {
     const { feet, inches } = cmToFeetInches(user.height)
     values.heightFeet = feet
@@ -567,8 +572,8 @@ watch(
     :title="dialogTitle"
     :description="t('settings.users.form.description')"
     :submit-label="isEditing ? t('settings.users.form.save') : t('settings.users.form.create')"
-    :cancel-label="t('settings.users.form.cancel')"
-    :close-label="t('settings.users.form.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     :can-submit="isValid && passwordsMatch"
     content-class="max-w-2xl"
@@ -867,28 +872,6 @@ watch(
         </div>
       </div>
 
-      <FormField
-        :label="`${t('settings.users.form.maxHeartRate')} (${t('units.bpm')})`"
-        :error="errors.maxHeartRate"
-        :placeholder="`${t('settings.users.form.maxHeartRate')} (${t('units.bpm')})`"
-      >
-        <template #default="{ fieldId, placeholder }">
-          <input
-            :id="fieldId"
-            v-model.number="values.maxHeartRate"
-            :class="inputFieldClass"
-            name="maxHeartRate"
-            type="number"
-            min="0"
-            max="250"
-            step="1"
-            :placeholder="placeholder"
-            :disabled="isSubmitting"
-            @blur="handleBlur('maxHeartRate')"
-          />
-        </template>
-      </FormField>
-
       <FormField :label="t('settings.users.form.currency')">
         <template #default="{ fieldId }">
           <Select :id="fieldId" v-model="values.currency" :disabled="isSubmitting">
@@ -904,6 +887,28 @@ watch(
           <Select :id="fieldId" v-model="values.firstDayOfWeek" :disabled="isSubmitting">
             <option v-for="value in WEEKDAY_OPTIONS" :key="value" :value="value">
               {{ t(`settings.users.form.weekdays.${value}`) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
+
+      <FormField :label="t('settings.users.form.dateFormat')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.dateFormat" :disabled="isSubmitting">
+            <option value="automatic">{{ t('settings.users.form.formatAutomatic') }}</option>
+            <option v-for="value in DATE_FORMAT_OPTIONS" :key="value" :value="value">
+              {{ dateFormatExample(value, locale) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
+
+      <FormField :label="t('settings.users.form.timeFormat')">
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.timeFormat" :disabled="isSubmitting">
+            <option value="automatic">{{ t('settings.users.form.formatAutomatic') }}</option>
+            <option v-for="value in TIME_FORMAT_OPTIONS" :key="value" :value="value">
+              {{ timeFormatExample(value, locale) }}
             </option>
           </Select>
         </template>

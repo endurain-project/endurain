@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Sažetak se nije mogao učitati",
-    "description": "Nešto je pošlo po zlu prilikom učitavanja vaše statistike. Provjerite svoju vezu i pokušajte ponovno.",
-    "retry": "Pokušaj ponovno"
+    "description": "Nešto je pošlo po zlu prilikom učitavanja vaše statistike. Provjerite svoju vezu i pokušajte ponovno."
   }
 }

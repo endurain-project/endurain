@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "如果这不是您所做的更改，请在请求后 {days} 天内使用上方按钮。如果之前的地址仍未被占用，它会恢复该地址、使您的账户在所有设备上退出登录并吊销其 API 密钥。然后请重置密码，因为其他人可能知道您的密码。",
   "security_change.greeting": "{name}，您好：",
   "security_change.recovery_effects": "账户上的所有 API 密钥已被吊销，请在 设置 → 安全 中创建新的密钥，且所有待处理的邮箱更改已被取消。",
+  "security_change.identity_links_removed": "与该账户关联的登录提供者已被移除。可在 设置 → 安全 中重新关联。",
   "security_change.security_label": "安全提示：",
   "security_change.security_notice": "如果这不是您所做的更改，请立即重置密码并检查账户的安全设置，因为其他人可能已访问您的账户。",
   "security_change.security_notice_admin": "如果这不在您的预期之内，请立即联系您的 Endurain 管理员，因为其他人可能已访问您的账户。",

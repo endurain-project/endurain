@@ -35,6 +35,14 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         ),
     ),
     DurableSubscriberNet(
+        notification_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "Records are read from the stored efforts, which remain the source of truth; the notification is "
+            "a transient reaction with no independently reconcilable state."
+        ),
+    ),
+    DurableSubscriberNet(
         notification_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID,
         None,
         exempt_reason=(
@@ -168,6 +176,22 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         exempt_reason=(
             "The comment row is the source of truth; its notification is a transient reaction "
             "with no independently reconcilable state."
+        ),
+    ),
+    DurableSubscriberNet(
+        notification_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "The job row records how the sync ended and clients read it; its notification is "
+            "a transient reaction with no independently reconcilable state."
+        ),
+    ),
+    DurableSubscriberNet(
+        notification_subscribers.BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "The job row records how the import ended and clients read it; its notification is "
+            "a transient reaction with no independently reconcilable state."
         ),
     ),
 )

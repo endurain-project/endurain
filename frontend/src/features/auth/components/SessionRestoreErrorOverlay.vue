@@ -2,7 +2,6 @@
 import { RotateCw, TriangleAlert } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { Button } from '@/components/ui/button'
 
@@ -22,14 +21,15 @@ function reloadPage(): void {
       <div
         class="mb-6 flex flex-wrap items-center justify-center gap-3 border-b border-border pb-5"
       >
-        <LocaleSwitcher />
+        <!-- The app shell puts its language control here. -->
+        <slot />
         <ThemeToggle />
       </div>
       <div role="alert">
         <div class="mb-4 flex justify-center text-destructive">
           <TriangleAlert class="size-10" aria-hidden="true" />
         </div>
-        <h1 class="mb-3 text-section-heading">{{ t('app.error.title') }}</h1>
+        <h1 class="mb-3 text-card-heading">{{ t('app.error.title') }}</h1>
         <p class="text-body">{{ t('app.sessionRestoreError') }}</p>
       </div>
 

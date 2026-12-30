@@ -18,6 +18,7 @@
     "cycling": "Biciklizam",
     "swimming": "Plivanje",
     "walking": "Hodanje i planinarenje",
+    "climbing": "Penjanje i alpinizam",
     "racquet": "Reketni sportovi",
     "rowing": "Veslanje i veslanje na dasci",
     "winterSports": "Zimski sportovi",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Pretraživanje nije uspjelo",
-    "description": "Nismo mogli izvršiti vaše pretraživanje. Provjerite svoju vezu i pokušajte ponovno.",
-    "retry": "Pokušaj ponovno"
+    "description": "Nismo mogli izvršiti vaše pretraživanje. Provjerite svoju vezu i pokušajte ponovno."
   }
 }

@@ -79,3 +79,61 @@ def full_pool(name: str = "full") -> Generator[core_local_pool.BoundedPool]:
     finally:
         release.set()
         pool.shutdown(wait=True)
+
+
+class BlockedPools:
+    """Builds pools whose jobs hold their slot until ``release`` is set.
+
+    Attributes:
+        release: Set to let every held job finish.
+    """
+
+    def __init__(self) -> None:
+        """Start with no pool and the jobs held."""
+        self.release = threading.Event()
+        self.pools: list[DrainedPool] = []
+
+    def __call__(self, max_pending: int) -> DrainedPool:
+        """Build a pool of the given size, with one worker per slot.
+
+        Args:
+            max_pending: Jobs the pool holds at once.
+
+        Returns:
+            The pool.
+        """
+        pool = DrainedPool("test-blocked", workers=max_pending, max_pending=max_pending)
+        self.pools.append(pool)
+        return pool
+
+    def with_held_worker(self, max_pending: int) -> DrainedPool:
+        """Build a one-worker pool whose worker is held, so the jobs submitted next wait queued.
+
+        Args:
+            max_pending: Jobs the pool holds at once, the held one included.
+
+        Returns:
+            The pool.
+        """
+        pool = DrainedPool("test-blocked", workers=1, max_pending=max_pending)
+        self.pools.append(pool)
+        pool.submit(self.release.wait, 10)
+        return pool
+
+
+class RecordingPool(core_local_pool.BoundedPool):
+    """A pool that keeps the arguments of every job handed to it and runs none.
+
+    Attributes:
+        jobs: The positional arguments of each job, oldest first.
+    """
+
+    def __init__(self) -> None:
+        """Start without a job."""
+        super().__init__("test-recording", workers=1, max_pending=1)
+        self.jobs: list[tuple[object, ...]] = []
+
+    def submit_waiting(self, wait_seconds, run, /, *args, **kwargs):
+        """Keep the job."""
+        self.jobs.append(args)
+        return Future()

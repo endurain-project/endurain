@@ -57,7 +57,8 @@ class Gear(core_sync.UpdatedAtMixin, Base):
             " 3 - wetsuit, 4 - racquet,"
             " 5 - skis, 6 - snowboard,"
             " 7 - windsurf,"
-            " 8 - water sports board)"
+            " 8 - water sports board,"
+            " 9 - treadmill, 10 - bike trainer)"
         ),
     )
     user_id: Mapped[uuid.UUID] = mapped_column(

@@ -35,6 +35,9 @@ _FIELDS = {
     "enhanced_max_speed": 4.1,
     "enhanced_avg_pace": 0.3,
     "enhanced_max_pace": 0.24,
+    "total_distance": 1000.0,
+    "total_elapsed_time": 310.0,
+    "total_timer_time": 300.0,
     "total_ascent": 12,
     "total_descent": 10,
     "enhanced_min_altitude": 40.0,
@@ -45,6 +48,21 @@ _FIELDS = {
     "avg_vertical_ratio": 8.0,
     "avg_stance_time": 240.0,
 }
+
+#: What gives a lap's pace: its speed and pace, its distance and time, and the step length its cadence turns into speed.
+_PACE_FIELDS = [
+    "enhanced_avg_speed",
+    "enhanced_max_speed",
+    "enhanced_avg_pace",
+    "enhanced_max_pace",
+    "start_time",
+    "total_distance",
+    "total_elapsed_time",
+    "total_timer_time",
+    "avg_step_length",
+    "avg_vertical_oscillation",
+    "avg_vertical_ratio",
+]
 
 _FLAG_FIELDS = {
     "hide_start_time": ["start_time"],
@@ -61,8 +79,8 @@ _FLAG_FIELDS = {
         "avg_vertical_oscillation",
         "avg_vertical_ratio",
     ],
-    "hide_speed": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
-    "hide_pace": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
+    "hide_speed": _PACE_FIELDS,
+    "hide_pace": _PACE_FIELDS,
     "hide_elevation": ["total_ascent", "total_descent", "enhanced_min_altitude", "enhanced_max_altitude"],
     "hide_calories": ["total_calories"],
 }
@@ -82,7 +100,7 @@ def follower(db, owner):
 
 def _shared(db, owner, visibility=_VISIBILITY.FOLLOWERS, **flags):
     activity = make_activity(db, owner.id, visibility=visibility, **flags)
-    make_laps(db, activity, [{"start_time": DEFAULT_START, "total_distance": 1000.0, **_FIELDS}])
+    make_laps(db, activity, [{"start_time": DEFAULT_START, **_FIELDS}])
     return activity
 
 
@@ -105,7 +123,7 @@ class TestAuthenticatedRead:
 
         cleared = _FLAG_FIELDS[flag]
         assert all(getattr(lap, field) is None for field in cleared)
-        kept = {field for field in {*_FIELDS, "start_time", "total_distance"} if field not in cleared}
+        kept = {field for field in {*_FIELDS, "start_time"} if field not in cleared}
         assert all(getattr(lap, field) is not None for field in kept)
 
     def test_a_follower_gets_a_lap_whole_when_no_flag_is_set(self, db, owner, follower):
@@ -140,12 +158,14 @@ class TestAuthenticatedRead:
     def test_the_laps_a_viewer_sees_with_the_activity_are_the_first_page_masked_for_them(self, db, owner, follower):
         activity = _shared(db, owner, hide_hr=True)
 
-        as_follower = laps_service.list_for_activity(activity, follower.id, db)
-        as_anonymous = laps_service.list_for_activity(activity, None, db)
+        as_follower = laps_service.list_for_activity(activity, follower.id, db, detail_locked=False)
+        as_anonymous = laps_service.list_for_activity(activity, None, db, detail_locked=False)
 
         assert as_follower.items[0].avg_heart_rate is None
         assert as_anonymous.items[0].avg_heart_rate is None
-        assert laps_service.list_for_activity(activity, owner.id, db).items[0].avg_heart_rate == 150
+        assert (
+            laps_service.list_for_activity(activity, owner.id, db, detail_locked=False).items[0].avg_heart_rate == 150
+        )
 
 
 class TestPublicRead:

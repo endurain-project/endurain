@@ -108,14 +108,14 @@ def _check_source(engine, revision: str | None) -> None:
         migrations_startup.require_known_revision(connection, alembic_chain.script_directory())
 
 
-@pytest.mark.parametrize("revision", [None, alembic_chain.V0_21_HEAD, "b6cf67a93d94", "50ac9225ce4f"])
+@pytest.mark.parametrize("revision", [None, alembic_chain.V0_22_HEAD, "89816b85d583", "b068c7658534"])
 def test_the_pre_flight_lets_a_fresh_or_known_database_through(upgrade_db, revision):
     _check_source(upgrade_db, revision)
 
 
-@pytest.mark.parametrize("revision", ["d54bdd779392", "c5cfe02a11c2", "353455bea2a5", "not-a-known-revision"])
+@pytest.mark.parametrize("revision", ["e95a7c1d4b36", "f2a6c9d41b37", "d54bdd779392", "not-a-known-revision"])
 def test_the_pre_flight_refuses_a_database_at_a_revision_the_script_does_not_know(upgrade_db, revision):
-    with pytest.raises(RuntimeError, match=r"revision this release does not know.*upgrades only from v0\.21\.x"):
+    with pytest.raises(RuntimeError, match=r"revision this release does not know.*upgrades only from v0\.22\.x"):
         _check_source(upgrade_db, revision)
 
 

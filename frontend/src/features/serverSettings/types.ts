@@ -43,6 +43,9 @@ export type Currency = Schemas['Currency']
 export type RequireMfa = Schemas['RequireMfa']
 export type ActivityFileRetention = Schemas['ActivityFileRetention']
 
+/** Who may see an activity, mirrored from the backend enum. */
+export type ActivityVisibility = Schemas['ActivityVisibility']
+
 /** Reverse-geocoding service, mirrored from the backend enum (`nominatim` | `photon` | `geocode`). */
 export type GeocodingService = Schemas['GeocodingService']
 
@@ -80,6 +83,7 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property requireMfa - Which accounts must have MFA: none, the administrators or everyone.
  * @property geocodingService - Reverse-geocoding service.
  * @property geocodingHost - Host (and optional port) of the geocoding service, or null for its default host.
+ * @property geocodingPath - Path of the geocoding API before `/reverse`, or null for none.
  * @property geocodingUseHttps - Whether the geocoding host is addressed over HTTPS.
  * @property geocodingRateLimit - Maximum geocoding requests per second (0 disables throttling).
  * @property sessionIdleTimeoutEnabled - Whether the session idle timeout is enforced (the absolute timeout always applies).
@@ -91,9 +95,31 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property readNotificationRetentionDays - Days after which read notifications are purged (0 keeps them forever).
  * @property activityFileRetention - How long original activity files are kept: forever, for a number of days or not at all.
  * @property activityFileRetentionDays - Days after which an original activity file is removed (applies to `days`).
+ * @property bulkImportFolderScanEnabled - Whether new files in the users' import folders are imported every hour.
+ * @property activityPhotosWebpEnabled - Whether activity photos are stored as WebP; never switched off again.
+ * @property defaultActivityVisibility - Default activity visibility a new account starts with.
+ * @property defaultHideActivityStartTime - Whether a new account starts with the start time hidden from others.
+ * @property defaultHideActivityLocation - Whether a new account starts with the location hidden from others.
+ * @property defaultHideActivityMap - Whether a new account starts with the map hidden from others.
+ * @property defaultHideActivityHr - Whether a new account starts with heart-rate data hidden from others.
+ * @property defaultHideActivityPower - Whether a new account starts with power data hidden from others.
+ * @property defaultHideActivityCadence - Whether a new account starts with cadence data hidden from others.
+ * @property defaultHideActivityElevation - Whether a new account starts with elevation data hidden from others.
+ * @property defaultHideActivitySpeed - Whether a new account starts with speed data hidden from others.
+ * @property defaultHideActivityPace - Whether a new account starts with pace data hidden from others.
+ * @property defaultHideActivityLaps - Whether a new account starts with laps hidden from others.
+ * @property defaultHideActivityWorkoutSetsSteps - Whether a new account starts with workout sets, steps and climbs hidden from others.
+ * @property defaultHideActivityGear - Whether a new account starts with the gear used hidden from others.
+ * @property defaultHideActivityPhotos - Whether a new account starts with its photos hidden from others.
+ * @property defaultHideActivityCalories - Whether a new account starts with calories hidden from others.
+ * @property defaultDiscoverable - Whether a new account starts findable in other users' username search.
+ * @property defaultGoalCompletionsShared - Whether a new account starts showing others which activities completed a goal.
+ * @property defaultStreakShared - Whether a new account starts showing others its weekly streak.
+ * @property geocodingApiKeyHeader - Header a Nominatim or Photon service reads the API key from, or null.
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
  * @property logsViewerEnabled - Whether the server log can be read through the API on this deployment (read-only).
+ * @property adminConsoleUrl - The admin console the settings menu links to, when there is one (read-only).
  */
 export interface ServerSettings {
   id: number
@@ -122,8 +148,10 @@ export interface ServerSettings {
   requireMfa: RequireMfa
   geocodingService: GeocodingService
   geocodingHost: string | null
+  geocodingPath: string | null
   geocodingUseHttps: boolean
   geocodingRateLimit: number
+  geocodingApiKeyHeader: string | null
   sessionIdleTimeoutEnabled: boolean
   sessionIdleTimeoutHours: number
   sessionAbsoluteTimeoutHours: number
@@ -133,9 +161,30 @@ export interface ServerSettings {
   readNotificationRetentionDays: number
   activityFileRetention: ActivityFileRetention
   activityFileRetentionDays: number
+  bulkImportFolderScanEnabled: boolean
+  activityPhotosWebpEnabled: boolean
+  defaultActivityVisibility: ActivityVisibility
+  defaultHideActivityStartTime: boolean
+  defaultHideActivityLocation: boolean
+  defaultHideActivityMap: boolean
+  defaultHideActivityHr: boolean
+  defaultHideActivityPower: boolean
+  defaultHideActivityCadence: boolean
+  defaultHideActivityElevation: boolean
+  defaultHideActivitySpeed: boolean
+  defaultHideActivityPace: boolean
+  defaultHideActivityLaps: boolean
+  defaultHideActivityWorkoutSetsSteps: boolean
+  defaultHideActivityGear: boolean
+  defaultHideActivityPhotos: boolean
+  defaultHideActivityCalories: boolean
+  defaultDiscoverable: boolean
+  defaultGoalCompletionsShared: boolean
+  defaultStreakShared: boolean
   geocodingApiKeySet: boolean
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean
+  adminConsoleUrl: string | null
 }
 
 /**
@@ -168,7 +217,7 @@ export interface TileMapsTemplate {
  * are write-only: `tileserverApiKey` / `geocodingApiKey` hold a newly typed key
  * (empty keeps the stored one) and `removeTileserverApiKey` /
  * `removeGeocodingApiKey` ask for the stored key to be removed. The geocoding host,
- * rate limit and the session policy and retention numbers are strings because the text inputs bind
+ * path, key header, rate limit and the session policy and retention numbers are strings because the text inputs bind
  * strings; they are converted on save.
  */
 export type ServerSettingsFormValues = Omit<
@@ -180,7 +229,10 @@ export type ServerSettingsFormValues = Omit<
   | 'geocodingApiKeySet'
   | 'stepUpFields'
   | 'logsViewerEnabled'
+  | 'adminConsoleUrl'
   | 'geocodingHost'
+  | 'geocodingPath'
+  | 'geocodingApiKeyHeader'
   | 'geocodingRateLimit'
   | 'sessionIdleTimeoutHours'
   | 'sessionAbsoluteTimeoutHours'
@@ -193,6 +245,8 @@ export type ServerSettingsFormValues = Omit<
   tileserverApiKey: string
   removeTileserverApiKey: boolean
   geocodingHost: string
+  geocodingPath: string
+  geocodingApiKeyHeader: string
   geocodingRateLimit: string
   geocodingApiKey: string
   removeGeocodingApiKey: boolean
@@ -211,7 +265,11 @@ export type ServerSettingsFormValues = Omit<
  */
 export type ServerSettingsUpdate = Omit<
   ServerSettings,
-  'tileserverApiKeySet' | 'geocodingApiKeySet' | 'stepUpFields' | 'logsViewerEnabled'
+  | 'tileserverApiKeySet'
+  | 'geocodingApiKeySet'
+  | 'stepUpFields'
+  | 'logsViewerEnabled'
+  | 'adminConsoleUrl'
 > & {
   tileserverApiKey?: string | null
   geocodingApiKey?: string | null

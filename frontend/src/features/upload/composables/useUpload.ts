@@ -1,6 +1,8 @@
+import { computed } from 'vue'
 import {
   type InfiniteData,
   type QueryClient,
+  useIsMutating,
   useMutation,
   useQueryClient,
 } from '@tanstack/vue-query'
@@ -10,7 +12,7 @@ import type { Activity, ActivityFeedSlice, ActivitySummary } from '@/features/ac
 import {
   pinActivities,
   updatePinnedActivities,
-} from '@/features/upload/composables/usePinnedActivities'
+} from '@/features/activities/composables/usePinnedActivities'
 import {
   clearAwaitingThumbnail,
   markAwaitingThumbnail,
@@ -314,6 +316,7 @@ export function useUploadActivityFileMutation() {
   const queryClient = useQueryClient()
 
   return useMutation<ActivityIngestionJob, Error, File>({
+    mutationKey: queryKeys.activities.upload(),
     mutationFn: async (file) => {
       const job = await uploadActivityFile(file)
       return followIngestionJob(job.id)
@@ -361,4 +364,14 @@ export function useUploadActivityFileMutation() {
       void invalidateActivityData(queryClient, [...HOME_FEED_KEYS, ...ACTIVITY_FEED_SEEDED_KEYS])
     },
   })
+}
+
+/**
+ * Whether an activity file is importing, whichever component started the upload.
+ *
+ * @returns A reactive boolean that is `true` while an upload is running.
+ */
+export function useIsUploading() {
+  const running = useIsMutating({ mutationKey: queryKeys.activities.upload() })
+  return computed(() => running.value > 0)
 }

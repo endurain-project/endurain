@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { ApiKey } from '@/features/security/types'
 
 import { Badge } from '@/components/ui/badge'
-import { formatMediumDate } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * What an API key row shows: its name, prefix, active or revoked state, granted scopes and
@@ -16,12 +16,8 @@ defineProps<{
   apiKey: ApiKey
 }>()
 
-const { t, locale } = useI18n()
-
-/** Formats an ISO date in the active locale, or `''` when unparseable. */
-function formatDate(iso: string): string {
-  return formatMediumDate(iso, locale.value)
-}
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 </script>
 
 <template>

@@ -1,0 +1,18 @@
+{
+  "title": "Kalendarz",
+  "subtitle": "Twoje aktywności, trening i zdrowie dzień po dniu",
+  "today": "Dzisiaj",
+  "week": "Tydzień",
+  "shown": "Pokazywane w każdym dniu ({count} z {max})",
+  "metric": "Pokazywane w każdym dniu",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} więcej",
+  "noActivities": "Brak aktywności w tym dniu",
+  "locked": "Niedostępne dla tego dnia",
+  "average": "{metric} (śr.)",
+  "metricsError": "Nie udało się wczytać: {metrics}",
+  "error": {
+    "title": "Nie udało się wczytać kalendarza",
+    "description": "Coś poszło nie tak podczas wczytywania Twoich aktywności. Możesz spróbować ponownie."
+  }
+}

@@ -116,7 +116,7 @@ class TestChangedGears:
     def test_each_gear_carries_its_own_totals(self, db, user):
         gear = crud.create_gear(gear_payload("Ridden", initial_distance=10.0), user.id, db)
         idle = crud.create_gear(gear_payload("Idle"), user.id, db)
-        make_activity(db, user.id, gear_id=gear.id, distance=5, total_timer_time=60.0)
+        make_activity(db, user.id, gear_ids=[gear.id], distance=5, total_timer_time=60.0)
         components_crud.create_gear_component(component_payload(gear.id, purchase_value="2.50"), user.id, db)
 
         changed = integration.list_changed_gears(user.id, None, FAR_FUTURE, 10, db)

@@ -1,0 +1,69 @@
+# The web app as static files, with the browser security headers the API sends when it serves them
+# (backend/app/core/security_headers.py and SecurityHeadersMiddleware in backend/app/core/middleware.py). A change there
+# is made here too; frontend/e2e/serving.spec.ts checks both.
+
+# The policy of a page. The API names the exact map tile and storage origins, which come from its settings; this server
+# does not know them, so it accepts images and media from any https origin. The browser fetches map tiles, so connect-src
+# names the built-in tile servers (DEFAULT_ALLOWED_TILE_DOMAINS in backend/app/modules/server_settings/constants.py).
+map $sent_http_content_type $endurain_csp {
+    default "";
+    ~*^text/html "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com https://*.openstreetmap.org https://*.stadiamaps.com${ENDURAIN_CSP_CONNECT_SRC}; media-src 'self' data: https:; base-uri 'self'; object-src 'none'; frame-ancestors 'none'";
+    ~*^application/(json|.+\+json) "default-src 'none'; frame-ancestors 'none'";
+}
+
+# A page sends no Referer: its URL can carry a reset token, a verification token or an SSO session id.
+map $sent_http_content_type $endurain_referrer_policy {
+    default "strict-origin-when-cross-origin";
+    ~*^text/html "no-referrer";
+}
+
+# Only the files under /assets/ carry a hash of their content in their name.
+map $uri $endurain_cache_control {
+    default "no-cache";
+    ~^/assets/ "public, max-age=31536000, immutable";
+}
+
+types {
+    application/manifest+json webmanifest;
+    text/javascript mjs;
+}
+
+server {
+    listen 8080;
+    root /srv/endurain;
+    server_tokens off;
+    # The URL of a page can carry a token, so requests are not logged.
+    access_log off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_types text/css text/javascript application/javascript application/manifest+json image/svg+xml;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-XSS-Protection "0" always;
+    add_header Referrer-Policy $endurain_referrer_policy always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-site" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains${ENDURAIN_HSTS_PRELOAD}" always;
+    add_header Content-Security-Policy $endurain_csp always;
+    # Not on an error, so a file that is missing during a rollout is asked for again.
+    add_header Cache-Control $endurain_cache_control;
+
+    # The reverse proxy sends these to the API. Reaching them here means it does not, so do not hide that behind a page.
+    location ~ ^/(api|\.well-known)(/|$) {
+        return 404;
+    }
+
+    # A file that does not exist is a 404; every other path is a page of the app.
+    location ~ \.[^/]*$ {
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

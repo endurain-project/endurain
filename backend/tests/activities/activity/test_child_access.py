@@ -214,6 +214,62 @@ class TestChildCollectionForASignedInCaller:
         assert page.items[0].avg_heart_rate == 150
 
 
+#: Every ``hide_*`` flag of an activity, set.
+_EVERY_FLAG = dict.fromkeys(
+    (
+        "hide_start_time",
+        "hide_location",
+        "hide_map",
+        "hide_hr",
+        "hide_calories",
+        "hide_power",
+        "hide_cadence",
+        "hide_elevation",
+        "hide_speed",
+        "hide_pace",
+        "hide_laps",
+        "hide_workout_sets_steps",
+        "hide_gear",
+        "hide_photos",
+    ),
+    True,
+)
+
+
+class TestChildCollectionNoFlagHides:
+    """A collection that no flag hides whole: the access gate, the detail limit and the field masks still apply."""
+
+    _ROWS = child_collection.ChildCollection(
+        name="laps",
+        hide_attr=None,
+        fetch=laps_crud.get_activity_laps,
+        count=laps_crud.count_activity_laps,
+        build=laps_schema.ActivityLapsPage.build,
+        fields_by_hide_flag={"hide_hr": ("avg_heart_rate",)},
+    )
+
+    def test_another_viewer_gets_the_rows_with_the_fields_the_flags_cover_cleared(self, db, owner, viewer):
+        activity = _with_laps(db, owner, visibility=_Visibility.PUBLIC, **_EVERY_FLAG)
+
+        page = self._ROWS.list_for_requester(activity.id, viewer.id, db, page_number=1, num_records=10)
+
+        assert (page.total, page.items[0].avg_heart_rate, page.items[0].total_distance) == (1, None, 1000.0)
+
+    def test_a_parent_the_caller_may_not_see_is_not_found(self, db, owner, viewer):
+        private = _with_laps(db, owner)
+
+        with pytest.raises(core_exceptions.NotFoundError):
+            self._ROWS.list_for_requester(private.id, viewer.id, db, page_number=1, num_records=10)
+
+    def test_a_locked_activity_leaves_the_rows_out_and_says_so(self, db, owner, viewer):
+        activity = _with_laps(db, owner, visibility=_Visibility.PUBLIC, **_EVERY_FLAG)
+        parent = child_access.resolve_readable_parent(activity.id, viewer.id, db)
+
+        page = self._ROWS.list_for_activity(parent, viewer.id, db, detail_locked=True, page_number=1, num_records=10)
+
+        assert (page.items, page.total, page.detail_locked) == ([], 0, True)
+
+
 class TestChildCollectionForAnAnonymousViewer:
     def _public(self, db, activity):
         return _LAPS.list_public(activity.id, db, page_number=1, num_records=200)

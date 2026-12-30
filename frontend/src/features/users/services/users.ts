@@ -50,10 +50,11 @@ export function mapManagedUser(dto: UserDto): ManagedUser {
     weightUnits: dto.weight_units ?? null,
     currency: dto.currency ?? 'euro',
     firstDayOfWeek: dto.first_day_of_week ?? 'monday',
+    dateFormat: dto.date_format ?? null,
+    timeFormat: dto.time_format ?? null,
     city: dto.city ?? null,
     birthdate: dto.birthdate ?? null,
     height: dto.height ?? null,
-    maxHeartRate: dto.max_heart_rate ?? null,
     photoPath: dto.photo_path ?? null,
     avatarUrl: resolveAvatarUrl(dto.photo_path),
   }
@@ -81,10 +82,11 @@ function toUserWire(user: ManagedUser): UserEditDto {
     weight_units: user.weightUnits,
     currency: user.currency,
     first_day_of_week: user.firstDayOfWeek,
+    date_format: user.dateFormat,
+    time_format: user.timeFormat,
     city: user.city,
     birthdate: user.birthdate,
     height: user.height,
-    max_heart_rate: user.maxHeartRate,
     // photo_path is not sent: the photo is owned by the upload and delete endpoints,
     // and the backend refuses it on write.
   }
@@ -173,10 +175,11 @@ export async function createUser(
     preferred_language: input.preferredLanguage,
     gender: input.gender,
     first_day_of_week: input.firstDayOfWeek,
+    date_format: input.dateFormat,
+    time_format: input.timeFormat,
     city: input.city,
     birthdate: input.birthdate,
     height: input.height,
-    max_heart_rate: input.maxHeartRate,
     ...(stepUp ? { step_up: toStepUpWire(stepUp) } : {}),
   }
   const dto = await apiFetch<UserDto>('/users', {

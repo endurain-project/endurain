@@ -74,13 +74,17 @@ _UNAUTHENTICATED_ROUTES = {
         "signed ?t= token in the URL, served only while the activity is shared with user info"
     ),
     "GET /api/v1/public/activities/{activity_id}/laps": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/activities/{activity_id}/lengths": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/legs": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/activities/{activity_id}/media": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/sets": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/activities/{activity_id}/climbs": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/streams": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/workout-steps": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/client-config": "the server's address, which the frontend reads before anything else",
     "GET /api/v1/public/idp": "lists the providers a sign-in page offers",
     "GET /api/v1/public/idp/login/{idp_slug}": "starts an SSO sign-in",
-    "GET /api/v1/public/idp/link": "completes a link: the signed state is in the query",
+    "GET /api/v1/public/idp/link": "hands an app's link or step-up to the browser: the one-time ticket is in the query",
     "GET /api/v1/public/idp/callback/{idp_slug}": "SSO callback: the signed state is in the query",
     "GET /api/v1/public/idp/{idp_slug}/icon": "provider icon shown on the sign-in page",
     "POST /api/v1/public/idp/{idp_slug}/backchannel-logout": "provider call: its signed logout token is the proof",
@@ -91,7 +95,9 @@ _UNAUTHENTICATED_ROUTES = {
     "GET /api/v1/public/upgrade": "how far the upgrade of the stored data is, answered while it closes the API",
     "GET /api/v1/public/server-settings/login-photo": "branding shown on the sign-in page",
     "GET /api/v1/about": "server version and identity",
-    "GET /api/v1/health": "liveness probe",
+    "GET /api/v1/health": "health check of a monitor",
+    "GET /api/v1/health/live": "liveness probe",
+    "GET /api/v1/health/ready": "readiness probe",
 }
 
 #: WebSocket routes, which authenticate by a one-time ticket in the first message rather than by a header.

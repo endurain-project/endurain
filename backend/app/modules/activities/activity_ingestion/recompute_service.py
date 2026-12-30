@@ -9,6 +9,10 @@ pipeline imports this to recompute, and neither imports the other.
 The recompute of an activity from a better source (:func:`stage_recompute`) runs on the pipeline's own session,
 under the owner's matching lock, and the pipeline commits. It publishes no event and writes no audit row, as the
 reprocess does: the activity is not new, and a client refetches by ``updated_at``.
+
+A file that is already an activity's own changes no value it has. What the activity lacks of it, because it was stored
+before that was read, is filled in: the heart-rate source (:func:`stage_missing_heart_rate_source`) and the pool
+lengths (:func:`stage_missing_pool_lengths`).
 """
 
 import uuid
@@ -94,6 +98,61 @@ def take_session(
     return closest
 
 
+def get_served_legs(leg_ids: Sequence[uuid.UUID], db: Session) -> tuple[tuple[uuid.UUID, datetime], ...]:
+    """Return the legs whose values come from their multisport activity's file: those without a file of their own.
+
+    Args:
+        leg_ids: The legs of one multisport activity.
+        db: Database session.
+
+    Returns:
+        The id and start of each, in the given order.
+    """
+    legs_with_a_file = activity_integration.get_file_ids(leg_ids, db)
+    legs = []
+    for leg_id in leg_ids:
+        leg = activity_integration.get_activity(leg_id, db)
+        if leg is not None and leg_id not in legs_with_a_file:
+            legs.append((leg_id, start_of(leg)))
+    return tuple(legs)
+
+
+def match_file(
+    activity_id: uuid.UUID,
+    start_time: datetime,
+    legs: Sequence[tuple[uuid.UUID, datetime]] | None,
+    parsed_file: activity_contracts.ParsedFile,
+) -> list[tuple[uuid.UUID, activity_contracts.ParsedActivity]] | None:
+    """Pair a stored activity with the parsed one its own file was stored from.
+
+    A multisport activity takes the file's parent and each of its served legs the file's leg that starts where it does.
+    Any other activity, a leg stored on its own before groups existed and a leg with a file of its own included, takes
+    the session of its file that starts where it does.
+
+    Args:
+        activity_id: The stored activity.
+        start_time: When it starts.
+        legs: The served legs of a multisport activity (:func:`get_served_legs`); ``None`` for any other activity.
+        parsed_file: What its file yields.
+
+    Returns:
+        The pairs, or ``None`` when any stored activity has no session to match.
+    """
+    sessions = list(parsed_file.activities)
+    if legs is None:
+        session = take_session(start_time, sessions)
+        return None if session is None else [(activity_id, session)]
+    if parsed_file.parent is None:
+        return None
+    pairs = [(activity_id, parsed_file.parent)]
+    for leg_id, leg_start in legs:
+        session = take_session(leg_start, sessions)
+        if session is None:
+            return None
+        pairs.append((leg_id, session))
+    return pairs
+
+
 def components_of(
     parsed: activity_contracts.ParsedActivity,
 ) -> tuple[tuple[activities_contributors.ActivityIngestionContributor, object], ...]:
@@ -161,7 +220,7 @@ def stage(
         ``True`` when staged, ``False`` when an activity no longer exists.
     """
     activity_ids = [item.activity_id for item in work]
-    routes_before = activity_streams_integration.get_routes_for_reprocess(activity_ids, db)
+    routes_before = activity_streams_integration.get_routes_for_activities(activity_ids, db)
     for item in work:
         activity = activity_integration.get_activity(item.activity_id, db)
         if activity is None or not apply(item, db):
@@ -170,7 +229,7 @@ def stage(
             contributor.clear(item.activity_id, db)
         for contributor, data in item.components:
             contributor.persist(data, activity, db)
-    routes_after = activity_streams_integration.get_routes_for_reprocess(activity_ids, db)
+    routes_after = activity_streams_integration.get_routes_for_activities(activity_ids, db)
     for activity_id in activity_ids:
         if routes_before.get(activity_id) == routes_after.get(activity_id):
             continue
@@ -263,7 +322,7 @@ def stage_recompute(
     - the components are cleared and stored again, and a thumbnail whose route changed is cleared;
     - an activity whose only sources are Strava's also takes the source's name and description, and its ``version``
       moves, so a client mid-edit is refused; otherwise ``version`` stays;
-    - the source is added.
+    - the source is added, as the one the activity's data comes from.
 
     Everything the owner, a provider or geocoding owns stays.
 
@@ -315,9 +374,108 @@ def stage_recompute(
 
     if not stage(work, apply, db):
         raise core_exceptions.ProcessingError("Error recomputing an activity")
-    activity_integration.attach_source(activity_id, user_id, source, db)
+    activity_integration.attach_source(activity_id, user_id, source, db, is_primary=True)
     logger.debug(
         "Staged the recompute of an activity from a better source",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id, text_taken=take_text),
     )
     return True
+
+
+def stage_missing_heart_rate_source(
+    activity_id: uuid.UUID, file_id: uuid.UUID, parsed_file: activity_contracts.ParsedFile, db: Session
+) -> int:
+    """Stage the heart-rate source a retained file names on the activities it serves that have none.
+
+    The source is the whole file's, so the sessions of the file are not matched to the stored activities.
+
+    Args:
+        activity_id: The activity that references the file.
+        file_id: Its file row; nothing is written when the activity references another by now.
+        parsed_file: What the file yields.
+        db: Database session; the caller commits.
+
+    Returns:
+        How many activities took the source; 0 when the file names none.
+    """
+    recordings = parsed_file.activities if parsed_file.parent is None else [parsed_file.parent, *parsed_file.activities]
+    source = next(
+        (
+            recording.activity.heart_rate_source
+            for recording in recordings
+            if recording.activity.heart_rate_source is not None
+        ),
+        None,
+    )
+    return 0 if source is None else activity_integration.fill_heart_rate_source(activity_id, file_id, source, db)
+
+
+def stage_missing_pool_lengths(
+    activity_id: uuid.UUID,
+    file_id: uuid.UUID,
+    pairs: Sequence[tuple[uuid.UUID, activity_contracts.ParsedActivity]],
+    db: Session,
+) -> int:
+    """Stage the pool lengths a retained file records, with the pool, length count and stroke, on the swims without.
+
+    Args:
+        activity_id: The activity that references the file.
+        file_id: Its file row; nothing is written when the activity references another by now.
+        pairs: The activities the file serves and what it yields for each (:func:`match_file`).
+        db: Database session; the caller commits.
+
+    Returns:
+        How many swims took their lengths; 0 when the file records none.
+
+    Raises:
+        ProcessingError: When a component has no registered contributor.
+    """
+    lengths = {
+        swim_id: (parsed, contributor, data)
+        for swim_id, parsed in pairs
+        for contributor, data in components_of(parsed)
+        if contributor.key == "lengths"
+    }
+    if not lengths:
+        return 0
+    filled = activity_integration.fill_pool_swims(
+        activity_id, file_id, {swim_id: parsed.activity for swim_id, (parsed, _, _) in lengths.items()}, db
+    )
+    for swim_id in filled:
+        _, contributor, data = lengths[swim_id]
+        swim = activity_integration.get_activity(swim_id, db)
+        if swim is not None:
+            contributor.clear(swim_id, db)
+            contributor.persist(data, swim, db)
+    return len(filled)
+
+
+def stage_missing_values(
+    activity: activity_schema.ActivityRead,
+    file_id: uuid.UUID,
+    parsed_file: activity_contracts.ParsedFile,
+    db: Session,
+) -> None:
+    """Stage what a stored activity lacks of its own file, imported again, on the caller's session.
+
+    Args:
+        activity: The stored, top-level activity.
+        file_id: The row of the imported file; nothing is written when the activity references another.
+        parsed_file: What the file yields.
+        db: Database session; the caller commits.
+
+    Raises:
+        ProcessingError: When a component has no registered contributor.
+    """
+    if activity.id is None:
+        return
+    leg_ids = activity_integration.get_leg_ids_by_parent([activity.id], db).get(activity.id, [])
+    legs = get_served_legs(leg_ids, db) if leg_ids else None
+    pairs = match_file(activity.id, start_of(activity), legs, parsed_file)
+    sources = stage_missing_heart_rate_source(activity.id, file_id, parsed_file, db)
+    swims = stage_missing_pool_lengths(activity.id, file_id, pairs or [], db)
+    if sources or swims:
+        logger.debug(
+            "Filled in what an activity lacked of its file, imported again",
+            extra=core_logger.context(activity_id=activity.id, heart_rate_sources=sources, swims=swims),
+        )

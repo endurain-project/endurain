@@ -139,6 +139,21 @@ class TestParentTotals:
         assert activity.tracker_manufacturer == "garmin"
         assert activity.tracker_model == "3990"
 
+    def test_the_heart_rate_source_goes_to_the_parent_and_the_legs_that_have_a_heart_rate(self):
+        source = activity_constants.HeartRateSource.MIXED
+        result = assemble_file(_multisport(_run(), _leg("cycling", 700, 1200), heart_rate_source=source))
+
+        assert result.parent.activity.heart_rate_source is source
+        assert [leg.activity.heart_rate_source for leg in result.activities] == [source, None]
+
+    def test_a_parent_whose_legs_have_no_heart_rate_has_no_heart_rate_source(self):
+        source = activity_constants.HeartRateSource.EXTERNAL
+        result = assemble_file(
+            _multisport(_leg("running", 0, 600), _leg("cycling", 700, 1200), heart_rate_source=source)
+        )
+
+        assert result.parent.activity.heart_rate_source is None
+
     def test_the_parent_has_no_samples_laps_sets_or_steps(self):
         parent = assemble_file(_multisport(_run(), _ride())).parent
 

@@ -71,6 +71,26 @@ describe('StravaCallbackView', () => {
     )
   })
 
+  it('explains a link refused while Strava is still connecting or disconnecting', async () => {
+    completeStravaLink.mockRejectedValue(
+      new HttpError(
+        409,
+        'Conflict',
+        null,
+        null,
+        null,
+        [],
+        null,
+        '00000000-0000-4000-8000-0000000000a9',
+      ),
+    )
+
+    await mountView()
+
+    expect(toastError).toHaveBeenCalledWith(i18n.global.t('settings.integrations.strava.linkBusy'))
+    expect(routerReplace).toHaveBeenCalledWith({ name: 'settings-integrations' })
+  })
+
   it('shows the generic error for any other failure', async () => {
     completeStravaLink.mockRejectedValue(new HttpError(400, 'Bad Request'))
 

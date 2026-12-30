@@ -2,6 +2,10 @@
   "back": "Tagasi",
   "athlete": "Sportlane",
   "virtual": "Virtuaalne",
+  "manualEntry": "Käsitsi sisestus",
+  "uploadedWith": "Üles laaditud rakendusega {app}",
+  "recordedWith": "Salvestatud rakendusega {origin}",
+  "originViaApp": "{origin} rakenduse {app} kaudu",
   "hidden": "Peidetud",
   "privateNotes": "Privaatsed märkmed",
   "openInStrava": "Ava Stravas",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Tegevused",
     "subtitle": "Sirvi, filtreeri ja sorteeri kõiki oma tegevusi.",
-    "searchPlaceholder": "Otsi nime või asukoha järgi",
+    "searchPlaceholder": "Nimi või asukoht",
     "clearSearch": "Tühjenda otsing",
     "resultCount": "{count} tegevus | {count} tegevust",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Tegevusi ei õnnestunud laadida",
-      "description": "Sinu tegevuste laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu tegevuste laadimisel läks midagi valesti. Palun proovi uuesti."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Tsentreeri kaart uuesti"
   },
   "heatmap": {
-    "mapLabel": "Sinu tegevuste marsruutide soojuskaart",
-    "explanation": "Heledamad alad on kohad, mida läbib rohkem sinu tegevusi. Sinu soojuskaarti näed ainult sina.",
+    "title": "Soojuskaart",
+    "subtitle": "Vaata kohti, mida tegevused kõige sagedamini läbivad.",
+    "scope": {
+      "label": "Kelle tegevusi näidata",
+      "mine": "Minu tegevused",
+      "visible": "Kõik, keda ma näen"
+    },
+    "mapLabel": "Tegevuste marsruutide soojuskaart",
+    "explanation": "Heledamad alad on kohad, mida läbib rohkem sinu tegevusi. Seda soojuskaarti näed ainult sina, kuid marsruudid, mida jagad, lähevad arvesse ka teiste kaartidel.",
+    "explanationVisible": "Heledamad alad on kohad, mida läbib rohkem tegevusi: sinu omad ja need, mida teised lubavad sul näha. Kunagi ei näidata, kelle omad need on.",
     "loading": "Soojuskaardi laadimine…",
-    "fit": "Sobita minu tegevustega",
+    "fit": "Sobita tegevustega",
     "empty": "Ükski sinu marsruudiga tegevus ei vasta neile filtritele.",
+    "emptyVisible": "Ükski sulle nähtav marsruudiga tegevus ei vasta neile filtritele.",
     "filters": {
       "type": "Tegevuse tüüp",
       "allTypes": "Kõik tüübid",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Kaardid pole saadaval",
-      "description": "See paigaldus ei sisalda kaardikuvajat."
+      "description": "Sinu brauser ei suutnud kaarti joonistada. Kaardid vajavad WebGL 2 tuge."
     },
     "error": {
       "title": "Soojuskaarti ei õnnestunud laadida",
-      "description": "Kontrolli ühendust ja proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Kontrolli ühendust ja proovi uuesti."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Langus",
     "avgHr": "Keskmine pulss",
     "maxHr": "Maksimaalne pulss",
+    "decoupling": "Aeroobne lahknemine",
+    "decouplingHint": "Teisel poolel kaotatud sooritus südamelöögi kohta. Alla 5% on tavaliselt hea.",
     "avgPower": "Keskmine võimsus",
     "maxPower": "Maksimaalne võimsus",
     "normalizedPower": "Normaliseeritud võimsus",
+    "variabilityIndex": "Varieeruvusindeks",
+    "efficiencyFactor": "Efektiivsustegur",
     "avgCadence": "Keskmine kadents",
     "maxCadence": "Maksimaalne kadents",
     "calories": "Kalorid",
     "caloriesFromPower": "Hinnatud võimsuse põhjal",
     "caloriesFromHeartRate": "Hinnatud pulsi põhjal",
     "caloriesFromActivity": "Hinnatud tegevuse tüübi ja kestuse põhjal",
-    "jumps": "Hüpped"
+    "jumps": "Hüpped",
+    "swolf": "SWOLF",
+    "poolLength": "Bassein {length}"
   },
   "streams": {
+    "title": "Graafikud",
     "heartRate": "Pulss",
     "power": "Võimsus",
     "cadence": "Kadents",
@@ -122,8 +140,10 @@
     "basisDistance": "Vahemaa",
     "basisTime": "Aeg"
   },
-  "hrZones": {
-    "title": "Pulsitsoonid",
+  "zones": {
+    "heartRate": "Pulsitsoonid",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Tsoon"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Soojendus"
     }
   },
+  "lengths": {
+    "title": "Basseinipikkused",
+    "length": "Basseinipikkus",
+    "strokesPerLength": "Tõmbeid pikkuse kohta",
+    "stroke": "Ujumisstiil",
+    "rest": "Puhkus",
+    "swolfAxis": "SWOLF (sekundid + tõmbed)"
+  },
+  "swimStrokes": {
+    "freestyle": "Vabaujumine",
+    "backstroke": "Seliliujumine",
+    "breaststroke": "Rinnuliujumine",
+    "butterfly": "Liblikujumine",
+    "drill": "Harjutus",
+    "mixed": "Segastiil",
+    "im": "Kompleksujumine"
+  },
+  "climbs": {
+    "title": "Ronimised",
+    "completed": "Lõpetatud",
+    "hardest": "Raskeim ({scale})",
+    "grade": "Raskusaste",
+    "result": "Tulemus",
+    "falls": "Kukkumised",
+    "results": {
+      "sent": "Läbi ronitud",
+      "completed": "Lõpetatud",
+      "attempted": "Proovitud"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Prantsuse",
+      "british_adjectival": "Briti kirjeldav",
+      "british_technical": "Briti tehniline",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiilia",
+      "saxon": "Saksi",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Parimad sooritused",
+    "record": "Rekord",
+    "result": "Tulemus",
+    "section": "Lõik",
+    "showSection": "Tõsta esile {section}",
+    "ranks": {
+      "first": "Isiklik rekord",
+      "second": "Paremuselt 2.",
+      "third": "Paremuselt 3."
+    },
+    "more": "+{count} veel esikolmikus | +{count} veel esikolmikus"
+  },
+  "completedGoals": {
+    "title": "Eesmärk täidetud",
+    "more": "+{count} eesmärk veel | +{count} eesmärki veel"
+  },
+  "records": {
+    "sportLabel": "Spordiala",
+    "history": "Ajalugu",
+    "date": "Kuupäev",
+    "error": "Rekordeid ei õnnestunud laadida",
+    "historyError": "Ajalugu ei õnnestunud laadida",
+    "historyEmpty": "Siin pole sooritusi, mida saaksid näha",
+    "empty": {
+      "ownTitle": "Rekordeid veel pole",
+      "ownDescription": "Rekordid ilmuvad siia, kui sinu tegevustes on arvesse minevaid sooritusi.",
+      "otherTitle": "Rekordeid pole näidata"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 miil",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 miili",
+      "run_half_marathon": "Poolmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Pikim jooks",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Pikim rattasõit",
+      "bike_most_elevation": "Suurim tõus",
+      "bike_power_5s": "Võimsus 5 s jooksul",
+      "bike_power_1min": "Võimsus 1 min jooksul",
+      "bike_power_5min": "Võimsus 5 min jooksul",
+      "bike_power_20min": "Võimsus 20 min jooksul",
+      "bike_power_60min": "Võimsus 60 min jooksul",
+      "swim_pool_longest": "Pikim basseiniujumine",
+      "swim_open_water_longest": "Pikim avaveeujumine"
+    }
+  },
   "gear": {
     "title": "Varustus",
     "notSet": "Varustust pole määratud",
@@ -219,12 +340,10 @@
     "remove": "Eemalda varustus",
     "addTitle": "Lisa varustus",
     "changeTitle": "Muuda varustust",
-    "selectLabel": "Varustus",
-    "selectPlaceholder": "Vali varustus",
     "noGears": "Sobivat varustust ei leitud. Lisa esmalt varustus varustuse lehel.",
+    "optionsError": "Varustust ei õnnestunud laadida.",
+    "unfitDropped": "Salvestamine eemaldab varustuse, mida see tegevuse tüüp ei kasuta.",
     "save": "Salvesta",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "saveSuccess": "Varustus uuendatud",
     "saveError": "Varustust ei õnnestunud uuendada",
     "removeTitle": "Eemalda varustus",
@@ -238,8 +357,6 @@
     "edit": "Muuda tegevust",
     "deleteTitle": "Kustuta tegevus",
     "deleteBody": "Kas kustutada „{name}“? Seda toimingut ei saa tagasi võtta.",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "deleteSuccess": "Tegevus kustutatud",
     "deleteError": "Tegevust ei õnnestunud kustutada",
     "deleteMultisportBody": "Kas kustutada \"{name}\" ja kõik selle etapid? Seda toimingut ei saa tagasi võtta.",
@@ -264,8 +381,6 @@
     "delete": "Kustuta",
     "deleteTitle": "Kustuta foto",
     "deleteBody": "Kas kustutada see foto? Seda ei saa tagasi võtta.",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "deleteSuccess": "Foto kustutatud",
     "deleteError": "Fotot ei õnnestunud kustutada",
     "expand": "Vaata täissuuruses",
@@ -286,14 +401,12 @@
     "unknownUser": "Tundmatu kasutaja",
     "likes": {
       "loadError": "Meeldimisi ei saanud laadida",
-      "empty": "Meeldimisi pole veel",
-      "loadMore": "Laadi rohkem"
+      "empty": "Meeldimisi pole veel"
     },
     "dialog": {
       "description": "Selle tegevuse meeldimised ja kommentaarid.",
       "likesTab": "Meeldimised ({count})",
-      "commentsTab": "Kommentaarid ({count})",
-      "close": "Sulge"
+      "commentsTab": "Kommentaarid ({count})"
     },
     "comments": {
       "loadError": "Kommentaare ei õnnestunud laadida",
@@ -311,8 +424,6 @@
       "deleteTitle": "Kustuta kommentaar",
       "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
       "deleteConfirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "deleted": "Kommentaar kustutatud",
       "deleteError": "Kommentaari kustutamine ebaõnnestus"
     }
@@ -322,8 +433,6 @@
     "loading": "Tegevuse laadimine",
     "loadError": "Tegevust ei õnnestunud laadida",
     "save": "Salvesta muudatused",
-    "cancel": "Tühista",
-    "close": "Sulge",
     "name": "Nimi",
     "nameRequired": "Sisesta tegevuse nimi",
     "type": "Tegevuse tüüp",
@@ -331,6 +440,8 @@
     "privateNotes": "Privaatsed märkmed",
     "visibility": "Nähtavus",
     "isHidden": "Peida see tegevus kõigi eest",
+    "excludedFromThresholds": "Ära kasuta lävede jaoks",
+    "excludedFromThresholdsHint": "Sellest tegevusest ei tuvastata ühtegi läve, näiteks maksimaalset pulssi ega FTP-d. See läheb endiselt arvesse sinu kogusummades ja treeningkoormuses.",
     "privacyTitle": "Peida teiste eest",
     "hideStartTime": "Peida alustamisaeg",
     "hideLocation": "Peida asukoht",
@@ -342,18 +453,86 @@
     "hideSpeed": "Peida kiirus",
     "hidePace": "Peida tempo",
     "hideLaps": "Peida ringid",
-    "hideWorkoutSetsSteps": "Peida treeningu seeriad ja sammud",
+    "hideWorkoutSetsSteps": "Peida treeningu seeriad, sammud ja ronimised",
     "hideGear": "Peida varustus",
+    "hidePhotos": "Peida fotod",
     "hideCalories": "Peida kalorid",
     "success": "Tegevus uuendatud",
     "error": "Tegevust ei õnnestunud uuendada",
     "staleError": "Seda tegevust muudeti mujal, kui sa seda redigeerisid. Sinu muudatusi ei salvestatud. Ava see uuesti, et näha praegust versiooni.",
     "legPrivacyNote": "Privaatsus määratakse mitmealatreeningul ja see kehtib igale etapile.",
-    "multisportPrivacyNote": "Privaatsus kehtib selle tegevuse igale etapile."
+    "multisportPrivacyNote": "Privaatsus kehtib selle tegevuse igale etapile.",
+    "measuredHint": "See tegevus sisestati käsitsi, nii et saad muuta ka seda, mida salvestus oleks mõõtnud.",
+    "measuredByRecording": "Salvestus on sellest ajast selle tegevuse ära mõõtnud, seega ei saa selle vahemaad, aega, tõusu ega kaloreid enam muuta. Tegevus on värskendatud."
+  },
+  "create": {
+    "title": "Lisa tegevus käsitsi",
+    "loading": "Vormi ettevalmistamine",
+    "submit": "Lisa tegevus",
+    "success": "Tegevus lisatud",
+    "error": "Tegevust ei õnnestunud lisada",
+    "invalid": "Server lükkas ühe väärtuse tagasi. Kontrolli neid ja proovi uuesti.",
+    "visibilityDefault": "Minu privaatsuse vaikeseade",
+    "useDefaultGear": "Kasuta selle spordiala vaikevarustust"
+  },
+  "ratings": {
+    "title": "Kuidas tundus",
+    "rpe": "Tajutud pingutus (RPE)",
+    "feeling": "Enesetunne",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Määramata",
+    "rpeLevels": {
+      "veryEasy": "Väga kerge",
+      "easy": "Kerge",
+      "moderate": "Mõõdukas",
+      "somewhatHard": "Üsna raske",
+      "hard": "Raske",
+      "veryHard": "Väga raske",
+      "maximal": "Maksimaalne"
+    },
+    "feelingLevels": {
+      "veryWeak": "Väga nõrk",
+      "weak": "Nõrk",
+      "normal": "Normaalne",
+      "strong": "Tugev",
+      "veryStrong": "Väga tugev"
+    }
+  },
+  "measured": {
+    "start": "Algus",
+    "startDate": "Alguskuupäev",
+    "startTime": "Algusaeg",
+    "timeZoneHint": "Ajad on ajavööndis {timeZone}",
+    "duration": "Kestus",
+    "hours": "Tunnid",
+    "minutes": "Minutid",
+    "seconds": "Sekundid",
+    "hoursShort": "t",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Vahemaa ({unit})",
+    "elevation": "Tõus ({unit})",
+    "calories": "Kalorid ({unit})",
+    "sameEffort": "See aeg kattub tegevusega, mis sul juba on ja mis kuulub ühilduvasse spordialasse.",
+    "sameEffortLink": "Vaata seda tegevust",
+    "error": {
+      "startRequired": "Sisesta tegevuse alguskuupäev ja -kellaaeg",
+      "startInvalid": "Seda kuupäeva ja kellaaega selles ajavööndis ei ole, sest siis muudetakse kella",
+      "durationRequired": "Sisesta, kui kaua tegevus kestis",
+      "durationInvalid": "Sisesta tundide, minutite ja sekundite täisarvud",
+      "durationTooLong": "Tegevus võib kesta kõige rohkem ühe nädala",
+      "distanceInvalid": "Sisesta vahemaa, mis on null või suurem",
+      "elevationInvalid": "Sisesta tõus, mis on null või suurem",
+      "caloriesInvalid": "Sisesta kalorite täisarv, null või suurem",
+      "cannotClear": "Seda väärtust saab muuta, kuid mitte eemaldada"
+    }
   },
   "alerts": {
-    "hidden": "See tegevus on peidetud. Ainult sina näed seda.",
-    "privacy": "Mõned üksikasjad on teiste eest peidetud."
+    "hidden": "See tegevus on peidetud. Ainult sina näed seda ning seda ei arvestata sinu eesmärkide, statistika, treeningkoormuse ega isiklike rekordite hulka.",
+    "privacy": "Mõned üksikasjad on teiste eest peidetud.",
+    "detailDays": "Üksikasjad on saadaval viimase {count} päeva kohta | Üksikasjad on saadaval viimase {count} päeva kohta",
+    "detailUnavailable": "Selle tegevuse üksikasjad pole saadaval"
   },
   "multisport": {
     "switcher": "Lülitu etappide vahel",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Seda tegevust ei õnnestunud laadida",
-    "description": "Tegevuse laadimisel läks midagi valesti. Palun proovi uuesti.",
-    "retry": "Proovi uuesti"
+    "description": "Tegevuse laadimisel läks midagi valesti. Palun proovi uuesti."
   },
   "notFound": {
     "title": "Tegevus pole saadaval",
@@ -422,6 +600,61 @@
     "inlineSkating": "Rulluisutamine",
     "hiit": "HIIT",
     "jumpRope": "Nööri hüpamine",
-    "multisport": "Mitmeala"
+    "multisport": "Mitmeala",
+    "rockClimbing": "Kaljuronimine",
+    "indoorClimbing": "Siseronimine",
+    "bouldering": "Boulderdamine",
+    "mountaineering": "Alpinism",
+    "kitesurf": "Lohesurf"
+  },
+  "globalMap": {
+    "title": "Globaalne kaart",
+    "subtitle": "Sirvi oma tegevuste radu nädala, kuu või aasta kaupa.",
+    "label": "Sinu tegevuste radade kaart",
+    "keyboardHint": "Liiguta kaarti nooleklahvidega ja suumi pluss- ja miinusklahviga. Vajuta Enter, et näha kaardi keskel olevaid tegevusi.",
+    "recenter": "Sobita kaart radadega",
+    "cluster": "{count} tegevus siin | {count} tegevust siin",
+    "periodSize": "Rühmita",
+    "periodSizes": {
+      "all": "Kõik",
+      "week": "Nädal",
+      "month": "Kuu",
+      "year": "Aasta"
+    },
+    "period": "Periood",
+    "previous": "Eelmine periood tegevustega",
+    "next": "Järgmine periood tegevustega",
+    "allTime": "Kogu aeg",
+    "weekRange": "{start} – {end}",
+    "hint": "Klõpsa rajal, et näha selle tegevusi. Mull loeb kokku tegevused, mis on selle suumi juures nägemiseks liiga väikesed: klõpsa sellel, et sisse suumida.",
+    "error": "Sinu radu ei saanud laadida.",
+    "refreshError": "Sinu radu ei saanud värskendada. Kaart näitab neid nii, nagu need viimati loeti.",
+    "empty": {
+      "title": "Veel pole radu",
+      "description": "GPS-iga salvestatud tegevused ilmuvad sellele kaardile."
+    },
+    "legend": {
+      "label": "Tegevused spordiala järgi",
+      "running": "Jooks",
+      "cycling": "Rattasõit",
+      "swimming": "Ujumine",
+      "hiking": "Jalutuskäik ja matk",
+      "multisport": "Mitmeala",
+      "other": "Muu"
+    },
+    "panel": {
+      "label": "Kaardi üksikasjad",
+      "show": "Näita",
+      "activities": "Tegevused",
+      "journeys": "Retked",
+      "noJourneys": "Selles perioodis pole ühtegi retke. Retk on kaks või enam tegevust mitme päeva jooksul, millest igaüks algab sealt, kus eelmine lõppes.",
+      "selection": "Valitud tegevused",
+      "selected": "Valitud: {count}",
+      "clear": "Tühjenda valik",
+      "journey": "Retk",
+      "journeyActivities": "{count} tegevust",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Näita rohkem"
+    }
   }
 }

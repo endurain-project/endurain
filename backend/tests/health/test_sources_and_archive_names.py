@@ -20,9 +20,13 @@ def _schema(kind: str):
     return importlib.import_module(f"modules.health.health_{kind}.schema")
 
 
+def _contracts(kind: str):
+    return importlib.import_module(f"modules.health.health_{kind}.contracts")
+
+
 @pytest.mark.parametrize("kind", _KINDS)
 def test_a_record_written_by_the_server_without_a_source_is_manual(kind):
-    record = getattr(_schema(kind), f"Health{kind.capitalize()}Import")(**_REQUIRED[kind])
+    record = getattr(_contracts(kind), f"Health{kind.capitalize()}Import")(**_REQUIRED[kind])
 
     assert record.source == "manual"
 
@@ -31,9 +35,13 @@ def test_a_record_written_by_the_server_without_a_source_is_manual(kind):
 def test_a_record_read_without_a_source_is_manual(kind):
     read = getattr(_schema(kind), f"Health{kind.capitalize()}Read")
     fields = {"id": uuid.uuid4(), "user_id": uuid.uuid4(), "updated_at": "2026-01-01T00:00:00Z", **_REQUIRED[kind]}
+    if kind in {"steps", "weight", "water", "sleep"}:
+        fields["data_source_id"] = uuid.uuid4()
     if kind == "poop":
         fields["date_time"] = "2026-01-01T07:00:00Z"
     if kind == "fasting":
         fields["fast_start_time"] = "2026-01-01T07:00:00Z"
+    if kind == "weight":
+        fields["date"] = "2026-01-01"
 
     assert read(**fields).source == "manual"

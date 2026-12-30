@@ -243,9 +243,7 @@ describe('ActivitySocialBar', () => {
     expect(thread.contains(document.body.querySelector('textarea'))).toBe(false)
     expect(thread.contains(document.body.querySelector('button[type="submit"]'))).toBe(false)
     expect(
-      document.body.querySelector(
-        `[role="dialog"] button[aria-label="${t('activities.social.dialog.close')}"]`,
-      ),
+      document.body.querySelector(`[role="dialog"] button[aria-label="${t('app.close')}"]`),
     ).not.toBeNull()
   })
 

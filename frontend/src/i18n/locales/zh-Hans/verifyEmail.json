@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "此服务器未启用电子邮件验证。",
   "errorNotFound": "找不到与此链接对应的账户。",
   "errorGeneral": "无法验证您的邮箱，请重试。",
-  "retry": "重试",
   "backToLogin": "返回登录",
   "resendTitle": "需要新链接？",
   "resendBody": "请输入您注册时使用的地址，如果仍在等待验证，我们将发送一封新的验证邮件。",

@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Angi en verdi større enn 0, eller la feltet stå tomt for å fjerne målet.",
   "chartError": "Kunne ikke laste diagrammet for dette tidsrommet.",
+  "detailDays": "Helsedata er tilgjengelige for den siste {count} dagen | Helsedata er tilgjengelige for de siste {count} dagene",
+  "emptyDetailDays": "Ingen oppføringer for den siste {count} dagen | Ingen oppføringer for de siste {count} dagene",
+  "interval": {
+    "label": "Tidsrom",
+    "last_7_days": "Siste 7 dager",
+    "last_30_days": "Siste 30 dager",
+    "last_90_days": "Siste 90 dager",
+    "last_year": "Siste år",
+    "all_time": "Hele tiden"
+  },
   "nav": {
     "label": "Helseseksjoner",
-    "soon": "Snart",
     "dashboard": "Oversikt",
     "sleep": "Søvn",
     "rhr": "Hvilepuls",
+    "hrv": "Pulsvariabilitet",
     "steps": "Skritt",
     "weight": "Vekt",
     "fasting": "Faste",
     "water": "Vanninntak",
-    "poop": "Avføring"
+    "poop": "Avføring",
+    "sources": "Kilder"
   },
   "dashboard": {
     "title": "Oversikt",
     "subtitle": "Ditt daglige velvære i et øyekast",
+    "groups": {
+      "recovery": "Restitusjon",
+      "body": "Kropp",
+      "daily": "Daglige vaner"
+    },
     "sleep": "Søvn",
     "restingHeartRate": "Hvilepuls",
+    "overnightHrv": "HRV om natten",
     "avgSkinTemperatureDeviation": "Hudtemp.avvik",
     "weight": "Vekt",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Lav",
     "hrvPoor": "Dårlig",
     "labelNoData": "Ingen data",
+    "measured": "Målt {when}",
     "errorTitle": "Kunne ikke laste helsedataene dine",
-    "errorDescription": "Noe gikk galt under lasting av den daglige helsestatistikken din. Vennligst prøv igjen.",
-    "retry": "Prøv igjen"
+    "errorDescription": "Noe gikk galt under lasting av den daglige helsestatistikken din. Vennligst prøv igjen."
   },
   "weight": {
     "title": "Vekt",
     "subtitle": "Følg vekten og kroppssammensetningen din over tid",
     "logButton": "Registrer vekt",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Veksle detaljer om kroppssammensetning",
     "chartTitle": "Vekttrend",
     "chartWeightSeries": "Vekt",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -101,8 +109,6 @@
       "muscleMass": "Muskelmasse",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Vekt registrert.",
       "updateSuccess": "Vektoppføring oppdatert.",
       "saveError": "Kunne ikke lagre vektoppføringen din. Vennligst prøv igjen."
@@ -113,8 +119,6 @@
       "weight": "Målvekt",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Vektmål oppdatert.",
       "saveError": "Kunne ikke oppdatere vektmålet ditt. Vennligst prøv igjen."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Kunne ikke laste vekthistorikken din",
-      "description": "Noe gikk galt under lasting av vektoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av vektoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett vektoppføring",
       "body": "Denne vektoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Vektoppføring slettet.",
       "error": "Kunne ikke slette vektoppføringen. Vennligst prøv igjen."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Følg det daglige skrittantallet ditt over tid",
     "logButton": "Registrer skritt",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Skritttrend",
     "chartStepsSeries": "Skritt",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Skriv inn et skrittantall større enn null.",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Skritt registrert.",
       "updateSuccess": "Skrittoppføring oppdatert.",
       "saveError": "Kunne ikke lagre skrittoppføringen din. Vennligst prøv igjen."
@@ -181,8 +171,6 @@
       "steps": "Daglig skrittmål",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Skrittmål oppdatert.",
       "saveError": "Kunne ikke oppdatere skrittmålet ditt. Vennligst prøv igjen."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Kunne ikke laste skritthistorikken din",
-      "description": "Noe gikk galt under lasting av skrittoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av skrittoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett skrittoppføring",
       "body": "Denne skrittoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Skrittoppføring slettet.",
       "error": "Kunne ikke slette skrittoppføringen. Vennligst prøv igjen."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Hvilepuls",
     "subtitle": "Følg hvilepulsen din over tid",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Hvilepulstrend",
     "chartSeries": "Hvilepuls",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "empty": {
       "title": "Ingen hvilepulsdata ennå",
       "description": "Hvilepuls registreres sammen med søvnen din. Synkroniser en enhet som sporer den for å se trenden din her."
     },
     "error": {
       "title": "Kunne ikke laste hvilepulshistorikken din",
-      "description": "Noe gikk galt under lasting av hvilepulsdataene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av hvilepulsdataene dine. Vennligst prøv igjen."
+    }
+  },
+  "hrv": {
+    "title": "Pulsvariabilitet",
+    "subtitle": "Følg den gjennomsnittlige pulsvariabiliteten din (HRV) om natten over tid",
+    "chartTitle": "HRV-trend",
+    "chartSeries": "HRV om natten",
+    "empty": {
+      "title": "Ingen HRV-data ennå",
+      "description": "HRV registreres sammen med søvnen din. Synkroniser en enhet som sporer den for å se trenden din her."
+    },
+    "error": {
+      "title": "Kunne ikke laste HRV-historikken din",
+      "description": "Noe gikk galt under lasting av HRV-dataene dine. Vennligst prøv igjen."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Følg søvnvarigheten og -kvaliteten din over tid",
     "logButton": "Registrer søvn",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "toggleDetails": "Veksle søvndetaljer",
     "chartTitle": "Søvntrend",
     "chartSleepSeries": "Søvn",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Våken",
       "score": "Søvnpoengsum",
+      "scoredBy": "Vurdert av",
       "quality": "Kvalitet",
       "duration": "Varighet",
       "restingHeartRate": "Hvilepuls",
+      "overnightHrv": "HRV om natten",
+      "overnightHrvSdnn": "HRV om natten (SDNN)",
       "avgHeartRate": "Gj.snittlig puls",
       "minHeartRate": "Min. puls",
       "maxHeartRate": "Maks puls",
       "skinTempDeviation": "Hudtemp.avvik",
+      "skinTemp": "Hudtemperatur",
       "hrv": "HRV-status",
       "spo2": "Gj.snittlig SpO₂",
       "lowestSpo2": "Laveste SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM-søvn",
       "awake": "Våken",
       "metrics": "Måltall (valgfritt)",
-      "sleepScore": "Søvnpoengsum (0–100)",
       "restingHeartRate": "Hvilepuls (bpm)",
       "skinTempDeviation": "Hudtemp.avvik (°C)",
       "spo2": "Gj.snittlig SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Varighet",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Søvn registrert.",
       "updateSuccess": "Søvnoppføring oppdatert.",
       "saveError": "Kunne ikke lagre søvnoppføringen din. Vennligst prøv igjen.",
@@ -375,8 +356,6 @@
       "minutes": "Minutter",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Søvnmål oppdatert.",
       "saveError": "Kunne ikke oppdatere søvnmålet ditt. Vennligst prøv igjen."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Kunne ikke laste søvnhistorikken din",
-      "description": "Noe gikk galt under lasting av søvnoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av søvnoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett søvnoppføring",
       "body": "Denne søvnoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Søvnoppføring slettet.",
       "error": "Kunne ikke slette søvnoppføringen. Vennligst prøv igjen."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Følg det daglige vanninntaket ditt over tid",
     "logButton": "Registrer vann",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "chartTitle": "Vanninntakstrend",
     "chartWaterSeries": "Vann",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -431,12 +398,9 @@
       "amountInvalid": "Skriv inn en mengde større enn null.",
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Vann registrert.",
       "updateSuccess": "Vannoppføring oppdatert.",
-      "saveError": "Kunne ikke lagre vannoppføringen din. Vennligst prøv igjen.",
-      "dayTakenError": "Det finnes allerede en vannregistrering for den dagen. Rediger den i stedet for å legge til en ny."
+      "saveError": "Kunne ikke lagre vannoppføringen din. Vennligst prøv igjen."
     },
     "target": {
       "title": "Sett vannmål",
@@ -444,8 +408,6 @@
       "amount": "Daglig mål",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Vannmål oppdatert.",
       "saveError": "Kunne ikke oppdatere vannmålet ditt. Vennligst prøv igjen."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Kunne ikke laste vannhistorikken din",
-      "description": "Noe gikk galt under lasting av vannoppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av vannoppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett vannoppføring",
       "body": "Denne vannoppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Vannoppføring slettet.",
       "error": "Kunne ikke slette vannoppføringen. Vennligst prøv igjen."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Daglig frekvens",
     "chartCountSeries": "Avføring",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -499,6 +450,15 @@
       "dateTime": "Dato og klokkeslett",
       "dateTimeRequired": "Vennligst velg en dato og et klokkeslett.",
       "bristolType": "Bristol avføringstype",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Separate, harde klumper",
+        "type_2": "Bristol 2: Pølseformet og klumpete",
+        "type_3": "Bristol 3: Pølseformet med sprekker",
+        "type_4": "Bristol 4: Glatt, myk pølse",
+        "type_5": "Bristol 5: Myke klumper med tydelige kanter",
+        "type_6": "Bristol 6: Grøtaktig med ujevne kanter",
+        "type_7": "Bristol 7: Flytende, uten faste biter"
+      },
       "color": "Farge",
       "notes": "Notater",
       "none": "Ingen",
@@ -514,8 +474,6 @@
       },
       "create": "Registrer",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Avføring registrert.",
       "updateSuccess": "Avføring oppdatert.",
       "saveError": "Kunne ikke lagre oppføringen din. Vennligst prøv igjen."
@@ -526,8 +484,6 @@
       "count": "Mål per dag",
       "hint": "La stå tomt for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Avføringsmål oppdatert.",
       "saveError": "Kunne ikke oppdatere målet ditt. Vennligst prøv igjen."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Kunne ikke laste historikken din",
-      "description": "Noe gikk galt under lasting av oppføringene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av oppføringene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett oppføring",
       "body": "Denne oppføringen vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Oppføring slettet.",
       "error": "Kunne ikke slette oppføringen. Vennligst prøv igjen."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Start en faste, følg fremgangen din, og se gjennom historikken din",
     "startButton": "Start faste",
     "targetButton": "Sett mål",
-    "sourceGarmin": "Fra Garmin Connect",
     "active": {
       "title": "Faste pågår",
       "started": "Startet",
@@ -591,14 +543,6 @@
       "broken": "Brutt",
       "cancelled": "Avbrutt"
     },
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger faste",
       "delete": "Slett faste"
@@ -619,8 +563,6 @@
       "notes": "Notater",
       "create": "Start",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Faste startet.",
       "updateSuccess": "Fasteøkt oppdatert.",
       "saveError": "Kunne ikke lagre fasteøkten din. Vennligst prøv igjen.",
@@ -634,8 +576,6 @@
       "minutes": "Minutter",
       "hint": "La begge stå tomme for å fjerne målet ditt.",
       "save": "Lagre",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "saveSuccess": "Fastemål oppdatert.",
       "saveError": "Kunne ikke oppdatere fastemålet ditt. Vennligst prøv igjen."
     },
@@ -654,8 +594,7 @@
         "body": "Fasten avsluttes nå og lagres som avbrutt. Dette kan ikke angres.",
         "confirm": "Avbryt faste"
       },
-      "cancel": "Fortsett å faste",
-      "close": "Lukk"
+      "cancel": "Fortsett å faste"
     },
     "empty": {
       "title": "Ingen faster ennå",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Kunne ikke laste fastehistorikken din",
-      "description": "Noe gikk galt under lasting av fasteøktene dine. Vennligst prøv igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av fasteøktene dine. Vennligst prøv igjen."
     },
     "delete": {
       "title": "Slett fasteøkt",
       "body": "Denne fasteøkten vil bli slettet permanent. Denne handlingen kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Fasteøkt slettet.",
       "error": "Kunne ikke slette fasteøkten. Vennligst prøv igjen."
+    }
+  },
+  "sources": {
+    "title": "Datakilder",
+    "subtitle": "Hvor helsedataene dine kommer fra, og hvilken kilde som brukes først",
+    "listTitle": "Kilder",
+    "added": "Lagt til {date}",
+    "noKey": "Ingen nøkkel",
+    "count": "{count} kilde | {count} kilder",
+    "save": "Lagre",
+    "saveError": "Kunne ikke lagre endringen. Vennligst prøv igjen.",
+    "dateTaken": "Du har allerede en oppføring for denne dagen. Rediger den oppføringen i stedet.",
+    "label": {
+      "manual": "Registrert i Endurain",
+      "apiKey": "API-nøkkel {prefix}",
+      "unnamed": "Kilde uten navn"
+    },
+    "rename": {
+      "button": "Gi nytt navn",
+      "title": "Gi datakilden nytt navn",
+      "description": "Gi denne kilden et navn du kjenner igjen.",
+      "name": "Navn",
+      "hint": "La stå tomt for å vise API-nøkkelen i stedet.",
+      "hintApp": "La stå tomt for å vise appens navn i stedet.",
+      "success": "Datakilden har fått nytt navn."
+    },
+    "changeKey": {
+      "button": "Bytt nøkkel",
+      "title": "Bytt API-nøkkel",
+      "description": "Oppføringer skrevet med nøkkelen du velger, hører heretter til denne kilden. En nøkkel som en annen kilde bruker, flyttes til denne.",
+      "descriptionOrigin": "Oppføringer fra {origin} som skrives med nøkkelen du velger, hører fra nå av til denne kilden. En nøkkel som en annen {origin}-kilde bruker, flyttes til denne.",
+      "key": "API-nøkkel",
+      "success": "API-nøkkelen er byttet."
+    },
+    "priority": {
+      "title": "Rekkefølge på kildene",
+      "explanation": "Når en dag har data fra mer enn én kilde, brukes den første kilden med data. Hvis du endrer rekkefølgen, endres også tidligere dager.",
+      "moveUp": "Flytt {source} opp",
+      "moveDown": "Flytt {source} ned",
+      "success": "Kilderekkefølgen er lagret."
+    },
+    "error": {
+      "title": "Kunne ikke laste inn datakildene dine",
+      "description": "Noe gikk galt under innlasting av datakildene dine. Vennligst prøv igjen."
     }
   }
 }

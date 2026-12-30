@@ -14,6 +14,7 @@ import {
 import {
   distanceValueToMeters,
   elevationValueToMeters,
+  goalDistanceUnit,
   hoursMinutesToSeconds,
   metersToDistanceValue,
   metersToElevationValue,
@@ -238,13 +239,29 @@ describe('goal service requests', () => {
 
 describe('goal unit conversions', () => {
   it('converts metres to the display distance for each unit system', () => {
-    expect(metersToDistanceValue(42195, 'metric')).toBe(42.2)
-    expect(metersToDistanceValue(1609.344, 'imperial')).toBe(1)
+    expect(metersToDistanceValue(42195, 'run', 'metric')).toBe(42.2)
+    expect(metersToDistanceValue(1609.344, 'run', 'imperial')).toBe(1)
   })
 
   it('converts a display distance back to whole metres', () => {
-    expect(distanceValueToMeters(42.2, 'metric')).toBe(42200)
-    expect(distanceValueToMeters(1, 'imperial')).toBe(1609)
+    expect(distanceValueToMeters(42.2, 'run', 'metric')).toBe(42200)
+    expect(distanceValueToMeters(1, 'run', 'imperial')).toBe(1609)
+  })
+
+  it('measures a swim distance in metres or yards', () => {
+    expect(metersToDistanceValue(1500, 'swim', 'metric')).toBe(1500)
+    expect(metersToDistanceValue(914, 'swim', 'imperial')).toBe(1000)
+    expect(distanceValueToMeters(1500, 'swim', 'metric')).toBe(1500)
+    expect(distanceValueToMeters(1000, 'swim', 'imperial')).toBe(914)
+  })
+
+  it.each([
+    ['swim', 'metric', 'm'],
+    ['swim', 'imperial', 'yd'],
+    ['run', 'metric', 'km'],
+    ['run', 'imperial', 'mi'],
+  ] as const)('names the distance unit of a %s goal in %s', (activityType, units, expected) => {
+    expect(goalDistanceUnit(activityType, units)).toBe(expected)
   })
 
   it('converts metres to the display elevation for each unit system', () => {

@@ -443,6 +443,26 @@ class TestSecurityHeadersMiddleware:
         assert "media-src 'self' data:" in csp
         assert "amazonaws" not in csp
 
+    def test_csp_allows_blob_images_for_local_previews(self):
+        from fastapi import FastAPI
+        from fastapi.responses import HTMLResponse
+        from fastapi.testclient import TestClient
+
+        from core.middleware import SecurityHeadersMiddleware
+
+        app = FastAPI()
+        app.add_middleware(SecurityHeadersMiddleware)
+
+        @app.get("/html")
+        async def html_endpoint():
+            return HTMLResponse("<html><body>Hello</body></html>")
+
+        csp = TestClient(app).get("/html").headers["Content-Security-Policy"]
+
+        # The photo crop dialog decodes the picked file from an object URL before anything is uploaded.
+        directives = {d.split()[0]: d.split() for d in csp.split("; ")}
+        assert "blob:" in directives["img-src"]
+
     def test_allowed_tile_domains_uses_custom_when_set(self):
         from fastapi import FastAPI
         from fastapi.responses import HTMLResponse
@@ -464,7 +484,10 @@ class TestSecurityHeadersMiddleware:
         response = client.get("/html")
 
         csp = response.headers["Content-Security-Policy"]
-        assert "https://*.custom-tiles.example.com" in csp
+        directives = {d.split()[0]: d.split() for d in csp.split("; ")}
+        # Raster tiles are images; a MapLibre style and its tiles are fetched.
+        assert "https://*.custom-tiles.example.com" in directives["img-src"]
+        assert "https://*.custom-tiles.example.com" in directives["connect-src"]
 
     def test_connect_src_default_when_not_set(self):
         from fastapi import FastAPI

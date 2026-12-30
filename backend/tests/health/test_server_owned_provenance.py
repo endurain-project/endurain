@@ -51,6 +51,10 @@ _FIELDS = [
     for kind, (_, forged, _, _) in _KINDS.items()
     for field, value in forged.items()
 ]
+_FIELDS += [
+    pytest.param(kind, "data_source_id", "6f1c2a4e-3b7d-4c58-9a10-5d2e8b7c9f01", id=f"{kind}-data_source_id")
+    for kind in _KINDS
+]
 _DATED = {"weight", "steps", "sleep", "water"}
 
 
@@ -96,6 +100,16 @@ class TestClientCannotSetProvenance:
         assert response.status_code == 422
         with committed_sessions() as db:
             assert db.get(_KINDS[kind][2], record.id).version == 1
+
+
+@pytest.mark.parametrize(
+    ("kind", "field", "value"), [case for case in _FIELDS if case.values[0] in _DATED], ids=lambda value: str(value)
+)
+def test_an_imported_record_is_refused_and_stores_nothing(me, committed_sessions, kind, field, value):
+    response = me.client.post(f"{_URL}/import", json={kind: [{**_body(kind), field: value}]})
+
+    assert response.status_code == 422
+    assert _count(committed_sessions, _KINDS[kind][2]) == 0
 
 
 class TestServerAssignedSource:

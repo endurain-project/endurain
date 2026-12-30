@@ -50,15 +50,23 @@ describe('user sessions service', () => {
       createdAt: '2026-06-01T10:00:00Z',
       lastActivityAt: '2026-06-02T11:00:00Z',
       expiresAt: '2026-06-08T10:00:00Z',
+      app: { appId: null, appName: null },
       appRedirectUri: null,
       isCurrent: false,
     })
   })
 
-  it('mapUserSession carries the app the session was signed in through', () => {
-    const dto = makeSessionDto({ app_redirect_uri: 'com.example.app:/callback' })
+  it('mapUserSession carries the app the session was signed in with', () => {
+    const dto = makeSessionDto({
+      app_id: 'com.example.app',
+      app_name: 'Example',
+      app_redirect_uri: 'com.example.app:/callback',
+    })
 
-    expect(mapUserSession(dto).appRedirectUri).toBe('com.example.app:/callback')
+    expect(mapUserSession(dto)).toMatchObject({
+      app: { appId: 'com.example.app', appName: 'Example' },
+      appRedirectUri: 'com.example.app:/callback',
+    })
   })
 
   it('fetchUserSessions calls the user-sessions endpoint and maps records', async () => {

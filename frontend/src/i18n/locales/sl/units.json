@@ -19,6 +19,7 @@
   "minPer100yd": "min/100yd",
   "minPer500m": "min/500m",
   "bpm": "utrip/min",
+  "ms": "ms",
   "w": "W",
   "kcal": "kcal",
   "rpm": "rpm",

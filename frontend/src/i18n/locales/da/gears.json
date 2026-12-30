@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfbræt",
     "waterSportsBoard": "Vandsportsbræt",
+    "treadmill": "Løbebånd",
+    "bikeTrainer": "Hometrainer",
     "unknown": "Udstyr"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Kælenavn må højst være 250 tegn",
     "nicknameTaken": "Du har allerede udstyr med det kælenavn",
     "componentsOutsideType": "Fjern først de komponenter, der ikke passer til den nye udstyrstype.",
+    "gearTypeInUse": "Aktiviteter eller standardudstyr med dette udstyr tager ikke den nye udstyrstype eller har allerede udstyr af den type.",
     "gearType": "Type",
     "brand": "Mærke",
     "brandTooLong": "Mærke må højst være 250 tegn",
@@ -47,8 +50,6 @@
     "totalCost": "Samlet omkostning",
     "create": "Tilføj udstyr",
     "save": "Gem ændringer",
-    "cancel": "Annullér",
-    "close": "Luk",
     "createSuccess": "Udstyr tilføjet",
     "updateSuccess": "Udstyr opdateret",
     "saveError": "Kunne ikke gemme udstyret. Prøv venligst igen."
@@ -59,8 +60,6 @@
     "activities": "{count} aktivitet bruger dette udstyr; den beholdes og fjernes fra udstyret. | {count} aktiviteter bruger dette udstyr; de beholdes og fjernes fra udstyret.",
     "components": "Dens {count} komponent slettes. | Dens {count} komponenter slettes.",
     "confirm": "Slet",
-    "cancel": "Annullér",
-    "close": "Luk",
     "success": "Udstyr slettet",
     "deleting": "Sletter…",
     "inProgress": "Dette udstyr bliver allerede slettet.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Kunne ikke indlæse udstyr",
-    "description": "Noget gik galt under indlæsningen af dit udstyr.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsningen af dit udstyr."
   },
   "empty": {
     "title": "Intet udstyr endnu",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "Pensioneringsdatoen skal være efter købsdatoen.",
       "create": "Tilføj komponent",
       "save": "Gem ændringer",
-      "cancel": "Annullér",
-      "close": "Luk",
       "createSuccess": "Komponent tilføjet",
       "updateSuccess": "Komponent opdateret",
       "saveError": "Kunne ikke gemme komponenten. Prøv venligst igen."
@@ -133,8 +129,6 @@
       "title": "Slet komponent",
       "body": "Er du sikker på, at du vil slette \"{name}\"? Dette kan ikke fortrydes.",
       "confirm": "Slet",
-      "cancel": "Annullér",
-      "close": "Luk",
       "success": "Komponent slettet",
       "error": "Kunne ikke slette komponenten. Prøv venligst igen."
     },

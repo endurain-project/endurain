@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "无法加载个人资料",
-    "description": "加载此个人资料时出现问题。",
-    "retry": "重试"
+    "description": "加载此个人资料时出现问题。"
   },
   "editProfile": "编辑个人资料",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "活动",
+    "records": "纪录",
     "following": "关注中",
     "followers": "粉丝"
   },
   "activitiesError": {
     "title": "无法加载活动",
-    "description": "加载活动时出现问题。",
-    "retry": "重试"
+    "description": "加载活动时出现问题。"
   },
   "listError": {
     "title": "无法加载列表",
-    "description": "出现问题，请重试。",
-    "retry": "重试"
+    "description": "出现问题，请重试。"
   },
   "follow": {
     "follow": "关注",
@@ -40,8 +38,6 @@
     "following": "关注中",
     "withdraw": "撤回请求",
     "unfollow": "取消关注",
-    "cancel": "取消",
-    "close": "关闭",
     "followError": "无法发送关注请求。",
     "unfollowError": "无法更新关注请求。",
     "confirmCancelTitle": "撤回请求",
@@ -54,8 +50,6 @@
     "decline": "拒绝",
     "remove": "移除",
     "unfollow": "取消关注",
-    "cancel": "取消",
-    "close": "关闭",
     "accepted": "已接受",
     "pending": "待处理",
     "acceptError": "无法接受请求。",

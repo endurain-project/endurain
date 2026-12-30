@@ -141,7 +141,7 @@ def arrange_activities(
             user_id,
             activity_factories.DEFAULT_START + timedelta(hours=3 * index),
             name=f"Run {index}",
-            gear_id=with_gear,
+            gear_ids=[with_gear] if with_gear else [],
         )
         if not children:
             ids.append(activity.id)

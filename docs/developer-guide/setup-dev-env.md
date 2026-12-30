@@ -201,7 +201,7 @@ cd frontend
 npm install
 ```
 
-- The frontend reads the backend address from `frontend/public/env.js`, which sets `ENDURAIN_HOST` to `http://localhost:8080`. Edit that value if your docker compose publishes the backend on another address.
+- The dev server finds the backend at `http://localhost:8080`, set as `VITE_API_URL` in `frontend/.env.development`. If your docker compose publishes the backend on another address, set `VITE_API_URL` in `frontend/.env.development.local`, which git ignores, and `ENDURAIN_HOST` on the backend: the frontend uses the address the backend reports for every request after the first.
 
 - After the dependencies are installed run the frontend:
 

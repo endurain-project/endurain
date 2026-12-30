@@ -7,6 +7,7 @@ import { Check, X } from '@lucide/vue'
 import type { Notification } from '@/features/notifications/types'
 
 import { Button } from '@/components/ui/button'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import { formatRelativeTime } from '@/utils/datetime'
 import { presentNotification } from '@/features/notifications/utils/notificationPresenter'
 
@@ -24,13 +25,15 @@ const emit = defineEmits<{
   dismiss: [id: string]
 }>()
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const router = useRouter()
 
 const presentation = computed(() =>
   presentNotification(props.notification, {
     currentUserId: props.currentUserId,
-    locale: locale.value,
+    formatDate,
+    hasMessage: (key) => te(key),
   }),
 )
 
@@ -52,7 +55,11 @@ const resolvedTo = computed<RouteLocationRaw | null>(() => {
 })
 
 const title = computed(() => t(presentation.value.titleKey))
-const body = computed(() => t(presentation.value.bodyKey, presentation.value.bodyParams ?? {}))
+const body = computed(() => {
+  const { bodyKey, bodyParams, bodyParamKeys = {} } = presentation.value
+  const named = Object.entries(bodyParamKeys).map(([param, key]) => [param, t(key)])
+  return t(bodyKey, { ...bodyParams, ...Object.fromEntries(named) })
+})
 const relativeTime = computed(() =>
   formatRelativeTime(props.notification.createdAt, new Date(), locale.value),
 )
@@ -97,7 +104,7 @@ function onActivate(): void {
       <button
         v-if="!notification.read"
         type="button"
-        class="inline-flex size-8 shrink-0 items-center justify-center rounded-input text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="inline-flex size-11 lg:size-8 shrink-0 items-center justify-center rounded-input text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
         :aria-label="t('notifications.markRead')"
         @click.stop.prevent="emit('markRead', notification.id)"
       >

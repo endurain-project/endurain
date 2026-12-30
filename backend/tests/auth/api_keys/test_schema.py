@@ -27,6 +27,8 @@ _ALLOWED = {
     "health-targets:write",
     "notifications:read",
     "notifications:write",
+    "training:read",
+    "training:write",
     "users:read",
 }
 #: The scopes an API key never holds.

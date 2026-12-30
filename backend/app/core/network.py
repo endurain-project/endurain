@@ -28,7 +28,8 @@ import core.logger as core_logger
 
 logger = core_logger.get_logger(__name__)
 
-_TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS = 60.0
+#: Seconds a resolution of the TRUSTED_PROXIES hostnames is used before they are resolved again.
+TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS = 60.0
 _trusted_proxy_hostname_refresh_lock = threading.Lock()
 _trusted_proxy_hostname_last_refresh = float("-inf")
 
@@ -94,6 +95,22 @@ def _is_valid_hostname(value: str) -> bool:
     return len(value) <= 253 and _HOSTNAME_RE.match(value) is not None
 
 
+def ascii_hostname(hostname: str) -> str | None:
+    """Return a hostname in the ASCII form DNS and HTTP headers take.
+
+    Args:
+        hostname: The hostname, which can hold international characters.
+
+    Returns:
+        The hostname with its international labels in Punycode, or None when it is not a valid hostname.
+    """
+    try:
+        encoded = hostname.encode("idna").decode("ascii")
+    except UnicodeError:
+        return None
+    return encoded if _is_valid_hostname(encoded) else None
+
+
 def _resolve_hostname(hostname: str) -> list[str]:
     """Resolve a hostname to a list of IP addresses.
 
@@ -154,7 +171,7 @@ def _trusted_proxy_hostname_cache_is_fresh(now: float) -> bool:
         True when the refresh throttle window has not elapsed.
     """
     cache_age = now - _trusted_proxy_hostname_last_refresh
-    return cache_age < _TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS
+    return cache_age < TRUSTED_PROXY_HOSTNAME_REFRESH_SECONDS
 
 
 def refresh_trusted_proxy_hostnames(

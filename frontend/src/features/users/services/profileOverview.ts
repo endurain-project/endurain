@@ -3,6 +3,7 @@ import type { UserProfileOverview } from '@/features/users/types'
 
 import { apiFetch } from '@/services/http'
 import { mapPublicUser } from '@/features/users/services/publicUsers'
+import { mapWeeklyStreak } from '@/features/streaks/services/streaks'
 
 /** Fetches and maps the compact data shown at the top of a user's profile. */
 export async function fetchUserProfileOverview(
@@ -22,5 +23,6 @@ export async function fetchUserProfileOverview(
     monthActivityCount: dto.month_activity_count,
     followersCount: dto.followers_count ?? null,
     followingCount: dto.following_count ?? null,
+    streak: dto.streak ? mapWeeklyStreak(dto.streak) : null,
   }
 }

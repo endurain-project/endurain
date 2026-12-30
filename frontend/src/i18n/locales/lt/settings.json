@@ -5,14 +5,15 @@
     "label": "Nustatymų skiltys",
     "account": "Paskyra",
     "administration": "Administravimas",
-    "profile": "Mano profilis",
-    "goals": "Mano tikslai",
+    "profile": "Profilis",
+    "goals": "Tikslai ir serija",
     "security": "Saugumas",
     "integrations": "Integracijos",
     "import": "Importavimas",
     "users": "Naudotojai",
     "idp": "Tapatybės teikėjai",
-    "server": "Serverio nustatymai"
+    "server": "Serverio nustatymai",
+    "adminConsole": "Administravimo konsolė"
   },
   "users": {
     "title": "Naudotojai",
@@ -43,8 +44,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti naudotojų",
-      "description": "Įkeliant naudotojus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant naudotojus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "empty": {
       "title": "Naudotojų dar nėra",
@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Svarai (lb)",
       "height": "Ūgis",
       "heightInvalid": "Ūgis turi būti nuo 50 iki 272 cm",
-      "maxHeartRateInvalid": "Maksimalus pulsas turi būti nuo 30 iki 250 dūžių/min.",
       "feetInvalid": "Pėdos turi būti nuo 0 iki 10",
       "inchesInvalid": "Coliai turi būti nuo 0 iki 11",
-      "maxHeartRate": "Maks. pulsas",
       "currency": "Valiuta",
       "currencies": {
         "euro": "Euras",
@@ -140,6 +138,9 @@
         "pound": "Svaras"
       },
       "firstDayOfWeek": "Pirmoji savaitės diena",
+      "dateFormat": "Datos formatas",
+      "timeFormat": "Laiko formatas",
+      "formatAutomatic": "Pagal kalbą",
       "timezone": "Laiko juosta",
       "timezoneNotSet": "Nenustatyta",
       "timezoneUseBrowser": "Naudoti mano naršyklės laiko juostą ({timezone})",
@@ -163,8 +164,6 @@
       "requiredField": "Privalomas laukas",
       "create": "Pridėti naudotoją",
       "save": "Išsaugoti pakeitimus",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "createSuccess": "Naudotojas pridėtas",
       "updateSuccess": "Naudotojas atnaujintas",
       "conflict": "Šis naudotojo vardas arba el. paštas jau naudojamas",
@@ -180,8 +179,6 @@
       "title": "Ištrinti naudotoją",
       "body": "Ar tikrai norite ištrinti „{name}“? Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Naudotojas ištrintas",
       "error": "Nepavyko ištrinti naudotojo. Bandykite dar kartą.",
       "failed": "Nepavyko ištrinti naudotojo. Paskyra lieka išjungta; norėdami bandyti dar kartą, ištrinkite ją iš naujo."
@@ -193,10 +190,10 @@
       "notFoundDescription": "Ši paskyra galėjo būti ištrinta",
       "securityTitle": "Saugumas",
       "securitySubtitle": "Tvarkykite šios paskyros prisijungimą",
+      "ownSecurityManagedIn": "Jūsų slaptažodis ir dviejų veiksnių autentifikavimas keičiami saugumo nustatymuose.",
       "error": {
         "title": "Nepavyko įkelti naudotojo",
-        "description": "Įkeliant šį naudotoją kažkas nepavyko. Galite bandyti dar kartą.",
-        "retry": "Bandyti dar kartą"
+        "description": "Įkeliant šį naudotoją kažkas nepavyko. Galite bandyti dar kartą."
       }
     },
     "password": {
@@ -207,8 +204,6 @@
       "confirmLabel": "Patvirtinti naują slaptažodį",
       "required": "Slaptažodis yra privalomas",
       "submit": "Atstatyti slaptažodį",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Slaptažodis atnaujintas",
       "error": "Nepavyko atnaujinti slaptažodžio. Bandykite dar kartą."
     },
@@ -235,9 +230,9 @@
       "subtitle": "Įrenginiai, šiuo metu prisijungę prie šios paskyros",
       "empty": "Aktyvių sesijų nėra",
       "error": "Nepavyko įkelti sesijų",
-      "retry": "Bandyti dar kartą",
       "lastActive": "Paskutinį kartą aktyvus {date}",
       "viaApp": "Prisijungta per programėlę: {address}",
+      "unknownApp": "Nežinoma programėlė",
       "current": "Dabartinė sesija",
       "revokeOthers": "Atšaukti kitas sesijas",
       "revokeOthersTitle": "Atšaukti kitas sesijas",
@@ -257,8 +252,6 @@
       "subtitle": "Komentarai, kuriuos šis naudotojas paliko veikloms",
       "empty": "Šis naudotojas neturi komentarų",
       "error": "Nepavyko įkelti komentarų",
-      "retry": "Bandyti dar kartą",
-      "loadMore": "Įkelti daugiau",
       "viewActivity": "Peržiūrėti veiklą",
       "delete": "Ištrinti komentarą",
       "deleteTitle": "Ištrinti komentarą",
@@ -271,7 +264,6 @@
       "title": "API raktai",
       "subtitle": "API raktai, kuriuos šis naudotojas sukūrė scenarijams ir trečiųjų šalių įrankiams",
       "error": "Nepavyko įkelti API raktų",
-      "retry": "Bandyti dar kartą",
       "empty": "Šis naudotojas neturi API raktų",
       "revoke": "Atšaukti",
       "revokeTitle": "Atšaukti šį API raktą?",
@@ -293,8 +285,6 @@
       "removeTitle": "Pašalinti nuotrauką",
       "removeBody": "Pašalinti naudotojo {username} profilio nuotrauką? Šio veiksmo atšaukti negalima.",
       "removeConfirm": "Pašalinti nuotrauką",
-      "removeCancel": "Atšaukti",
-      "removeClose": "Uždaryti",
       "invalid": "Pasirinkite mažesnį nei 10 MB paveikslėlį",
       "uploadSuccess": "Nuotrauka atnaujinta",
       "uploadError": "Nepavyko įkelti nuotraukos. Bandykite dar kartą.",
@@ -313,24 +303,19 @@
       "rejectError": "Nepavyko atmesti registracijos. Bandykite dar kartą.",
       "rejectTitle": "Atmesti registraciją",
       "rejectBody": "Atmesti ir ištrinti naudotojo {username} laukiančią paskyrą? Šio veiksmo atšaukti negalima.",
-      "rejectConfirm": "Atmesti registraciją",
-      "rejectCancel": "Atšaukti",
-      "rejectClose": "Uždaryti"
+      "rejectConfirm": "Atmesti registraciją"
     },
     "identityProviders": {
       "title": "Tapatybės teikėjai",
       "subtitle": "Su šiuo naudotoju susietos vieningo prisijungimo paskyros",
       "empty": "Nėra susietų tapatybės teikėjų",
       "error": "Nepavyko įkelti tapatybės teikėjų",
-      "retry": "Bandyti dar kartą",
       "linkedAt": "Susieta {date}",
       "unknownProvider": "Tapatybės teikėjas",
       "unlink": "Atsieti teikėją",
       "unlinkTitle": "Atsieti teikėją",
       "unlinkBody": "Atsieti {provider} nuo šios paskyros? Su juo nebebus galima prisijungti.",
       "unlinkConfirm": "Atsieti",
-      "unlinkCancel": "Atšaukti",
-      "unlinkClose": "Uždaryti",
       "unlinkSuccess": "Tapatybės teikėjas atsietas",
       "unlinkError": "Nepavyko atsieti teikėjo. Bandykite dar kartą.",
       "unlinkLastError": "Tai vienintelis naudotojo prisijungimo būdas. Pirmiausia nustatykite slaptažodį, tada atsiekite."
@@ -366,13 +351,11 @@
       "title": "Išeiti neišsaugojus?",
       "description": "Turite neišsaugotų pakeitimų. Išėjus iš šio puslapio jie bus prarasti.",
       "confirm": "Išeiti neišsaugojus",
-      "stay": "Likti puslapyje",
-      "close": "Uždaryti"
+      "stay": "Likti puslapyje"
     },
     "loadError": {
       "title": "Nepavyko įkelti serverio nustatymų",
-      "description": "Įkeliant serverio nustatymus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant serverio nustatymus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "general": {
       "title": "Bendri",
@@ -437,6 +420,19 @@
         "none": "Jokie pirminiai failai nesaugomi. Jau išsaugoti failai ištrinami per kitą kasdienį paleidimą, o ištrynimo atšaukti negalima."
       }
     },
+    "bulkImport": {
+      "folderScan": "Kas valandą importuoti naujus failus iš naudotojų importavimo aplankų",
+      "folderScanHint": "Veiklų failai, kuriuos naudotojai įkelia į savo masinio importavimo aplanką serveryje, importuojami automatiškai ir po to pašalinami iš aplanko."
+    },
+    "activityPhotos": {
+      "title": "Veiklų nuotraukos",
+      "webp": "Saugoti veiklų nuotraukas WebP formatu",
+      "webpHint": "WebP nuotraukos užima mažiau vietos. Naujos nuotraukos saugomos WebP formatu, o jau išsaugotos konvertuojamos fone, šiek tiek prarandant kokybę, ir jų pirminiai failai ištrinami. To atšaukti negalima.",
+      "webpEnabledHint": "Veiklų nuotraukos saugomos WebP formatu. To išjungti negalima, nes konvertavus nuotraukas pirminiai failai ištrinami.",
+      "webpConfirmTitle": "Saugoti veiklų nuotraukas WebP formatu?",
+      "webpConfirmDescription": "Kai išsaugosite nustatymus, visos visų naudotojų veiklų nuotraukos bus konvertuotos į WebP, o jų pirminiai failai ištrinti. Kelio atgal nėra: to nebebus galima išjungti, o pirminių failų nebus galima atkurti.",
+      "webpConfirm": "Įjungti"
+    },
     "signup": {
       "title": "Registracija",
       "enabled": "Leisti naujų naudotojų registracijas",
@@ -460,6 +456,10 @@
       "userInfo": "Rodyti naudotojo informaciją viešose nuorodose",
       "userInfoWarning": "Viešos nuorodos atskleis veiklos savininko vardą ir profilio nuotrauką"
     },
+    "privacyDefaults": {
+      "title": "Numatytasis naujų paskyrų privatumas",
+      "subtitle": "Privatumo nustatymai, su kuriais pradeda kiekviena nauja paskyra. Esamos paskyros išlaiko savuosius, o kiekvienas naudotojas gali pakeisti savo."
+    },
     "maps": {
       "title": "Žemėlapiai",
       "template": "Plytelių serverio šablonas",
@@ -467,9 +467,9 @@
       "apiKeyBackendWarning": "Šiam šablonui reikia serveryje sukonfigūruoto API rakto",
       "apiKeyFrontendWarning": "Šiam šablonui reikia kliento pusėje sukonfigūruoto API rakto",
       "url": "Plytelių serverio URL",
-      "urlHint": "Turi naudoti https ir įtraukti z, x ir y plytelių vietos žymeklius",
+      "urlHint": "Turi naudoti https ir arba įtraukti z, x ir y plytelių vietos žymeklius, arba nurodyti MapLibre stilių (.json)",
       "urlRequired": "Plytelių serverio URL yra privalomas",
-      "urlInvalid": "URL turi įtraukti z, x ir y plytelių vietos žymeklius",
+      "urlInvalid": "URL turi įtraukti z, x ir y plytelių vietos žymeklius arba nurodyti MapLibre stilių (.json)",
       "attribution": "Priskyrimas",
       "apiKey": "Plytelių serverio API raktas",
       "apiKeyWarning": "API raktas saugomas užšifruotas. Palikite tuščią, jei jūsų plytelių serveriui jo nereikia.",
@@ -487,6 +487,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Serveris",
       "hostHint": "Serverio vardas su pasirinktiniu prievadu, be schemos. Privačiame tinkle esantis serveris turi būti išvardytas SSRF_ALLOWED_HOSTS.",
+      "path": "Kelias",
+      "pathHint": "Tai, kas yra prieš /reverse, pavyzdžiui, /v1/photon. Palikite tuščią, jei jo nėra.",
+      "pathInvalid": "Tarp pasvirųjų brūkšnių naudokite raides, skaitmenis ir - . _ ~.",
       "useHttps": "Jungtis per HTTPS",
       "rateLimit": "Užklausų per sekundę",
       "rateLimitHint": "0 išjungia ribojimą. Viešoms Nominatim ir Photon paslaugoms palikite 1.",
@@ -494,7 +497,13 @@
       "apiKey": "API raktas",
       "apiKeyStored": "Raktas išsaugotas. Palikite tuščią, kad jį išsaugotumėte.",
       "apiKeyRemove": "Pašalinti išsaugotą API raktą",
-      "apiKeyRequired": "geocode.maps.co reikia API rakto."
+      "apiKeyRequired": "geocode.maps.co reikia API rakto.",
+      "apiKeyReenter": "Išsaugotas raktas buvo įvestas ne šiems nustatymams. Įveskite API raktą iš naujo arba jį pašalinkite.",
+      "apiKeyNeedsHttps": "API raktą galima siųsti tik per HTTPS.",
+      "apiKeyHeader": "API rakto antraštė",
+      "apiKeyHeaderHint": "Antraštė, iš kurios paslauga skaito raktą, pavyzdžiui, X-Api-Key.",
+      "apiKeyHeaderInvalid": "Įveskite tinkamą antraštės pavadinimą.",
+      "apiKeyHeaderRequired": "Įveskite antraštę, kurioje siunčiamas raktas."
     },
     "photo": {
       "title": "Prisijungimo nuotrauka",
@@ -503,15 +512,13 @@
       "add": "Įkelti prisijungimo nuotrauką",
       "replace": "Pakeisti prisijungimo nuotrauką",
       "delete": "Pašalinti prisijungimo nuotrauką",
-      "invalidType": "Pasirinkite PNG paveikslėlį.",
+      "invalidType": "Pasirinkite paveikslėlio failą.",
       "uploadSuccess": "Prisijungimo nuotrauka atnaujinta",
       "uploadError": "Nepavyko įkelti prisijungimo nuotraukos. Bandykite dar kartą.",
       "deleteTitle": "Pašalinti prisijungimo nuotrauką",
       "deleteConfirm": "Pašalinti pasirinktinę prisijungimo nuotrauką? Bus naudojamas numatytasis paveikslėlis.",
       "deleteSuccess": "Prisijungimo nuotrauka pašalinta",
-      "deleteError": "Nepavyko pašalinti prisijungimo nuotraukos. Bandykite dar kartą.",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti"
+      "deleteError": "Nepavyko pašalinti prisijungimo nuotraukos. Bandykite dar kartą."
     },
     "logs": {
       "title": "Serverio žurnalai",
@@ -541,7 +548,6 @@
       "configured": "El. paštas sukonfigūruotas.",
       "notConfigured": "El. paštas nesukonfigūruotas:",
       "send": "Siųsti bandomąjį laišką",
-      "sending": "Siunčiama…",
       "sendHint": "Bandomasis laiškas siunčiamas jūsų pačių adresu.",
       "sent": "Bandomasis laiškas išsiųstas",
       "failed": "Bandomojo laiško nepavyko išsiųsti",
@@ -590,8 +596,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti tapatybės teikėjų",
-      "description": "Įkeliant teikėjus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant teikėjus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "empty": {
       "title": "Tapatybės teikėjų dar nėra",
@@ -610,8 +615,6 @@
       "description": "Konfigūruokite išorinį teikėją vieningam prisijungimui",
       "create": "Pridėti teikėją",
       "save": "Išsaugoti pakeitimus",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "template": "Pradėti nuo šablono",
       "templateCustom": "Pasirinktinis (be šablono)",
       "name": "Pavadinimas",
@@ -675,10 +678,9 @@
     }
   },
   "goals": {
-    "title": "Mano tikslai",
-    "subtitle": "Nustatykite savo veiklų tikslus ir stebėkite pažangą",
+    "title": "Tikslai ir serija",
+    "subtitle": "Nustatykite savo veiklų tikslus, stebėkite pažangą ir pasirinkite, kas išlaiko jūsų savaitinę seriją",
     "buttonAdd": "Pridėti tikslą",
-    "count": "Iš viso yra {count} tikslas: | Iš viso yra {count} tikslai: | Iš viso yra {count} tikslų:",
     "filters": "Filtrai",
     "filter": {
       "all": "Visi",
@@ -713,13 +715,14 @@
       "duration": "Trukmė"
     },
     "list": {
+      "title": "Tikslai",
+      "subtitle": "Dienos, savaitės, mėnesio arba metų tikslai jūsų veikloms",
       "edit": "Redaguoti tikslą {name}",
       "delete": "Ištrinti tikslą {name}"
     },
     "error": {
       "title": "Nepavyko įkelti tikslų",
-      "description": "Įkeliant jūsų tikslus kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų tikslus kažkas nepavyko. Galite bandyti dar kartą."
     },
     "empty": {
       "title": "Tikslų dar nėra",
@@ -729,8 +732,6 @@
       "title": "Ištrinti tikslą",
       "body": "Ar tikrai norite ištrinti šį tikslą? Šio veiksmo atšaukti negalima.",
       "confirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "success": "Tikslas ištrintas",
       "error": "Nepavyko ištrinti tikslo. Bandykite dar kartą."
     },
@@ -741,8 +742,6 @@
       "description": "Nustatykite veiklos tikslą pasikartojančiam laikotarpiui",
       "create": "Pridėti tikslą",
       "save": "Išsaugoti pakeitimus",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "interval": "Intervalas",
       "activityType": "Veiklos tipas",
       "metric": "Tikslo tipas",
@@ -751,14 +750,35 @@
       "createSuccess": "Tikslas pridėtas",
       "updateSuccess": "Tikslas atnaujintas",
       "saveError": "Nepavyko išsaugoti tikslo. Bandykite dar kartą."
+    },
+    "streak": {
+      "title": "Savaitinė serija",
+      "subtitle": "Išlaikykite seriją kiekvieną savaitę pasiekdami savo tikslą. Savaitės prasideda pirmąja savaitės diena iš jūsų profilio.",
+      "enabled": "Sekti mano savaitinę seriją",
+      "targetUnit": "Kas skaičiuojama",
+      "days": {
+        "label": "Aktyvios dienos",
+        "perWeek": "Aktyvios dienos per savaitę",
+        "hint": "Dienos, kai yra bent viena veikla. Dvi veiklos tą pačią dieną skaičiuojamos kaip viena diena."
+      },
+      "activities": {
+        "label": "Veiklos",
+        "perWeek": "Veiklos per savaitę",
+        "hint": "Skaičiuojama kiekviena veikla, net kelios tą pačią dieną. Kelių sporto šakų veikla skaičiuojama kaip viena."
+      },
+      "targetInvalid": "Įveskite sveikąjį skaičių nuo 1 iki {max}.",
+      "allTypes": "Skaičiuoti visus veiklos tipus",
+      "typesLegend": "Skaičiuojami veiklos tipai (pasirinkta: {count})",
+      "typesRequired": "Pasirinkite bent vieną veiklos tipą arba skaičiuokite visus.",
+      "save": "Išsaugoti serijos nustatymus",
+      "saveSuccess": "Serijos nustatymai išsaugoti",
+      "saveError": "Nepavyko išsaugoti serijos nustatymų. Bandykite dar kartą.",
+      "loadError": "Nepavyko įkelti serijos nustatymų"
     }
   },
   "security": {
     "title": "Saugumas",
     "subtitle": "Tvarkykite savo slaptažodį, dviejų veiksnių autentifikavimą ir aktyvias sesijas",
-    "retry": "Bandyti dar kartą",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "showPassword": "Rodyti slaptažodį",
     "hidePassword": "Slėpti slaptažodį",
     "mfaCode": "Autentifikavimo kodas",
@@ -836,6 +856,7 @@
       "current": "Šis įrenginys",
       "lastActive": "Paskutinį kartą aktyvus {date}",
       "viaApp": "Prisijungta per programėlę: {address}",
+      "unknownApp": "Nežinoma programėlė",
       "revoke": "Atjungti šią sesiją",
       "revokeTitle": "Atjungti šią sesiją?",
       "revokeBody": "Tas įrenginys bus atjungtas ir jam reikės prisijungti iš naujo.",
@@ -955,6 +976,7 @@
       "empty": "Dar neturite jokių API raktų.",
       "name": "Pavadinimas",
       "namePlaceholder": "pvz., Garmin įkėlimo scenarijus",
+      "nameHint": "Rodoma prie veiklų ir sveikatos duomenų, išsiųstų naudojant šį raktą.",
       "scopes": "Leidimai",
       "scopesHint": "Pasirinkite, ką šiam raktui leidžiama daryti. Reikalingas bent vienas.",
       "scopeGroups": {
@@ -964,6 +986,7 @@
         "gears": "Įranga",
         "health": "Sveikata",
         "healthTargets": "Sveikatos tikslai",
+        "training": "Treniruotės",
         "notifications": "Pranešimai",
         "users": "Naudotojai"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Rašyti sveikatos duomenis",
         "healthTargetsRead": "Skaityti sveikatos tikslus",
         "healthTargetsWrite": "Keisti sveikatos tikslus",
+        "trainingRead": "Skaityti treniruočių ribas",
+        "trainingWrite": "Keisti treniruočių ribas",
         "notificationsRead": "Skaityti pranešimus",
         "notificationsWrite": "Tvarkyti pranešimus",
         "usersRead": "Peržiūrėti kitų naudotojų viešus profilius"
@@ -1045,9 +1070,6 @@
   "integrations": {
     "title": "Integracijos",
     "subtitle": "Prijunkite Strava ir Garmin Connect, kad importuotumėte savo veiklas ir įrangą",
-    "retry": "Bandyti dar kartą",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "connect": "Prijungti",
     "connected": "Prijungta",
     "options": "Parinktys",
@@ -1067,7 +1089,7 @@
       "days": "Dienų skaičius",
       "startDate": "Pradžios data",
       "endDate": "Pabaigos data",
-      "rangeTooLong": "Pasirinkite ne ilgesnį nei {count} dienos laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį."
+      "startBeforeFloor": "Pasirinkite pradžios datą nuo {date} arba vėlesnę."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1105,7 @@
       "scopeError": "Strava negavo visų Endurain reikalingų leidimų. Prisijunkite iš naujo ir palikite visus leidimus pažymėtus.",
       "completing": "Baigiamas Strava prijungimas…",
       "linkSuccess": "Strava prijungta",
+      "linkBusy": "Strava vis dar jungiasi arba atsijungia. Prisijunkite iš naujo, kai tai baigsis.",
       "retrieveActivitiesTitle": "Gauti Strava veiklas",
       "retrievingActivities": "Jūsų Strava veiklos gaunamos fone…",
       "retrieveActivitiesError": "Nepavyko pradėti gauti Strava veiklų. Bandykite dar kartą.",
@@ -1092,6 +1115,8 @@
       "unlinkBody": "Endurain nustos importuoti iš Strava ir ištrins iš Strava sinchronizuotas veiklas ir įrangą. Veiklos iš kitų šaltinių, įskaitant įkeltus Strava eksporto failus, bus išsaugotos.",
       "unlinkSuccess": "Strava atjungta",
       "unlinkError": "Nepavyko atjungti Strava. Bandykite dar kartą.",
+      "unlinkRateLimited": "Strava šiuo metu riboja užklausas. Atjungimas bus tęsiamas automatiškai {time}.",
+      "unlinkAlreadyRunning": "Strava jau atjungiama ir tai baigsis automatiškai.",
       "revokedNotice": "Prieiga prie Strava baigėsi {revokedAt}. Su Strava sinchronizuotos veiklos ir įranga bus ištrintos {deletionAt}, jei neprisijungsite iš naujo."
     },
     "garmin": {
@@ -1110,6 +1135,22 @@
       "invalidCredentials": "Jūsų Garmin Connect naudotojo vardas arba slaptažodis neteisingas.",
       "linkError": "Nepavyko prisijungti prie Garmin Connect. Bandykite dar kartą.",
       "mfaError": "Nepavyko pateikti kodo. Bandykite dar kartą.",
+      "methodApiKey": "Asmeninis API raktas (rekomenduojama)",
+      "methodPassword": "Naudotojo vardas ir slaptažodis",
+      "apiKey": "Asmeninis API raktas",
+      "apiKeyStepOpen": "Atidarykite „Garmin Connect“ puslapį Personal API Token",
+      "apiKeyStepOpenCn": "Atidarykite tą patį puslapį Personal API Token adresu connect.garmin.cn",
+      "apiKeyStepCreate": "Sukurkite raktą, sutikite su sąlygomis ir pasirinkite, kiek laiko jis galios.",
+      "apiKeyStepCopy": "Nukopijuokite raktą („Garmin“ jį parodo tik vieną kartą) ir įklijuokite žemiau.",
+      "apiKeyNoteStored": "Jūsų raktas saugomas užšifruotas.",
+      "apiKeyNoteExpiry": "Kai raktas baigs galioti, „Endurain“ atjungs „Garmin Connect“ ir jus informuos. Prijunkite iš naujo su nauju raktu.",
+      "apiKeyNoteUnavailable": "Įranga, miego fazės ir odos temperatūra su asmeniniu API raktu nesinchronizuojamos.",
+      "invalidApiKey": "„Garmin Connect“ atmetė šį asmeninį API raktą. Patikrinkite, ar nukopijavote jį visą ir ar jis nebaigė galioti.",
+      "apiKeyInvalidCharacters": "Raktą gali sudaryti tik matomi ASCII simboliai be tarpų. Patikrinkite, ar jį nukopijavote teisingai.",
+      "tooManyRequests": "„Garmin Connect“ šiuo metu ribojamos užklausos. Pabandykite dar kartą po kelių minučių.",
+      "linkedWithApiKey": "Prijungta asmeniniu API raktu",
+      "linkedWithPassword": "Prijungta naudotojo vardu ir slaptažodžiu",
+      "unavailableWithKey": "Įranga, miego fazės ir odos temperatūra su asmeniniu API raktu neprieinamos.",
       "retrieveActivitiesTitle": "Gauti Garmin Connect veiklas",
       "retrievingActivities": "Jūsų Garmin Connect veiklos gaunamos fone…",
       "retrieveActivitiesError": "Nepavyko pradėti gauti Garmin Connect veiklų. Bandykite dar kartą.",
@@ -1126,57 +1167,148 @@
     },
     "retrieveFinished": "Jūsų duomenų gavimas iš {provider} baigtas.",
     "retrieveFailed": "Nepavyko gauti jūsų duomenų iš {provider}. Bandykite dar kartą.",
-    "retrieveAlreadyRunning": "Duomenų gavimas iš {provider} jau vyksta. Pranešime, kai jis baigsis."
+    "retrieveAlreadyRunning": "Duomenų gavimas iš {provider} jau vyksta. Pranešime, kai jis baigsis.",
+    "retrieveRateLimited": "{provider} šiuo metu riboja užklausas. Duomenų gavimas bus tęsiamas automatiškai {time}.",
+    "rangeSyncActivities": "Gaunamos veiklos nuo {start} iki {end}…",
+    "rangeSyncHealth": "Gaunami sveikatos duomenys nuo {start} iki {end}…",
+    "rangeSyncRateLimited": "Laukiama {provider} užklausų limito; tęsiama {time}"
   },
   "import": {
     "title": "Importavimas",
     "subtitle": "Importuokite veiklas ir įrangą iš failų, Strava masinio eksporto arba Garmin duomenų eksporto",
-    "beta": "Beta",
+    "menu": "Importuoti",
+    "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
+    "activitiesFolder": "Importuoti veiklas (serverio aplankas)",
     "bulk": {
       "title": "Masinis importavimas",
       "subtitle": "Importuokite veiklų failus, įdėtus į serverio masinio importavimo aplanką",
-      "uploadButton": "Įkelti ZIP",
-      "folderButton": "Importuoti iš aplanko",
       "started": "Veiklos importuojamos fone…",
       "alreadyRunning": "Masinis importavimas jau vyksta. Palaukite, kol jis baigsis.",
-      "error": "Nepavyko pradėti importavimo. Bandykite dar kartą."
+      "error": "Nepavyko pradėti importavimo. Bandykite dar kartą.",
+      "startError": {
+        "tooLarge": "ZIP failas per didelis įkelti. Įdėkite eksportą į savo aplanką serveryje ir importuokite iš aplanko.",
+        "refusedArchive": "ZIP failas atmestas: jis gali būti sugadintas arba nesaugus. Patikrinkite jį ir bandykite dar kartą.",
+        "noImportableFiles": "Nėra veiklų failų, kuriuos būtų galima importuoti.",
+        "missingManifest": "Tai nėra pilnas „Strava“ eksportas: trūksta activities.csv.",
+        "exportInFolder": "Eksportas yra aplanke ZIP faile. Suarchyvuokite eksporto turinį (activities.csv ir aplanką activities), o ne jį talpinantį aplanką."
+      }
     },
     "strava": {
       "title": "Strava importavimas",
-      "subtitle": "Importuokite iš Strava masinio eksporto, įdėto į serverio strava-import aplanką",
-      "import": "Importuoti",
+      "subtitle": "Importuokite Strava masinio eksporto veiklas, nuotraukas ir įrangą iš ZIP arba serverio aplanko",
       "activities": "Importuoti veiklas",
+      "everythingUpload": "Importuoti viską (įkelti ZIP)",
+      "everythingFolder": "Importuoti viską (serverio aplankas)",
       "bikes": "Importuoti dviračius",
       "shoes": "Importuoti batus",
-      "activitiesQueued": "Strava veiklos pridėtos į importavimo eilę; būseną žiūrėkite žurnaluose…",
-      "activitiesError": "Nepavyko pridėti Strava veiklų importavimo į eilę. Bandykite dar kartą.",
-      "bikesSuccess": "Strava dviračiai importuoti",
+      "components": "Importuoti komponentus",
+      "activitiesQueued": "Strava eksportas įtrauktas į importavimo eilę. Galite išeiti iš šio puslapio; importavimas tęsiamas fone.",
+      "activitiesError": "Nepavyko įtraukti Strava eksporto importavimo į eilę. Bandykite dar kartą.",
+      "bikesSuccess": "Strava dviračiai importuoti: sukurta {imported}, praleista {skipped}",
       "bikesError": "Nepavyko importuoti Strava dviračių. Bandykite dar kartą.",
-      "shoesSuccess": "Strava batai importuoti",
+      "shoesSuccess": "Strava batai importuoti: sukurta {imported}, praleista {skipped}",
       "shoesError": "Nepavyko importuoti Strava batų. Bandykite dar kartą.",
-      "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
-      "activitiesFolder": "Importuoti veiklas (serverio aplankas)"
+      "componentsSuccess": "Strava komponentai importuoti: sukurta {imported}, praleista {skipped}",
+      "componentsError": "Nepavyko importuoti Strava komponentų. Bandykite dar kartą.",
+      "privacyNotice": "Strava privatumo zonos ir atskirų veiklų matomumas neimportuojami. Importuotos veiklos naudoja jūsų numatytuosius Endurain privatumo nustatymus.",
+      "privacyNoticeLink": "Peržiūrėti privatumo nustatymus"
     },
     "garmin": {
       "title": "Garmin importavimas",
-      "subtitle": "Importuokite Garmin duomenų eksportą su Garmin Connect pavadinimais: išskleiskite jame esančius UploadedFiles ZIP failus, tada įkelkite ZIP arba naudokite savo aplanką serveryje"
+      "subtitle": "Importuokite Garmin duomenų eksporto veiklas, įrangą ir sveikatos istoriją iš jo ZIP arba savo aplanko serveryje",
+      "upload": "Importuoti veiklas, įrangą ir sveikatos istoriją (įkelti ZIP)",
+      "folder": "Importuoti veiklas, įrangą ir sveikatos istoriją (serverio aplankas)",
+      "startError": {
+        "missingManifest": "Tai nėra Garmin duomenų eksportas: jame nėra nei summarizedActivities.json, nei sveikatos failų."
+      },
+      "failure": {
+        "missing_manifest": "Importas nepavyko: eksporte nėra nei summarizedActivities.json, nei sveikatos failų.",
+        "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo gear.json, todėl niekas nebuvo importuota."
+      }
     },
     "job": {
       "preparing": "Ruošiamas importavimas…",
       "progress": "Importuota {done} iš {total} failo (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})… | Importuota {done} iš {total} failų (nepavyko {failed})…",
       "finished": "Importavimas baigtas: importuota {done} iš {total} failo, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}. | Importavimas baigtas: importuota {done} iš {total} failų, nepavyko {failed}.",
+      "finishedWithoutActivities": "Importavimas baigtas. Jame nebuvo veiklų.",
+      "alreadyPresent": "Jau yra: {skipped}.",
+      "leftOut": "Praleisti failai be veiklos, pavyzdžiui, stebėjimo duomenys: {count}.",
+      "rowsUnmatched": "Eilutės, kurių nepavyko priskirti kelių sporto šakų veiklos daliai: {count}.",
+      "gear": "Įranga: sukurta {created}, praleista {skipped}.",
+      "components": "Komponentai: sukurta {created}, praleista {skipped}.",
+      "health": "{kind} – pridėta dienų: {created}, papildyta: {updated}, jau yra: {unchanged}, praleista: {skipped}.",
+      "healthFilesFailed": "Sveikatos failai, kurių nepavyko perskaityti: {count}.",
+      "failedFiles": "Nepavykę failai:",
+      "failedReason": {
+        "unsupported_format": "Šio tipo failas nepalaikomas",
+        "invalid_file": "Sugadintas arba turi netinkamų reikšmių",
+        "no_activities_found": "Šiame faile nėra įrašytos veiklos",
+        "processing_failed": "Importuojant įvyko klaida"
+      },
+      "failedFilesMore": "…ir dar {count}",
       "failed": "Importavimo užbaigti nepavyko.",
       "failure": {
         "unsupported_format": "Importas nepavyko: failų formatas nepalaikomas.",
         "invalid_file": "Importas nepavyko: failas netinkamas.",
+        "missing_manifest": "Importas nepavyko: eksporte nėra activities.csv.",
+        "unknown_export_layout": "Importas nepavyko: „Endurain“ neatpažįsta eksporto failo activities.csv stulpelių.",
+        "invalid_gear_file": "Importas nepavyko: nepavyko perskaityti eksporto failo bikes.csv, shoes.csv arba components.csv, todėl niekas nebuvo importuota.",
         "no_activities_found": "Importas nepavyko: veiklų nerasta.",
         "processing_failed": "Importas nepavyko apdorojant failus.",
         "provider_unavailable": "Importas nepavyko: teikėjas nepasiekiamas. Bandykite vėliau."
       }
+    },
+    "history": {
+      "title": "Ankstesni importavimai",
+      "subtitle": "Peržiūrėkite, ką pridėjo kiekvienas importavimas, ir jį anuliuokite.",
+      "empty": "Importavimų dar nėra",
+      "error": "Nepavyko įkelti jūsų importavimų.",
+      "running": "Vykdoma",
+      "failed": "Nepavyko",
+      "filesFailed": "Nepavyko: {count}",
+      "source": {
+        "generic": "Veiklų failai",
+        "strava": "Strava eksportas",
+        "garmin": "Garmin eksportas"
+      },
+      "kind": {
+        "activity": "Veikla",
+        "gear": "Įranga",
+        "component": "Komponentas",
+        "steps": "Žingsniai",
+        "weight": "Svoris",
+        "sleep": "Miegas"
+      },
+      "none": "Iš šio importavimo nieko neliko. Endurain taip pat neturi importavimų, atliktų iki 2027.1 versijos, sąrašo.",
+      "changed": "Pakeista po importavimo",
+      "reason": {
+        "not_created": "Paliekama: buvo prieš šį importavimą",
+        "multisport_leg": "Paliekama: dabar yra kelių sporto šakų veiklos dalis",
+        "later_import": "Paliekama: vėlesnis importavimas ją papildė",
+        "other_source": "Paliekama: gauta ir iš kito šaltinio",
+        "gear_in_use": "Paliekama: ją naudoja kita veikla",
+        "gear_has_other_components": "Paliekama: ji turi kitų komponentų",
+        "gear_kept": "Paliekama: jo įranga paliekama"
+      }
+    },
+    "undo": {
+      "button": "Anuliuoti importavimą",
+      "until": "Galima anuliuoti iki {date}.",
+      "nothing": "Nėra ko anuliuoti: viskas, kas liko, paliekama.",
+      "title": "Anuliuoti šį importavimą?",
+      "deletes": "Bus ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
+      "changed": "Iš jų po importavimo pakeistos veiklos: {changed}.",
+      "keeps": "Bus palikta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
+      "final": "Šio veiksmo atšaukti negalima.",
+      "confirm": "Ištrinti",
+      "progress": "Importavimas anuliuojamas… Ištrinta veiklų: {activities}.",
+      "done": "Importavimas anuliuotas. Ištrinta – veiklos: {activities}, įranga: {gear}, komponentai: {components}, sveikatos įrašai: {health_records}.",
+      "failed": "Anuliavimas sustojo nebaigtas. Galite bandyti dar kartą.",
+      "error": "Nepavyko anuliuoti importavimo. Bandykite dar kartą."
     }
   },
   "profile": {
-    "title": "Mano profilis",
+    "title": "Profilis",
     "subtitle": "Tvarkykite savo paskyros detales ir privatumą",
     "notSet": "Nenustatyta",
     "emailManagedIn": "Jūsų el. paštas keičiamas saugumo nustatymuose.",
@@ -1184,8 +1316,7 @@
     "usernameManagedIn": "Jūsų naudotojo vardas keičiamas saugumo nustatymuose.",
     "error": {
       "title": "Nepavyko įkelti jūsų profilio",
-      "description": "Įkeliant jūsų profilį kažkas nepavyko. Galite bandyti dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų profilį kažkas nepavyko. Galite bandyti dar kartą."
     },
     "edit": {
       "button": "Redaguoti profilį",
@@ -1204,9 +1335,7 @@
       "deleteTitle": "Pašalinti nuotrauką",
       "deleteConfirm": "Pašalinti jūsų profilio nuotrauką? Bus naudojamas numatytasis avataras.",
       "deleteSuccess": "Nuotrauka pašalinta",
-      "deleteError": "Nepavyko pašalinti nuotraukos. Bandykite dar kartą.",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti"
+      "deleteError": "Nepavyko pašalinti nuotraukos. Bandykite dar kartą."
     },
     "privacy": {
       "title": "Privatumas",
@@ -1222,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Keisti esamų veiklų matomumą?",
       "bulkVisibilityConfirmBody": "Tai atnaujina kiekvienos jūsų paskyroje esamos veiklos matomumą į pasirinktą.",
       "bulkVisibilityConfirm": "Keisti matomumą",
-      "bulkVisibilityCancel": "Atšaukti",
-      "bulkVisibilityClose": "Uždaryti",
       "bulkVisibilitySuccess": "Esamų veiklų matomumas atnaujintas",
       "bulkVisibilityError": "Nepavyko atnaujinti esamų veiklų matomumo. Bandykite dar kartą.",
       "hideTitle": "Slėpti nuo bendrinamų veiklų",
@@ -1237,13 +1364,17 @@
       "hideSpeed": "Greitis",
       "hidePace": "Tempas",
       "hideLaps": "Ratai",
-      "hideWorkoutSetsSteps": "Treniruotės serijos ir žingsniai",
+      "hideWorkoutSetsSteps": "Treniruotės serijos, žingsniai ir laipiojimai",
       "hideGear": "Įranga",
+      "hidePhotos": "Nuotraukos",
       "hideCalories": "Kalorijos",
       "discoverable": "Leisti kitiems rasti mane paieškoje",
       "discoverableHint": "Kiti naudotojai gali rasti jus pagal naudotojo vardą ieškodami. Jūsų profilis išlieka pasiekiamas tiesioginiu saitu.",
+      "goalCompletionsShared": "Rodyti kitiems, kai pasiekiu tikslą",
+      "goalCompletionsSharedHint": "Kas gali matyti veiklą, mato ir tai, kuris tikslas ja pasiektas. Tikslo reikšmė ir pažanga lieka privačios.",
+      "streakShared": "Rodyti kitiems mano savaitinę seriją",
+      "streakSharedHint": "Kas atidaro jūsų profilį, mato seriją, apskaičiuotą iš veiklų, kurias gali matyti.",
       "save": "Išsaugoti privatumą",
-      "saving": "Išsaugoma…",
       "saveSuccess": "Privatumo nustatymai atnaujinti",
       "saveError": "Nepavyko atnaujinti privatumo nustatymų. Bandykite dar kartą."
     },
@@ -1253,34 +1384,18 @@
       "notDefined": "Nenustatyta",
       "unavailable": "Numatytoji įranga jūsų paskyrai dar neprieinama.",
       "save": "Išsaugoti numatytąją įrangą",
-      "saving": "Išsaugoma…",
       "saveSuccess": "Numatytoji įranga atnaujinta",
       "saveError": "Nepavyko atnaujinti numatytosios įrangos. Bandykite dar kartą.",
       "error": {
         "title": "Nepavyko įkelti numatytosios įrangos",
-        "description": "Įkeliant jūsų įrangą kažkas nepavyko. Galite bandyti dar kartą.",
-        "retry": "Bandyti dar kartą"
+        "description": "Įkeliant jūsų įrangą kažkas nepavyko. Galite bandyti dar kartą."
       },
       "shoeActivities": "Batų veiklos",
       "bikeActivities": "Dviračių veiklos",
       "waterActivities": "Vandens veiklos",
       "racquetActivities": "Raketės veiklos",
       "snowActivities": "Sniego veiklos",
-      "run": "Bėgimas",
-      "trailRun": "Bėgimas takais",
-      "virtualRun": "Virtualus bėgimas",
-      "walk": "Ėjimas",
-      "hike": "Žygis",
-      "ride": "Važiavimas dviračiu",
-      "mtbRide": "Kalnų dviratis",
-      "gravelRide": "Važiavimas žvyrkeliais",
-      "virtualRide": "Virtualus važiavimas",
-      "ows": "Plaukimas atvirame vandenyje",
-      "windsurf": "Burlentės",
-      "tennis": "Tenisas",
-      "alpineSki": "Kalnų slidinėjimas",
-      "nordicSki": "Šiaurietiškas slidinėjimas",
-      "snowboard": "Snieglentės"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Jūsų duomenys",
@@ -1326,7 +1441,8 @@
         "files_incomplete": "jūsų duomenys importuoti, bet kai kurių failų trūksta. Neimportuokite iš naujo, nes duomenys dubliuotųsi.",
         "processing_failed": "kažkas nepavyko. Nieko neimportuota, todėl galite bandyti dar kartą.",
         "wrong_account": "archyvas buvo eksportuotas iš kitos paskyros. Nieko neimportuota.",
-        "older_version": "archyvas buvo eksportuotas senesne Endurain versija. Nieko neimportuota."
+        "older_version": "archyvas buvo eksportuotas senesne Endurain versija. Nieko neimportuota.",
+        "newer_version": "archyvas buvo eksportuotas naujesne Endurain versija. Nieko neimportuota; pirmiausia atnaujinkite šį serverį."
       }
     },
     "blockedUsers": {
@@ -1335,8 +1451,7 @@
       "empty": "Nieko neužblokavai.",
       "unblock": "Atblokuoti",
       "unblockError": "Nepavyko atblokuoti šio naudotojo. Bandyk dar kartą.",
-      "loadError": "Nepavyko įkelti užblokuotų naudotojų.",
-      "retry": "Bandyti dar kartą"
+      "loadError": "Nepavyko įkelti užblokuotų naudotojų."
     },
     "tabs": {
       "label": "Profilio skiltys",

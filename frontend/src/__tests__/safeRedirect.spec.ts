@@ -1,10 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   getSafeRedirect,
   isNativeRedirect,
   setAllowedRedirectUris,
+  useSafeRedirect,
 } from '@/composables/useSafeRedirect'
+import router from '@/router'
+
+const mocks = vi.hoisted(() => ({ query: {} as Record<string, unknown> }))
+
+// The composable runs outside a component here, against the application's own route table.
+vi.mock('vue-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('vue-router')>()),
+  useRoute: () => ({ query: mocks.query }),
+  useRouter: () => router,
+}))
 
 const APP_CALLBACKS = [
   'endurain://callback',
@@ -232,5 +243,67 @@ describe('setAllowedRedirectUris', () => {
     setAllowedRedirectUris([uri, 'good://x'])
     expect(isNativeRedirect(uri)).toBe(false)
     expect(isNativeRedirect('good://x')).toBe(true)
+  })
+})
+
+describe('navigateAfterLogin', () => {
+  const routerReplace = vi.spyOn(router, 'replace')
+  const pageReplace = vi.fn<(url: string) => void>()
+
+  beforeEach(() => {
+    routerReplace.mockReset().mockResolvedValue(undefined)
+    pageReplace.mockReset()
+    vi.stubGlobal('location', { href: '', replace: pageReplace })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['/', '/activities?type=run&page=2#top', '/settings/security', '/training', '/gear/1'])(
+    'stays in the application for its own route %s',
+    async (redirect) => {
+      mocks.query = { redirect }
+
+      await useSafeRedirect().navigateAfterLogin()
+
+      expect(routerReplace).toHaveBeenCalledExactlyOnceWith(redirect)
+      expect(pageReplace).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['/other-app', '/other-app/page?tab=1#top', '/activities/other-app'])(
+    'loads %s as a page, as no route of the application serves it',
+    async (redirect) => {
+      mocks.query = { redirect }
+
+      await useSafeRedirect().navigateAfterLogin()
+
+      expect(pageReplace).toHaveBeenCalledExactlyOnceWith(redirect)
+      expect(routerReplace).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each(['//evil.example', 'https://evil.example/', '/\\evil.example', 'javascript:alert(1)'])(
+    'never loads the unsafe redirect %s as a page',
+    async (redirect) => {
+      mocks.query = { redirect }
+
+      await useSafeRedirect().navigateAfterLogin()
+
+      expect(routerReplace).toHaveBeenCalledExactlyOnceWith('/')
+      expect(pageReplace).not.toHaveBeenCalled()
+      expect(window.location.href).toBe('')
+    },
+  )
+
+  it('hands a listed native-app address to the browser', async () => {
+    mocks.query = { redirect: 'endurain://callback' }
+
+    await useSafeRedirect().navigateAfterLogin()
+
+    expect(window.location.href).toBe('endurain://callback')
+    expect(routerReplace).not.toHaveBeenCalled()
+    expect(pageReplace).not.toHaveBeenCalled()
   })
 })

@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ProfileDto, ProfileEditInput, PrivacySettings } from '@/features/profile/types'
+import type { ProfileDto, PrivacySettings } from '@/features/auth/types'
+import type { ProfileEditInput } from '@/features/profile/types'
 
-import { apiFetch } from '@/services/http'
 import {
-  deleteProfilePhoto,
   fetchProfile,
   mapPrivacySettings,
   mapProfileDetails,
+} from '@/features/auth/services/profile'
+import { apiFetch } from '@/services/http'
+import {
+  deleteProfilePhoto,
+  fetchAccountLimits,
   updatePrivacySettings,
   updateProfile,
   uploadProfilePhoto,
@@ -45,7 +49,6 @@ function makeProfileDto(overrides: Partial<ProfileDto> = {}): ProfileDto {
     city: 'London',
     birthdate: '1990-01-01',
     height: 170,
-    max_heart_rate: 190,
     photo_path: '/api/v1/users/5/photo?t=sig',
     default_activity_visibility: 'followers',
     hide_activity_start_time: true,
@@ -60,6 +63,7 @@ function makeProfileDto(overrides: Partial<ProfileDto> = {}): ProfileDto {
     hide_activity_laps: false,
     hide_activity_workout_sets_steps: false,
     hide_activity_gear: true,
+    hide_activity_photos: true,
     hide_activity_calories: true,
     ...overrides,
   }
@@ -79,9 +83,10 @@ describe('mapProfileDetails', () => {
       units: 'metric',
       currency: 'euro',
       height: 170,
-      maxHeartRate: 190,
       preferredLanguage: 'en',
       firstDayOfWeek: 'monday',
+      dateFormat: null,
+      timeFormat: null,
       accessType: 'regular',
       avatarUrl: 'https://cdn.test/api/v1/users/5/photo?t=sig',
     })
@@ -89,6 +94,7 @@ describe('mapProfileDetails', () => {
     expect(profile.privacy.defaultActivityVisibility).toBe('followers')
     expect(profile.privacy.hideStartTime).toBe(true)
     expect(profile.privacy.hideGear).toBe(true)
+    expect(profile.privacy.hidePhotos).toBe(true)
     expect(profile.privacy.hideCalories).toBe(true)
   })
 
@@ -106,6 +112,20 @@ describe('mapProfileDetails', () => {
     expect(mapProfileDetails(makeProfileDto({ timezone: null })).timezone).toBeNull()
     expect(mapProfileDetails(makeProfileDto()).timezone).toBeNull()
   })
+
+  it('maps how Garmin Connect is linked, defaulting to null when it is not', () => {
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: 'personal_api_key' }))
+        .garminLinkMethod,
+    ).toBe('personal_api_key')
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: 'password' })).garminLinkMethod,
+    ).toBe('password')
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: null })).garminLinkMethod,
+    ).toBeNull()
+    expect(mapProfileDetails(makeProfileDto()).garminLinkMethod).toBeNull()
+  })
 })
 
 describe('mapPrivacySettings', () => {
@@ -115,11 +135,15 @@ describe('mapPrivacySettings', () => {
         default_activity_visibility: null,
         hide_activity_start_time: null,
         discoverable: null,
+        goal_completions_shared: null,
+        streak_shared: null,
       }),
     )
     expect(privacy.defaultActivityVisibility).toBe('private')
     expect(privacy.hideStartTime).toBe(false)
     expect(privacy.discoverable).toBe(true)
+    expect(privacy.goalCompletionsShared).toBe(false)
+    expect(privacy.streakShared).toBe(false)
   })
 
   it('maps an explicit discoverable opt-out', () => {
@@ -141,6 +165,25 @@ describe('profile service requests', () => {
     expect(profile.username).toBe('ada')
   })
 
+  it.each([30, null])(
+    'fetchAccountLimits reads how far back activity detail and health data go (%s)',
+    async (days) => {
+      vi.mocked(apiFetch).mockResolvedValue({
+        activity_detail_days: 7,
+        health_detail_days: days,
+        media_quota_bytes: null,
+        media_used_bytes: 0,
+        bulk_import_allowed: true,
+      })
+
+      await expect(fetchAccountLimits()).resolves.toEqual({
+        activityDetailDays: 7,
+        healthDetailDays: days,
+      })
+      expect(apiFetch).toHaveBeenCalledWith('/profile/limits', { signal: undefined })
+    },
+  )
+
   it('updateProfile PUTs the snake-cased editable fields', async () => {
     let body: unknown
     vi.mocked(apiFetch).mockImplementation((_path, init) => {
@@ -156,9 +199,10 @@ describe('profile service requests', () => {
       weightUnits: 'metric',
       currency: 'dollar',
       height: 172,
-      maxHeartRate: 188,
       preferredLanguage: 'pt-PT',
       firstDayOfWeek: 'sunday',
+      dateFormat: null,
+      timeFormat: null,
       timezone: 'America/Los_Angeles',
     }
 
@@ -178,9 +222,10 @@ describe('profile service requests', () => {
       weight_units: 'metric',
       currency: 'dollar',
       height: 172,
-      max_heart_rate: 188,
       preferred_language: 'pt-PT',
       first_day_of_week: 'sunday',
+      date_format: null,
+      time_format: null,
       timezone: 'America/Los_Angeles',
     })
   })
@@ -206,8 +251,11 @@ describe('profile service requests', () => {
       hideLaps: false,
       hideWorkoutSetsSteps: false,
       hideGear: true,
+      hidePhotos: true,
       hideCalories: true,
       discoverable: false,
+      goalCompletionsShared: true,
+      streakShared: true,
     }
 
     await updatePrivacySettings(privacy)
@@ -221,9 +269,12 @@ describe('profile service requests', () => {
     expect(parsed.default_activity_visibility).toBe('private')
     expect(parsed.hide_activity_location).toBe(true)
     expect(parsed.hide_activity_gear).toBe(true)
+    expect(parsed.hide_activity_photos).toBe(true)
     expect(parsed.hide_activity_calories).toBe(true)
     expect(parsed.hide_activity_map).toBe(false)
     expect(parsed.discoverable).toBe(false)
+    expect(parsed.goal_completions_shared).toBe(true)
+    expect(parsed.streak_shared).toBe(true)
   })
 
   it('uploadProfilePhoto posts the file as multipart form data', async () => {

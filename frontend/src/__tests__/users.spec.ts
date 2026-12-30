@@ -48,7 +48,6 @@ function makeUserDto(overrides: Partial<UserDto> = {}): UserDto {
     city: 'London',
     birthdate: '1815-12-10',
     height: 170,
-    max_heart_rate: 190,
     photo_path: '/api/v1/users/00000000-0000-4000-8000-000000000007/photo?t=sig',
     ...overrides,
   }
@@ -71,6 +70,8 @@ describe('mapManagedUser', () => {
       weightUnits: 'imperial',
       currency: 'euro',
       firstDayOfWeek: 'monday',
+      dateFormat: null,
+      timeFormat: null,
       photoPath: '/api/v1/users/00000000-0000-4000-8000-000000000007/photo?t=sig',
       avatarUrl: 'https://cdn.test/api/v1/users/00000000-0000-4000-8000-000000000007/photo?t=sig',
     })
@@ -208,10 +209,11 @@ describe('users service requests', () => {
       weightUnits: 'imperial',
       currency: 'euro',
       firstDayOfWeek: 'monday',
+      dateFormat: 'iso',
+      timeFormat: null,
       city: 'Lisbon',
       birthdate: '1990-01-01',
       height: 180,
-      maxHeartRate: 190,
     })
 
     expect(apiFetch).toHaveBeenCalledWith('/users', {
@@ -231,10 +233,11 @@ describe('users service requests', () => {
         preferred_language: 'en',
         gender: 'unspecified',
         first_day_of_week: 'monday',
+        date_format: 'iso',
+        time_format: null,
         city: 'Lisbon',
         birthdate: '1990-01-01',
         height: 180,
-        max_heart_rate: 190,
       }),
     })
   })
@@ -255,10 +258,11 @@ describe('users service requests', () => {
       weightUnits: 'imperial',
       currency: 'euro',
       firstDayOfWeek: 'monday',
+      dateFormat: null,
+      timeFormat: null,
       city: 'Lisbon',
       birthdate: '1990-01-01',
       height: 180,
-      maxHeartRate: 190,
     }
 
     await createUser(

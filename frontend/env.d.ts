@@ -1,19 +1,12 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** Bootstrap origin for API calls (e.g. `/api/v1`). Defaults same-origin. */
+  /** API base URL until the server reports its address, such as `http://localhost:8080/api/v1`. Defaults to same-origin. */
   readonly VITE_API_URL?: string
 }
 
 interface ImportMeta {
   readonly env: ImportMetaEnv
-}
-
-interface Window {
-  env?: {
-    /** Runtime backend host injected by `/env.js`. */
-    ENDURAIN_HOST?: string
-  }
 }
 
 declare module '@fontsource-variable/inter'

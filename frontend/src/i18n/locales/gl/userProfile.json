@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Non se puido cargar o perfil",
-    "description": "Produciuse un erro ao cargar este perfil.",
-    "retry": "Tentar de novo"
+    "description": "Produciuse un erro ao cargar este perfil."
   },
   "editProfile": "Editar perfil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Actividades",
+    "records": "Récords",
     "following": "A seguir",
     "followers": "Seguidores"
   },
   "activitiesError": {
     "title": "Non se puideron cargar as actividades",
-    "description": "Produciuse un erro ao cargar as actividades.",
-    "retry": "Tentar de novo"
+    "description": "Produciuse un erro ao cargar as actividades."
   },
   "listError": {
     "title": "Non se puido cargar a lista",
-    "description": "Produciuse un erro. Por favor, téntao de novo.",
-    "retry": "Tentar de novo"
+    "description": "Produciuse un erro. Por favor, téntao de novo."
   },
   "follow": {
     "follow": "Seguir",
@@ -40,8 +38,6 @@
     "following": "A seguir",
     "withdraw": "Retirar solicitude",
     "unfollow": "Deixar de seguir",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "followError": "Non se puido enviar a solicitude de seguimento.",
     "unfollowError": "Non se puido actualizar a solicitude de seguimento.",
     "confirmCancelTitle": "Retirar solicitude",
@@ -54,8 +50,6 @@
     "decline": "Rexeitar",
     "remove": "Eliminar",
     "unfollow": "Deixar de seguir",
-    "cancel": "Cancelar",
-    "close": "Pechar",
     "accepted": "Aceptado",
     "pending": "Pendente",
     "acceptError": "Non se puido aceptar a solicitude.",

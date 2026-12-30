@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "No s'ha pogut carregar el resum",
-    "description": "S'ha produït un error en carregar les teves estadístiques. Comprova la connexió i torna-ho a intentar.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error en carregar les teves estadístiques. Comprova la connexió i torna-ho a intentar."
   }
 }

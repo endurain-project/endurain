@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { setChartProvider, useChartProvider } from '@/composables/useChartProvider'
+import {
+  type ChartRenderOptions,
+  setChartProvider,
+  useChartProvider,
+} from '@/composables/useChartProvider'
 import {
   buildChartConfiguration,
   createChartJsChartProvider,
@@ -42,6 +46,45 @@ describe('buildChartConfiguration', () => {
     expect(datasets[0]?.pointRadius).toEqual([4])
     expect(datasets[1]?.pointRadius).toEqual([0, 0])
     expect(datasets[2]?.pointRadius).toEqual([0, 0, 0, 4, 0, 0, 0, 0, 4])
+  })
+
+  describe('with days the server does not send', () => {
+    const chart = (share?: number) =>
+      buildChartConfiguration({
+        kind: 'line',
+        labels: ['a', 'b', 'c', 'd'],
+        series: [
+          { label: 'Weight', data: [71, 72, 73, 74] },
+          { label: 'Target', data: [70, 70, 70, 70], dashed: true },
+        ],
+        locked: share === undefined ? undefined : { share, message: 'The last 4 days' },
+      })
+
+    it('keeps them on the same axis, before the days it draws and without a value', () => {
+      const { data, options } = chart(1 / 3)
+
+      expect(data.labels).toEqual(['', '', 'a', 'b', 'c', 'd'])
+      expect(data.datasets[0]!.data).toEqual([Number.NaN, Number.NaN, 71, 72, 73, 74])
+      expect(options?.plugins?.lockedDays).toEqual({ slots: 2, message: 'The last 4 days' })
+    })
+
+    it('draws a reference line across them', () => {
+      expect(chart(1 / 3).data.datasets[1]!.data).toEqual([70, 70, 70, 70, 70, 70])
+    })
+
+    it('gives them at most half of the width, so the days it draws stay readable', () => {
+      expect(chart(0.9).data.labels).toHaveLength(8)
+      expect(chart(1).data.labels).toHaveLength(8)
+    })
+
+    it('gives them at least a third of the width, so the message fits', () => {
+      expect(chart(0.01).data.labels).toHaveLength(6)
+    })
+
+    it('adds nothing when every day is sent', () => {
+      expect(chart().data.labels).toEqual(['a', 'b', 'c', 'd'])
+      expect(chart().options?.plugins?.lockedDays).toEqual({ slots: 0, message: '' })
+    })
   })
 
   it('marks a point whose neighbours have no x position', () => {
@@ -225,6 +268,67 @@ describe('buildChartConfiguration', () => {
     const x = config.options?.scales?.x as Record<string, unknown> | undefined
     expect(x?.type).toBeUndefined()
     expect(x?.title).toEqual({ display: false, text: '' })
+  })
+
+  it('titles the y-axis and passes the dividers on, or leaves both out', () => {
+    const configOf = (extra: Partial<ChartRenderOptions>) =>
+      buildChartConfiguration({
+        kind: 'bar',
+        labels: ['1', '2'],
+        series: [{ label: 'A', data: [1, 2] }],
+        ...extra,
+      }).options
+
+    const divided = configOf({ yTitle: 'SWOLF', dividers: [1] })
+    expect(divided?.scales?.y).toMatchObject({ title: { display: true, text: 'SWOLF' } })
+    expect(divided?.plugins?.dividers).toEqual({ before: [1] })
+
+    const plain = configOf({})
+    expect(plain?.scales?.y).toMatchObject({ title: { display: false } })
+    expect(plain?.plugins?.dividers).toEqual({ before: [] })
+  })
+
+  describe('with stacked bars', () => {
+    const stacked = buildChartConfiguration({
+      kind: 'bar',
+      labels: ['1', '2'],
+      series: [
+        { label: 'Time', data: [27.6, 30], valueFormat: (value) => `${Math.round(value)} s` },
+        { label: 'Strokes', data: [14, Number.NaN] },
+      ],
+      stackedTotal: 'SWOLF',
+      valueFormat: (value) => value.toFixed(0),
+    })
+    type Tooltip = Record<'label' | 'footer', (items: unknown) => string>
+    const tooltip = stacked.options?.plugins?.tooltip?.callbacks as unknown as Tooltip
+    const item = (y: number) => ({ parsed: { y } })
+
+    it('stacks both axes and reads a whole bar at once', () => {
+      expect(stacked.options?.scales?.x?.stacked).toBe(true)
+      expect(stacked.options?.scales?.y?.stacked).toBe(true)
+      expect(stacked.options?.interaction).toEqual({ mode: 'index', intersect: false })
+    })
+
+    it('formats a series with its own formatter and names the sum', () => {
+      const label = tooltip.label({ ...item(27.6), datasetIndex: 0, dataset: { label: 'Time' } })
+
+      expect(label).toBe('Time: 28 s')
+      expect(tooltip.footer([item(27.6), item(14)])).toBe('SWOLF: 42')
+    })
+
+    it('names no sum when a value is missing', () => {
+      expect(tooltip.footer([item(30)])).toBe('')
+      expect(tooltip.footer([item(30), item(Number.NaN)])).toBe('')
+    })
+
+    it('leaves other charts side by side and without a sum', () => {
+      const plain = buildChartConfiguration({ kind: 'bar', series: [{ label: 'A', data: [1] }] })
+      const callbacks = plain.options?.plugins?.tooltip?.callbacks as unknown as Tooltip
+
+      expect(plain.options?.scales?.y?.stacked).toBe(false)
+      expect(plain.options?.interaction).toBeUndefined()
+      expect(callbacks.footer([item(1)])).toBe('')
+    })
   })
 
   it('leaves the y-axis upright without explicit options', () => {

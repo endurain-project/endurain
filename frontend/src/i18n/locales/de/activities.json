@@ -2,6 +2,10 @@
   "back": "Zurück",
   "athlete": "Athlet",
   "virtual": "Virtuell",
+  "manualEntry": "Manueller Eintrag",
+  "uploadedWith": "Hochgeladen mit {app}",
+  "recordedWith": "Aufgezeichnet mit {origin}",
+  "originViaApp": "{origin} über {app}",
   "hidden": "Versteckt",
   "privateNotes": "Private Notizen",
   "openInStrava": "In Strava öffnen",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Aktivitäten",
     "subtitle": "Durchsuche, filtere und sortiere alle deine Aktivitäten.",
-    "searchPlaceholder": "Nach Name oder Ort suchen",
+    "searchPlaceholder": "Name oder Ort",
     "clearSearch": "Suche zurücksetzen",
     "resultCount": "{count} Aktivität | {count} Aktivitäten",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Aktivitäten konnten nicht geladen werden",
-      "description": "Beim Laden deiner Aktivitäten ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Aktivitäten ist etwas schiefgelaufen. Bitte versuche es erneut."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Karte zentrieren"
   },
   "heatmap": {
-    "mapLabel": "Heatmap deiner Aktivitätsrouten",
-    "explanation": "Hellere Bereiche sind Orte, an denen mehr deiner Aktivitäten vorbeiführen. Nur du kannst deine Heatmap sehen.",
+    "title": "Heatmap",
+    "subtitle": "Sieh, an welchen Orten Aktivitäten am häufigsten vorbeiführen.",
+    "scope": {
+      "label": "Wessen Aktivitäten angezeigt werden",
+      "mine": "Meine Aktivitäten",
+      "visible": "Alle, die ich sehen kann"
+    },
+    "mapLabel": "Heatmap von Aktivitätsrouten",
+    "explanation": "Hellere Bereiche sind Orte, an denen mehr deiner Aktivitäten vorbeiführen. Nur du kannst diese Heatmap sehen, aber Routen, die du teilst, zählen auch in den Heatmaps anderer.",
+    "explanationVisible": "Hellere Bereiche sind Orte, an denen mehr Aktivitäten vorbeiführen: deine und die, die andere dich sehen lassen. Es wird nie angezeigt, von wem sie sind.",
     "loading": "Heatmap wird geladen…",
-    "fit": "Auf meine Aktivitäten zoomen",
+    "fit": "Auf Aktivitäten zoomen",
     "empty": "Keine deiner Aktivitäten mit Route passt zu diesen Filtern.",
+    "emptyVisible": "Keine für dich sichtbare Aktivität mit Route passt zu diesen Filtern.",
     "filters": {
       "type": "Aktivitätstyp",
       "allTypes": "Alle Typen",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Karten sind nicht verfügbar",
-      "description": "Diese Installation enthält keine Kartendarstellung."
+      "description": "Dein Browser konnte die Karte nicht darstellen. Karten benötigen WebGL 2."
     },
     "error": {
       "title": "Heatmap konnte nicht geladen werden",
-      "description": "Prüfe deine Verbindung und versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Prüfe deine Verbindung und versuche es erneut."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Höhenverlust",
     "avgHr": "Ø Herzfrequenz",
     "maxHr": "Max. Herzfrequenz",
+    "decoupling": "Aerobe Entkopplung",
+    "decouplingHint": "Verlorene Leistung pro Herzschlag in der zweiten Hälfte. Unter 5 % ist meist gut.",
     "avgPower": "Ø Leistung",
     "maxPower": "Max. Leistung",
     "normalizedPower": "Normalisierte Leistung",
+    "variabilityIndex": "Variabilitätsindex",
+    "efficiencyFactor": "Effizienzfaktor",
     "avgCadence": "Ø Kadenz",
     "maxCadence": "Max. Kadenz",
     "calories": "Kalorien",
     "caloriesFromPower": "Geschätzt aus der Leistung",
     "caloriesFromHeartRate": "Geschätzt aus der Herzfrequenz",
     "caloriesFromActivity": "Geschätzt aus Aktivitätstyp und Dauer",
-    "jumps": "Sprünge"
+    "jumps": "Sprünge",
+    "swolf": "SWOLF",
+    "poolLength": "{length}-Becken"
   },
   "streams": {
+    "title": "Diagramme",
     "heartRate": "Herzfrequenz",
     "power": "Leistung",
     "cadence": "Kadenz",
@@ -122,8 +140,10 @@
     "basisDistance": "Distanz",
     "basisTime": "Zeit"
   },
-  "hrZones": {
-    "title": "Herzfrequenzzonen",
+  "zones": {
+    "heartRate": "Herzfrequenzzonen",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Aufwärmen"
     }
   },
+  "lengths": {
+    "title": "Bahnen",
+    "length": "Bahn",
+    "strokesPerLength": "Züge pro Bahn",
+    "stroke": "Schwimmstil",
+    "rest": "Pause",
+    "swolfAxis": "SWOLF (Sekunden + Züge)"
+  },
+  "swimStrokes": {
+    "freestyle": "Freistil",
+    "backstroke": "Rücken",
+    "breaststroke": "Brust",
+    "butterfly": "Schmetterling",
+    "drill": "Übung",
+    "mixed": "Gemischt",
+    "im": "Lagen"
+  },
+  "climbs": {
+    "title": "Kletterrouten",
+    "completed": "Geschafft",
+    "hardest": "Schwerste ({scale})",
+    "grade": "Schwierigkeitsgrad",
+    "result": "Ergebnis",
+    "falls": "Stürze",
+    "results": {
+      "sent": "Durchstieg",
+      "completed": "Geschafft",
+      "attempted": "Versucht"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Französisch",
+      "british_adjectival": "Britisch adjektivisch",
+      "british_technical": "Britisch technisch",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasilianisch",
+      "saxon": "Sächsisch",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Bestwerte",
+    "record": "Rekord",
+    "result": "Ergebnis",
+    "section": "Abschnitt",
+    "showSection": "{section} hervorheben",
+    "ranks": {
+      "first": "Bestleistung",
+      "second": "Zweitbester Wert",
+      "third": "Drittbester Wert"
+    },
+    "more": "+{count} weiterer Wert in den Top 3 | +{count} weitere Werte in den Top 3"
+  },
+  "completedGoals": {
+    "title": "Ziel erreicht",
+    "more": "+{count} weiteres Ziel | +{count} weitere Ziele"
+  },
+  "records": {
+    "sportLabel": "Sportart",
+    "history": "Verlauf",
+    "date": "Datum",
+    "error": "Die Rekorde konnten nicht geladen werden",
+    "historyError": "Der Verlauf konnte nicht geladen werden",
+    "historyEmpty": "Hier gibt es keine Werte, die du sehen kannst",
+    "empty": {
+      "ownTitle": "Noch keine Rekorde",
+      "ownDescription": "Rekorde erscheinen hier, sobald deine Aktivitäten Werte haben, die zählen.",
+      "otherTitle": "Keine Rekorde zu zeigen"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 Meile",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 Meilen",
+      "run_half_marathon": "Halbmarathon",
+      "run_30k": "30 km",
+      "run_marathon": "Marathon",
+      "run_50k": "50 km",
+      "run_longest": "Längster Lauf",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Längste Radtour",
+      "bike_most_elevation": "Größter Höhengewinn",
+      "bike_power_5s": "Leistung über 5 s",
+      "bike_power_1min": "Leistung über 1 min",
+      "bike_power_5min": "Leistung über 5 min",
+      "bike_power_20min": "Leistung über 20 min",
+      "bike_power_60min": "Leistung über 60 min",
+      "swim_pool_longest": "Längstes Bahnenschwimmen",
+      "swim_open_water_longest": "Längstes Freiwasserschwimmen"
+    }
+  },
   "gear": {
     "title": "Ausrüstung",
     "notSet": "Keine Ausrüstung zugewiesen",
@@ -219,12 +340,10 @@
     "remove": "Ausrüstung entfernen",
     "addTitle": "Ausrüstung hinzufügen",
     "changeTitle": "Ausrüstung ändern",
-    "selectLabel": "Ausrüstung",
-    "selectPlaceholder": "Ausrüstung auswählen",
     "noGears": "Keine kompatible Ausrüstung gefunden. Füge zuerst Ausrüstung auf der Ausrüstungsseite hinzu.",
+    "optionsError": "Deine Ausrüstung konnte nicht geladen werden.",
+    "unfitDropped": "Beim Speichern wird die Ausrüstung entfernt, die dieser Aktivitätstyp nicht verwendet.",
     "save": "Speichern",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "saveSuccess": "Ausrüstung aktualisiert",
     "saveError": "Ausrüstung konnte nicht aktualisiert werden",
     "removeTitle": "Ausrüstung entfernen",
@@ -238,8 +357,6 @@
     "edit": "Aktivität bearbeiten",
     "deleteTitle": "Aktivität löschen",
     "deleteBody": "\"{name}\" löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "deleteSuccess": "Aktivität gelöscht",
     "deleteError": "Aktivität konnte nicht gelöscht werden",
     "deleteMultisportBody": "\"{name}\" und alle Abschnitte löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
@@ -264,8 +381,6 @@
     "delete": "Löschen",
     "deleteTitle": "Foto löschen",
     "deleteBody": "Dieses Foto löschen? Dies kann nicht rückgängig gemacht werden.",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "deleteSuccess": "Foto gelöscht",
     "deleteError": "Foto konnte nicht gelöscht werden",
     "expand": "In voller Größe anzeigen",
@@ -286,14 +401,12 @@
     "unknownUser": "Unbekannter Benutzer",
     "likes": {
       "loadError": "Likes konnten nicht geladen werden",
-      "empty": "Noch keine Likes",
-      "loadMore": "Mehr laden"
+      "empty": "Noch keine Likes"
     },
     "dialog": {
       "description": "Likes und Kommentare zu dieser Aktivität.",
       "likesTab": "Likes ({count})",
-      "commentsTab": "Kommentare ({count})",
-      "close": "Schließen"
+      "commentsTab": "Kommentare ({count})"
     },
     "comments": {
       "loadError": "Kommentare konnten nicht geladen werden",
@@ -311,8 +424,6 @@
       "deleteTitle": "Kommentar löschen",
       "deleteBody": "Diesen Kommentar löschen? Dies kann nicht rückgängig gemacht werden.",
       "deleteConfirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "deleted": "Kommentar gelöscht",
       "deleteError": "Kommentar konnte nicht gelöscht werden"
     }
@@ -322,8 +433,6 @@
     "loading": "Aktivität wird geladen",
     "loadError": "Aktivität konnte nicht geladen werden",
     "save": "Änderungen speichern",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
     "name": "Name",
     "nameRequired": "Gib einen Namen für die Aktivität ein",
     "type": "Aktivitätstyp",
@@ -331,6 +440,8 @@
     "privateNotes": "Private Notizen",
     "visibility": "Sichtbarkeit",
     "isHidden": "Diese Aktivität für alle verbergen",
+    "excludedFromThresholds": "Nicht für Schwellenwerte verwenden",
+    "excludedFromThresholdsHint": "Aus dieser Aktivität wird kein Schwellenwert erkannt, etwa die maximale Herzfrequenz oder die FTP. Sie zählt weiterhin zu deinen Summen und zur Trainingsbelastung.",
     "privacyTitle": "Vor anderen verbergen",
     "hideStartTime": "Startzeit verbergen",
     "hideLocation": "Ort verbergen",
@@ -342,18 +453,86 @@
     "hideSpeed": "Tempo verbergen",
     "hidePace": "Pace verbergen",
     "hideLaps": "Runden verbergen",
-    "hideWorkoutSetsSteps": "Trainingssätze & -schritte verbergen",
+    "hideWorkoutSetsSteps": "Trainingssätze, -schritte & Kletterrouten verbergen",
     "hideGear": "Ausrüstung verbergen",
+    "hidePhotos": "Fotos verbergen",
     "hideCalories": "Kalorien verbergen",
     "success": "Aktivität aktualisiert",
     "error": "Aktivität konnte nicht aktualisiert werden",
     "staleError": "Diese Aktivität wurde während der Bearbeitung an anderer Stelle geändert. Deine Änderungen wurden nicht gespeichert. Öffne sie erneut, um die aktuelle Version zu sehen.",
     "legPrivacyNote": "Die Privatsphäre wird an der Multisport-Aktivität festgelegt und gilt für jeden Abschnitt.",
-    "multisportPrivacyNote": "Die Privatsphäre gilt für jeden Abschnitt dieser Aktivität."
+    "multisportPrivacyNote": "Die Privatsphäre gilt für jeden Abschnitt dieser Aktivität.",
+    "measuredHint": "Diese Aktivität wurde von Hand eingegeben, daher kannst du auch ändern, was eine Aufzeichnung gemessen hätte.",
+    "measuredByRecording": "Eine Aufzeichnung hat diese Aktivität inzwischen gemessen, daher können Distanz, Zeit, Höhengewinn und Kalorien nicht mehr bearbeitet werden. Die Aktivität wurde aktualisiert."
+  },
+  "create": {
+    "title": "Aktivität von Hand hinzufügen",
+    "loading": "Formular wird vorbereitet",
+    "submit": "Aktivität hinzufügen",
+    "success": "Aktivität hinzugefügt",
+    "error": "Aktivität konnte nicht hinzugefügt werden",
+    "invalid": "Der Server hat einen der Werte abgelehnt. Prüfe sie und versuche es erneut.",
+    "visibilityDefault": "Meine Datenschutz-Voreinstellung",
+    "useDefaultGear": "Standardausrüstung dieser Sportart verwenden"
+  },
+  "ratings": {
+    "title": "Wie es sich anfühlte",
+    "rpe": "Empfundene Anstrengung (RPE)",
+    "feeling": "Befinden",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nicht gesetzt",
+    "rpeLevels": {
+      "veryEasy": "Sehr leicht",
+      "easy": "Leicht",
+      "moderate": "Mäßig",
+      "somewhatHard": "Etwas anstrengend",
+      "hard": "Anstrengend",
+      "veryHard": "Sehr anstrengend",
+      "maximal": "Maximal"
+    },
+    "feelingLevels": {
+      "veryWeak": "Sehr schwach",
+      "weak": "Schwach",
+      "normal": "Normal",
+      "strong": "Stark",
+      "veryStrong": "Sehr stark"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Startdatum",
+    "startTime": "Startzeit",
+    "timeZoneHint": "Zeiten in {timeZone}",
+    "duration": "Dauer",
+    "hours": "Stunden",
+    "minutes": "Minuten",
+    "seconds": "Sekunden",
+    "hoursShort": "Std.",
+    "minutesShort": "Min.",
+    "secondsShort": "Sek.",
+    "distance": "Distanz ({unit})",
+    "elevation": "Höhengewinn ({unit})",
+    "calories": "Kalorien ({unit})",
+    "sameEffort": "Diese Zeit überschneidet sich mit einer vorhandenen Aktivität in einer kompatiblen Sportart.",
+    "sameEffortLink": "Diese Aktivität ansehen",
+    "error": {
+      "startRequired": "Gib Datum und Uhrzeit des Aktivitätsstarts ein",
+      "startInvalid": "Dieses Datum mit dieser Uhrzeit gibt es in dieser Zeitzone nicht, weil dann die Uhr umgestellt wird",
+      "durationRequired": "Gib ein, wie lange die Aktivität gedauert hat",
+      "durationInvalid": "Gib ganze Zahlen für Stunden, Minuten und Sekunden ein",
+      "durationTooLong": "Eine Aktivität kann höchstens eine Woche dauern",
+      "distanceInvalid": "Gib eine Distanz von null oder mehr ein",
+      "elevationInvalid": "Gib einen Höhengewinn von null oder mehr ein",
+      "caloriesInvalid": "Gib eine ganze Zahl Kalorien ein, null oder mehr",
+      "cannotClear": "Dieser Wert kann geändert, aber nicht entfernt werden"
+    }
   },
   "alerts": {
-    "hidden": "Diese Aktivität ist versteckt. Nur du kannst sie sehen.",
-    "privacy": "Einige Details sind vor anderen Personen verborgen."
+    "hidden": "Diese Aktivität ist versteckt. Nur du kannst sie sehen, und sie fließt nicht in deine Ziele, Statistiken, Trainingsbelastung oder persönlichen Bestleistungen ein.",
+    "privacy": "Einige Details sind vor anderen Personen verborgen.",
+    "detailDays": "Details sind für den letzten {count} Tag verfügbar | Details sind für die letzten {count} Tage verfügbar",
+    "detailUnavailable": "Details sind für diese Aktivität nicht verfügbar"
   },
   "multisport": {
     "switcher": "Zwischen Abschnitten wechseln",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Diese Aktivität konnte nicht geladen werden",
-    "description": "Beim Laden der Aktivität ist etwas schiefgelaufen. Bitte versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden der Aktivität ist etwas schiefgelaufen. Bitte versuche es erneut."
   },
   "notFound": {
     "title": "Aktivität nicht verfügbar",
@@ -422,6 +600,61 @@
     "inlineSkating": "Inlineskaten",
     "hiit": "HIIT",
     "jumpRope": "Springseil",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Felsklettern",
+    "indoorClimbing": "Hallenklettern",
+    "bouldering": "Bouldern",
+    "mountaineering": "Bergsteigen",
+    "kitesurf": "Kitesurfen"
+  },
+  "globalMap": {
+    "title": "Globale Karte",
+    "subtitle": "Durchsuche deine Aktivitätsstrecken nach Woche, Monat oder Jahr.",
+    "label": "Karte der Strecken deiner Aktivitäten",
+    "keyboardHint": "Verschiebe die Karte mit den Pfeiltasten und zoome mit Plus und Minus. Drücke die Eingabetaste, um die Aktivitäten in ihrer Mitte aufzulisten.",
+    "recenter": "Karte an Strecken anpassen",
+    "cluster": "{count} Aktivität hier | {count} Aktivitäten hier",
+    "periodSize": "Gruppieren nach",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Woche",
+      "month": "Monat",
+      "year": "Jahr"
+    },
+    "period": "Zeitraum",
+    "previous": "Vorheriger Zeitraum mit Aktivitäten",
+    "next": "Nächster Zeitraum mit Aktivitäten",
+    "allTime": "Gesamte Zeit",
+    "weekRange": "{start} – {end}",
+    "hint": "Klicke auf eine Strecke, um ihre Aktivitäten aufzulisten. Eine Blase zählt die Aktivitäten, die bei diesem Zoom zu klein sind: Klicke darauf, um hineinzuzoomen.",
+    "error": "Deine Strecken konnten nicht geladen werden.",
+    "refreshError": "Deine Strecken konnten nicht aktualisiert werden. Die Karte zeigt sie so, wie sie zuletzt gelesen wurden.",
+    "empty": {
+      "title": "Noch keine Strecken",
+      "description": "Mit GPS aufgezeichnete Aktivitäten erscheinen auf dieser Karte."
+    },
+    "legend": {
+      "label": "Aktivitäten pro Sportart",
+      "running": "Laufen",
+      "cycling": "Radfahren",
+      "swimming": "Schwimmen",
+      "hiking": "Gehen und Wandern",
+      "multisport": "Multisport",
+      "other": "Sonstige"
+    },
+    "panel": {
+      "label": "Kartendetails",
+      "show": "Anzeigen",
+      "activities": "Aktivitäten",
+      "journeys": "Reisen",
+      "noJourneys": "Keine Reise in diesem Zeitraum. Eine Reise besteht aus zwei oder mehr Aktivitäten über mehrere Tage, von denen jede dort beginnt, wo die vorherige endete.",
+      "selection": "Ausgewählte Aktivitäten",
+      "selected": "{count} ausgewählt",
+      "clear": "Auswahl aufheben",
+      "journey": "Reise",
+      "journeyActivities": "{count} Aktivitäten",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mehr anzeigen"
+    }
   }
 }

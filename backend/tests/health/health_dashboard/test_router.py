@@ -35,6 +35,7 @@ class TestDailyStats:
 
         assert response.status_code == 200
         body = response.json()
+        assert body["date"] == core_timezone.today_in(core_timezone.or_default(None)).isoformat()
         assert body["steps"] == {"steps": 4321}
         assert [body[m] for m in _EMPTY_METRICS if m != "steps"] == [None] * 5
         assert body["targets"]["user_id"] == str(user.id)

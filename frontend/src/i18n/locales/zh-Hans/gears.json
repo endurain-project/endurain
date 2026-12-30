@@ -18,6 +18,8 @@
     "snowboard": "单板滑雪板",
     "windsurf": "帆板",
     "waterSportsBoard": "水上运动板",
+    "treadmill": "跑步机",
+    "bikeTrainer": "骑行台",
     "unknown": "装备"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "昵称不得超过 250 个字符",
     "nicknameTaken": "您已有同名装备",
     "componentsOutsideType": "请先移除不适用于新装备类型的组件。",
+    "gearTypeInUse": "使用此装备的活动或默认装备不接受新的装备类型，或已有该类型的装备。",
     "gearType": "类型",
     "brand": "品牌",
     "brandTooLong": "品牌不得超过 250 个字符",
@@ -47,8 +50,6 @@
     "totalCost": "总费用",
     "create": "添加装备",
     "save": "保存更改",
-    "cancel": "取消",
-    "close": "关闭",
     "createSuccess": "装备已添加",
     "updateSuccess": "装备已更新",
     "saveError": "无法保存装备，请重试。"
@@ -59,8 +60,6 @@
     "activities": "{count} 个活动正在使用此装备；这些活动将被保留，并解除与该装备的关联。",
     "components": "其 {count} 个零件将被删除。",
     "confirm": "删除",
-    "cancel": "取消",
-    "close": "关闭",
     "success": "装备已删除",
     "deleting": "正在删除…",
     "inProgress": "此装备已在删除中。",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "无法加载装备",
-    "description": "加载装备时出现错误。",
-    "retry": "重试"
+    "description": "加载装备时出现错误。"
   },
   "empty": {
     "title": "暂无装备",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "停用日期必须晚于购买日期。",
       "create": "添加零件",
       "save": "保存更改",
-      "cancel": "取消",
-      "close": "关闭",
       "createSuccess": "零件已添加",
       "updateSuccess": "零件已更新",
       "saveError": "无法保存零件，请重试。"
@@ -133,8 +129,6 @@
       "title": "删除零件",
       "body": "确定要删除「{name}」吗？此操作无法撤销。",
       "confirm": "删除",
-      "cancel": "取消",
-      "close": "关闭",
       "success": "零件已删除",
       "error": "无法删除零件，请重试。"
     },

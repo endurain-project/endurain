@@ -1,10 +1,13 @@
 """The login page photo: admin upload and removal, and the public route that serves it, on the real application."""
 
+import io
+
 import jasil.providers as platform_providers
 import jasil.runtime as jasil_runtime
 import pytest
 import sqlalchemy as sa
 from jasil.audit.models import AuditLog
+from PIL import Image
 
 import core.exceptions as core_exceptions
 import modules.server_settings.constants as server_settings_constants
@@ -17,6 +20,16 @@ _ADMIN_URL = f"{API}/server-settings/login-photo"
 _PUBLIC_URL = f"{API}/public/server-settings/login-photo"
 _AREA = server_settings_constants.LOGIN_PHOTO_STORAGE_AREA
 _KEY = server_settings_constants.LOGIN_PHOTO_STORAGE_KEY
+_SIDE = server_settings_constants.LOGIN_PHOTO_SIZE
+
+
+def _png(size: tuple[int, int] = (_SIDE, _SIDE)) -> bytes:
+    return images.png_with_text(size)
+
+
+def _format_and_size(data: bytes) -> tuple[str | None, tuple[int, int]]:
+    with Image.open(io.BytesIO(data)) as image:
+        return image.format, image.size
 
 
 def _upload(client, data: bytes, name: str = "login.png", media_type: str = "image/png"):
@@ -43,7 +56,7 @@ def _settings(committed_sessions):
 
 class TestUploadLoginPhoto:
     def test_the_first_photo_is_a_201_naming_the_version_that_identifies_it(self, admin_client, committed_sessions):
-        response = _upload(admin_client, images.png_with_text())
+        response = _upload(admin_client, _png())
 
         assert response.status_code == 201
         assert response.json() == {"version": 2}
@@ -52,31 +65,45 @@ class TestUploadLoginPhoto:
         assert _stored_blob() is not None
 
     def test_a_replacement_is_a_200_with_a_new_version(self, admin_client):
-        _upload(admin_client, images.png_with_text())
+        _upload(admin_client, _png())
 
-        response = _upload(admin_client, images.png_with_text(size=(16, 16)))
+        response = _upload(admin_client, _png((_SIDE + 200, _SIDE + 100)))
 
         assert response.status_code == 200
         assert response.json() == {"version": 3}
 
-    def test_the_stored_photo_has_no_metadata(self, admin_client):
-        response = _upload(admin_client, images.jpeg_with_exif(), "photo.jpg", "image/jpeg")
+    @pytest.mark.parametrize(
+        ("data", "name", "media_type"),
+        [
+            (images.jpeg_with_exif((_SIDE * 2, _SIDE + 500)), "photo.jpg", "image/jpeg"),
+            (_png((_SIDE + 500, _SIDE * 2)), "photo.png", "image/png"),
+            (images.webp_with_exif((_SIDE, _SIDE)), "photo.webp", "image/webp"),
+        ],
+        ids=["jpeg", "png", "webp"],
+    )
+    def test_the_stored_photo_is_a_square_webp_of_the_photo_size_without_metadata(
+        self, admin_client, data, name, media_type
+    ):
+        response = _upload(admin_client, data, name, media_type)
 
         assert response.status_code == 201
-        data = _stored_blob()
-        assert data is not None
-        assert not images.has_metadata(data)
+        stored = _stored_blob()
+        assert stored is not None
+        assert _format_and_size(stored) == ("WEBP", (_SIDE, _SIDE))
+        assert not images.has_metadata(stored)
 
-    def test_a_webp_is_stored_without_its_metadata_and_served_as_a_webp(self, admin_client, client):
-        _upload(admin_client, images.webp_with_exif(), "photo.webp", "image/webp")
+    def test_a_photo_with_a_side_under_the_photo_size_is_a_400_and_changes_nothing(
+        self, admin_client, committed_sessions
+    ):
+        response = _upload(admin_client, _png((_SIDE * 2, _SIDE - 1)))
 
-        data = _stored_blob()
-        assert data is not None
-        assert not images.has_metadata(data)
-        assert client.get(_PUBLIC_URL).headers["content-type"] == "image/webp"
+        assert response.status_code == 400
+        assert _settings(committed_sessions).version == 1
+        assert _stored_blob() is None
+        assert _audit_rows(committed_sessions, "server_settings.login_photo.update") == []
 
     def test_an_upload_is_audited_without_a_file_name(self, admin_client, committed_sessions):
-        _upload(admin_client, images.png_with_text(), "private-name.png")
+        _upload(admin_client, _png(), "private-name.png")
 
         (row,) = _audit_rows(committed_sessions, "server_settings.login_photo.update")
         assert row.details is None
@@ -113,7 +140,7 @@ class TestUploadLoginPhoto:
 
 class TestDeleteLoginPhoto:
     def test_removing_the_photo_clears_the_flag_and_the_blob(self, admin_client, committed_sessions):
-        _upload(admin_client, images.png_with_text())
+        _upload(admin_client, _png())
 
         response = admin_client.delete(_ADMIN_URL)
 
@@ -123,7 +150,7 @@ class TestDeleteLoginPhoto:
         assert _stored_blob() is None
 
     def test_a_removal_is_audited(self, admin_client, committed_sessions):
-        _upload(admin_client, images.png_with_text())
+        _upload(admin_client, _png())
 
         admin_client.delete(_ADMIN_URL)
 
@@ -139,7 +166,7 @@ class TestDeleteLoginPhoto:
     def test_a_blob_that_cannot_be_deleted_does_not_fail_the_removal_and_the_photo_stops_being_served(
         self, admin_client, client, committed_sessions, monkeypatch
     ):
-        _upload(admin_client, images.png_with_text())
+        _upload(admin_client, _png())
 
         def unavailable(_area: str, _key: str) -> None:
             raise platform_providers.StorageBackendUnavailableError("storage is down")
@@ -156,19 +183,18 @@ class TestDeleteLoginPhoto:
 
 class TestServeLoginPhoto:
     def test_the_stored_image_is_served_with_the_version_as_its_etag_and_a_cache_lifetime(self, admin_client, client):
-        png = images.png_with_text()
-        _upload(admin_client, png)
+        _upload(admin_client, _png())
 
         response = client.get(_PUBLIC_URL)
 
         assert response.status_code == 200
-        assert response.headers["content-type"] == "image/png"
+        assert response.headers["content-type"] == "image/webp"
         assert response.headers["ETag"] == '"2"'
         assert response.headers["Cache-Control"] == "public, max-age=300"
         assert response.content == _stored_blob()
 
     def test_a_client_holding_the_photo_gets_a_304_without_storage_being_read(self, admin_client, client):
-        _upload(admin_client, images.png_with_text())
+        _upload(admin_client, _png())
         jasil_runtime.get_active_platform().storage.delete(_AREA, _KEY)
 
         response = client.get(_PUBLIC_URL, headers={"If-None-Match": '"2"'})
@@ -178,8 +204,8 @@ class TestServeLoginPhoto:
         assert response.headers["ETag"] == '"2"'
 
     def test_a_tag_of_an_earlier_photo_is_served_the_new_one(self, admin_client, client):
-        _upload(admin_client, images.png_with_text())
-        _upload(admin_client, images.png_with_text(size=(16, 16)))
+        _upload(admin_client, _png())
+        _upload(admin_client, _png((_SIDE + 200, _SIDE + 100)))
 
         response = client.get(_PUBLIC_URL, headers={"If-None-Match": '"2"'})
 
@@ -190,19 +216,10 @@ class TestServeLoginPhoto:
         assert client.get(_PUBLIC_URL).status_code == 404
 
     def test_a_flag_without_a_blob_is_a_404(self, admin_client, client):
-        _upload(admin_client, images.png_with_text())
+        _upload(admin_client, _png())
         jasil_runtime.get_active_platform().storage.delete(_AREA, _KEY)
 
         assert client.get(_PUBLIC_URL).status_code == 404
-
-    def test_bytes_whose_type_cannot_be_detected_are_served_as_a_png(self, admin_client, client):
-        _upload(admin_client, images.png_with_text())
-        jasil_runtime.get_active_platform().storage.save(_AREA, _KEY, b"not an image at all", "image/png")
-
-        response = client.get(_PUBLIC_URL)
-
-        assert response.status_code == 200
-        assert response.headers["content-type"] == "image/png"
 
 
 class TestUploadLoginPhotoService:

@@ -8,7 +8,7 @@ realtime hint the recipient's browser would get.
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import jasil.runtime as platform_runtime
 import pytest
@@ -20,6 +20,7 @@ from sqlalchemy import select
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.service as activity_service
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.events as activity_social_events
 import modules.activities.activity_social.service as activity_social_service
@@ -31,6 +32,8 @@ import modules.auth.mfa_backup_codes.events as backup_codes_events
 import modules.auth.password_reset_tokens.events as password_reset_events
 import modules.auth.sign_up_tokens.events as sign_up_events
 import modules.followers.events as followers_events
+import modules.followers.integration_service as followers_integration
+import modules.followers.service as followers_service
 import modules.notifications.constants as notifications_constants
 import modules.notifications.models as notifications_models
 import modules.notifications.subscriber_registry as notifications_subscriber_registry
@@ -38,19 +41,21 @@ import modules.notifications.subscribers as notifications_subscribers
 import modules.users.users.events as users_events
 import modules.users.users.schema as users_schema
 import modules.websocket.keys as websocket_keys
+from modules.activities.activity_streams.constants import EffortKind
 from tests._factories.activities import (
     DEFAULT_START,
     make_activity,
     make_activity_at,
+    make_best_efforts,
     make_comment,
     make_like,
     make_parsed_activity,
 )
+from tests._factories.followers import make_follow
 from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
 from tests._helpers.concurrency import run_while_held
-from tests.activities.activity_social.test_merged_activities import _merge, _stage_pair
 
 _TYPES = notifications_constants.NotificationType
 _CHANGE = account_security_events.AccountSecurityChange
@@ -153,6 +158,26 @@ _DELIVERIES = {
         _SECURITY,
         _change(_CHANGE.PASSWORD_RESET),
     ),
+    "password-reset-completed-links-removed": Delivery(
+        password_reset_events.PASSWORD_RESET_COMPLETED,
+        notifications_subscribers.PASSWORD_RESET_COMPLETED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {"user_id": me, "identity_links_removed": True},
+        _TYPES.ACCOUNT_SECURITY_CHANGED,
+        _SECURITY,
+        _change(_CHANGE.PASSWORD_RESET, identity_links_removed=True),
+    ),
+    "password-set-by-admin-links-removed": Delivery(
+        account_security_events.ACCOUNT_SECURITY_CHANGED,
+        notifications_subscribers.ACCOUNT_SECURITY_CHANGED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "change": _CHANGE.PASSWORD_SET_BY_ADMIN.value,
+            "identity_links_removed": True,
+        },
+        _TYPES.ACCOUNT_SECURITY_CHANGED,
+        _SECURITY,
+        _change(_CHANGE.PASSWORD_SET_BY_ADMIN, identity_links_removed=True),
+    ),
     "account-locked": Delivery(
         authentication_events.ACCOUNT_LOCKED,
         notifications_subscribers.ACCOUNT_LOCKED_NOTIFICATION_SUBSCRIBER_ID,
@@ -233,6 +258,76 @@ _DELIVERIES = {
         notifications_constants.ADMIN_USER_PROMOTED_WS_MESSAGE,
         _naming,
     ),
+    "range-refresh-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        notifications_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "22222222-2222-4222-8222-222222222222",
+            "provider": "strava",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "failed",
+            "error_code": "provider_unavailable",
+        },
+        _TYPES.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "provider": "strava",
+            "data": "activities",
+            "start_date": "2026-01-01",
+            "end_date": "2026-02-01",
+            "outcome": "failed",
+            "error_code": "provider_unavailable",
+        },
+    ),
+    # A Garmin Connect refresh job names its provider garminconnect, and the notification carries the same name
+    "garmin-range-refresh-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        notifications_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "33333333-3333-4333-8333-333333333333",
+            "provider": "garmin",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+        },
+        _TYPES.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "provider": "garmin",
+            "data": "activities",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+            "error_code": None,
+        },
+    ),
+    "bulk-import-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        notifications_subscribers.BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "44444444-4444-4444-8444-444444444444",
+            "import_source": "garmin",
+            "outcome": "succeeded",
+            "error_code": None,
+            "files_imported": 12,
+            "files_skipped": 3,
+            "files_failed": 1,
+        },
+        _TYPES.BULK_IMPORT_FINISHED,
+        notifications_constants.BULK_IMPORT_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "import_source": "garmin",
+            "outcome": "succeeded",
+            "error_code": None,
+            "files_imported": 12,
+            "files_skipped": 3,
+            "files_failed": 1,
+        },
+    ),
 }
 
 
@@ -266,7 +361,9 @@ class Scene:
 @pytest.fixture
 def scene(db) -> Scene:
     idp_id = make_identity_provider(db, "keycloak")
-    return Scene(make_user(db), make_user(db), idp_id, "Provider keycloak")
+    me, other = make_user(db), make_user(db)
+    make_follow(db, other.id, me.id, accepted=False)
+    return Scene(me, other, idp_id, "Provider keycloak")
 
 
 @pytest.fixture
@@ -353,6 +450,53 @@ def test_a_leg_of_a_multisport_activity_creates_no_notification_while_its_parent
     )
 
 
+def _created_with_channel(user_id: uuid.UUID, channel: str | None, *, with_channel: bool = True) -> Event:
+    payload = {"activity_id": str(uuid.uuid4()), "user_id": str(user_id), "parent_activity_id": None}
+    if with_channel:
+        payload["channel"] = channel
+    return new_event(activity_events.ACTIVITY_CREATED, payload, source="test")
+
+
+@pytest.mark.parametrize(
+    "channel",
+    [
+        activity_constants.SOURCE_CHANNEL_UPLOAD,
+        activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
+        activity_constants.SOURCE_CHANNEL_GARMIN_SYNC,
+        activity_constants.SOURCE_CHANNEL_MANUAL,
+        None,
+    ],
+)
+def test_an_activity_that_did_not_come_from_a_bulk_import_creates_its_notification(db, scene, hints, durable, channel):
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(
+        _created_with_channel(scene.me.id, channel)
+    )
+
+    (row,) = _stored(db)
+    assert (row.user_id, row.type) == (scene.me.id, _TYPES.NEW_ACTIVITY.stored)
+    assert len(hints) == 1
+
+
+def test_a_bulk_imported_activity_creates_no_notification_and_no_push(db, scene, hints, durable, bus):
+    event = _created_with_channel(scene.me.id, activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
+
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(event)
+    bus.publish(event)
+
+    assert _stored(db) == []
+    assert hints == []
+
+
+def test_a_created_event_written_before_the_channel_existed_still_notifies(db, scene, hints, durable):
+    event = _created_with_channel(scene.me.id, None, with_channel=False)
+
+    durable.get(notifications_subscribers.ACTIVITY_NOTIFICATION_SUBSCRIBER_ID)(event)
+
+    (row,) = _stored(db)
+    assert row.type == _TYPES.NEW_ACTIVITY.stored
+    assert len(hints) == 1
+
+
 def test_every_consumer_is_registered_for_both_delivery_paths(durable):
     registered = durable.subscriber_ids()
 
@@ -362,7 +506,8 @@ def test_every_consumer_is_registered_for_both_delivery_paths(durable):
         notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
         notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
     } < registered
-    assert len(registered) == 18
+    assert notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID in registered
+    assert len(registered) == 21
 
 
 def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, hints, durable, bus):
@@ -374,6 +519,160 @@ def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, 
 
     assert _stored(db) == []
     assert hints == []
+
+
+class TestPersonalRecord:
+    """A new activity that beats records notifies its owner once, whatever the number of records."""
+
+    @pytest.fixture
+    def owner(self, db):
+        return make_user(db)
+
+    @pytest.fixture
+    def run(self, db, owner):
+        """Return a function that stores a run of the owner with a best 5 km and 10 km, some days ago."""
+
+        def make(five_k: float, ten_k: float, *, days_ago: int = 0):
+            start = datetime.now(UTC) - timedelta(days=days_ago, hours=1)
+            activity = make_activity(db, owner.id, start_time=start, end_time=start + timedelta(minutes=50), distance=0)
+            make_best_efforts(db, activity, {EffortKind.DISTANCE_5K: five_k, EffortKind.DISTANCE_10K: ten_k})
+            return activity
+
+        return make
+
+    @staticmethod
+    def _event(activity, **payload) -> Event:
+        return new_event(
+            activity_events.ACTIVITY_CREATED,
+            {"activity_id": str(activity.id), "user_id": str(activity.user_id), **payload},
+            source="test",
+        )
+
+    @staticmethod
+    def _told(db) -> list[notifications_models.Notification]:
+        return [row for row in _stored(db) if row.type == _TYPES.PERSONAL_RECORD.stored]
+
+    def test_the_owner_is_told_of_the_first_record_and_how_many_there_are(self, db, hints, bus, owner, run):
+        run(1300.0, 2700.0, days_ago=30)
+        new = run(1200.0, 2600.0)
+
+        bus.publish(self._event(new, channel=activity_constants.SOURCE_CHANNEL_GARMIN_SYNC))
+
+        (row,) = self._told(db)
+        assert (row.user_id, row.read) == (owner.id, False)
+        assert row.options == {"activity_id": str(new.id), "record_type": "run_10k", "record_count": 2}
+        assert (
+            websocket_keys.user_key(owner.id),
+            {"message": notifications_constants.PERSONAL_RECORD_WS_MESSAGE, "notification_id": str(row.id)},
+        ) in hints
+
+    def test_a_redelivered_event_stores_and_pushes_once(self, db, hints, durable, run):
+        run(1300.0, 2700.0, days_ago=30)
+        event = self._event(run(1200.0, 2600.0))
+        handler = durable.get(notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID)
+
+        handler(event)
+        handler(event)
+
+        assert len(self._told(db)) == len(hints) == 1
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"channel": activity_constants.SOURCE_CHANNEL_BULK_IMPORT},
+            {"parent_activity_id": "11111111-1111-4111-8111-111111111111"},
+        ],
+        ids=["bulk import", "leg"],
+    )
+    def test_a_bulk_import_and_a_leg_tell_of_no_record(self, db, hints, durable, run, payload):
+        run(1300.0, 2700.0, days_ago=30)
+
+        durable.get(notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(run(1200.0, 2600.0), **payload)
+        )
+
+        assert self._told(db) == []
+        assert hints == []
+
+    def test_an_activity_that_beats_no_record_tells_nothing(self, db, hints, durable, run):
+        run(1100.0, 2500.0, days_ago=30)
+
+        durable.get(notifications_subscribers.PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(run(1200.0, 2600.0))
+        )
+
+        assert self._told(db) == []
+        assert hints == []
+
+
+class TestFollowRequested:
+    """The target is told of a request, unless it was removed before the event is delivered."""
+
+    @staticmethod
+    def _event(requester_id: uuid.UUID, target_id: uuid.UUID) -> Event:
+        return new_event(
+            followers_events.FOLLOWER_REQUESTED,
+            {"requester_user_id": str(requester_id), "target_user_id": str(target_id)},
+            source="test",
+        )
+
+    @pytest.mark.parametrize(
+        "end",
+        [
+            lambda requester, target, db: followers_service.reject_follow_request(target, requester, db),
+            lambda requester, target, db: followers_service.block_user(target, requester, db),
+        ],
+        ids=["removed", "blocked"],
+    )
+    def test_a_request_removed_before_delivery_creates_nothing(self, db, hints, durable, end):
+        requester, target = make_user(db), make_user(db)
+        make_follow(db, requester.id, target.id, accepted=False)
+        end(requester.id, target.id, db)
+        hints.clear()
+
+        durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(requester.id, target.id)
+        )
+
+        assert _stored(db) == []
+        assert hints == []
+
+    def test_a_request_accepted_before_delivery_still_notifies_the_target(self, db, durable):
+        requester, target = make_user(db), make_user(db)
+        make_follow(db, requester.id, target.id, accepted=False)
+        followers_service.accept_follow_request(target.id, requester.id, db)
+
+        durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
+            self._event(requester.id, target.id)
+        )
+
+        assert [(row.user_id, row.type) for row in _stored(db)] == [(target.id, _TYPES.NEW_FOLLOWER_REQUEST.stored)]
+
+    def test_a_request_removed_while_it_is_notified_waits_and_finds_the_notification(
+        self, committed_sessions, durable, monkeypatch
+    ):
+        with committed_sessions() as db:
+            requester, target = make_user(db), make_user(db)
+            make_follow(db, requester.id, target.id, accepted=False)
+            db.commit()
+
+        def remove(db):
+            followers_service.reject_follow_request(target.id, requester.id, db)
+            return len(_stored(db))
+
+        notified, removed = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            followers_integration,
+            "lock_follow",
+            lambda _db: durable.get(notifications_subscribers.FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID)(
+                self._event(requester.id, target.id)
+            ),
+            remove,
+        )
+
+        assert (notified.error, removed.error) == (None, None)
+        assert removed.result == 1
 
 
 class TestFollowRequestRemoved:
@@ -674,23 +973,11 @@ class TestActivityInteractions:
 
         return legs[0], absorb
 
-    @staticmethod
-    def _by_merge(db, owner):
-        """An activity that is merged into another of its effort, and the function that does it."""
-        kept, merged = _stage_pair(db, owner.id)
-
-        def absorb():
-            _merge(owner.id)(db)
-            return kept.id
-
-        return merged, absorb
-
-    @pytest.mark.parametrize("setup", ["_by_regroup", "_by_merge"])
     @pytest.mark.parametrize("kind", ["like", "comment"])
     def test_an_interaction_moved_before_delivery_notifies_naming_the_surviving_activity(
-        self, db, hints, durable, owner, actor, kind, setup
+        self, db, hints, durable, owner, actor, kind
     ):
-        activity, absorb = getattr(self, setup)(db, owner)
+        activity, absorb = self._by_regroup(db, owner)
         like, comment = make_like(db, activity, actor.id), make_comment(db, activity, actor.id)
         event = (self._like_event if kind == "like" else self._comment_event)(
             owner, actor, activity, like.id if kind == "like" else comment.id
@@ -730,8 +1017,8 @@ class TestActivityInteractions:
 
 
 class TestInteractionNotificationsRacingAnAbsorb:
-    """A regroup or merge that commits while a handler holds the interaction row leaves a notification that names
-    the surviving activity."""
+    """A regroup that commits while a handler holds the interaction row leaves a notification that names the surviving
+    activity."""
 
     @pytest.mark.parametrize("kind", ["like", "comment"])
     def test_a_regroup_committing_after_the_handler_took_the_row_repoints_its_notification(

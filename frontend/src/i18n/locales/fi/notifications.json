@@ -8,8 +8,6 @@
   "dismiss": "Hylkää ilmoitus",
   "dismissError": "Ilmoituksen hylkääminen epäonnistui. Yritä uudelleen.",
   "seeAll": "Näytä kaikki",
-  "loadMore": "Lataa lisää",
-  "loading": "Ladataan…",
   "badge": "{count} lukematon ilmoitus | {count} lukematonta ilmoitusta",
   "empty": {
     "title": "Olet ajan tasalla",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Ilmoituksia ei voitu ladata",
-    "description": "Ilmoitustesi lataamisessa tapahtui virhe.",
-    "retry": "Yritä uudelleen"
+    "description": "Ilmoitustesi lataamisessa tapahtui virhe."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Uusi kommentti",
       "body": "{name} ({'@'}{username}) kommentoi aktiviteettiasi."
     },
+    "personalRecord": {
+      "title": "Uusi henkilökohtainen ennätys",
+      "body": "Tähän asti paras tuloksesi: {record}",
+      "bodyMore": "Tähän asti paras tuloksesi: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Uusi seurauspyyntö",
       "body": "{name} ({'@'}{username}) haluaa seurata sinua."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect vaatii huomiota",
-      "body": "Garmin Connect -istuntosi vanheni. Yhdistä se uudelleen jatkaaksesi synkronointia."
+      "body": "Garmin Connect -istuntosi vanheni. Yhdistä se uudelleen jatkaaksesi synkronointia.",
+      "bodyApiKey": "Henkilökohtainen Garmin Connect -API-avaimesi vanheni tai poistettiin. Luo uusi avain ja yhdistä uudelleen."
     },
     "stravaTokenExpired": {
       "title": "Stravan yhteys vaatii huomiotasi",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Salasana nollattu",
-        "body": "Salasanasi nollattiin nollauslinkin avulla. Jos et tehnyt tätä itse, nollaa salasanasi uudelleen ja tarkista turvallisuusasetuksesi. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Salasanasi nollattiin nollauslinkin avulla. Jos et tehnyt tätä itse, nollaa salasanasi uudelleen ja tarkista turvallisuusasetuksesi. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Salasanasi nollattiin nollauslinkin avulla. Jos et tehnyt tätä itse, nollaa salasanasi uudelleen ja tarkista turvallisuusasetuksesi. Any API keys were revoked and any pending email change was cancelled. Tiliin linkitetyt kirjautumispalvelut poistettiin. Ne voi linkittää uudelleen kohdassa Asetukset → Tietoturva."
       },
       "passwordSetByAdmin": {
         "title": "Ylläpitäjä asetti salasanan",
-        "body": "Ylläpitäjä asetti tilillesi uuden salasanan. Jos et odottanut tätä, ota yhteyttä ylläpitäjääsi. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Ylläpitäjä asetti tilillesi uuden salasanan. Jos et odottanut tätä, ota yhteyttä ylläpitäjääsi. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Ylläpitäjä asetti tilillesi uuden salasanan. Jos et odottanut tätä, ota yhteyttä ylläpitäjääsi. Any API keys were revoked and any pending email change was cancelled. Tiliin linkitetyt kirjautumispalvelut poistettiin. Ne voi linkittää uudelleen kohdassa Asetukset → Tietoturva."
       },
       "mfaEnabled": {
         "title": "Kaksivaiheinen todennus otettu käyttöön",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Ilmoitus",
       "body": "Sinulla on uusi ilmoitus."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktiviteetit haettu",
+        "body": "Palvelun {provider} aktiviteetit ajalta {start}–{end} haettiin."
+      },
+      "activitiesFailed": {
+        "title": "Aktiviteetteja ei voitu hakea",
+        "body": "Palvelun {provider} aktiviteetteja ajalta {start}–{end} ei voitu hakea."
+      },
+      "healthSucceeded": {
+        "title": "Terveystiedot haettu",
+        "body": "Palvelun {provider} terveystiedot ajalta {start}–{end} haettiin."
+      },
+      "healthFailed": {
+        "title": "Terveystietoja ei voitu hakea",
+        "body": "Palvelun {provider} terveystietoja ajalta {start}–{end} ei voitu hakea."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Tuonti valmis",
+        "body": "Tuotuja tiedostoja: {imported}. Jo olemassa: {skipped}. Epäonnistuneita: {failed}."
+      },
+      "failed": {
+        "title": "Tuonti epäonnistui"
+      }
     }
   }
 }

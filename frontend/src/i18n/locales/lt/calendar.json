@@ -1,0 +1,18 @@
+{
+  "title": "Kalendorius",
+  "subtitle": "Jūsų veiklos, treniruotės ir sveikata diena po dienos",
+  "today": "Šiandien",
+  "week": "Savaitė",
+  "shown": "Rodoma kiekvieną dieną ({count} iš {max})",
+  "metric": "Rodoma kiekvieną dieną",
+  "dayLabel": "{day}: {activities}",
+  "more": "dar {count}",
+  "noActivities": "Šią dieną veiklų nėra",
+  "locked": "Šiai dienai neprieinama",
+  "average": "{metric} (vid.)",
+  "metricsError": "Nepavyko įkelti: {metrics}",
+  "error": {
+    "title": "Nepavyko įkelti kalendoriaus",
+    "description": "Įkeliant jūsų veiklas kažkas nepavyko. Galite bandyti dar kartą."
+  }
+}

@@ -98,7 +98,9 @@ _PROFILE_CONTRIBUTOR_CONSTRUCTORS = frozenset({"ProfileActivityContributor", "ch
 #: ordinary package operation because a new caller could otherwise create an
 #: indirect object reference vulnerability.
 _BULK_ACTIVITY_READS = {
+    "get_activities_climbs": "activity_climbs",
     "get_activities_laps": "activity_laps",
+    "get_activities_lengths": "activity_lengths",
     "get_activities_media": "activity_media",
     "get_activities_sets": "activity_sets",
     "get_activities_workout_steps": "activity_workout_steps",
@@ -279,7 +281,7 @@ _OUTBOUND_ROLES = frozenset({"integration_service", "schema", "contracts", "cons
 #: rooted at ``app``. Every entry is a deliberate seam; anything else fails.
 _LAYER_EXCEPTIONS: dict[tuple[str, str], str] = {
     (
-        "modules.strava.activity_service",
+        "modules.integrations.strava.activity_service",
         "modules.activities.computation",
     ): (
         "A provider adapter converts Strava's streams into activity metrics with the pure maths the file parsers "
@@ -291,7 +293,7 @@ _LAYER_EXCEPTIONS: dict[tuple[str, str], str] = {
 _MUST_NOT_IMPORT: dict[str, tuple[str, ...]] = {
     "followers": ("modules.activities",),
     "gears": ("modules.activities",),
-    "users": ("modules.followers", "modules.health"),
+    "users": ("modules.followers", "modules.health", "modules.training"),
 }
 
 
@@ -408,6 +410,11 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
         "Removes each batch of blobs with no session open and commits the batch's rows after, so account erasure "
         "never holds a connection across a storage call."
     ),
+    "activity_media.integration_service.restore_media_blob": (
+        "Opens its own sessions because the caller's work is already committed: it decides whether the quota leaves "
+        "the file out before the blob is written and records the size after, so no session is open across the "
+        "storage call."
+    ),
     "credentials.integration_service.reject_breached_password": (
         "Ends the caller's open read transaction before the network call to the breach range service, so no "
         "connection is held across it; the rollback would discard a staged write, so callers invoke it before "
@@ -480,6 +487,18 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
     "activity_ingestion.integration_service.request_range_sync": (
         "Creates the refresh job row and publishes its work event in one commit, so the job and the "
         "outbox event are atomic; the caller is a provider's own route with nothing else to commit."
+    ),
+    "health_ingestion.integration_service.request_range_sync": (
+        "Publishes the sync's work event in its own commit, so a sync recorded as queued has a worker to run it; the "
+        "caller is a provider's own route with nothing else to commit."
+    ),
+    "health_ingestion.integration_service.request_first_sync": (
+        "Opens its own session because the caller's work, the link of the provider, is already committed; a sync that "
+        "cannot be queued never undoes the link."
+    ),
+    "health_ingestion.integration_service.run_sync_job": (
+        "The body of a background job: it stores each window in its own short transaction, so no session is open "
+        "across a provider call."
     ),
     "activity_media.integration_service.attach_media_bytes": (
         "A race on the unique media hash leaves the session unusable until it is rolled back, so the "
@@ -1207,10 +1226,11 @@ class TestPackageIndependence:
         )
 
 
-#: The activity-list media batch, from the read to the owner filter: each step trusts its activity ids were already
-#: scoped to the requester, so each may only be referenced by the step that calls it and by its own definition.
-_OWNED_MEDIA_BATCH_CALLERS = {
-    "get_media_for_owned_activities": {
+#: The activity-list media batch, from the read to the activity list: the read trusts its activity ids were already
+#: scoped to the viewer and each other step that the viewer may read the activities, so each may only be referenced by
+#: the step that calls it and by its own definition.
+_MEDIA_BATCH_CALLERS = {
+    "get_media_for_visible_activities": {
         _MODULES_ROOT / "activities" / "activity_media" / "crud.py",
         _MODULES_ROOT / "activities" / "activity_media" / "service.py",
     },
@@ -1233,12 +1253,12 @@ class TestOwnerScopedBulkReads:
     """Bulk reads without access checks stay behind owner-scoped profile export."""
 
     def test_the_activity_list_media_batch_has_one_caller_per_step(self):
-        """Reject a new caller anywhere on the path from the activity list's owner filter to the media read."""
+        """Reject a new caller anywhere on the path from the activity list to the media read."""
         offenders: list[str] = []
-        symbols = set(_OWNED_MEDIA_BATCH_CALLERS)
+        symbols = set(_MEDIA_BATCH_CALLERS)
         for path in _python_files(_APP_ROOT):
             for node, symbol in _symbol_reference_nodes(ast.parse(path.read_text()), symbols):
-                if path not in _OWNED_MEDIA_BATCH_CALLERS[symbol]:
+                if path not in _MEDIA_BATCH_CALLERS[symbol]:
                     offenders.append(f"{path}:{node.lineno}: references {symbol}")
         assert not offenders, (
             "The owner-scoped media batch gained a caller; only the activity list, which keeps the requester's own "

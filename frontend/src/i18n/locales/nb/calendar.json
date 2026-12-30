@@ -1,0 +1,18 @@
+{
+  "title": "Kalender",
+  "subtitle": "Aktivitetene, treningen og helsen din dag for dag",
+  "today": "I dag",
+  "week": "Uke",
+  "shown": "Vises på hver dag ({count} av {max})",
+  "metric": "Vises på hver dag",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} til",
+  "noActivities": "Ingen aktiviteter denne dagen",
+  "locked": "Ikke tilgjengelig for denne dagen",
+  "average": "{metric} (snitt)",
+  "metricsError": "Kunne ikke laste inn: {metrics}",
+  "error": {
+    "title": "Kunne ikke laste inn kalenderen",
+    "description": "Noe gikk galt under innlasting av aktivitetene dine. Du kan prøve igjen."
+  }
+}

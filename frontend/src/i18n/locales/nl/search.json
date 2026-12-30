@@ -18,6 +18,7 @@
     "cycling": "Fietsen",
     "swimming": "Zwemmen",
     "walking": "Wandelen en trekken",
+    "climbing": "Klimmen en bergbeklimmen",
     "racquet": "Racketsport",
     "rowing": "Roeien en peddelen",
     "winterSports": "Wintersport",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Zoeken mislukt",
-    "description": "Je zoekopdracht kon niet worden uitgevoerd. Controleer je verbinding en probeer het opnieuw.",
-    "retry": "Opnieuw proberen"
+    "description": "Je zoekopdracht kon niet worden uitgevoerd. Controleer je verbinding en probeer het opnieuw."
   }
 }

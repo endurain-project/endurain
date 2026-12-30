@@ -11,6 +11,15 @@ import modules.server_settings.tile_service as server_settings_tile_service
 from tests._factories.server_settings import edit_server_settings
 from tests.server_settings.conftest import INTERNAL_HOST
 
+#: Style URLs whose host is no hostname or address, and would add a directive to the CSP or break the header.
+UNSAFE_HOST_URLS = [
+    "https://x; script-src */style.json",
+    "https://x\N{FULLWIDTH SEMICOLON}y/style.json",
+    "https://[fe80::1%x; script-src *]/style.json",
+    "https://maps..example.com/style.json",
+    "https://-maps.example.com/style.json",
+]
+
 
 class TestExtractDomainFromTileUrl:
     @pytest.mark.parametrize(
@@ -29,6 +38,8 @@ class TestExtractDomainFromTileUrl:
             ("https://{s}.tiles.example.co.uk/{z}/{x}/{y}.png", "https://*.tiles.example.co.uk"),
             ("http://10.0.0.5:8080/{z}/{x}/{y}.png", "http://10.0.0.5:8080"),
             ("http://[::1]:8080/{z}/{x}/{y}.png", "http://[::1]:8080"),
+            ("https://kartor.exämple.se/style.json", "https://kartor.xn--exmple-cua.se"),
+            ("https://{s}.exämple.se/{z}/{x}/{y}.png", "https://*.xn--exmple-cua.se"),
         ],
     )
     def test_the_source_is_the_tile_host_and_never_a_wider_domain(self, url, expected):
@@ -44,6 +55,10 @@ class TestExtractDomainFromTileUrl:
         ],
     )
     def test_a_url_without_a_scheme_or_host_or_with_a_bad_port_has_no_source(self, url):
+        assert server_settings_tile_service.extract_domain_from_tile_url(url) is None
+
+    @pytest.mark.parametrize("url", UNSAFE_HOST_URLS)
+    def test_a_host_that_would_change_the_header_has_no_source(self, url):
         assert server_settings_tile_service.extract_domain_from_tile_url(url) is None
 
 
@@ -79,6 +94,13 @@ class TestAllowedTileDomainsForUrl:
 
 
 class TestRejectUnsafeTileserver:
+    @pytest.mark.parametrize("url", UNSAFE_HOST_URLS)
+    def test_a_style_url_without_a_valid_host_is_refused(self, url, dns):
+        with pytest.raises(core_exceptions.InvalidInputError, match="no valid host"):
+            server_settings_tile_service.reject_unsafe_tileserver(url)
+
+        assert dns.names == []
+
     @pytest.mark.parametrize(
         "url", ["https://tiles.example.org/{z}/{x}/{y}/{", "https://tiles.example.org/}{z}/{x}/{y}.png"]
     )

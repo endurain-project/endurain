@@ -48,6 +48,7 @@ class PasswordResetCompletedPayload(VersionedPayload):
 
     Attributes:
         user_id: The user whose password was reset.
+        identity_links_removed: Whether the reset removed identity-provider links.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -55,3 +56,4 @@ class PasswordResetCompletedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
     user_id: uuid.UUID
+    identity_links_removed: bool = False

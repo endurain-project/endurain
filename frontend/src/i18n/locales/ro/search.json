@@ -18,6 +18,7 @@
     "cycling": "Ciclism",
     "swimming": "Înot",
     "walking": "Mers și drumeție",
+    "climbing": "Escaladă și alpinism",
     "racquet": "Sporturi cu rachetă",
     "rowing": "Canotaj și caiac-canoe",
     "winterSports": "Sporturi de iarnă",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Căutarea a eșuat",
-    "description": "Nu am putut rula căutarea ta. Verifică-ți conexiunea și încearcă din nou.",
-    "retry": "Încearcă din nou"
+    "description": "Nu am putut rula căutarea ta. Verifică-ți conexiunea și încearcă din nou."
   }
 }

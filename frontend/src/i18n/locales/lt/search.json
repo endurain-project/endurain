@@ -18,6 +18,7 @@
     "cycling": "Dviračių sportas",
     "swimming": "Plaukimas",
     "walking": "Ėjimas ir žygiai",
+    "climbing": "Laipiojimas ir alpinizmas",
     "racquet": "Raketės sportas",
     "rowing": "Irklavimas ir irklenčių sportas",
     "winterSports": "Žiemos sportas",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Paieška nepavyko",
-    "description": "Nepavyko atlikti jūsų paieškos. Patikrinkite ryšį ir bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "description": "Nepavyko atlikti jūsų paieškos. Patikrinkite ryšį ir bandykite dar kartą."
   }
 }

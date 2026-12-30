@@ -15,7 +15,7 @@ import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.models as health_steps_models
 import modules.health.health_steps.schema as health_steps_schema
 import modules.health.health_steps.service as health_steps_service
-from tests._factories.health import make_health_steps
+from tests._factories.health import make_client_source, make_health_steps, store_synced, writer
 from tests._factories.users import make_user
 
 _DAY = date(2025, 3, 10)
@@ -32,13 +32,13 @@ def _stored(db, record_id):
 
 def _create(db, user, **fields):
     return health_steps_service.create_health_steps(
-        user.id, health_steps_schema.HealthStepsCreate(**{"date": _DAY, "steps": 5000, **fields}), db
+        writer(user.id), health_steps_schema.HealthStepsCreate(**{"date": _DAY, "steps": 5000, **fields}), db
     )
 
 
 def _edit(db, user, record, *, if_match=None, **changes):
     return health_steps_service.edit_health_steps(
-        user.id,
+        writer(user.id),
         record.id,
         health_steps_schema.HealthStepsUpdate(**changes),
         db,
@@ -242,8 +242,33 @@ class TestChart:
 
 
 class TestRestoreProfileRecords:
-    def _restore(self, db, user, records):
-        return health_steps_service.restore_profile_records(records, user.id, {}, db)
+    def _restore(self, db, user, records, ids=None):
+        return health_steps_service.restore_profile_records(records, user.id, ids or {}, db)
+
+    def test_an_archive_without_data_sources_goes_to_the_users_own_by_kind(self, db, user):
+        records = [
+            {"date": "2025-03-01", "steps": 4000, "source": "manual"},
+            {"date": "2025-03-01", "steps": 6000, "source": "garmin"},
+        ]
+
+        assert self._restore(db, user, records) == 2
+
+        [day] = health_steps_service.list_health_step_days(user.id, db).items
+        assert [(r.source, r.steps) for r in day.records] == [("manual", 4000), ("garmin", 6000)]
+
+    def test_an_api_keys_records_follow_their_restored_source_and_are_skipped_without_one(self, db, user):
+        restored, archived_id = make_client_source(db, user.id), uuid.uuid4()
+        row = {"date": "2025-03-01", "steps": 4000, "source": "client"}
+        records = [
+            {**row, "data_source_id": str(archived_id)},
+            {**row, "data_source_id": str(uuid.uuid4())},
+            row,
+        ]
+
+        assert self._restore(db, user, records, {"health_data_sources": {archived_id: restored.id}}) == 1
+
+        [stored] = health_steps_crud.get_health_steps_by_user_id(user.id, db)
+        assert (stored.data_source_id, stored.source, stored.steps) == (restored.id, "client", 4000)
 
     def test_the_archived_records_are_stored_for_the_importing_user_not_the_exporter(self, db, user):
         archived_id = uuid.uuid4()
@@ -289,31 +314,27 @@ class TestRestoreProfileRecords:
         assert db.scalar(sa.select(sa.func.count()).select_from(health_steps_models.HealthSteps)) == 0
 
 
-class TestUpsert:
-    def _upsert(self, db, user, **fields):
-        record = health_steps_schema.HealthStepsImport(**{"date": _DAY, "steps": 5000, **fields})
-        return health_steps_service.stage_upsert_health_steps(user.id, record, db)
+class TestSynced:
+    def _store(self, db, user, **fields):
+        return store_synced(db, user.id, "steps", **{"date": _DAY, "steps": 5000, **fields})
 
     def test_a_new_day_is_created_with_the_source_it_came_from(self, db, user):
-        staged = self._upsert(db, user, source="garmin")
+        staged = self._store(db, user)
 
         assert (staged.source, staged.version) == ("garmin", 1)
 
     def test_a_day_that_has_a_record_is_updated_instead_of_conflicting(self, db, user):
-        first = self._upsert(db, user, steps=5000, source="garmin")
+        first = self._store(db, user, steps=5000)
 
-        second = self._upsert(db, user, steps=9000, source="garmin")
+        second = self._store(db, user, steps=9000)
 
         assert (second.id, second.steps) == (first.id, 9000)
         assert health_steps_crud.get_health_steps_number_by_user_id(user.id, db) == 1
 
-    def test_without_a_date_the_record_is_for_the_users_today(self, db, user):
-        assert self._upsert(db, user, date=None).date == _today()
-
     def test_another_users_record_of_the_day_is_left_alone(self, db, user, other):
         theirs = make_health_steps(db, other.id, date=_DAY, steps=12000)
 
-        mine = self._upsert(db, user, steps=5000)
+        mine = self._store(db, user, steps=5000)
 
         assert mine.id != theirs.id
         assert float(_stored(db, theirs.id).steps) == 12000

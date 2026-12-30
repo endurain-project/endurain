@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Nepavyko įkelti suvestinės",
-    "description": "Įkeliant jūsų statistiką kažkas nepavyko. Patikrinkite ryšį ir bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant jūsų statistiką kažkas nepavyko. Patikrinkite ryšį ir bandykite dar kartą."
   }
 }

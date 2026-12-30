@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - main
+      - release/**
     paths:
       - frontend/**
       - .github/workflows/lint-frontend.yml

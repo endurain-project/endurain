@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import ForeignKey, String, true
+from sqlalchemy import ForeignKey, String, false, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
@@ -30,7 +30,10 @@ class UsersPrivacySettings(Base):
         hide_activity_workout_sets_steps: Hide activity workout
             sets and steps.
         hide_activity_gear: Hide activity gear.
+        hide_activity_photos: Hide activity photos.
         discoverable: Appear in other users' username search.
+        goal_completions_shared: Show others which activities completed a goal.
+        streak_shared: Show others the weekly streak on the profile.
     """
 
     __tablename__ = "users_privacy_settings"
@@ -114,11 +117,28 @@ class UsersPrivacySettings(Base):
         nullable=False,
         comment="Hide activity gear",
     )
+    hide_activity_photos: Mapped[bool] = mapped_column(
+        default=False,
+        nullable=False,
+        comment="Hide activity photos",
+    )
     discoverable: Mapped[bool] = mapped_column(
         default=True,
         server_default=true(),
         nullable=False,
         comment="Appear in other users' username search",
+    )
+    goal_completions_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Show others which activities completed a goal",
+    )
+    streak_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Show others the weekly streak on the profile",
     )
 
     version: Mapped[int] = mapped_column(

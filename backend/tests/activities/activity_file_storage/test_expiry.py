@@ -15,7 +15,7 @@ import modules.activities.activity_file_storage.scheduled_jobs as file_jobs
 import modules.activities.activity_file_storage.service as file_service
 import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity
-from tests._factories.ingestion import retain_file
+from tests._factories.ingestion import retain_file, stored_bytes
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests._helpers.concurrency import Worker, wait_until_a_session_waits_for_a_lock
@@ -83,7 +83,7 @@ def test_files_are_kept_forever_by_default(storage, committed_sessions, user):
     file_jobs.sweep_orphaned_activity_files()
 
     assert _file_ids(committed_sessions) == {old}
-    assert storage.get(AREA, f"files/{old}.fit") == b"a"
+    assert stored_bytes(storage, f"files/{old}.fit.gz") == b"a"
 
 
 def test_a_file_older_than_the_retention_is_removed_and_its_activity_loses_the_reference(
@@ -97,8 +97,8 @@ def test_a_file_older_than_the_retention_is_removed_and_its_activity_loses_the_r
     file_jobs.sweep_orphaned_activity_files()
 
     assert _file_ids(committed_sessions) == {recent}
-    assert storage.get(AREA, f"files/{old}.fit") is None
-    assert storage.get(AREA, f"files/{recent}.fit") == b"bb"
+    assert stored_bytes(storage, f"files/{old}.fit.gz") is None
+    assert stored_bytes(storage, f"files/{recent}.fit.gz") == b"bb"
     after = _activity(committed_sessions, old_activity)
     assert after.file_id is None
     assert (after.version, after.updated_at) == (before.version, before.updated_at)
@@ -112,7 +112,7 @@ def test_no_retention_removes_every_stored_file(storage, committed_sessions, use
     file_jobs.sweep_orphaned_activity_files()
 
     assert _file_ids(committed_sessions) == set()
-    assert storage.get(AREA, f"files/{fresh}.fit") is None
+    assert stored_bytes(storage, f"files/{fresh}.fit.gz") is None
 
 
 def test_a_file_an_activity_below_the_analysis_version_references_is_never_expired(storage, committed_sessions, user):
@@ -123,7 +123,7 @@ def test_a_file_an_activity_below_the_analysis_version_references_is_never_expir
 
     assert _file_ids(committed_sessions) == {needed}
     assert _activity(committed_sessions, activity_id).file_id == needed
-    assert storage.get(AREA, f"files/{needed}.fit") == b"a"
+    assert stored_bytes(storage, f"files/{needed}.fit.gz") == b"a"
 
 
 def test_a_file_shared_with_an_activity_below_the_analysis_version_is_kept_for_both(storage, committed_sessions, user):
@@ -210,7 +210,7 @@ def test_an_activity_sent_back_to_the_reprocess_while_the_expiry_waits_keeps_its
     assert _activity(committed_sessions, activity_id).file_id == file_id
 
 
-def test_a_failing_step_does_not_skip_the_others_and_the_job_still_fails(monkeypatch):
+def test_a_failing_expiry_does_not_skip_the_sweep_and_the_job_still_fails(monkeypatch):
     calls = []
 
     def failing_expiry():
@@ -219,11 +219,8 @@ def test_a_failing_step_does_not_skip_the_others_and_the_job_still_fails(monkeyp
 
     monkeypatch.setattr(file_jobs, "expire_retained_files", failing_expiry)
     monkeypatch.setattr(file_jobs.activity_file_storage_service, "sweep", lambda _storage: calls.append("sweep") or 0)
-    monkeypatch.setattr(
-        file_jobs.core_blob_sweep, "sweep_unreferenced_blobs", lambda *_a, **_k: calls.append("legacy") or 0
-    )
 
     with pytest.raises(RuntimeError, match="deadlock"):
         file_jobs.sweep_orphaned_activity_files()
 
-    assert calls == ["expire", "sweep", "legacy"]
+    assert calls == ["expire", "sweep"]

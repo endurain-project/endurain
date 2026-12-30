@@ -1,5 +1,9 @@
 {
   "addActivity": "Adicionar atividade",
+  "addActivityMenu": {
+    "upload": "Carregar ficheiro",
+    "manual": "Registo manual"
+  },
   "upload": {
     "uploading": "A carregar…",
     "success": "Atividade carregada com sucesso",
@@ -24,12 +28,9 @@
     "scopeLabel": "Âmbito do feed",
     "myActivities": "As minhas atividades",
     "following": "A seguir",
-    "loadMore": "Carregar mais",
-    "loading": "A carregar…",
     "error": {
       "title": "Não foi possível carregar as atividades",
-      "description": "Ocorreu um erro ao carregar o feed.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar o feed."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Vela",
     "snow_shoeing": "Raquetes de neve",
     "inline_skating": "Patinagem em linha",
+    "climbing": "Escalada",
+    "kitesurf": "Kitesurf",
     "other": "Outros"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Sem objetivos definidos",
       "description": "Define objetivos nas definições para acompanhar o teu progresso aqui."
+    }
+  },
+  "streak": {
+    "title": "Série semanal",
+    "current": "Série atual",
+    "weeks": "{count} semana | {count} semanas",
+    "personalBest": "Recorde pessoal",
+    "loadError": "Não foi possível carregar a tua série",
+    "day": {
+      "none": "{day}: nenhuma atividade",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} atividade, última: {type} | {day}: {count} atividades, última: {type}"
+    },
+    "days": {
+      "met": "Concluído esta semana: {count} dia ativo | Concluído esta semana: {count} dias ativos",
+      "progress": "{done} de {target} dia esta semana | {done} de {target} dias esta semana",
+      "atRisk": "Para manteres a tua série, esta semana falta: {remaining} dia ativo | Para manteres a tua série, esta semana falta: {remaining} dias ativos",
+      "weekMet": "Semana de {date}: {count} dia ativo, objetivo atingido | Semana de {date}: {count} dias ativos, objetivo atingido",
+      "weekMissed": "Semana de {date}: {count} dia ativo | Semana de {date}: {count} dias ativos"
+    },
+    "activities": {
+      "met": "Concluído esta semana: {count} atividade | Concluído esta semana: {count} atividades",
+      "progress": "{done} de {target} atividade esta semana | {done} de {target} atividades esta semana",
+      "atRisk": "Para manteres a tua série, esta semana falta: {remaining} atividade | Para manteres a tua série, esta semana falta: {remaining} atividades",
+      "weekMet": "Semana de {date}: {count} atividade, objetivo atingido | Semana de {date}: {count} atividades, objetivo atingido",
+      "weekMissed": "Semana de {date}: {count} atividade | Semana de {date}: {count} atividades"
+    },
+    "longest": {
+      "none": "Ainda sem série. Regista uma atividade para começares uma!",
+      "range": "Série mais longa: {weeks} (semanas de {start} a {end})"
+    },
+    "history": {
+      "label": "Semanas recentes",
+      "weeksAgo": "há {count} semanas"
     }
   }
 }

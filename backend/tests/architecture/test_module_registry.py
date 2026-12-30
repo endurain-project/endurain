@@ -17,28 +17,34 @@ import modules.activities.activity_ingestion.provider_registry as activity_inges
 import modules.activities.activity_social.models as social_models
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.followers.contributor_registry as followers_contributor_registry
-import modules.garmin.constants as garmin_constants
 import modules.gears.contributor_registry as gears_contributor_registry
-import modules.strava.constants as strava_constants
+import modules.health.health_ingestion.provider_registry as health_ingestion_provider_registry
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.strava.constants as strava_constants
 import modules.users.contributor_registry as users_contributor_registry
 from tests._factories.activities import make_activity, make_activity_media, make_like
 from tests._factories.users import make_user
 
 _EXPECTED_CREATED_SUBSCRIBERS = {
     "activity_calories.settle_created",
+    "training_threshold_detection.settle_created",
     "activity_thumbnail.generate",
     "activity.notify_created",
+    "activity_best_efforts.notify_personal_record",
     "activity_geocoding.reverse_geocode",
+    "training_load.settle_effort_created",
 }
 _EXPECTED_DELETED_SUBSCRIBERS = {
     "activity_thumbnail.cleanup",
     "activity_file_storage.cleanup",
     "activity_media.cleanup",
+    "training_load.recompute_activity_deleted",
 }
 
 #: Long work a user asked for and waits to finish, which a dedicated background worker may take.
 _BACKGROUND_SUBSCRIBERS = {
     "activity_ingestion.bulk_import",
+    "activity_ingestion.bulk_import_undo",
     "users.profile_export_requested",
     "users.profile_import_requested",
     "gears.deletion_requested",
@@ -50,10 +56,26 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.generate",
     "activity_thumbnail.settings_changed",
     "activity_thumbnail.backfill",
+    "activity_thumbnail.sport_changed",
+    "activity_thumbnail.catch_up_bulk_import",
     "activity_geocoding.reverse_geocode",
+    "activity_geocoding.catch_up_bulk_import",
+    "activity_calories.catch_up_bulk_import",
+    "activity_media.webp_conversion",
+    "training_load.catch_up_bulk_import",
+    "training_threshold_detection.catch_up_efforts",
     "migrations.activity_reprocess",
-    "migrations.activity_merge",
-    "migrations.activity_heatmap_tracks",
+    "migrations.activity_file_compression",
+    "migrations.activity_media_sizes",
+    "migrations.activity_peaks",
+    "migrations.threshold_detection",
+    "migrations.track_overviews",
+    "migrations.thumbnail_colors",
+    "migrations.training_efforts",
+    "migrations.activity_heart_rate_sources",
+    "migrations.activity_workout_types",
+    "migrations.activity_lengths",
+    "migrations.activity_best_efforts",
 }
 
 
@@ -70,14 +92,17 @@ class TestRuntimeModuleRegistry:
 
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
+            "lengths",
             "sets",
+            "climbs",
             "samples",
             "workout_steps",
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
+            "lengths",
             "sets",
-            "streams",
+            "climbs",
             "samples",
             "workout_steps",
             "media",
@@ -127,10 +152,10 @@ class TestRuntimeModuleRegistry:
 
         activities_contributor_registry.clear()
         try:
-            assert activities_contributor_registry.resolve_media([activity.id], db) == {}
+            assert activities_contributor_registry.resolve_media([activity], activity.user_id, db) == {}
 
             runtime_module_registry.configure_activity_contributors()
-            media = activities_contributor_registry.resolve_media([activity.id], db)
+            media = activities_contributor_registry.resolve_media([activity], activity.user_id, db)
         finally:
             runtime_module_registry.configure_activity_contributors()
 
@@ -161,8 +186,8 @@ class TestRuntimeModuleRegistry:
         events = MagicMock()
         runtime_module_registry.register_bus_subscribers(events)
         event_types = [call.args[0] for call in events.subscribe.call_args_list]
-        assert event_types.count(activity_events.ACTIVITY_CREATED) == 4
-        assert event_types.count(activity_events.ACTIVITY_DELETED) == 3
+        assert event_types.count(activity_events.ACTIVITY_CREATED) == 7
+        assert event_types.count(activity_events.ACTIVITY_DELETED) == 4
 
     def test_registers_every_activity_durable_handler(self):
         registry = _register_durable_handlers()
@@ -192,10 +217,12 @@ class TestRuntimeModuleRegistry:
                 exempt.add(subscriber_id)
         assert healed == {
             "activity_calories.settle_created",
+            "training_threshold_detection.settle_created",
             "activity_thumbnail.generate",
             "activity_geocoding.reverse_geocode",
+            "training_load.settle_effort_created",
         }
-        assert exempt == {"activity.notify_created"}
+        assert exempt == {"activity.notify_created", "activity_best_efforts.notify_personal_record"}
 
     def test_all_registered_handlers_resolve(self):
         registry = _register_durable_handlers()
@@ -230,21 +257,24 @@ class TestConfigureApplication:
 
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
+            "lengths",
             "sets",
+            "climbs",
             "samples",
             "workout_steps",
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
+            "lengths",
             "sets",
-            "streams",
+            "climbs",
             "samples",
             "workout_steps",
             "media",
             "sources",
         }
         assert activities_contributor_registry.resolve_thumbnail_url("42.webp", 42) is not None
-        media = activities_contributor_registry.resolve_media([activity.id], db)
+        media = activities_contributor_registry.resolve_media([activity], activity.user_id, db)
         assert [(item.id, item.activity_id) for item in media[activity.id]] == [(stored.id, activity.id)]
         activities_contributor_registry.stage_absorbed([], activity.id, db)
         assert gears_contributor_registry.readers() is not None
@@ -258,6 +288,7 @@ class TestConfigureApplication:
             "activities",
             "activity_comments",
             "activity_likes",
+            "health_data_sources",
             "health_weight",
             "health_targets",
             "health_sleep",
@@ -265,11 +296,20 @@ class TestConfigureApplication:
             "health_water",
             "health_fasting",
             "health_poop",
+            "strava_integration",
+            "garmin_integration",
+            "training_thresholds",
+            "training_zone_sets",
+            "training_load_settings",
+            "streak_settings",
         ]
         assert {provider.name for provider in activity_ingestion_provider_registry.registered()} == {
             strava_constants.PROVIDER_NAME,
             garmin_constants.PROVIDER_NAME,
         }
+        assert [provider.name for provider in health_ingestion_provider_registry.registered()] == [
+            garmin_constants.PROVIDER_NAME
+        ]
         strava_format = activity_ingestion_provider_registry.get_bulk_format(strava_constants.BULK_IMPORT_FORMAT_NAME)
         assert strava_format is not None
         catalog = jasil_audit.get_catalog()
@@ -296,10 +336,20 @@ class TestConfigureUserContributors:
 
         assert users_contributor_registry.erasers() is not None
         hooks = users_contributor_registry.lifecycle_hooks()
-        assert hooks.stage_new_user is runtime_module_registry.health_targets_integration.create_health_targets
+        assert hooks.new_user_stagers == (
+            runtime_module_registry.health_data_sources_integration.stage_new_user,
+            runtime_module_registry.health_targets_integration.create_health_targets,
+            runtime_module_registry.strava_integration.create_strava_rows,
+            runtime_module_registry.garmin_integration.create_garmin_link,
+            runtime_module_registry.training_load_integration.create_settings,
+            runtime_module_registry.training_load_integration.create_computation,
+            runtime_module_registry.users_streaks_integration.create_settings,
+        )
         assert hooks.stage_height_change is runtime_module_registry.health_weight_integration.recalculate_bmi_for_user
         readers = users_contributor_registry.profile_readers()
         assert readers.follow_counts is runtime_module_registry.followers_integration.get_profile_follow_counts
+        assert readers.strava_status is runtime_module_registry.strava_integration.get_profile_status
+        assert readers.garmin_status is runtime_module_registry.garmin_integration.get_profile_status
 
     def test_registers_the_profile_sections_in_import_order(self):
         import modules.users.contributor_registry as users_contributor_registry
@@ -314,6 +364,7 @@ class TestConfigureUserContributors:
             "activities",
             "activity_comments",
             "activity_likes",
+            "health_data_sources",
             "health_weight",
             "health_targets",
             "health_sleep",
@@ -321,6 +372,12 @@ class TestConfigureUserContributors:
             "health_water",
             "health_fasting",
             "health_poop",
+            "strava_integration",
+            "garmin_integration",
+            "training_thresholds",
+            "training_zone_sets",
+            "training_load_settings",
+            "streak_settings",
         ]
         assert len({section.key for section in sections}) == len(sections)
 
@@ -361,7 +418,7 @@ class TestDeferredSubscriptions:
 
     def test_publish_start_and_stop_reach_the_wrapped_bus(self):
         bus = MagicMock()
-        facade = runtime_module_registry._DeferredSubscriptions(bus)
+        facade = runtime_module_registry._DeferredSubscriptions(bus, MagicMock())
         event = MagicMock()
 
         facade.publish(event)
@@ -378,7 +435,7 @@ class TestDeferredSubscriptions:
         def handler(event):
             return None
 
-        runtime_module_registry._DeferredSubscriptions(bus).subscribe("x.y", handler)
+        runtime_module_registry._DeferredSubscriptions(bus, MagicMock()).subscribe("x.y", handler)
 
         event_type, deferred = bus.subscribe.call_args.args
         assert event_type == "x.y"
@@ -417,8 +474,6 @@ class TestShutdownModulePools:
             "users",
             "users_profile",
             "migrations",
-            "migrations_activity_merge",
-            "migrations_activity_heatmap_tracks",
         } <= declared
 
 

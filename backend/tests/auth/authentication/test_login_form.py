@@ -45,7 +45,14 @@ def test_the_login_body_declares_exactly_the_fields_the_server_reads(client):
     reference = operation["requestBody"]["content"]["application/x-www-form-urlencoded"]["schema"]["$ref"]
     body = client.app.openapi()["components"]["schemas"][reference.rsplit("/", 1)[-1]]
 
-    assert set(body["properties"]) == {"username", "password", "code_challenge", "code_challenge_method"}
+    assert set(body["properties"]) == {
+        "username",
+        "password",
+        "code_challenge",
+        "code_challenge_method",
+        "app_id",
+        "app_name",
+    }
     assert set(body["required"]) == {"username", "password"}
     assert body["properties"]["password"]["format"] == "password"
     assert {p["name"] for p in operation["parameters"]} <= {"X-Client-Type", "X-Device-Id"}

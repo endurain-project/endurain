@@ -35,6 +35,19 @@ def upsert_password_hash(user_id: uuid.UUID, password_hash: str, change_required
     db.flush()
 
 
+def replace_verified_hash(user_id: uuid.UUID, verified_hash: str, password_hash: str, db: Session) -> None:
+    """Stage a new hash of the same password, only while the hash the password was verified against is stored."""
+    db.execute(
+        update(credentials_models.LocalCredential)
+        .where(
+            credentials_models.LocalCredential.user_id == user_id,
+            credentials_models.LocalCredential.password_hash == verified_hash,
+        )
+        .values(password_hash=password_hash)
+    )
+    db.flush()
+
+
 def set_password_change_required(user_id: uuid.UUID, db: Session) -> None:
     """Stage the requirement that a user replace their password at the next sign-in, leaving the hash as it is."""
     db.execute(

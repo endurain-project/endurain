@@ -71,6 +71,12 @@ export const queryClient = new QueryClient({
       retry: shouldRetryQuery,
       refetchOnWindowFocus: false,
     },
+    mutations: {
+      // A write is tried even offline, so it fails at once through the form's error path. TanStack
+      // would otherwise hold it until the network is back, and its outcome would then land on
+      // whatever the form shows by that time; nothing here queues writes for later.
+      networkMode: 'always',
+    },
   },
 })
 

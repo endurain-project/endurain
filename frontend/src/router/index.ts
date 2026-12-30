@@ -112,6 +112,20 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
+      path: '/globalmap',
+      name: 'globalmap',
+      component: () => import('@/features/activities/views/GlobalMapView.vue'),
+      // Cardless: the view supplies its own controls, map and panel surfaces.
+      meta: { requiresAuth: true, cardless: true },
+    },
+    {
+      path: '/calendar',
+      name: 'calendar',
+      component: () => import('@/features/calendar/views/CalendarView.vue'),
+      // Cardless: the view supplies its own month grid and day panel surfaces.
+      meta: { requiresAuth: true, cardless: true },
+    },
+    {
       path: '/summary',
       name: 'summary',
       component: () => import('@/features/summary/views/SummaryView.vue'),
@@ -127,16 +141,47 @@ const router = createRouter({
     },
     {
       path: '/gears',
-      name: 'gears',
-      component: () => import('@/features/gears/views/GearsView.vue'),
-      // Cardless: the view supplies its own list/card surfaces.
-      meta: { requiresAuth: true, cardless: true },
+      redirect: { name: 'settings-gears' },
     },
     {
       path: '/gear/:id',
       name: 'gear',
       component: () => import('@/features/gears/views/GearDetailView.vue'),
       meta: { requiresAuth: true, cardless: true },
+    },
+    {
+      path: '/training',
+      component: () => import('@/features/training/views/TrainingView.vue'),
+      // Cardless: the training shell supplies its own sidebar + content surfaces.
+      meta: { requiresAuth: true, cardless: true },
+      children: [
+        {
+          path: '',
+          name: 'training',
+          // Land on the dashboard zone by default.
+          redirect: { name: 'training-dashboard' },
+        },
+        {
+          path: 'dashboard',
+          name: 'training-dashboard',
+          component: () => import('@/features/training/views/TrainingDashboardView.vue'),
+        },
+        {
+          path: 'load',
+          name: 'training-load',
+          component: () => import('@/features/training/views/TrainingLoadView.vue'),
+        },
+        {
+          path: 'thresholds',
+          name: 'training-thresholds',
+          component: () => import('@/features/training/views/TrainingThresholdsView.vue'),
+        },
+        {
+          path: 'zones',
+          name: 'training-zones',
+          component: () => import('@/features/training/views/TrainingZonesView.vue'),
+        },
+      ],
     },
     {
       path: '/activity/:id',
@@ -174,6 +219,11 @@ const router = createRouter({
           component: () => import('@/features/health/views/HealthRestingHeartRateView.vue'),
         },
         {
+          path: 'hrv',
+          name: 'health-hrv',
+          component: () => import('@/features/health/views/HealthHrvView.vue'),
+        },
+        {
           path: 'steps',
           name: 'health-steps',
           component: () => import('@/features/health/views/HealthStepsView.vue'),
@@ -197,6 +247,11 @@ const router = createRouter({
           path: 'poop',
           name: 'health-poop',
           component: () => import('@/features/health/views/HealthPoopView.vue'),
+        },
+        {
+          path: 'sources',
+          name: 'health-sources',
+          component: () => import('@/features/health/views/HealthSourcesView.vue'),
         },
       ],
     },
@@ -233,6 +288,11 @@ const router = createRouter({
           path: 'goals',
           name: 'settings-goals',
           component: () => import('@/features/goals/views/GoalsSettingsView.vue'),
+        },
+        {
+          path: 'gears',
+          name: 'settings-gears',
+          component: () => import('@/features/gears/views/GearsSettingsView.vue'),
         },
         {
           path: 'security',

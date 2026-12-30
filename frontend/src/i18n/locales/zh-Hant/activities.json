@@ -2,6 +2,10 @@
   "back": "返回",
   "athlete": "運動員",
   "virtual": "虛擬",
+  "manualEntry": "手動輸入",
+  "uploadedWith": "透過 {app} 上傳",
+  "recordedWith": "透過 {origin} 記錄",
+  "originViaApp": "{origin}（透過 {app}）",
   "hidden": "隱藏",
   "privateNotes": "私人備註",
   "openInStrava": "在 Strava 中開啟",
@@ -9,7 +13,7 @@
   "list": {
     "title": "活動",
     "subtitle": "瀏覽、篩選並排序您的所有活動。",
-    "searchPlaceholder": "依名稱或地點搜尋",
+    "searchPlaceholder": "名稱或地點",
     "clearSearch": "清除搜尋",
     "resultCount": "{count} 筆活動",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "無法載入活動",
-      "description": "載入活動時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入活動時發生錯誤。請再試一次。"
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "重新置中地圖"
   },
   "heatmap": {
-    "mapLabel": "您的活動路線熱力圖",
-    "explanation": "越亮的區域表示您越多的活動經過那裡。只有您能看到自己的熱力圖。",
+    "title": "熱力圖",
+    "subtitle": "查看活動最常經過的地方。",
+    "scope": {
+      "label": "顯示誰的活動",
+      "mine": "我的活動",
+      "visible": "我能看到的所有人"
+    },
+    "mapLabel": "活動路線熱力圖",
+    "explanation": "越亮的區域表示您越多的活動經過那裡。只有您能看到此熱力圖，但您分享的路線也會計入其他人的熱力圖。",
+    "explanationVisible": "越亮的區域表示越多的活動經過那裡：包括您自己的活動和其他人允許您查看的活動。熱力圖絕不會顯示活動屬於誰。",
     "loading": "正在載入熱力圖…",
-    "fit": "縮放至我的活動",
+    "fit": "縮放至活動",
     "empty": "沒有符合這些篩選條件且帶路線的活動。",
+    "emptyVisible": "沒有符合這些篩選條件、帶路線且您可以查看的活動。",
     "filters": {
       "type": "活動類型",
       "allTypes": "所有類型",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "地圖無法使用",
-      "description": "此安裝未包含地圖算繪器。"
+      "description": "您的瀏覽器無法繪製地圖。地圖需要 WebGL 2。"
     },
     "error": {
       "title": "無法載入熱力圖",
-      "description": "請檢查網路連線後再試一次。",
-      "retry": "重試"
+      "description": "請檢查網路連線後再試一次。"
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "下降高度",
     "avgHr": "平均心率",
     "maxHr": "最高心率",
+    "decoupling": "有氧脫鉤",
+    "decouplingHint": "後半程每次心跳損失的輸出。低於 5% 通常較好。",
     "avgPower": "平均功率",
     "maxPower": "最高功率",
     "normalizedPower": "標準化功率",
+    "variabilityIndex": "變異指數",
+    "efficiencyFactor": "效率係數",
     "avgCadence": "平均踏頻",
     "maxCadence": "最高踏頻",
     "calories": "卡路里",
     "caloriesFromPower": "根據功率估算",
     "caloriesFromHeartRate": "根據心率估算",
     "caloriesFromActivity": "根據活動類型和時長估算",
-    "jumps": "跳數"
+    "jumps": "跳數",
+    "swolf": "SWOLF",
+    "poolLength": "{length} 泳池"
   },
   "streams": {
+    "title": "圖表",
     "heartRate": "心率",
     "power": "功率",
     "cadence": "踏頻",
@@ -122,8 +140,10 @@
     "basisDistance": "距離",
     "basisTime": "時間"
   },
-  "hrZones": {
-    "title": "心率區間",
+  "zones": {
+    "heartRate": "心率區間",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "區間"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "熱身"
     }
   },
+  "lengths": {
+    "title": "趟數",
+    "length": "趟",
+    "strokesPerLength": "每趟划水次數",
+    "stroke": "泳式",
+    "rest": "休息",
+    "swolfAxis": "SWOLF（秒數 + 划水次數）"
+  },
+  "swimStrokes": {
+    "freestyle": "自由式",
+    "backstroke": "仰式",
+    "breaststroke": "蛙式",
+    "butterfly": "蝶式",
+    "drill": "技術練習",
+    "mixed": "混合",
+    "im": "個人混合式"
+  },
+  "climbs": {
+    "title": "攀爬紀錄",
+    "completed": "已完成",
+    "hardest": "最高難度（{scale}）",
+    "grade": "難度",
+    "result": "結果",
+    "falls": "墜落次數",
+    "results": {
+      "sent": "完攀",
+      "completed": "已完成",
+      "attempted": "嘗試"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "法式",
+      "british_adjectival": "英式形容詞",
+      "british_technical": "英式技術",
+      "ewbank": "Ewbank",
+      "brazilian": "巴西式",
+      "saxon": "薩克森式",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "最佳成績",
+    "record": "紀錄",
+    "result": "結果",
+    "section": "區間",
+    "showSection": "醒目顯示 {section}",
+    "ranks": {
+      "first": "個人紀錄",
+      "second": "第二佳成績",
+      "third": "第三佳成績"
+    },
+    "more": "另有 {count} 項進入前三"
+  },
+  "completedGoals": {
+    "title": "目標已完成",
+    "more": "另有 {count} 個目標"
+  },
+  "records": {
+    "sportLabel": "運動項目",
+    "history": "歷史",
+    "date": "日期",
+    "error": "無法載入紀錄",
+    "historyError": "無法載入歷史",
+    "historyEmpty": "這裡沒有您可以查看的成績",
+    "empty": {
+      "ownTitle": "尚無紀錄",
+      "ownDescription": "當您的活動中有列入計算的成績時，紀錄會顯示在這裡。",
+      "otherTitle": "目前沒有紀錄"
+    },
+    "types": {
+      "run_400m": "400公尺",
+      "run_1k": "1公里",
+      "run_1mile": "1英里",
+      "run_5k": "5公里",
+      "run_10k": "10公里",
+      "run_15k": "15公里",
+      "run_10mile": "10英里",
+      "run_half_marathon": "半程馬拉松",
+      "run_30k": "30公里",
+      "run_marathon": "馬拉松",
+      "run_50k": "50公里",
+      "run_longest": "最長跑步",
+      "bike_10k": "10公里",
+      "bike_20k": "20公里",
+      "bike_40k": "40公里",
+      "bike_100k": "100公里",
+      "bike_longest": "最長騎乘",
+      "bike_most_elevation": "最大爬升高度",
+      "bike_power_5s": "5秒功率",
+      "bike_power_1min": "1分鐘功率",
+      "bike_power_5min": "5分鐘功率",
+      "bike_power_20min": "20分鐘功率",
+      "bike_power_60min": "60分鐘功率",
+      "swim_pool_longest": "最長泳池游泳",
+      "swim_open_water_longest": "最長開放水域游泳"
+    }
+  },
   "gear": {
     "title": "裝備",
     "notSet": "未指定裝備",
@@ -219,12 +340,10 @@
     "remove": "移除裝備",
     "addTitle": "新增裝備",
     "changeTitle": "更換裝備",
-    "selectLabel": "裝備",
-    "selectPlaceholder": "選擇裝備",
     "noGears": "找不到相容的裝備。請先從裝備頁面新增裝備。",
+    "optionsError": "無法載入你的裝備。",
+    "unfitDropped": "儲存後會移除此活動類型不使用的裝備。",
     "save": "儲存",
-    "cancel": "取消",
-    "close": "關閉",
     "saveSuccess": "裝備已更新",
     "saveError": "無法更新裝備",
     "removeTitle": "移除裝備",
@@ -238,8 +357,6 @@
     "edit": "編輯活動",
     "deleteTitle": "刪除活動",
     "deleteBody": "刪除「{name}」？此操作無法復原。",
-    "cancel": "取消",
-    "close": "關閉",
     "deleteSuccess": "活動已刪除",
     "deleteError": "無法刪除活動",
     "deleteMultisportBody": "要刪除「{name}」及其所有分段嗎？此操作無法復原。",
@@ -264,8 +381,6 @@
     "delete": "刪除",
     "deleteTitle": "刪除照片",
     "deleteBody": "刪除此照片？此操作無法復原。",
-    "cancel": "取消",
-    "close": "關閉",
     "deleteSuccess": "照片已刪除",
     "deleteError": "無法刪除照片",
     "expand": "檢視原始大小",
@@ -286,14 +401,12 @@
     "unknownUser": "未知使用者",
     "likes": {
       "loadError": "無法載入讚",
-      "empty": "尚無讚",
-      "loadMore": "載入更多"
+      "empty": "尚無讚"
     },
     "dialog": {
       "description": "此活動的讚和留言。",
       "likesTab": "讚 ({count})",
-      "commentsTab": "留言 ({count})",
-      "close": "關閉"
+      "commentsTab": "留言 ({count})"
     },
     "comments": {
       "loadError": "無法載入留言",
@@ -311,8 +424,6 @@
       "deleteTitle": "刪除留言",
       "deleteBody": "要刪除此留言嗎？此操作無法復原。",
       "deleteConfirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "deleted": "留言已刪除",
       "deleteError": "無法刪除留言"
     }
@@ -322,8 +433,6 @@
     "loading": "正在載入活動",
     "loadError": "無法載入活動",
     "save": "儲存變更",
-    "cancel": "取消",
-    "close": "關閉",
     "name": "名稱",
     "nameRequired": "請輸入活動名稱",
     "type": "活動類型",
@@ -331,6 +440,8 @@
     "privateNotes": "私人備註",
     "visibility": "可見性",
     "isHidden": "對所有人隱藏此活動",
+    "excludedFromThresholds": "不用於閾值",
+    "excludedFromThresholdsHint": "不會根據此活動偵測任何閾值，例如最大心率或 FTP。它仍會計入你的總計和訓練負荷。",
     "privacyTitle": "對他人隱藏",
     "hideStartTime": "隱藏開始時間",
     "hideLocation": "隱藏地點",
@@ -342,18 +453,86 @@
     "hideSpeed": "隱藏速度",
     "hidePace": "隱藏配速",
     "hideLaps": "隱藏分圈",
-    "hideWorkoutSetsSteps": "隱藏訓練組數與動作",
+    "hideWorkoutSetsSteps": "隱藏訓練組數、動作與攀爬紀錄",
     "hideGear": "隱藏裝備",
+    "hidePhotos": "隱藏照片",
     "hideCalories": "隱藏卡路里",
     "success": "活動已更新",
     "error": "無法更新活動",
     "staleError": "編輯期間，此活動已在別處被修改。您的變更未儲存。請重新開啟以查看目前版本。",
     "legPrivacyNote": "隱私在多項運動活動上設定，並適用於每個分段。",
-    "multisportPrivacyNote": "隱私適用於此活動的每個分段。"
+    "multisportPrivacyNote": "隱私適用於此活動的每個分段。",
+    "measuredHint": "此活動是手動輸入的，因此您也可以修改錄製本應測得的資料。",
+    "measuredByRecording": "此後已有錄製資料測得此活動，因此其距離、時間、爬升高度和卡路里無法再編輯。活動已重新整理。"
+  },
+  "create": {
+    "title": "手動新增活動",
+    "loading": "正在準備表單",
+    "submit": "新增活動",
+    "success": "活動已新增",
+    "error": "無法新增活動",
+    "invalid": "伺服器拒絕了其中一個值。請檢查後再試一次。",
+    "visibilityDefault": "我的隱私預設值",
+    "useDefaultGear": "使用此運動的預設裝備"
+  },
+  "ratings": {
+    "title": "感受如何",
+    "rpe": "主觀用力程度（RPE）",
+    "feeling": "感受",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "未設定",
+    "rpeLevels": {
+      "veryEasy": "非常輕鬆",
+      "easy": "輕鬆",
+      "moderate": "適中",
+      "somewhatHard": "有點吃力",
+      "hard": "吃力",
+      "veryHard": "非常吃力",
+      "maximal": "極限"
+    },
+    "feelingLevels": {
+      "veryWeak": "非常弱",
+      "weak": "弱",
+      "normal": "正常",
+      "strong": "強",
+      "veryStrong": "非常強"
+    }
+  },
+  "measured": {
+    "start": "開始",
+    "startDate": "開始日期",
+    "startTime": "開始時間",
+    "timeZoneHint": "時間為 {timeZone} 時區",
+    "duration": "時長",
+    "hours": "小時",
+    "minutes": "分鐘",
+    "seconds": "秒",
+    "hoursShort": "小時",
+    "minutesShort": "分",
+    "secondsShort": "秒",
+    "distance": "距離（{unit}）",
+    "elevation": "爬升高度（{unit}）",
+    "calories": "卡路里（{unit}）",
+    "sameEffort": "此時間與您在相容運動中已有的活動重疊。",
+    "sameEffortLink": "檢視該活動",
+    "error": {
+      "startRequired": "請輸入活動開始的日期和時間",
+      "startInvalid": "該日期和時間在此時區不存在，因為屆時時鐘會調整",
+      "durationRequired": "請輸入活動持續了多久",
+      "durationInvalid": "請輸入整數的小時、分鐘和秒",
+      "durationTooLong": "一項活動最長可持續一週",
+      "distanceInvalid": "請輸入大於或等於零的距離",
+      "elevationInvalid": "請輸入大於或等於零的爬升高度",
+      "caloriesInvalid": "請輸入大於或等於零的整數卡路里",
+      "cannotClear": "此值可以修改，但不能刪除"
+    }
   },
   "alerts": {
-    "hidden": "此活動已隱藏，只有您能看見。",
-    "privacy": "部分詳情對其他人隱藏。"
+    "hidden": "此活動已隱藏，只有您能看見，且不計入您的目標、統計、訓練負荷或個人紀錄。",
+    "privacy": "部分詳情對其他人隱藏。",
+    "detailDays": "僅提供最近 {count} 天的詳情",
+    "detailUnavailable": "此活動的詳情無法使用"
   },
   "multisport": {
     "switcher": "在分段之間切換",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "無法載入此活動",
-    "description": "載入活動時發生錯誤。請再試一次。",
-    "retry": "再試一次"
+    "description": "載入活動時發生錯誤。請再試一次。"
   },
   "notFound": {
     "title": "活動不存在",
@@ -422,6 +600,61 @@
     "inlineSkating": "直排輪",
     "hiit": "HIIT",
     "jumpRope": "跳繩",
-    "multisport": "多項運動"
+    "multisport": "多項運動",
+    "rockClimbing": "攀岩",
+    "indoorClimbing": "室內攀岩",
+    "bouldering": "抱石",
+    "mountaineering": "登山",
+    "kitesurf": "風箏衝浪"
+  },
+  "globalMap": {
+    "title": "全域地圖",
+    "subtitle": "依週、月或年瀏覽您的活動軌跡。",
+    "label": "您的活動軌跡地圖",
+    "keyboardHint": "使用方向鍵移動地圖，使用加號和減號縮放。按 Enter 列出地圖中心的活動。",
+    "recenter": "縮放地圖以顯示所有軌跡",
+    "cluster": "此處有 {count} 筆活動",
+    "periodSize": "分組方式",
+    "periodSizes": {
+      "all": "全部",
+      "week": "週",
+      "month": "月",
+      "year": "年"
+    },
+    "period": "週期",
+    "previous": "上一個有活動的週期",
+    "next": "下一個有活動的週期",
+    "allTime": "全部時間",
+    "weekRange": "{start} – {end}",
+    "hint": "點擊軌跡以列出其活動。氣泡會統計在此縮放層級下太小而無法顯示的活動：點擊氣泡即可放大。",
+    "error": "無法載入您的軌跡。",
+    "refreshError": "無法重新整理您的軌跡。地圖顯示的是上次讀取時的軌跡。",
+    "empty": {
+      "title": "尚無軌跡",
+      "description": "以 GPS 記錄的活動會顯示在此地圖上。"
+    },
+    "legend": {
+      "label": "依運動統計的活動",
+      "running": "跑步",
+      "cycling": "騎乘",
+      "swimming": "游泳",
+      "hiking": "步行與健行",
+      "multisport": "多項運動",
+      "other": "其他"
+    },
+    "panel": {
+      "label": "地圖詳細資料",
+      "show": "顯示",
+      "activities": "活動",
+      "journeys": "旅程",
+      "noJourneys": "此週期內沒有旅程。旅程是橫跨數天的兩筆或更多活動，每筆活動都從上一筆結束的地方開始。",
+      "selection": "已選活動",
+      "selected": "已選 {count} 筆",
+      "clear": "清除選取",
+      "journey": "旅程",
+      "journeyActivities": "{count} 筆活動",
+      "journeyDates": "{start} – {end}",
+      "showMore": "顯示更多"
+    }
   }
 }

@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profil sa nepodarilo načítať",
-    "description": "Pri načítavaní tohto profilu sa niečo pokazilo.",
-    "retry": "Skúsiť znova"
+    "description": "Pri načítavaní tohto profilu sa niečo pokazilo."
   },
   "editProfile": "Upraviť profil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktivity",
+    "records": "Rekordy",
     "following": "Sledované",
     "followers": "Sledovatelia"
   },
   "activitiesError": {
     "title": "Aktivity sa nepodarilo načítať",
-    "description": "Pri načítavaní aktivít sa niečo pokazilo.",
-    "retry": "Skúsiť znova"
+    "description": "Pri načítavaní aktivít sa niečo pokazilo."
   },
   "listError": {
     "title": "Zoznam sa nepodarilo načítať",
-    "description": "Niečo sa pokazilo. Skúste to znova.",
-    "retry": "Skúsiť znova"
+    "description": "Niečo sa pokazilo. Skúste to znova."
   },
   "follow": {
     "follow": "Sledovať",
@@ -40,8 +38,6 @@
     "following": "Sledované",
     "withdraw": "Stiahnuť žiadosť",
     "unfollow": "Prestať sledovať",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "followError": "Žiadosť o sledovanie sa nepodarilo odoslať.",
     "unfollowError": "Žiadosť o sledovanie sa nepodarilo aktualizovať.",
     "confirmCancelTitle": "Stiahnuť žiadosť",
@@ -54,8 +50,6 @@
     "decline": "Odmietnuť",
     "remove": "Odstrániť",
     "unfollow": "Prestať sledovať",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "accepted": "Prijaté",
     "pending": "Čaká",
     "acceptError": "Žiadosť sa nepodarilo prijať.",

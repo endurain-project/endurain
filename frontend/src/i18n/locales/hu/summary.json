@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Nem sikerült betölteni az összegzést",
-    "description": "Valami hiba történt a statisztikáid betöltése közben. Ellenőrizd a kapcsolatot, és próbáld újra.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt a statisztikáid betöltése közben. Ellenőrizd a kapcsolatot, és próbáld újra."
   }
 }

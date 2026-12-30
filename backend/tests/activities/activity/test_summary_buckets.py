@@ -15,6 +15,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.summary_crud as summary_crud
+from tests._factories.activities import make_activity_at, make_multisport
 from tests._factories.users import make_user
 
 _PRIVACY_FLAGS = (
@@ -194,3 +195,64 @@ class TestLifetimeSummary:
         summary = summary_crud.get_lifetime_summary(user_id, db)
 
         assert (summary.activity_count, summary.breakdown, summary.type_breakdown) == (0, [], [])
+
+
+_SUMMARIES = {
+    "weekly": lambda db, user_id, **kw: summary_crud.get_weekly_summary(user_id, date(2026, 7, 29), "monday", db, **kw),
+    "monthly": lambda db, user_id, **kw: summary_crud.get_monthly_summary(
+        user_id, date(2026, 7, 29), "monday", db, **kw
+    ),
+    "yearly": lambda db, user_id, **kw: summary_crud.get_yearly_summary(user_id, 2026, db, **kw),
+    "lifetime": lambda db, user_id, **kw: summary_crud.get_lifetime_summary(user_id, db, **kw),
+}
+
+
+@pytest.mark.parametrize("summarize", _SUMMARIES.values(), ids=_SUMMARIES.keys())
+class TestHiddenActivities:
+    _START = datetime.fromisoformat("2026-07-28T09:00:00Z")
+
+    def test_a_hidden_activity_is_in_no_total_count_or_breakdown(self, db, user_id, summarize):
+        make_activity_at(db, user_id, self._START, distance=1000, elevation_gain=10, calories=100)
+        for activity_type in (activity_constants.ActivityType.RUN, activity_constants.ActivityType.RIDE):
+            make_activity_at(
+                db,
+                user_id,
+                self._START + timedelta(days=1),
+                activity_type=activity_type.stored,
+                distance=5000,
+                elevation_gain=50,
+                calories=500,
+                is_hidden=True,
+            )
+
+        summary = summarize(db, user_id)
+
+        totals = (1000.0, 3600.0, 10.0, 100.0, 1)
+        for entry in (summary, *(period for period in summary.breakdown if period.activity_count)):
+            assert (
+                entry.total_distance,
+                entry.total_duration,
+                entry.total_elevation_gain,
+                entry.total_calories,
+                entry.activity_count,
+            ) == totals
+        assert [(item.activity_type, item.activity_count) for item in summary.type_breakdown] == [
+            (activity_constants.ActivityType.RUN, 1)
+        ]
+
+    def test_a_period_with_only_a_hidden_activity_is_empty(self, db, user_id, summarize):
+        make_activity_at(db, user_id, self._START, is_hidden=True)
+
+        summary = summarize(db, user_id)
+
+        assert (summary.activity_count, summary.total_distance, summary.type_breakdown) == (0, 0.0, [])
+        assert not [period for period in summary.breakdown if period.activity_count or period.total_distance]
+
+    def test_a_hidden_multisport_activity_is_not_in_the_multisport_summary(self, db, user_id, summarize):
+        make_multisport(db, user_id, start=self._START, is_hidden=True)
+
+        everything = summarize(db, user_id)
+        multisport = summarize(db, user_id, activity_type=activity_constants.ActivityType.MULTISPORT)
+
+        assert (everything.activity_count, everything.total_distance, everything.type_breakdown) == (0, 0.0, [])
+        assert (multisport.activity_count, multisport.total_distance, multisport.type_breakdown) == (0, 0.0, [])

@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Planche de windsurf",
     "waterSportsBoard": "Planche de sports nautiques",
+    "treadmill": "Tapis de course",
+    "bikeTrainer": "Home trainer",
     "unknown": "Équipement"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Le surnom doit contenir 250 caractères ou moins",
     "nicknameTaken": "Vous avez déjà un équipement avec ce surnom",
     "componentsOutsideType": "Supprimez d'abord les composants qui ne conviennent pas au nouveau type d'équipement.",
+    "gearTypeInUse": "Des activités ou du matériel par défaut utilisant ce matériel n'acceptent pas le nouveau type, ou ont déjà du matériel de ce type.",
     "gearType": "Type",
     "brand": "Marque",
     "brandTooLong": "La marque doit contenir 250 caractères ou moins",
@@ -47,8 +50,6 @@
     "totalCost": "Coût total",
     "create": "Ajouter l'équipement",
     "save": "Enregistrer les modifications",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "createSuccess": "Équipement ajouté",
     "updateSuccess": "Équipement mis à jour",
     "saveError": "Impossible d'enregistrer l'équipement. Veuillez réessayer."
@@ -59,8 +60,6 @@
     "activities": "{count} activité utilise cet équipement ; elle sera conservée et non attribuée. | {count} activités utilisent cet équipement ; elles seront conservées et non attribuées.",
     "components": "Son composant ({count}) sera supprimé. | Ses {count} composants seront supprimés.",
     "confirm": "Supprimer",
-    "cancel": "Annuler",
-    "close": "Fermer",
     "success": "Équipement supprimé",
     "deleting": "Suppression…",
     "inProgress": "Cet équipement est déjà en cours de suppression.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Impossible de charger les équipements",
-    "description": "Une erreur s'est produite lors du chargement de vos équipements.",
-    "retry": "Réessayer"
+    "description": "Une erreur s'est produite lors du chargement de vos équipements."
   },
   "empty": {
     "title": "Aucun équipement pour l'instant",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "La date de retrait doit être postérieure à la date d'achat.",
       "create": "Ajouter le composant",
       "save": "Enregistrer les modifications",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "createSuccess": "Composant ajouté",
       "updateSuccess": "Composant mis à jour",
       "saveError": "Impossible d'enregistrer le composant. Veuillez réessayer."
@@ -133,8 +129,6 @@
       "title": "Supprimer le composant",
       "body": "Êtes-vous sûr(e) de vouloir supprimer \"{name}\" ? Cette action est irréversible.",
       "confirm": "Supprimer",
-      "cancel": "Annuler",
-      "close": "Fermer",
       "success": "Composant supprimé",
       "error": "Impossible de supprimer le composant. Veuillez réessayer."
     },

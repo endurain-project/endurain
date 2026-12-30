@@ -1,0 +1,18 @@
+{
+  "title": "Kalendár",
+  "subtitle": "Vaše aktivity, tréning a zdravie deň po dni",
+  "today": "Dnes",
+  "week": "Týždeň",
+  "shown": "Zobrazené v každom dni ({count} z {max})",
+  "metric": "Zobrazené v každom dni",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} ďalších",
+  "noActivities": "V tento deň nie sú žiadne aktivity",
+  "locked": "Pre tento deň nie je k dispozícii",
+  "average": "{metric} (priem.)",
+  "metricsError": "Nepodarilo sa načítať: {metrics}",
+  "error": {
+    "title": "Kalendár sa nepodarilo načítať",
+    "description": "Pri načítavaní vašich aktivít sa niečo pokazilo. Môžete to skúsiť znova."
+  }
+}

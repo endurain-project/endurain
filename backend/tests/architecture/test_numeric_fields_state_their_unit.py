@@ -18,7 +18,7 @@ import pydantic
 
 import modules
 
-_PREFIXES = ("modules.gears.", "modules.health.", "modules.activities.")
+_PREFIXES = ("modules.gears.", "modules.health.", "modules.activities.", "modules.training.")
 _NUMERIC = (int, float, Decimal)
 
 #: Names that are identifiers or paging, never a measurement.
@@ -27,7 +27,6 @@ _NOT_MEASURED = {"id", "version", "user_id", "page", "num_records", "total", "ne
 #: ``"<module>.<Model>.<field>"`` of a numeric field with no description, by design. Permanent; the value is
 #: the reason. Identifiers, counts, indexes and codes of the provider's catalogue have no unit.
 _UNDESCRIBED = {
-    "modules.activities.activity_streams.schema.ActivityStreamsBase.stream_type": "the stored code of the stream enum",
     "modules.activities.activity_ingestion.schema.ActivityIngestionJobRead.files_done": "count of files",
     "modules.activities.activity_ingestion.schema.ActivityIngestionJobRead.files_failed": "count of files",
     "modules.activities.activity_ingestion.schema.ActivityIngestionJobRead.files_total": "count of files",

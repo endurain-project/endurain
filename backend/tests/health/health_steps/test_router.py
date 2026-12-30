@@ -81,6 +81,7 @@ class TestList:
             "date": "2025-03-09",
             "steps": 9000,
             "source": "manual",
+            "data_source_id": str(new.data_source_id),
             "version": 1,
             "updated_at": body["items"][0]["updated_at"],
         }

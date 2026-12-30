@@ -54,7 +54,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       <DialogClose
         v-if="showClose"
         :aria-label="closeLabel"
-        class="absolute end-3 top-3 inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+        class="absolute end-1 top-1 inline-flex size-11 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:end-3 lg:top-3 lg:size-8"
       >
         <X class="size-4" />
       </DialogClose>

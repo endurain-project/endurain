@@ -5,6 +5,7 @@ import type { ActivityDto, ActivityLapDto, ActivitySamplesDto } from '@/features
 import { apiFetch } from '@/services/http'
 import { queryKeys } from '@/services/queryKeys'
 import {
+  createManualActivity,
   deleteActivity,
   editActivity,
   fetchActivity,
@@ -27,6 +28,7 @@ import {
   setActivityGear,
   updateUserActivitiesVisibility,
 } from '@/features/activities/services/activities'
+import { makeActivityBestEffortDto, makeActivityRecordDto } from './fixtures/bestEfforts'
 import { activityUuid, userUuid } from './fixtures/activity'
 
 const ACTIVITY_ID = activityUuid(5)
@@ -85,6 +87,12 @@ describe('mapActivity', () => {
     expect(activity.privacy.hideMap).toBe(false)
   })
 
+  it('maps the perceived effort and the feeling, which are null when the server sends none', () => {
+    const rated = mapActivity({ ...activityDto, workout_rpe: 60, workout_feeling: 0 })
+    expect(rated).toMatchObject({ workoutRpe: 60, workoutFeeling: 0 })
+    expect(mapActivity(activityDto)).toMatchObject({ workoutRpe: null, workoutFeeling: null })
+  })
+
   it('maps the embedded media, and defaults it to none', () => {
     const media = [
       {
@@ -92,6 +100,9 @@ describe('mapActivity', () => {
         activity_id: ACTIVITY_ID,
         media_type: 'photo' as const,
         url: `/media/${ACTIVITY_ID}/${activityUuid(9)}?t=abc`,
+        latitude: null,
+        longitude: null,
+        taken_at: null,
       },
     ]
     expect(mapActivity({ ...activityDto, media }).media).toEqual([
@@ -144,16 +155,69 @@ describe('mapActivitySummary', () => {
   })
 
   it('is the base the full mapper builds on', () => {
-    const dto: ActivityDto = { ...activityDto, private_notes: 'secret' }
-    const { privateNotes, ...rest } = mapActivity(dto)
+    const dto: ActivityDto = {
+      ...activityDto,
+      private_notes: 'secret',
+      excluded_from_thresholds: true,
+    }
+    const { privateNotes, excludedFromThresholds, sourceKinds, upload, ...rest } = mapActivity(dto)
 
     expect(privateNotes).toBe('secret')
+    expect(excludedFromThresholds).toBe(true)
+    expect(sourceKinds).toEqual([])
+    expect(upload).toBeNull()
     expect(rest).toEqual(mapActivitySummary(dto))
     expect(mapActivity(activityDto).privateNotes).toBeNull()
+    expect(
+      mapActivity({ ...activityDto, excluded_from_thresholds: null }).excludedFromThresholds,
+    ).toBe(false)
+  })
+
+  it('maps the places the activity took, and none when the response carries none', () => {
+    const records = [
+      makeActivityRecordDto({
+        rank_when_set: 2,
+        start_offset_seconds: 65,
+        end_offset_seconds: 1265,
+        thumbnail_position: { x: 0.25, y: 0.5 },
+      }),
+    ]
+
+    expect(mapActivitySummary({ ...activityDto, records }).personalRecords).toEqual([
+      {
+        recordType: 'run_5k',
+        activityId: activityUuid(1),
+        elapsedSeconds: 1200,
+        distanceMeters: 5000,
+        averagePowerWatts: null,
+        elevationGainMeters: null,
+        rankWhenSet: 2,
+        startOffsetSeconds: 65,
+        endOffsetSeconds: 1265,
+        thumbnailPosition: { x: 0.25, y: 0.5 },
+      },
+    ])
+    expect(mapActivitySummary(activityDto).personalRecords).toEqual([])
+  })
+
+  it('maps the goals the activity completed, and none when the response carries none', () => {
+    const completed_goals = [
+      {
+        interval: 'weekly' as const,
+        activity_type: 'run' as const,
+        goal_type: 'distance' as const,
+      },
+    ]
+
+    expect(mapActivitySummary({ ...activityDto, completed_goals }).completedGoals).toEqual([
+      { interval: 'weekly', activityType: 'run', metric: 'distance' },
+    ])
+    expect(mapActivitySummary(activityDto).completedGoals).toEqual([])
   })
 })
 
 const SAMPLES_DTO: ActivitySamplesDto = {
+  detail_locked: false,
   offsets_ms: [0, 1000, 3000],
   latitude: [38.7, null, 38.8],
   longitude: [-9.1, null, -9.2],
@@ -166,6 +230,9 @@ const SAMPLES_DTO: ActivitySamplesDto = {
   temperature: null,
   distance: [0, 3.5, null],
   heart_rate_zones: null,
+  power_zones: null,
+  pace_zones: null,
+  decoupling_percent: null,
 }
 
 describe('mapActivityStreams', () => {
@@ -183,6 +250,9 @@ describe('mapActivityStreams', () => {
       temperature: null,
       distance: [0, 3.5, null],
       hrZones: null,
+      powerZones: null,
+      paceZones: null,
+      decouplingPercent: null,
     })
   })
 
@@ -190,26 +260,68 @@ describe('mapActivityStreams', () => {
     const streams = mapActivityStreams({
       ...SAMPLES_DTO,
       heart_rate_zones: {
-        zone_1: { percent: 25, hr: '< 100', time_seconds: 900 },
-        zone_2: { percent: 30, hr: '100 - 129', time_seconds: 1200 },
-        zone_3: { percent: 25, hr: '130 - 149', time_seconds: 900 },
-        zone_4: { percent: 15, hr: '150 - 169', time_seconds: 540 },
-        zone_5: { percent: 5, hr: '>= 170', time_seconds: 180 },
+        method: 'percent_max_hr',
+        zones: [
+          { zone: 1, low: null, high: 100, percent: 25, time_seconds: 900 },
+          { zone: 2, low: 100, high: 130, percent: 30, time_seconds: 1200 },
+          { zone: 3, low: 130, high: 150, percent: 25, time_seconds: 900 },
+          { zone: 4, low: 150, high: 170, percent: 15, time_seconds: 540 },
+          { zone: 5, low: 170, high: null, percent: 5, time_seconds: 180 },
+        ],
       },
     })
     expect(streams.hrZones).toHaveLength(5)
     expect(streams.hrZones?.[0]).toEqual({
       zone: 1,
       percent: 25,
-      hrRange: '< 100',
+      low: null,
+      high: 100,
       timeSeconds: 900,
     })
     expect(streams.hrZones?.[4]).toEqual({
       zone: 5,
       percent: 5,
-      hrRange: '>= 170',
+      low: 170,
+      high: null,
       timeSeconds: 180,
     })
+    expect(streams.powerZones).toBeNull()
+    expect(streams.paceZones).toBeNull()
+  })
+
+  it('carries the decoupling', () => {
+    expect(mapActivityStreams({ ...SAMPLES_DTO, decoupling_percent: 4.76 }).decouplingPercent).toBe(
+      4.76,
+    )
+  })
+
+  it('decodes the power_zones and pace_zones blocks the same way', () => {
+    const streams = mapActivityStreams({
+      ...SAMPLES_DTO,
+      power_zones: {
+        method: 'percent_ftp',
+        zones: [
+          { zone: 1, low: null, high: 140, percent: 60, time_seconds: 600 },
+          { zone: 2, low: 140, high: null, percent: 40, time_seconds: 400 },
+        ],
+      },
+      pace_zones: {
+        method: 'percent_threshold_pace',
+        zones: [
+          { zone: 1, low: null, high: 2.5, percent: 70, time_seconds: 700 },
+          { zone: 2, low: 2.5, high: null, percent: 30, time_seconds: 300 },
+        ],
+      },
+    })
+    expect(streams.powerZones).toEqual([
+      { zone: 1, percent: 60, low: null, high: 140, timeSeconds: 600 },
+      { zone: 2, percent: 40, low: 140, high: null, timeSeconds: 400 },
+    ])
+    expect(streams.paceZones).toEqual([
+      { zone: 1, percent: 70, low: null, high: 2.5, timeSeconds: 700 },
+      { zone: 2, percent: 30, low: 2.5, high: null, timeSeconds: 300 },
+    ])
+    expect(streams.hrZones).toBeNull()
   })
 })
 
@@ -260,8 +372,11 @@ describe('fetchActivity', () => {
 describe('fetchActivityDetail', () => {
   const lapDto = { id: activityUuid(1), total_distance: 1000 }
   const setDto = { id: activityUuid(2), duration: 30, set_type: 1 }
+  const lengthDto = { id: activityUuid(4), number: 1, strokes: 14, swim_stroke: 'freestyle' }
+  const climbDto = { id: activityUuid(3), grade: 'V5' }
   const stepDto = { duration_type: 1, message_index: 0 }
   const page = (items: unknown[], next: number | null = null) => ({
+    detail_locked: false,
     items,
     total: items.length,
     page: 1,
@@ -272,9 +387,12 @@ describe('fetchActivityDetail', () => {
     activity: activityDto,
     laps: page([lapDto]),
     sets: page([setDto]),
+    lengths: page([lengthDto]),
+    climbs: page([climbDto]),
     workout_steps: page([stepDto]),
     legs: page([]),
     owner: null,
+    detail_locked: false,
   }
 
   it('maps the owner the public detail carries, and keeps a hidden one null', async () => {
@@ -300,6 +418,40 @@ describe('fetchActivityDetail', () => {
     expect(withoutFile?.originalFileFormat).toBeNull()
   })
 
+  it('maps whether the detail is locked, with the days only where the response carries them', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      detail_locked: true,
+      detail_days: 45,
+    })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...detailDto, detail_locked: true })
+
+    const own = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const shared = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
+
+    expect(own?.detailLock).toMatchObject({ locked: true, days: 45 })
+    expect(shared?.detailLock).toMatchObject({ locked: true, days: null })
+  })
+
+  it.each([
+    ['laps', { laps: true, workout: false, climbs: false }],
+    ['lengths', { laps: false, lengths: true, workout: false, climbs: false }],
+    ['sets', { laps: false, lengths: false, workout: true, climbs: false }],
+    ['workout_steps', { laps: false, workout: true, climbs: false }],
+    ['climbs', { laps: false, workout: false, climbs: true }],
+    ['best_efforts', { laps: false, workout: false, climbs: false, bestEfforts: true }],
+  ])('maps which table is left out when the %s are locked', async (collection, tables) => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      detail_locked: true,
+      [collection]: { ...page([]), detail_locked: true },
+    })
+
+    const detail = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+
+    expect(detail?.detailLock).toMatchObject({ locked: true, ...tables })
+  })
+
   it('reads the activity and its collections in one request', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(detailDto)
 
@@ -313,6 +465,17 @@ describe('fetchActivityDetail', () => {
     expect(detail?.laps).toHaveLength(1)
     expect(detail?.laps?.[0]).toMatchObject({ id: activityUuid(1), totalDistance: 1000 })
     expect(detail?.sets?.[0]).toMatchObject({ id: activityUuid(2), duration: 30 })
+    expect(detail?.lengths).toEqual([
+      {
+        id: activityUuid(4),
+        number: 1,
+        lapNumber: null,
+        duration: null,
+        strokes: 14,
+        swimStroke: 'freestyle',
+      },
+    ])
+    expect(detail?.climbs?.[0]).toMatchObject({ id: activityUuid(3), grade: 'V5' })
     expect(detail?.workoutSteps?.[0]).toMatchObject({ messageIndex: 0 })
   })
 
@@ -352,6 +515,25 @@ describe('fetchActivityDetail', () => {
     expect(incomplete?.legs).toBeNull()
   })
 
+  it('maps the best efforts the signed-in detail carries, and none from the public one', async () => {
+    const best_efforts = page([makeActivityBestEffortDto()])
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...detailDto, best_efforts })
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...detailDto,
+      best_efforts: page([makeActivityBestEffortDto()], 2),
+    })
+    vi.mocked(apiFetch).mockResolvedValueOnce(detailDto)
+
+    const own = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const incomplete = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const shared = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
+
+    expect(own?.bestEfforts?.[0]).toMatchObject({ recordType: 'run_5k', elapsedSeconds: 1200 })
+    expect(incomplete?.bestEfforts).toBeNull()
+    expect(shared?.bestEfforts).toBeNull()
+    expect(shared?.detailLock.bestEfforts).toBe(false)
+  })
+
   it('returns null on a 404/422 response', async () => {
     const { HttpError } = await import('@/services/http')
     vi.mocked(apiFetch).mockRejectedValueOnce(
@@ -386,17 +568,32 @@ describe('fetchUserWeekActivities', () => {
       num_records: 200,
       next: null,
     })
-    const result = await fetchUserWeekActivities(userUuid(7), 3, 'monday')
+    const result = await fetchUserWeekActivities(userUuid(7), 3, 'monday', 1)
     expect(apiFetch).toHaveBeenCalledWith(
       expect.stringMatching(
         new RegExp(
-          `^/users/${userUuid(7)}/activities\\?start_date=\\d{4}-\\d{2}-\\d{2}&end_date=\\d{4}-\\d{2}-\\d{2}&num_records=200$`,
+          `^/users/${userUuid(7)}/activities\\?start_date=\\d{4}-\\d{2}-\\d{2}&end_date=\\d{4}-\\d{2}-\\d{2}&page_number=1&num_records=200$`,
         ),
       ),
       expect.objectContaining({ signal: undefined }),
     )
-    expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe(ACTIVITY_ID)
+    expect(result.items).toHaveLength(1)
+    expect(result.items[0]?.id).toBe(ACTIVITY_ID)
+    expect(result.nextPage).toBeNull()
+  })
+
+  it('asks for a further page by its number and names the one after it', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [activityDto],
+      total: 601,
+      page: 2,
+      num_records: 200,
+      next: 3,
+    })
+    const result = await fetchUserWeekActivities(userUuid(7), 51, 'monday', 2)
+    const url = vi.mocked(apiFetch).mock.calls[0]?.[0] as string
+    expect(new URLSearchParams(url.split('?')[1]).get('page_number')).toBe('2')
+    expect(result.nextPage).toBe(3)
   })
 
   describe('with a fixed date', () => {
@@ -416,13 +613,13 @@ describe('fetchUserWeekActivities', () => {
     }
 
     it("starts the week on the viewer's first day of the week", async () => {
-      await fetchUserWeekActivities(userUuid(7), 0, 'sunday')
+      await fetchUserWeekActivities(userUuid(7), 0, 'sunday', 1)
       expect(requestedParams().get('start_date')).toBe('2026-11-01')
       expect(requestedParams().get('end_date')).toBe('2026-11-07')
     })
 
     it('leaves the oldest bucket open-ended, ending before week 50 starts', async () => {
-      await fetchUserWeekActivities(userUuid(7), 51, 'monday')
+      await fetchUserWeekActivities(userUuid(7), 51, 'monday', 1)
       // Week 50 starts 2025-11-17 (a Monday), so the bucket ends the day before.
       expect(requestedParams().has('start_date')).toBe(false)
       expect(requestedParams().get('end_date')).toBe('2025-11-16')
@@ -437,7 +634,10 @@ describe('fetchUserWeekActivities', () => {
       num_records: 200,
       next: null,
     })
-    await expect(fetchUserWeekActivities(userUuid(7), 0, 'monday')).resolves.toEqual([])
+    await expect(fetchUserWeekActivities(userUuid(7), 0, 'monday', 1)).resolves.toEqual({
+      items: [],
+      nextPage: null,
+    })
   })
 })
 
@@ -550,41 +750,40 @@ describe('fetchActivityLegs', () => {
 })
 
 describe('setActivityGear', () => {
-  it('sends the required edit fields plus the gear id and maps the result', async () => {
+  it('sends the gear ids alone and maps the result', async () => {
+    const gearIds = ['00000000-0000-4000-8000-000000000042', '00000000-0000-4000-8000-000000000043']
     const activity = mapActivity(activityDto)
-    vi.mocked(apiFetch).mockResolvedValueOnce({
-      ...activityDto,
-      gear_id: '00000000-0000-4000-8000-000000000042',
-    })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_ids: gearIds })
 
-    const updated = await setActivityGear(activity, '00000000-0000-4000-8000-000000000042')
+    const updated = await setActivityGear(activity, gearIds)
 
     expect(apiFetch).toHaveBeenCalledWith(`/activities/${ACTIVITY_ID}`, {
       method: 'PATCH',
-      body: JSON.stringify({ gear_id: '00000000-0000-4000-8000-000000000042' }),
+      body: JSON.stringify({ gear_ids: gearIds }),
       headers: { 'If-Match': '"3"' },
     })
-    expect(updated.gearId).toBe('00000000-0000-4000-8000-000000000042')
+    expect(updated.gearIds).toEqual(gearIds)
   })
 
-  it('clears the association when the gear id is null', async () => {
+  it('clears every association with an empty list', async () => {
     const activity = mapActivity(activityDto)
-    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_id: null })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_ids: [] })
 
-    await setActivityGear(activity, null)
+    const updated = await setActivityGear(activity, [])
 
     expect(apiFetch).toHaveBeenCalledWith(`/activities/${ACTIVITY_ID}`, {
       method: 'PATCH',
-      body: JSON.stringify({ gear_id: null }),
+      body: JSON.stringify({ gear_ids: [] }),
       headers: { 'If-Match': '"3"' },
     })
+    expect(updated.gearIds).toEqual([])
   })
 
   it('sends a version no stored row has when the copy carries none, so the backend refuses it', async () => {
     const activity = mapActivity({ ...activityDto, version: null })
     vi.mocked(apiFetch).mockResolvedValueOnce(activityDto)
 
-    await setActivityGear(activity, '00000000-0000-4000-8000-000000000042')
+    await setActivityGear(activity, ['00000000-0000-4000-8000-000000000042'])
 
     expect(vi.mocked(apiFetch).mock.lastCall?.[1]?.headers).toEqual({ 'If-Match': '"0"' })
   })
@@ -672,6 +871,7 @@ describe('editActivity', () => {
         privateNotes: 'note',
         visibility: 'private',
         isHidden: true,
+        excludedFromThresholds: true,
         hideStartTime: false,
         hideLocation: false,
         hideMap: true,
@@ -684,6 +884,7 @@ describe('editActivity', () => {
         hideLaps: false,
         hideWorkoutSetsSteps: false,
         hideGear: false,
+        hidePhotos: false,
         hideCalories: true,
       },
       3,
@@ -699,6 +900,7 @@ describe('editActivity', () => {
         private_notes: 'note',
         visibility: 'private',
         is_hidden: true,
+        excluded_from_thresholds: true,
         hide_start_time: false,
         hide_location: false,
         hide_map: true,
@@ -711,10 +913,24 @@ describe('editActivity', () => {
         hide_laps: false,
         hide_workout_sets_steps: false,
         hide_gear: false,
+        hide_photos: false,
         hide_calories: true,
       }),
     })
     expect(updated.name).toBe('Evening run')
+  })
+
+  it('sends a rating as a number, null to clear it, and leaves it out when undefined', async () => {
+    vi.mocked(apiFetch).mockResolvedValue(activityDto)
+    const base = { name: 'Run', description: 'd', privateNotes: '' }
+
+    await editActivity(ACTIVITY_ID, { ...base, workoutRpe: 60, workoutFeeling: null }, 3)
+    await editActivity(ACTIVITY_ID, { ...base, workoutRpe: undefined }, 3)
+
+    const bodies = vi.mocked(apiFetch).mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
+    expect(bodies[0]).toMatchObject({ workout_rpe: 60, workout_feeling: null })
+    expect(bodies[1]).not.toHaveProperty('workout_rpe')
+    expect(bodies[1]).not.toHaveProperty('workout_feeling')
   })
 
   it('leaves out the type and the privacy fields an edit does not carry', async () => {
@@ -935,7 +1151,7 @@ describe('local-calendar period anchoring', () => {
     try {
       vi.setSystemTime(new Date('2026-01-05T13:30:00Z'))
       vi.mocked(apiFetch).mockResolvedValueOnce([])
-      await fetchUserWeekActivities(userUuid(7), 0, 'monday')
+      await fetchUserWeekActivities(userUuid(7), 0, 'monday', 1)
 
       const url = vi.mocked(apiFetch).mock.calls[0]?.[0] as string
       const params = new URLSearchParams(url.split('?')[1])
@@ -989,6 +1205,7 @@ describe('conditional activity writes', () => {
         hideLaps: false,
         hideWorkoutSetsSteps: false,
         hideGear: false,
+        hidePhotos: false,
         hideCalories: false,
       },
       7,
@@ -1062,5 +1279,86 @@ describe('refetchActivityFileFromGarmin', () => {
 
     await expect(refetchActivityFileFromGarmin(ACTIVITY_ID)).rejects.toThrow(/failed/)
     expect(apiFetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('createManualActivity', () => {
+  const input = {
+    name: 'Pool swim',
+    activityType: 'lap_swimming',
+    startTime: '2026-06-01T07:30:00+01:00',
+    timezone: 'Europe/Lisbon',
+    durationSeconds: 2700,
+    distance: 1500,
+    elevationGain: null,
+    calories: null,
+    workoutRpe: null,
+    workoutFeeling: null,
+    description: '',
+    privateNotes: '   ',
+    visibility: null,
+    gearIds: null,
+  } as const
+
+  it('posts the entry as an idempotent request, leaving out what was left empty', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...activityDto,
+      sources: [{ kind: 'manual', channel: 'manual', received_at: '2026-06-01T08:00:00Z' }],
+    })
+
+    const created = await createManualActivity(input)
+
+    expect(apiFetch).toHaveBeenCalledWith('/activities', {
+      method: 'POST',
+      idempotent: true,
+      body: JSON.stringify({
+        name: 'Pool swim',
+        activity_type: 'lap_swimming',
+        start_time: '2026-06-01T07:30:00+01:00',
+        timezone: 'Europe/Lisbon',
+        duration_seconds: 2700,
+        distance: 1500,
+      }),
+    })
+    expect(created.id).toBe(ACTIVITY_ID)
+    expect(created.sourceKinds).toEqual(['manual'])
+  })
+
+  it('sends every value the athlete entered, `[]` for no gear included', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(activityDto)
+
+    await createManualActivity({
+      ...input,
+      elevationGain: 12,
+      calories: 400,
+      workoutRpe: 60,
+      workoutFeeling: 0,
+      description: 'Easy',
+      privateNotes: 'Sore shoulder',
+      visibility: 'private',
+      gearIds: [],
+    })
+
+    const [, init] = vi.mocked(apiFetch).mock.calls[0] as [string, { body: string }]
+    expect(JSON.parse(init.body)).toEqual({
+      name: 'Pool swim',
+      activity_type: 'lap_swimming',
+      start_time: '2026-06-01T07:30:00+01:00',
+      timezone: 'Europe/Lisbon',
+      duration_seconds: 2700,
+      distance: 1500,
+      elevation_gain: 12,
+      calories: 400,
+      workout_rpe: 60,
+      workout_feeling: 0,
+      description: 'Easy',
+      private_notes: 'Sore shoulder',
+      visibility: 'private',
+      gear_ids: [],
+    })
+  })
+
+  it('maps no sources to an empty list', async () => {
+    expect(mapActivity(activityDto).sourceKinds).toEqual([])
   })
 })

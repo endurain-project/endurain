@@ -8,8 +8,6 @@
   "dismiss": "Odrzuć powiadomienie",
   "dismissError": "Nie udało się odrzucić powiadomienia. Spróbuj ponownie.",
   "seeAll": "Zobacz wszystkie",
-  "loadMore": "Wczytaj więcej",
-  "loading": "Ładowanie…",
   "badge": "{count} nieprzeczytane powiadomienie | {count} nieprzeczytane powiadomienia | {count} nieprzeczytanych powiadomień",
   "empty": {
     "title": "Wszystko na bieżąco",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Nie udało się wczytać powiadomień",
-    "description": "Coś poszło nie tak podczas wczytywania powiadomień.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak podczas wczytywania powiadomień."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Nowy komentarz",
       "body": "{name} ({'@'}{username}) skomentował(a) Twoją aktywność."
     },
+    "personalRecord": {
+      "title": "Nowy rekord życiowy",
+      "body": "Twój najlepszy wynik do tej pory: {record}",
+      "bodyMore": "Twój najlepszy wynik do tej pory: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nowa prośba o obserwowanie",
       "body": "{name} ({'@'}{username}) chce Cię obserwować."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect wymaga uwagi",
-      "body": "Twoja sesja Garmin Connect wygasła. Połącz ją ponownie, aby kontynuować synchronizację."
+      "body": "Twoja sesja Garmin Connect wygasła. Połącz ją ponownie, aby kontynuować synchronizację.",
+      "bodyApiKey": "Twój osobisty klucz API do Garmin Connect wygasł lub został usunięty. Utwórz nowy klucz i połącz ponownie."
     },
     "stravaTokenExpired": {
       "title": "Strava wymaga uwagi",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Hasło zostało zresetowane",
-        "body": "Twoje hasło zostało zresetowane za pomocą linku do resetowania. Jeśli to nie Ty, zresetuj hasło ponownie i sprawdź ustawienia zabezpieczeń. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Twoje hasło zostało zresetowane za pomocą linku do resetowania. Jeśli to nie Ty, zresetuj hasło ponownie i sprawdź ustawienia zabezpieczeń. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Twoje hasło zostało zresetowane za pomocą linku do resetowania. Jeśli to nie Ty, zresetuj hasło ponownie i sprawdź ustawienia zabezpieczeń. Any API keys were revoked and any pending email change was cancelled. Dostawcy logowania połączeni z kontem zostali usunięci. Można ich ponownie połączyć w Ustawienia → Bezpieczeństwo."
       },
       "passwordSetByAdmin": {
         "title": "Hasło ustawione przez administratora",
-        "body": "Administrator ustawił nowe hasło dla Twojego konta. Jeśli się tego nie spodziewasz, skontaktuj się z administratorem. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administrator ustawił nowe hasło dla Twojego konta. Jeśli się tego nie spodziewasz, skontaktuj się z administratorem. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administrator ustawił nowe hasło dla Twojego konta. Jeśli się tego nie spodziewasz, skontaktuj się z administratorem. Any API keys were revoked and any pending email change was cancelled. Dostawcy logowania połączeni z kontem zostali usunięci. Można ich ponownie połączyć w Ustawienia → Bezpieczeństwo."
       },
       "mfaEnabled": {
         "title": "Włączono uwierzytelnianie dwuskładnikowe",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Powiadomienie",
       "body": "Masz nowe powiadomienie."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktywności pobrane",
+        "body": "Aktywności z {provider} od {start} do {end} zostały pobrane."
+      },
+      "activitiesFailed": {
+        "title": "Nie udało się pobrać aktywności",
+        "body": "Nie udało się pobrać aktywności z {provider} od {start} do {end}."
+      },
+      "healthSucceeded": {
+        "title": "Dane zdrowotne pobrane",
+        "body": "Dane zdrowotne z {provider} od {start} do {end} zostały pobrane."
+      },
+      "healthFailed": {
+        "title": "Nie udało się pobrać danych zdrowotnych",
+        "body": "Nie udało się pobrać danych zdrowotnych z {provider} od {start} do {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import zakończony",
+        "body": "Zaimportowane pliki: {imported}. Już obecne: {skipped}. Nieudane: {failed}."
+      },
+      "failed": {
+        "title": "Import nie powiódł się"
+      }
     }
   }
 }

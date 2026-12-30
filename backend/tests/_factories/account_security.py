@@ -16,6 +16,7 @@ import modules.auth.access_tokens.integration_service as access_tokens_integrati
 import modules.auth.account_security.subscribers as account_security_subscribers
 import modules.auth.authentication.service as authentication_service
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.identity_providers.crud as identity_providers_crud
@@ -62,6 +63,7 @@ def sign_in_from_device(app: FastAPI, db: Session, user: users_schema.UserRead, 
         mfa=False,
         security_generation=security_generation_integration.current_generation(user.id, db),
         device_hash=core_hashing.sha256_hex(device_id),
+        client_app=auth_contracts.ClientApp(),
     )
     assert outcome.refresh_cookie is not None
     headers = {

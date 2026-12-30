@@ -6,10 +6,11 @@ or guessed it fetch another athlete's photos.
 
 The blob is reachable only through the token-gated route in
 :mod:`modules.activities.activity_media.public_router`, and the capability is the
-signed ``t`` token minted here. Media is owner-only (the list endpoint returns
-nothing for an activity the caller does not own), so only the owner is ever
-handed a token, and the server ``SECRET_KEY`` is what stops anyone else forging
-one.
+signed ``t`` token minted here. The list endpoints return nothing for an activity
+the caller may not read or that hides its photos from them, so only a viewer who
+may see a photo is ever handed a token, and the server ``SECRET_KEY`` is what
+stops anyone else forging one. A URL handed out before the photos were hidden
+works until its token expires.
 
 The token binds ``media_id`` alone; the route additionally checks the row belongs
 to the ``activity_id`` in the path, so a URL cannot be replayed against another

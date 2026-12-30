@@ -49,6 +49,7 @@ const editInput: ActivityEditInput = {
   hideLaps: false,
   hideWorkoutSetsSteps: false,
   hideGear: false,
+  hidePhotos: false,
   hideCalories: false,
 }
 
@@ -67,6 +68,8 @@ const UNAFFECTED_ACTIVITY_KEYS = {
   laps: queryKeys.activities.laps(ACTIVITY_ID),
   workoutSteps: queryKeys.activities.workoutSteps(ACTIVITY_ID),
   sets: queryKeys.activities.sets(ACTIVITY_ID),
+  lengths: queryKeys.activities.lengths(ACTIVITY_ID),
+  climbs: queryKeys.activities.climbs(ACTIVITY_ID),
   media: queryKeys.activities.media(ACTIVITY_ID),
   otherDetail: queryKeys.activities.detail(activityUuid(99)),
   owner: queryKeys.activities.owner(userUuid(5)),
@@ -244,11 +247,11 @@ describe('useEditActivityMutation on multisport activities', () => {
 describe('useSetActivityGearMutation', () => {
   it('marks the gear totals stale without refetching the activity sub-resources or gear lists', async () => {
     const queryClient = seededClient()
-    const updated = makeActivity({ id: ACTIVITY_ID, gearId: GEAR_ID, version: 2 })
+    const updated = makeActivity({ id: ACTIVITY_ID, gearIds: [GEAR_ID], version: 2 })
     vi.mocked(setActivityGear).mockResolvedValue(updated)
     const mutation = mountMutation(queryClient, useSetActivityGearMutation)
 
-    await mutation.mutateAsync({ activity: makeActivity({ id: ACTIVITY_ID }), gearId: GEAR_ID })
+    await mutation.mutateAsync({ activity: makeActivity({ id: ACTIVITY_ID }), gearIds: [GEAR_ID] })
     await flushPromises()
 
     expect(invalidatedNames(queryClient, AGGREGATE_KEYS)).toEqual(Object.keys(AGGREGATE_KEYS))
@@ -267,10 +270,10 @@ describe('useSetActivityGearMutation', () => {
       staleTime: Number.POSITIVE_INFINITY,
     })
     const unsubscribe = observer.subscribe(() => undefined)
-    vi.mocked(setActivityGear).mockResolvedValue(makeActivity({ id: ACTIVITY_ID, gearId: null }))
+    vi.mocked(setActivityGear).mockResolvedValue(makeActivity({ id: ACTIVITY_ID, gearIds: [] }))
     const mutation = mountMutation(queryClient, useSetActivityGearMutation)
 
-    await mutation.mutateAsync({ activity: makeActivity({ id: ACTIVITY_ID }), gearId: null })
+    await mutation.mutateAsync({ activity: makeActivity({ id: ACTIVITY_ID }), gearIds: [] })
     await flushPromises()
     unsubscribe()
 

@@ -1,5 +1,9 @@
 {
   "addActivity": "Afegeix activitat",
+  "addActivityMenu": {
+    "upload": "Puja un fitxer",
+    "manual": "Entrada manual"
+  },
   "upload": {
     "uploading": "Pujant…",
     "success": "Activitat pujada correctament",
@@ -24,12 +28,9 @@
     "scopeLabel": "Àmbit del fil",
     "myActivities": "Les meves activitats",
     "following": "Seguint",
-    "loadMore": "Carrega més",
-    "loading": "Carregant…",
     "error": {
       "title": "No s'han pogut carregar les activitats",
-      "description": "S'ha produït un error en carregar el fil.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar el fil."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Vela",
     "snow_shoeing": "Raquetes de neu",
     "inline_skating": "Patinatge en línia",
+    "climbing": "Escalada",
+    "kitesurf": "Kitesurf",
     "other": "Altres"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Sense objectius definits",
       "description": "Defineix objectius a la configuració per fer-ne el seguiment aquí."
+    }
+  },
+  "streak": {
+    "title": "Ratxa setmanal",
+    "current": "Ratxa actual",
+    "weeks": "{count} setmana | {count} setmanes",
+    "personalBest": "Rècord personal",
+    "loadError": "No s'ha pogut carregar la teva ratxa",
+    "day": {
+      "none": "{day}: cap activitat",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activitat, última: {type} | {day}: {count} activitats, última: {type}"
+    },
+    "days": {
+      "met": "Fet per aquesta setmana: {count} dia actiu | Fet per aquesta setmana: {count} dies actius",
+      "progress": "{done} de {target} dia aquesta setmana | {done} de {target} dies aquesta setmana",
+      "atRisk": "Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} dia actiu | Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} dies actius",
+      "weekMet": "Setmana del {date}: {count} dia actiu, objectiu assolit | Setmana del {date}: {count} dies actius, objectiu assolit",
+      "weekMissed": "Setmana del {date}: {count} dia actiu | Setmana del {date}: {count} dies actius"
+    },
+    "activities": {
+      "met": "Fet per aquesta setmana: {count} activitat | Fet per aquesta setmana: {count} activitats",
+      "progress": "{done} de {target} activitat aquesta setmana | {done} de {target} activitats aquesta setmana",
+      "atRisk": "Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} activitat | Per mantenir la ratxa, aquesta setmana encara et cal: {remaining} activitats",
+      "weekMet": "Setmana del {date}: {count} activitat, objectiu assolit | Setmana del {date}: {count} activitats, objectiu assolit",
+      "weekMissed": "Setmana del {date}: {count} activitat | Setmana del {date}: {count} activitats"
+    },
+    "longest": {
+      "none": "Encara no hi ha cap ratxa. Registra una activitat per començar-ne una!",
+      "range": "Ratxa més llarga: {weeks} (setmanes del {start} al {end})"
+    },
+    "history": {
+      "label": "Setmanes recents",
+      "weeksAgo": "fa {count} setmanes"
     }
   }
 }

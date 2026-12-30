@@ -137,7 +137,7 @@ onMounted(() => {
 
       <form v-else class="flex flex-col" novalidate @submit.prevent="submitForm">
         <AppLogo width="40" height="40" class="mx-auto mb-3 size-10" />
-        <h1 class="text-center text-card-heading">
+        <h1 class="text-center text-page-title">
           {{ t('resetPassword.title') }}
         </h1>
         <p class="mt-2 text-center text-body">

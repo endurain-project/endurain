@@ -8,8 +8,6 @@
   "dismiss": "忽略通知",
   "dismissError": "无法忽略该通知，请重试。",
   "seeAll": "查看全部",
-  "loadMore": "加载更多",
-  "loading": "加载中…",
   "badge": "{count} 条未读通知",
   "empty": {
     "title": "您已查看全部通知",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "无法加载通知",
-    "description": "加载通知时出错。",
-    "retry": "重试"
+    "description": "加载通知时出错。"
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "新的评论",
       "body": "{name}（{'@'}{username}）评论了您的活动。"
     },
+    "personalRecord": {
+      "title": "新的个人纪录",
+      "body": "您目前的最佳成绩：{record}",
+      "bodyMore": "您目前的最佳成绩：{record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "新的关注请求",
       "body": "{name}（{'@'}{username}）想要关注您。"
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect 需要处理",
-      "body": "您的 Garmin Connect 会话已过期。请重新连接以继续同步。"
+      "body": "您的 Garmin Connect 会话已过期。请重新连接以继续同步。",
+      "bodyApiKey": "您的 Garmin Connect 个人 API 密钥已过期或已被删除。请创建新密钥并重新关联。"
     },
     "stravaTokenExpired": {
       "title": "Strava 需要处理",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "密码已重置",
-        "body": "您的密码已通过重置链接重置。如果这不是您本人操作，请再次重置密码并检查您的安全设置。 Any API keys were revoked and any pending email change was cancelled."
+        "body": "您的密码已通过重置链接重置。如果这不是您本人操作，请再次重置密码并检查您的安全设置。 Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "您的密码已通过重置链接重置。如果这不是您本人操作，请再次重置密码并检查您的安全设置。 Any API keys were revoked and any pending email change was cancelled. 与该账户关联的登录提供者已被移除。可在 设置 → 安全 中重新关联。"
       },
       "passwordSetByAdmin": {
         "title": "管理员已设置密码",
-        "body": "管理员为您的账户设置了新密码。如果您并不知情，请联系管理员。 Any API keys were revoked and any pending email change was cancelled."
+        "body": "管理员为您的账户设置了新密码。如果您并不知情，请联系管理员。 Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "管理员为您的账户设置了新密码。如果您并不知情，请联系管理员。 Any API keys were revoked and any pending email change was cancelled. 与该账户关联的登录提供者已被移除。可在 设置 → 安全 中重新关联。"
       },
       "mfaEnabled": {
         "title": "双因素认证已开启",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "通知",
       "body": "您有一条新通知。"
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "活动已获取",
+        "body": "已获取 {provider} 在 {start} 至 {end} 的活动。"
+      },
+      "activitiesFailed": {
+        "title": "无法获取活动",
+        "body": "无法获取 {provider} 在 {start} 至 {end} 的活动。"
+      },
+      "healthSucceeded": {
+        "title": "健康数据已获取",
+        "body": "已获取 {provider} 在 {start} 至 {end} 的健康数据。"
+      },
+      "healthFailed": {
+        "title": "无法获取健康数据",
+        "body": "无法获取 {provider} 在 {start} 至 {end} 的健康数据。"
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "导入完成",
+        "body": "已导入文件：{imported}。已存在：{skipped}。失败：{failed}。"
+      },
+      "failed": {
+        "title": "导入失败"
+      }
     }
   }
 }

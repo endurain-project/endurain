@@ -29,7 +29,7 @@ class TestSetPhoto:
         assert (replaced, replaced_again) == (False, True)
         assert photo.photo_path == again.photo_path
         assert photo.photo_path is not None
-        assert storage.list_keys(_AREA, f"{user.id}.") == [f"{user.id}.png"]
+        assert storage.list_keys(_AREA, f"{user.id}.") == [f"{user.id}.webp"]
         assert users_integration.require_user(user.id, db).photo_path == again.photo_path
 
     def test_an_extension_that_is_not_an_image_is_refused_before_the_file_is_read(self, db, storage):

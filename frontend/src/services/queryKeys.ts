@@ -1,4 +1,3 @@
-import type { GearType } from '@/features/gears/types'
 import type { Schemas } from '@/types'
 
 /**
@@ -63,6 +62,14 @@ export const queryKeys = {
      * @returns An aggregated chart-series key for the metric and window.
      */
     chart: (metric: string, interval: string) => ['health', 'chart', metric, interval] as const,
+    /**
+     * @param metric - The charted health metric.
+     * @param startDate - First day of the range (`YYYY-MM-DD`).
+     * @param endDate - Last day of the range (`YYYY-MM-DD`).
+     * @returns A key for the metric's chart series between two dates.
+     */
+    chartRange: (metric: string, startDate: string, endDate: string) =>
+      ['health', 'chart', metric, startDate, endDate] as const,
     /** Broad prefix for every paginated weight-history query. */
     weightLists: () => ['health', 'weight'] as const,
     /**
@@ -70,6 +77,10 @@ export const queryKeys = {
      * @returns A weight-history list key scoped to the given filters.
      */
     weight: (filters: Record<string, unknown> = {}) => ['health', 'weight', filters] as const,
+    /** Every source of the user's health data. */
+    dataSources: () => ['health', 'dataSources'] as const,
+    /** The order the data sources are used in, per metric. */
+    sourcePriorities: () => ['health', 'sourcePriorities'] as const,
     /** Broad prefix for every paginated steps-history query. */
     stepsLists: () => ['health', 'steps'] as const,
     /**
@@ -98,6 +109,11 @@ export const queryKeys = {
      * @returns A resting-heart-rate-history list key scoped to the given filters.
      */
     rhr: (filters: Record<string, unknown> = {}) => ['health', 'rhr', filters] as const,
+    /**
+     * @param filters - Serializable list filters (page, size, interval).
+     * @returns An overnight-HRV-history list key scoped to the given filters.
+     */
+    hrv: (filters: Record<string, unknown> = {}) => ['health', 'hrv', filters] as const,
     /** Broad prefix for every fasting query (history, active session, stats). */
     fastingLists: () => ['health', 'fasting'] as const,
     /**
@@ -161,6 +177,8 @@ export const queryKeys = {
     profileOverviews: () => ['activities', 'profile-overview'] as const,
     /** The profile overview depends on this user's visible activity aggregates. */
     profileOverview: (userId: string) => ['activities', 'profile-overview', userId] as const,
+    /** The viewer's own weekly streak, counted from their activities. */
+    streak: () => ['activities', 'streak'] as const,
     lists: () => ['activities', 'list'] as const,
     /**
      * @param filters - Serializable list filters (paging, type, etc.).
@@ -168,6 +186,8 @@ export const queryKeys = {
      */
     list: (filters: Record<string, unknown> = {}) => ['activities', 'list', filters] as const,
     details: () => ['activities', 'detail'] as const,
+    /** Every simplified track of the viewer's own activities, drawn by the global map. */
+    tracks: () => ['activities', 'tracks'] as const,
     /**
      * @param id - Activity identifier.
      * @returns A detail query key for a single activity.
@@ -197,6 +217,31 @@ export const queryKeys = {
     workoutSteps: (id: string) => ['activities', 'detail', id, 'workout-steps'] as const,
     /** Performed workout sets for one activity. */
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
+    /** Pool lengths for one activity. */
+    lengths: (id: string) => ['activities', 'detail', id, 'lengths'] as const,
+    /** Climbs for one activity. */
+    climbs: (id: string) => ['activities', 'detail', id, 'climbs'] as const,
+    /**
+     * Prefix of every best-effort read. They are kept apart from {@link details}: an edit, a delete or a new activity
+     * can change the records and places of any activity, so a change of activity rows refreshes them all.
+     */
+    bestEfforts: () => ['activities', 'best-efforts'] as const,
+    /** The best efforts of one activity. */
+    activityBestEfforts: (id: string) => ['activities', 'best-efforts', 'activity', id] as const,
+    /**
+     * @param userId - The user whose records they are.
+     * @param sport - The sport.
+     * @returns A key for the records of one sport of a user.
+     */
+    userRecords: (userId: string, sport: Schemas['RecordSport']) =>
+      ['activities', 'best-efforts', 'records', userId, sport] as const,
+    /**
+     * @param userId - The user whose efforts they are.
+     * @param recordType - The record.
+     * @returns A key for a user's efforts for one record, read as an infinite list.
+     */
+    bestEffortHistory: (userId: string, recordType: Schemas['RecordType']) =>
+      ['activities', 'best-efforts', 'history', userId, recordType] as const,
     /** Every activity's media; prefix of {@link media}. */
     allMedia: () => ['activities', 'media'] as const,
     /**
@@ -210,8 +255,12 @@ export const queryKeys = {
     comments: (id: string) => ['activities', 'detail', id, 'comments'] as const,
     /** Mutation key of a like or unlike, so a settling one can tell whether another is still pending. */
     toggleLike: () => ['activities', 'toggle-like'] as const,
+    /** Mutation key of a file upload, so any component can tell whether one is running. */
+    upload: () => ['activities', 'upload'] as const,
     /** The format of one activity's original file, which only its detail read carries. */
     originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
+    /** Whether one activity's streams and files are served, which only its detail read carries. */
+    detailLock: (id: string) => ['activities', 'detail', id, 'detail-lock'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */
     owners: () => ['activities', 'owner'] as const,
     /** The activity's owner user (public or authenticated), keyed by user id. */
@@ -227,8 +276,10 @@ export const queryKeys = {
      * @returns A summary query key scoped to those params.
      */
     summary: (params: Record<string, unknown> = {}) => ['activities', 'summary', params] as const,
+    /** Prefix for every route heatmap, which can depend on whom the caller follows. */
+    heatmaps: () => ['activities', 'heatmap'] as const,
     /**
-     * The caller's route heatmap for one fetch area and filters (the `/heatmap`
+     * The route heatmap for one fetch area and filters (the `/heatmap`
      * view). Under the `activities` prefix so an `all()` invalidation after an
      * upload/delete refetches it.
      *
@@ -317,7 +368,7 @@ export const queryKeys = {
     /** Gears grouped by type for the default-gear selectors (under the gears prefix so gear writes refresh it). */
     typeOptions: () => ['gears', 'type-options'] as const,
     /** Gears of a single type, for the per-activity gear picker. */
-    byType: (gearType: GearType) => ['gears', 'by-type', gearType] as const,
+    byType: (gearType: Schemas['GearType']) => ['gears', 'by-type', gearType] as const,
     /** Broad prefix for every gear-activities query (all gears). */
     activitiesLists: () => ['gears', 'activities'] as const,
     /**
@@ -460,6 +511,36 @@ export const queryKeys = {
      * @returns A query key for the caller's newest job of that kind.
      */
     latest: (kind: Schemas['JobKind']) => ['jobs', 'latest', kind] as const,
+    /** Prefix of the caller's newest job of every kind. */
+    latestOfAnyKind: () => ['jobs', 'latest'] as const,
+    /**
+     * @param kind - What the jobs do.
+     * @returns A query key for the caller's queued and running jobs of that kind.
+     */
+    open: (kind: Schemas['JobKind']) => ['jobs', 'open', kind] as const,
+    /**
+     * @param kind - What the jobs do.
+     * @returns A query key for the caller's jobs of that kind, newest first.
+     */
+    list: (kind: Schemas['JobKind']) => ['jobs', 'list', kind] as const,
+  },
+
+  /** What bulk imports created, and what undoing them would delete. */
+  bulkImports: {
+    /** Broad prefix; invalidating this cascades to every bulk-import query. */
+    all: () => ['bulk-imports'] as const,
+    /**
+     * @param id - The import's job id.
+     * @returns A query key for the summary of one import.
+     */
+    detail: (id: string) => ['bulk-imports', 'detail', id] as const,
+    /**
+     * @param id - The import's job id.
+     * @param filters - The page and its size.
+     * @returns A query key for one page of an import's items.
+     */
+    items: (id: string, filters: Record<string, unknown>) =>
+      ['bulk-imports', 'items', id, filters] as const,
   },
 
   /**
@@ -488,6 +569,10 @@ export const queryKeys = {
     detail: () => ['profile', 'detail'] as const,
     /** The user's per-activity default-gear assignments. */
     defaultGear: () => ['profile', 'default-gear'] as const,
+    /** The limits that apply to the user's account. */
+    limits: () => ['profile', 'limits'] as const,
+    /** What a week needs to keep the user's weekly streak. */
+    streakSettings: () => ['profile', 'streak-settings'] as const,
   },
 
   /**
@@ -505,6 +590,44 @@ export const queryKeys = {
     list: (filters: Record<string, unknown> = {}) => ['goals', 'list', filters] as const,
     /** Per-goal progress for the current interval (home dashboard panel). */
     results: () => ['goals', 'results'] as const,
+  },
+
+  /**
+   * The authenticated user's training thresholds (Training page). `all()` is the broad prefix every threshold
+   * mutation invalidates, so the history and the effective values both refetch.
+   */
+  training: {
+    /** Broad prefix; invalidating this cascades to every training query. */
+    all: () => ['training'] as const,
+    /** Every recorded threshold value. */
+    thresholds: () => ['training', 'thresholds'] as const,
+    /**
+     * The values in force today, with their source.
+     *
+     * @param sport - The sport the values are for; all sports when absent or `null`.
+     */
+    effective: (sport?: string | null) => ['training', 'effective', sport ?? 'all'] as const,
+    /** Every saved zone set. */
+    zoneSets: () => ['training', 'zone-sets'] as const,
+    /**
+     * The zones in force today for a sport.
+     *
+     * @param sport - The sport, `null` for all sports.
+     */
+    zonesEffective: (sport: string | null) =>
+      ['training', 'zones-effective', sport ?? 'all'] as const,
+    /** Broad prefix of the training load queries; an activity change invalidates it. */
+    loads: () => ['training', 'load'] as const,
+    /** The daily fitness, fatigue and form of the window from `start` to `end`, or to the user's today. */
+    loadSeries: (start: string, end: string | null = null) =>
+      ['training', 'load', 'series', start, end] as const,
+    /** The training load of one activity. */
+    activityLoad: (id: string) => ['training', 'load', 'activity', id] as const,
+    /** The training loads of the activities from `startDate` to `endDate`. */
+    activityLoads: (startDate: string, endDate: string) =>
+      ['training', 'load', 'activities', startDate, endDate] as const,
+    /** How the training load is measured. */
+    loadSettings: () => ['training', 'load', 'settings'] as const,
   },
 
   /**

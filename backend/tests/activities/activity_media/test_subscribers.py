@@ -97,8 +97,11 @@ class TestRegistry:
 
         assert list(storage.list_keys(_AREA, f"{activity.id}_")) == []
         assert registry.subscribers_for(activity_events.ACTIVITY_DELETED) == ("activity_media.cleanup",)
-        [net] = media_subscriber_registry.DURABLE_SUBSCRIBER_NETS
-        assert net.subscriber_id == "activity_media.cleanup"
+        assert {net.subscriber_id for net in media_subscriber_registry.DURABLE_SUBSCRIBER_NETS} == {
+            "activity_media.cleanup",
+            "activity_media.webp_enabled",
+            "activity_media.webp_conversion",
+        }
 
 
 class TestDurableHandler:

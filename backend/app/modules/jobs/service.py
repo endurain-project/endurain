@@ -23,13 +23,15 @@ import modules.activities.activity.bulk_edit_constants as bulk_edit_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
-import modules.garmin.constants as garmin_constants
-import modules.garmin.integration_service as garmin_integration
 import modules.gears.gear.constants as gears_constants
 import modules.gears.gear.integration_service as gears_integration
+import modules.health.health_ingestion.constants as health_ingestion_constants
+import modules.health.health_ingestion.integration_service as health_ingestion_integration
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.garmin.integration_service as garmin_integration
+import modules.integrations.strava.constants as strava_constants
+import modules.integrations.strava.integration_service as strava_integration
 import modules.jobs.schema as jobs_schema
-import modules.strava.constants as strava_constants
-import modules.strava.integration_service as strava_integration
 import modules.users.users.constants as users_constants
 import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.constants as profile_constants
@@ -64,6 +66,11 @@ _RULES: dict[_Kind, _KindRule] = {
     _Kind.ACTIVITY_UPLOAD: _KindRule("activities:upload", _INGESTION_POLL[_INGESTION_KINDS.UPLOAD]),
     _Kind.ACTIVITY_REFRESH: _KindRule("activities:write", _INGESTION_POLL[_INGESTION_KINDS.REFRESH]),
     _Kind.ACTIVITY_BULK_IMPORT: _KindRule("activities:write", _INGESTION_POLL[_INGESTION_KINDS.BULK_IMPORT]),
+    _Kind.ACTIVITY_BULK_IMPORT_UNDO: _KindRule(
+        "activities:write",
+        activity_ingestion_constants.IMPORT_UNDO_POLL_SECONDS,
+        activity_ingestion_integration.read_import_undo_job,
+    ),
     _Kind.ACTIVITIES_BULK_EDIT: _KindRule(
         "activities:write", bulk_edit_constants.BULK_EDIT_POLL_SECONDS, activity_integration.read_bulk_edit_job
     ),
@@ -76,11 +83,11 @@ _RULES: dict[_Kind, _KindRule] = {
     _Kind.GARMIN_SYNC_GEAR: _KindRule(
         "gears:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
     ),
-    _Kind.GARMIN_SYNC_HEALTH: _KindRule(
-        "health:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
-    ),
     _Kind.GARMIN_SYNC_ACTIVITY_FILE: _KindRule(
         "activities:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
+    ),
+    _Kind.HEALTH_SYNC: _KindRule(
+        "health:write", health_ingestion_constants.SYNC_POLL_SECONDS, health_ingestion_integration.read_sync_job
     ),
     _Kind.STRAVA_LINK: _KindRule(
         "account:integrations",

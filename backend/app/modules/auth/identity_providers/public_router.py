@@ -20,9 +20,9 @@ import core.openapi_contract as core_openapi_contract
 import core.pagination as core_pagination
 import core.rate_limit as core_rate_limit
 import modules.auth.dependencies as auth_dependencies
+import modules.auth.identity_providers.browser_ticket_store as idp_browser_ticket_store
 import modules.auth.identity_providers.dependencies as idp_dependencies
 import modules.auth.identity_providers.icon_service as idp_icon_service
-import modules.auth.identity_providers.link_ticket_store as idp_link_ticket_store
 import modules.auth.identity_providers.provider_service as idp_provider_service
 import modules.auth.identity_providers.schema as idp_schema
 import modules.auth.oauth_state.constants as oauth_state_constants
@@ -49,8 +49,9 @@ def get_enabled_identity_providers(
     response_class=RedirectResponse,
     responses={
         400: {
-            "description": "The PKCE challenge is missing or malformed, the redirect is not allowed, or the "
-            "provider's authorization endpoint is not a public address."
+            "description": "The PKCE challenge is missing or malformed, the redirect is not allowed, the `app_id` "
+            "is not the one of the native-app redirect, or the provider's authorization endpoint is not a public "
+            "address."
         },
         502: {"description": "The provider's authorization endpoint could not be resolved."},
     },
@@ -61,6 +62,7 @@ def initiate_login(
     request: Request,
     db: core_dependencies.DbSession,
     service: idp_dependencies.AuthorizationService,
+    client_app: idp_dependencies.LoginApp,
     code_challenge: Annotated[
         str,
         Query(
@@ -90,6 +92,10 @@ def initiate_login(
     The client type comes from the redirect alone: a native-app redirect starts a mobile flow, anything else
     a web flow. The request needs no `X-Client-Type` header and ignores one.
 
+    An app other than Endurain's own names itself with `app_id` and, optionally, `app_name`. They label its session and
+    grant no scope. A native app that sends no `app_id` gets the one its redirect address holds: the scheme, or the
+    reversed host of an `https` address. When the scheme is a reverse-domain name, only that name is accepted.
+
     Rate Limit: 10 requests per minute per IP
     """
     start = service.begin_login(
@@ -100,6 +106,7 @@ def initiate_login(
         core_network.get_ip_address(request),
         core_config.settings.ALLOWED_REDIRECT_URIS,
         db,
+        client_app=client_app,
     )
     response = RedirectResponse(url=start.authorization_url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
     idp_dependencies.set_browser_binding_cookie(response, start.browser_binding)
@@ -118,24 +125,25 @@ def start_link_in_browser(
     state: core_dependencies.PlatformState,
     ticket: Annotated[
         str,
-        Query(min_length=1, max_length=128, description="The single-use ticket the link start answered."),
+        Query(min_length=1, max_length=128, description="The single-use ticket the link or step-up start answered."),
     ],
 ) -> RedirectResponse:
-    """Hand a link a native app started to the system browser: bind the browser, then send it to the provider.
+    """Hand a native app's link or step-up to the system browser: bind the browser, then send it to the provider.
 
-    A native app starts a link with an authenticated request, but the provider's callback must arrive in a browser
+    A native app starts either flow with an authenticated request, but the provider's callback must arrive in a browser
     that holds the binding of the flow, and the app's HTTP client is not that browser. The start request answers with
     the URL of this route and a single-use ticket that lives two minutes; the app opens it in the system browser, which
     receives the binding cookie here and is redirected to the provider. The ticket is spent by the first request, so
-    a second browser that obtains the URL later gets a 400. The callback links nothing: it returns a single-use link
-    code that only the app, holding the PKCE verifier, can complete from the session that started the link, so a
-    browser that opens a ticket it did not start links nothing. Rate limit: 10 requests per minute per IP.
+    a second browser that obtains the URL later gets a 400. The callback changes nothing: it returns to the app a
+    single-use link code or step-up ticket that only the app, holding the PKCE verifier, can use from the session that
+    started the flow, so a browser that opens a ticket it did not start links and confirms nothing. Rate limit: 10
+    requests per minute per IP.
     """
-    link = idp_link_ticket_store.LinkTicketStore(state).redeem(ticket)
-    if link is None:
-        raise core_exceptions.InvalidInputError("Invalid or expired link ticket")
-    response = RedirectResponse(url=link.authorization_url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
-    idp_dependencies.set_browser_binding_cookie(response, link.browser_binding)
+    flow = idp_browser_ticket_store.BrowserTicketStore(state).redeem(ticket)
+    if flow is None:
+        raise core_exceptions.InvalidInputError("Invalid or expired ticket")
+    response = RedirectResponse(url=flow.authorization_url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
+    idp_dependencies.set_browser_binding_cookie(response, flow.browser_binding)
     return response
 
 
@@ -173,7 +181,8 @@ def handle_callback(
       `idp_link_code` instead, which the app completes at `/profile/identity-providers/{idp_id}/link/complete`.
     - Login: to `/login` with a `session_id`; the client exchanges it, with its PKCE verifier, at the `/tokens`
       endpoint for the JWT tokens.
-    - Step-up: to the page that started it, with the ticket or the error in the fragment.
+    - Step-up: to the page that started it, with the ticket or the error in the fragment, or to the native app that
+      started it, with them in the query.
     - Failure: to `/login` with an `error` parameter.
     """
     idp, oauth_state = service.prepare_callback(idp_slug, state, browser_binding, db)

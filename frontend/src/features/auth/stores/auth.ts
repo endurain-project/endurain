@@ -126,7 +126,7 @@ export const useAuthStore = defineStore('auth', () => {
    * @returns Authenticated result containing the current user.
    */
   async function completeTokenLogin(response: AuthTokenResponse): Promise<AuthCompletedResult> {
-    setAuthTokens(response.access_token)
+    setAuthTokens(response.access_token, response.session_id)
     sessionId.value = response.session_id
     let nextUser: User
     try {
@@ -138,6 +138,9 @@ export const useAuthStore = defineStore('auth', () => {
       clearLocalSession()
       throw error
     }
+    // A signed-out read of an activity is cached under the key a signed-in one uses, and holds less: a "not found"
+    // or the public view.
+    queryClient.removeQueries({ queryKey: queryKeys.activities.all() })
     // Seed the Query cache so useCurrentUser() resolves without a redundant
     // fetch; the store stays out of the server-state business beyond this.
     queryClient.setQueryData(queryKeys.currentUser(), nextUser)
@@ -324,6 +327,16 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * Ends the session in this browser once it no longer exists on the server: drops it here and
+   * tells the other tabs. Does not contact the backend.
+   */
+  function endSession(): void {
+    clearLocalSession()
+    isReady.value = true
+    broadcastSessionEnded()
+  }
+
+  /**
    * Logs out from the backend, clears local auth state and tells the other tabs.
    *
    * The server answers a logout with a dead refresh token like any other, so every answer that
@@ -343,9 +356,7 @@ export const useAuthStore = defineStore('auth', () => {
       useTelemetry().captureError(error, { scope: 'logout' })
       throw error
     }
-    clearLocalSession()
-    isReady.value = true
-    broadcastSessionEnded()
+    endSession()
     useTelemetry().trackEvent('logout')
     return idpLogoutUrl
   }
@@ -366,7 +377,7 @@ export const useAuthStore = defineStore('auth', () => {
     restoreSession,
     handleSessionExpired,
     expireSession,
-    clearLocalSession,
+    endSession,
     logout,
   }
 })

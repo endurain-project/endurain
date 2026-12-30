@@ -52,7 +52,7 @@ describe('HealthWaterFormDialog', () => {
     await flushPromises()
 
     expect(wrapper.emitted('error')?.[0]).toEqual([
-      'A water entry for that day already exists. Edit it instead of adding another.',
+      'You already have an entry for this day. Edit that entry instead.',
     ])
   })
 
@@ -95,7 +95,8 @@ describe('HealthWaterFormDialog', () => {
       version: 2,
       date: '2026-10-30',
       amountMl: 1500,
-      source: null,
+      dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+      source: 'manual',
     })
     await wrapper.find('form').trigger('submit')
     await flushPromises()

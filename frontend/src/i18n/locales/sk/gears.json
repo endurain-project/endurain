@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfingová doska",
     "waterSportsBoard": "Doska na vodné športy",
+    "treadmill": "Bežecký pás",
+    "bikeTrainer": "Cyklotrenažér",
     "unknown": "Vybavenie"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Prezývka musí mať najviac 250 znakov",
     "nicknameTaken": "Už máte vybavenie s touto prezývkou",
     "componentsOutsideType": "Najprv odstráňte komponenty, ktoré nepasujú k novému typu vybavenia.",
+    "gearTypeInUse": "Aktivity alebo predvolené vybavenie s týmto vybavením nový typ neprijímajú, alebo už vybavenie tohto typu majú.",
     "gearType": "Typ",
     "brand": "Značka",
     "brandTooLong": "Značka musí mať najviac 250 znakov",
@@ -47,8 +50,6 @@
     "totalCost": "Celkové náklady",
     "create": "Pridať vybavenie",
     "save": "Uložiť zmeny",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "createSuccess": "Vybavenie pridané",
     "updateSuccess": "Vybavenie aktualizované",
     "saveError": "Vybavenie sa nepodarilo uložiť. Skúste to znova."
@@ -59,8 +60,6 @@
     "activities": "{count} aktivita používa toto vybavenie; zostane zachovaná a bude odpojená. | {count} aktivity používajú toto vybavenie; zostanú zachované a budú odpojené. | {count} aktivít používa toto vybavenie; zostanú zachované a budú odpojené.",
     "components": "Jeho {count} komponent bude odstránený. | Jeho {count} komponenty budú odstránené. | Jeho {count} komponentov bude odstránených.",
     "confirm": "Odstrániť",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "success": "Vybavenie odstránené",
     "deleting": "Odstraňovanie…",
     "inProgress": "Toto vybavenie sa už odstraňuje.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Vybavenie sa nepodarilo načítať",
-    "description": "Pri načítavaní vášho vybavenia sa niečo pokazilo.",
-    "retry": "Skúsiť znova"
+    "description": "Pri načítavaní vášho vybavenia sa niečo pokazilo."
   },
   "empty": {
     "title": "Zatiaľ žiadne vybavenie",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "Dátum vyradenia musí byť po dátume zakúpenia.",
       "create": "Pridať komponent",
       "save": "Uložiť zmeny",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "createSuccess": "Komponent pridaný",
       "updateSuccess": "Komponent aktualizovaný",
       "saveError": "Komponent sa nepodarilo uložiť. Skúste to znova."
@@ -133,8 +129,6 @@
       "title": "Odstrániť komponent",
       "body": "Naozaj chcete odstrániť „{name}“? Túto akciu nie je možné vrátiť späť.",
       "confirm": "Odstrániť",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "success": "Komponent odstránený",
       "error": "Komponent sa nepodarilo odstrániť. Skúste to znova."
     },

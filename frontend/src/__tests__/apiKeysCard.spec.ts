@@ -195,7 +195,7 @@ describe('ApiKeyCreateDialog scopes', () => {
       }
     }
     expect(API_KEY_SCOPE_GROUPS.flatMap(apiKeyScopesOf)).toEqual(API_KEY_SCOPES)
-    expect(API_KEY_SCOPES).toHaveLength(16)
+    expect(API_KEY_SCOPES).toHaveLength(18)
     wrapper.unmount()
   })
 

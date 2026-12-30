@@ -14,6 +14,8 @@ _profile_installed = False
 _thumbnail_url_resolver: activities_contributors.ThumbnailUrlResolver | None = None
 _media_resolver: activities_contributors.ActivityMediaResolver | None = None
 _social_resolver: activities_contributors.ActivitySocialResolver | None = None
+_records_resolver: activities_contributors.ActivityRecordsResolver | None = None
+_completed_goals_resolver: activities_contributors.ActivityCompletedGoalsResolver | None = None
 _absorbed_stagers: activities_contributors.AbsorbedStagers | None = None
 _exercise_catalogue: activities_contributors.ExerciseCatalogue | None = None
 
@@ -129,31 +131,32 @@ def register_media_resolver(resolver: activities_contributors.ActivityMediaResol
     """Install the resolver that reads the media of several activities at once.
 
     Args:
-        resolver: Callable resolving activity IDs to their media.
+        resolver: Callable resolving activities to the media a viewer may see.
     """
     global _media_resolver
     _media_resolver = resolver
 
 
 def resolve_media(
-    activity_ids: list[uuid.UUID], db: Session
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID | None, db: Session
 ) -> Mapping[uuid.UUID, Sequence[activity_schema.ActivityMediaEmbedded]]:
-    """Return the media of several activities in one batch.
+    """Return the media of several activities a viewer may see, in one batch.
 
     The seam that keeps the root ``activity`` package from importing
-    ``activity_media``, which itself asks the root who owns an activity.
+    ``activity_media``, which itself asks the root who may read an activity.
 
     Args:
-        activity_ids: IDs of the activities, already scoped to the requester.
+        activities: The activities, which the requester may read.
+        requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
         db: Database session.
 
     Returns:
-        The media keyed by activity ID, empty when there are no IDs or no installed
+        The media keyed by activity ID, empty when there are no activities or no installed
         media subsystem.
     """
-    if _media_resolver is None or not activity_ids:
+    if _media_resolver is None or not activities:
         return {}
-    return _media_resolver(activity_ids, db)
+    return _media_resolver(activities, requester_user_id, db)
 
 
 def register_social_resolver(resolver: activities_contributors.ActivitySocialResolver) -> None:
@@ -185,6 +188,70 @@ def resolve_social(
     if _social_resolver is None or not activities:
         return {}
     return _social_resolver(activities, requester_user_id, db)
+
+
+def register_records_resolver(resolver: activities_contributors.ActivityRecordsResolver) -> None:
+    """Install the resolver that reads the places several activities took in their owner's records.
+
+    Args:
+        resolver: Callable resolving activities and a viewer to the places.
+    """
+    global _records_resolver
+    _records_resolver = resolver
+
+
+def resolve_records(
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+) -> Mapping[uuid.UUID, list[activity_schema.ActivityRecordEmbedded]]:
+    """Return the places several activities took in their owner's records in one batch.
+
+    The seam that keeps the root ``activity`` package from importing ``activity_best_efforts``, which itself asks the
+    root which activities count.
+
+    Args:
+        activities: The activities the requester may read.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The places keyed by activity ID, best first, without an entry for an activity that took none; empty when there
+        are no activities or no installed best efforts subsystem.
+    """
+    if _records_resolver is None or not activities:
+        return {}
+    return _records_resolver(activities, requester_user_id, db)
+
+
+def register_completed_goals_resolver(resolver: activities_contributors.ActivityCompletedGoalsResolver) -> None:
+    """Install the resolver that reads the goals of their owner several activities completed.
+
+    Args:
+        resolver: Callable resolving activities and a viewer to the goals.
+    """
+    global _completed_goals_resolver
+    _completed_goals_resolver = resolver
+
+
+def resolve_completed_goals(
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+) -> Mapping[uuid.UUID, list[activity_schema.ActivityCompletedGoalEmbedded]]:
+    """Return the goals of their owner several activities completed in one batch.
+
+    The seam that keeps the root ``activity`` package from importing the goals' behaviour, which itself asks the root
+    what the activities add up to.
+
+    Args:
+        activities: The activities the requester may read.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The goals keyed by activity ID, longest period first, without an entry for an activity that completed none;
+        empty when there are no activities or no installed goals subsystem.
+    """
+    if _completed_goals_resolver is None or not activities:
+        return {}
+    return _completed_goals_resolver(activities, requester_user_id, db)
 
 
 def register_absorbed_stagers(stagers: activities_contributors.AbsorbedStagers) -> None:
@@ -268,12 +335,14 @@ def resolve_exercise_key(category: int | None, exercise: int | None) -> str | No
 def clear() -> None:
     """Remove every installed contributor."""
     global _profile_installed, _thumbnail_url_resolver, _media_resolver, _social_resolver, _absorbed_stagers
-    global _exercise_catalogue
+    global _exercise_catalogue, _records_resolver, _completed_goals_resolver
     _profile_installed = False
     _activity_ingestion.clear()
     _profile_activity.clear()
     _thumbnail_url_resolver = None
     _media_resolver = None
     _social_resolver = None
+    _records_resolver = None
+    _completed_goals_resolver = None
     _absorbed_stagers = None
     _exercise_catalogue = None

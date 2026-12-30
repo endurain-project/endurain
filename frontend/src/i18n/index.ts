@@ -9,6 +9,7 @@ import enSignup from './locales/en/signup.json'
 import enResetPassword from './locales/en/resetPassword.json'
 import enVerifyEmail from './locales/en/verifyEmail.json'
 import enNotifications from './locales/en/notifications.json'
+import enCalendar from './locales/en/calendar.json'
 import enGears from './locales/en/gears.json'
 import enActivities from './locales/en/activities.json'
 import enSettings from './locales/en/settings.json'
@@ -17,6 +18,7 @@ import enSearch from './locales/en/search.json'
 import enUserProfile from './locales/en/userProfile.json'
 import enSummary from './locales/en/summary.json'
 import enHealth from './locales/en/health.json'
+import enTraining from './locales/en/training.json'
 import enUnits from './locales/en/units.json'
 
 /**
@@ -33,6 +35,7 @@ const en = {
   resetPassword: enResetPassword,
   verifyEmail: enVerifyEmail,
   notifications: enNotifications,
+  calendar: enCalendar,
   gears: enGears,
   activities: enActivities,
   settings: enSettings,
@@ -41,6 +44,7 @@ const en = {
   userProfile: enUserProfile,
   summary: enSummary,
   health: enHealth,
+  training: enTraining,
   units: enUnits,
 }
 

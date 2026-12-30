@@ -24,6 +24,8 @@ class TestDefineActivityType:
         assert define_activity_type("Cycling") == 4
         assert define_activity_type("Swim") == 8
         assert define_activity_type("Trail") == 2
+        assert define_activity_type("Kitesurf") == 53
+        assert define_activity_type("kiteboarding") == 53
 
     def test_unknown_type_returns_default(self):
         assert define_activity_type("Skydiving") == 10

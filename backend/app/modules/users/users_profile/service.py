@@ -6,7 +6,7 @@ links) stay behind the auth boundary and are called straight from the router.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 import jasil.audit as jasil_audit
@@ -28,8 +28,6 @@ import modules.server_settings.integration_service as server_settings_integratio
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 import modules.users.users_profile.audit_actions as profile_audit_actions
@@ -38,13 +36,14 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as profile_export_service
 import modules.users.users_profile.schema as users_profile_schema
 import modules.users.users_profile.utils as profile_utils
+import modules.users.users_streaks.integration_service as users_streaks_integration
 
 if TYPE_CHECKING:
     import modules.auth.dependencies as auth_dependencies
 
 logger = core_logger.get_logger(__name__)
 
-#: Server-managed secrets and privileged attributes that never leave in an export.
+#: Server-managed secrets, privileged attributes and account limits that never leave in an export.
 _NON_EXPORTED_USER_FIELDS = (
     "password",
     "mfa_secret",
@@ -55,6 +54,10 @@ _NON_EXPORTED_USER_FIELDS = (
     "pending_admin_approval",
     "deletion_requested_at",
     "deletion_attempts",
+    "activity_detail_days",
+    "health_detail_days",
+    "media_quota_bytes",
+    "bulk_import_allowed",
 )
 
 
@@ -72,13 +75,12 @@ def get_profile(
         The user with their integration links, privacy settings and authentication status.
 
     Raises:
-        NotFoundError: If the user, their integrations or their privacy settings are missing.
+        NotFoundError: If the user, their Strava or Garmin Connect rows or their privacy settings are missing.
     """
     user = users_integration.require_user(user_id, db)
-
-    user_integrations = user_integrations_integration.get_user_integrations(user.id, db)
-    if user_integrations is None:
-        raise core_exceptions.NotFoundError("User integrations not found")
+    profile_readers = users_contributor_registry.profile_readers()
+    strava_status = profile_readers.strava_status(user.id, db)
+    garmin_status = profile_readers.garmin_status(user.id, db)
 
     privacy_settings = users_privacy_settings_integration.get_privacy_settings(user.id, db)
     if privacy_settings is None:
@@ -91,16 +93,11 @@ def get_profile(
             **user.model_dump(),
             "pending_email": pending_email.email if pending_email else None,
             "pending_email_expires_at": pending_email.expires_at if pending_email else None,
-            "integrations_version": user_integrations.version,
-            "is_strava_linked": bool(user_integrations.strava_token),
-            "strava_revoked_at": user_integrations.strava_revoked_at,
-            "strava_data_deletion_at": (
-                user_integrations.strava_revoked_at
-                + timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)
-                if user_integrations.strava_revoked_at
-                else None
-            ),
-            "is_garminconnect_linked": bool(user_integrations.garminconnect_token),
+            "is_strava_linked": strava_status.is_linked,
+            "strava_revoked_at": strava_status.revoked_at,
+            "strava_data_deletion_at": strava_status.data_deletion_at,
+            "is_garminconnect_linked": garmin_status.is_linked,
+            "garminconnect_link_method": garmin_status.link_method,
             "privacy_settings_version": privacy_settings.version,
             "default_activity_visibility": privacy_settings.default_activity_visibility,
             "hide_activity_start_time": privacy_settings.hide_activity_start_time,
@@ -116,7 +113,10 @@ def get_profile(
             "hide_activity_laps": privacy_settings.hide_activity_laps,
             "hide_activity_workout_sets_steps": privacy_settings.hide_activity_workout_sets_steps,
             "hide_activity_gear": privacy_settings.hide_activity_gear,
+            "hide_activity_photos": privacy_settings.hide_activity_photos,
             "discoverable": privacy_settings.discoverable,
+            "goal_completions_shared": privacy_settings.goal_completions_shared,
+            "streak_shared": privacy_settings.streak_shared,
             # Lets the frontend tell an account that signs in through an identity provider from one with a
             # local password, so a step-up asks for the right proof. Both flags are auth-owned and come
             # through the auth boundary, so the hash never leaves it.
@@ -126,11 +126,35 @@ def get_profile(
     )
 
 
+def get_limits(user_id: uuid.UUID, db: Session) -> users_profile_schema.AccountLimitsRead:
+    """Return the limits that apply to the authenticated user, and the storage their activity media uses.
+
+    Args:
+        user_id: The authenticated user.
+        db: Database session.
+
+    Returns:
+        The effective limits and the use.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    limits = users_integration.get_account_limits(user_id, db)
+    return users_profile_schema.AccountLimitsRead(
+        activity_detail_days=limits.activity_detail_days,
+        health_detail_days=limits.health_detail_days,
+        media_quota_bytes=limits.media_quota_bytes,
+        media_used_bytes=users_contributor_registry.profile_readers().media_usage(user_id, db),
+        bulk_import_allowed=limits.bulk_import_allowed,
+    )
+
+
 def get_user_profile_overview(
     user_id: uuid.UUID,
     requester_user_id: uuid.UUID,
     db: Session,
     *,
+    now: datetime,
     anchor_date: date | None = None,
 ) -> users_profile_schema.UserProfileOverviewRead:
     """Assemble the public profile and its visible summary metrics.
@@ -139,10 +163,11 @@ def get_user_profile_overview(
         user_id: The profile owner.
         requester_user_id: The authenticated viewer.
         db: Database session.
+        now: The current time; an activity that starts later does not count for the streak.
         anchor_date: The viewer's local calendar date for week/month boundaries.
 
     Returns:
-        The public profile and its activity and follower summaries.
+        The public profile and its activity, streak and follower summaries.
 
     Raises:
         NotFoundError: If the profile is missing, inactive or awaits approval.
@@ -159,6 +184,7 @@ def get_user_profile_overview(
         month_activity_count=activity_summary.month_activity_count,
         followers_count=follow_counts.followers if follow_counts else None,
         following_count=follow_counts.following if follow_counts else None,
+        streak=users_streaks_integration.read_streak(user_id, requester_user_id, db, now=now),
     )
 
 

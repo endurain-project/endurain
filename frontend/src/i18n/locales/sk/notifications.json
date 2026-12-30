@@ -8,8 +8,6 @@
   "dismiss": "Zavrieť oznámenie",
   "dismissError": "Oznámenie sa nepodarilo zavrieť. Skúste to znova.",
   "seeAll": "Zobraziť všetky",
-  "loadMore": "Načítať viac",
-  "loading": "Načítavanie…",
   "badge": "{count} neprečítané upozornenie | {count} neprečítané upozornenia | {count} neprečítaných upozornení",
   "empty": {
     "title": "Máte všetko prečítané",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Upozornenia sa nepodarilo načítať",
-    "description": "Pri načítavaní upozornení sa niečo pokazilo.",
-    "retry": "Skúsiť znova"
+    "description": "Pri načítavaní upozornení sa niečo pokazilo."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Nový komentár",
       "body": "{name} ({'@'}{username}) okomentoval(a) vašu aktivitu."
     },
+    "personalRecord": {
+      "title": "Nový osobný rekord",
+      "body": "Vaše doterajšie maximum: {record}",
+      "bodyMore": "Vaše doterajšie maximum: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nová žiadosť o sledovanie",
       "body": "{name} ({'@'}{username}) vás chce sledovať."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect vyžaduje pozornosť",
-      "body": "Vaša relácia Garmin Connect vypršala. Pre pokračovanie synchronizácie ju znova pripojte."
+      "body": "Vaša relácia Garmin Connect vypršala. Pre pokračovanie synchronizácie ju znova pripojte.",
+      "bodyApiKey": "Váš osobný kľúč API pre Garmin Connect vypršal alebo bol odstránený. Vytvorte nový kľúč a prepojte znova."
     },
     "stravaTokenExpired": {
       "title": "Strava vyžaduje pozornosť",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Heslo obnovené",
-        "body": "Vaše heslo bolo obnovené pomocou odkazu na obnovenie. Ak ste to neboli vy, obnovte heslo znova a skontrolujte nastavenia zabezpečenia. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Vaše heslo bolo obnovené pomocou odkazu na obnovenie. Ak ste to neboli vy, obnovte heslo znova a skontrolujte nastavenia zabezpečenia. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Vaše heslo bolo obnovené pomocou odkazu na obnovenie. Ak ste to neboli vy, obnovte heslo znova a skontrolujte nastavenia zabezpečenia. Any API keys were revoked and any pending email change was cancelled. Poskytovatelia prihlásenia prepojení s účtom boli odstránení. Znova ich možno prepojiť v Nastavenia → Zabezpečenie."
       },
       "passwordSetByAdmin": {
         "title": "Heslo nastavil správca",
-        "body": "Správca nastavil pre váš účet nové heslo. Ak ste to nečakali, kontaktujte správcu. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Správca nastavil pre váš účet nové heslo. Ak ste to nečakali, kontaktujte správcu. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Správca nastavil pre váš účet nové heslo. Ak ste to nečakali, kontaktujte správcu. Any API keys were revoked and any pending email change was cancelled. Poskytovatelia prihlásenia prepojení s účtom boli odstránení. Znova ich možno prepojiť v Nastavenia → Zabezpečenie."
       },
       "mfaEnabled": {
         "title": "Dvojfaktorové overovanie zapnuté",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Upozornenie",
       "body": "Máte nové upozornenie."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktivity načítané",
+        "body": "Aktivity zo služby {provider} od {start} do {end} boli načítané."
+      },
+      "activitiesFailed": {
+        "title": "Aktivity sa nepodarilo načítať",
+        "body": "Aktivity zo služby {provider} od {start} do {end} sa nepodarilo načítať."
+      },
+      "healthSucceeded": {
+        "title": "Zdravotné údaje načítané",
+        "body": "Zdravotné údaje zo služby {provider} od {start} do {end} boli načítané."
+      },
+      "healthFailed": {
+        "title": "Zdravotné údaje sa nepodarilo načítať",
+        "body": "Zdravotné údaje zo služby {provider} od {start} do {end} sa nepodarilo načítať."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import dokončený",
+        "body": "Importované súbory: {imported}. Už prítomné: {skipped}. Neúspešné: {failed}."
+      },
+      "failed": {
+        "title": "Import zlyhal"
+      }
     }
   }
 }

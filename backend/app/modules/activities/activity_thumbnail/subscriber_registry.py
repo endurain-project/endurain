@@ -17,6 +17,15 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     activity_thumbnail_subscribers.register_bus_subscribers(events)
 
 
+def register_enrichment_bus_subscribers(events: EventBusProvider) -> None:
+    """Register the thumbnail bus subscribers that do network work.
+
+    Args:
+        events: The event bus to subscribe on.
+    """
+    activity_thumbnail_subscribers.register_enrichment_bus_subscribers(events)
+
+
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
     """Register thumbnail durable handlers.
 
@@ -32,6 +41,10 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
     ),
     DurableSubscriberNet(
+        activity_thumbnail_subscribers.THUMBNAIL_CATCH_UP_SUBSCRIBER_ID,
+        activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
+    ),
+    DurableSubscriberNet(
         activity_thumbnail_subscribers.THUMBNAIL_CLEANUP_SUBSCRIBER_ID,
         activity_thumbnail_scheduled_jobs.sweep_orphaned_thumbnails,
     ),
@@ -42,6 +55,14 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
             "This is an explicit admin-triggered re-render command. Durable mode "
             "commits its outbox event atomically; without durable jobs the admin "
             "can repeat the settings update if scheduling fails."
+        ),
+    ),
+    DurableSubscriberNet(
+        activity_thumbnail_subscribers.THUMBNAIL_SPORT_CHANGED_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "A lost re-render leaves the previous thumbnail, correct apart from the colour of the line; durable mode "
+            "commits the event with the edit, and the next sport change or a tile re-render draws it again."
         ),
     ),
     DurableSubscriberNet(

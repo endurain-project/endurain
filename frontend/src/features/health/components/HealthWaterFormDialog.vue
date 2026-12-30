@@ -133,8 +133,8 @@ async function submitForm(values: WaterFormValues): Promise<void> {
     if (isStaleWrite(error)) {
       open.value = false
       emit('error', t('app.staleError'))
-    } else if (!props.entry && isProblem(error, 'conflict')) {
-      emit('error', t('health.water.form.dayTakenError'))
+    } else if (isProblem(error, 'conflict')) {
+      emit('error', t('health.sources.dateTaken'))
     } else {
       emit('error', t('health.water.form.saveError'))
     }
@@ -200,8 +200,8 @@ watch(open, (isOpen) => {
     :title="dialogTitle"
     :description="t('health.water.form.description')"
     :submit-label="isEditing ? t('health.water.form.save') : t('health.water.form.create')"
-    :cancel-label="t('health.water.form.cancel')"
-    :close-label="t('health.water.form.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     :can-submit="isValid"
     @submit="handleSubmit"

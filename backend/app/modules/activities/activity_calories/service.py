@@ -1,8 +1,8 @@
 """Settle activities' calories: estimate those their source did not record and add up the multisport activities.
 
-Settling is idempotent and reads only stored values, so every trigger runs the same work: a created activity, a
-change to its owner's birthdate, sex or weight, and the daily sweep that catches what an event missed. An activity
-whose estimate did not change is not written.
+Settling is idempotent and reads only stored values, so every trigger runs the same work: a created activity, an edit
+of its time, a change to its owner's birthdate, sex or weight, and the daily sweep that catches what an event missed.
+An activity whose estimate did not change is not written.
 """
 
 import uuid
@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
+import jasil.orm as jasil_orm
 from sqlalchemy.orm import Session
 
 import core.logger as core_logger
@@ -103,10 +104,10 @@ def _changed_calories(
 def settle_activity(
     activity_id: uuid.UUID, user_id: uuid.UUID, parent_activity_id: uuid.UUID | None, db: Session
 ) -> None:
-    """Settle the calories of a created activity and of the multisport activity it is a leg of.
+    """Settle the calories of a created or an edited activity and of the multisport activity it is a leg of.
 
     Args:
-        activity_id: The created activity.
+        activity_id: The created or edited activity.
         user_id: Its owner.
         parent_activity_id: The multisport activity it is a leg of, ``None`` when it is none.
         db: Database session.
@@ -201,7 +202,9 @@ def sweep(db: Session) -> int:
 
     Reconciliation net for the calorie subscribers, and the estimate of the activities stored before estimates
     existed: it reaches an activity whose event was missed, one restored from an archive, one a better source or a
-    reprocess left without calories, and one whose owner's body changed while no event said so.
+    reprocess left without calories, and one whose owner's body changed while no event said so. A user whose settling
+    fails is rolled back and logged, and the sweep moves on to the next; the next sweep tries them again. A database
+    out of reach stops the sweep, as every later user would fail too.
 
     Args:
         db: Database session.
@@ -216,7 +219,17 @@ def sweep(db: Session) -> int:
         page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
     ):
         for user_id in owners:
-            changed += settle_user(user_id, db)
+            try:
+                changed += settle_user(user_id, db)
+            except Exception as err:
+                db.rollback()
+                if jasil_orm.is_database_unavailable(err):
+                    raise
+                logger.warning(
+                    "Could not settle a user's calories; the sweep moves on",
+                    exc_info=err,
+                    extra=core_logger.context(user_id=user_id),
+                )
     extra = core_logger.context(changed=changed)
     if changed:
         logger.info("Calorie sweep complete", extra=extra)

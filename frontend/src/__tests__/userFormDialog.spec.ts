@@ -49,10 +49,11 @@ const user: ManagedUser = {
   weightUnits: null,
   currency: 'euro',
   firstDayOfWeek: 'monday',
+  dateFormat: null,
+  timeFormat: null,
   city: null,
   birthdate: null,
   height: null,
-  maxHeartRate: null,
   photoPath: null,
   avatarUrl: null,
 }
@@ -128,6 +129,34 @@ describe('UserFormDialog email field', () => {
     expect(input.attributes('disabled')).toBeDefined()
     expect((input.element as HTMLInputElement).value).toBe('admin@example.com')
     expect(wrapper.find('a[data-to="settings-security"]').exists()).toBe(true)
+  })
+})
+
+describe('UserFormDialog date and time format', () => {
+  const selectOffering = (wrapper: Wrapper, value: string) =>
+    wrapper.findAll('select').find((select) => select.find(`option[value="${value}"]`).exists())!
+
+  it('sends the formats the administrator chose for the user', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({})
+    const wrapper = await mountDialog(false)
+
+    await selectOffering(wrapper, 'day_first').setValue('day_first')
+    await selectOffering(wrapper, '24_hour').setValue('24_hour')
+    await wrapper.find('form').trigger('submit')
+
+    expect(await sentUpdate()).toEqual({ date_format: 'day_first', time_format: '24_hour' })
+  })
+
+  it('shows the stored formats and clears one that goes back to automatic', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({})
+    const wrapper = await mountDialog(false, { ...user, dateFormat: 'iso', timeFormat: '12_hour' })
+    const date = selectOffering(wrapper, 'iso')
+    expect((date.element as HTMLSelectElement).value).toBe('iso')
+
+    await date.setValue('automatic')
+    await wrapper.find('form').trigger('submit')
+
+    expect(await sentUpdate()).toEqual({ date_format: null })
   })
 })
 
@@ -356,23 +385,6 @@ describe('UserFormDialog height', () => {
     await height.trigger('blur')
 
     expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.heightInvalid'))
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    expect(apiFetch).not.toHaveBeenCalledWith(
-      '/users/00000000-0000-4000-8000-000000000001',
-      expect.objectContaining({ method: 'PATCH' }),
-    )
-  })
-
-  it.each(['10', '300'])('rejects a max heart rate of %s bpm and does not submit', async (bpm) => {
-    vi.mocked(apiFetch).mockClear()
-    const wrapper = await mountDialog(false)
-
-    const maxHeartRate = wrapper.find('input[name="maxHeartRate"]')
-    await maxHeartRate.setValue(bpm)
-    await maxHeartRate.trigger('blur')
-
-    expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.maxHeartRateInvalid'))
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(apiFetch).not.toHaveBeenCalledWith(

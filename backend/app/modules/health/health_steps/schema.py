@@ -3,39 +3,22 @@
 import uuid
 from datetime import date as datetime_date
 from datetime import datetime
-from enum import Enum
 from typing import Annotated, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 import core.partial_update as core_partial_update
 import core.types as core_types
+import modules.health.health_data_sources.contracts as health_data_sources_contracts
 
 #: A step count: a non-negative 32-bit integer.
 StepsCount = Annotated[StrictInt, Field(ge=0, le=core_types.INT32_MAX)]
 
 
-class Source(Enum):
-    """An enumeration representing supported sources for the application.
-
-    Members:
-        MANUAL: Manually entered data
-        GARMIN: Garmin health data source
-    """
-
-    MANUAL = "manual"
-    GARMIN = "garmin"
-
-
 class HealthStepsBase(BaseModel):
     """Base model for health steps data.
 
-    Represents the core attributes of a user's step count record, including the user reference,
-    date of the record and number of steps taken.
-
-    Attributes:
-        date (datetime_date | None): Calendar date of the steps record. Optional field.
-        steps (StrictInt | None): Number of steps taken. Must be a non-negative integer. Optional field.
+    The date and the count are declared by each subclass: required where a record must have them.
 
     Configuration:
         - from_attributes: Allows model to be populated from ORM objects.
@@ -43,8 +26,6 @@ class HealthStepsBase(BaseModel):
         - validate_assignment: Validates field values when assigned after model creation.
         - use_enum_values: Uses enum values instead of enum objects in serialization.
     """
-
-    date: datetime_date | None = Field(default=None, description="Calendar date of the steps")
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -76,12 +57,15 @@ class HealthStepsRead(HealthStepsBase):
     or referencing existing steps records in the database.
 
     Attributes:
-        source (Source | None): Source of the steps data (e.g., device, API, manual entry). Optional field.
+        source (str): Who wrote the record: ``manual``, ``client`` or the provider's name.
+        data_source_id (uuid.UUID): The data source that wrote the record. Required field.
         id (uuid.UUID): Unique identifier for the steps record to update. Required field.
         user_id (uuid.UUID): Foreign key reference to the user. Required field.
     """
 
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the steps data")
+    date: datetime_date | None = Field(default=None, description="Calendar date of the steps")
+    source: health_data_sources_contracts.RecordSource = "manual"
+    data_source_id: uuid.UUID = Field(..., description="Data source that wrote the record, set by the server")
     id: uuid.UUID = Field(..., description="Unique identifier for the steps record to update")
     steps: StepsCount | None = Field(default=None, description="Number of steps taken")
     user_id: uuid.UUID = Field(..., description="Foreign key reference to the user")
@@ -99,28 +83,3 @@ class HealthStepsUpdate(core_partial_update.NotClearable, HealthStepsWrite):
     not_clearable: ClassVar[tuple[str, ...]] = ("date", "steps")
 
     steps: StepsCount | None = Field(default=None, description="Number of steps taken")
-
-
-class HealthStepsImport(HealthStepsCreate):
-    """Steps record written by the server itself: a provider sync or a profile import.
-
-    Unlike :class:`HealthStepsCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``.
-
-    Attributes:
-        source (Source): The source the record came from; ``manual`` when none is given.
-    """
-
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the steps data")
-
-
-class HealthStepsImportUpdate(HealthStepsUpdate):
-    """Fields a provider sync or a profile import changes on a steps record, provenance included.
-
-    Attributes:
-        source (Source | None): The source the record came from.
-    """
-
-    not_clearable: ClassVar[tuple[str, ...]] = (*HealthStepsUpdate.not_clearable, "source")
-
-    source: Source | None = Field(default=None, description="Source of the steps data")

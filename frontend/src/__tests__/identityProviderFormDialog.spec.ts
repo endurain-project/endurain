@@ -169,7 +169,7 @@ describe('IdentityProviderFormDialog slug', () => {
     vi.clearAllMocks()
   })
 
-  it.each(['login', 'backchannel-logout'])(
+  it.each(['login', 'link', 'callback', 'icon', 'backchannel-logout'])(
     'refuses the reserved slug %s and sends nothing',
     async (slug) => {
       const wrapper = mountDialog()

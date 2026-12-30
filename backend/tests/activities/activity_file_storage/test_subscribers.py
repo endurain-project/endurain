@@ -11,12 +11,10 @@ from sqlalchemy import select, text
 import core.config as core_config
 import modules.activities.activity.events as activity_events
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
-import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_file_storage.subscribers as file_subscribers
 from tests._factories.activities import make_activity
-from tests._factories.garmin import activity_gpx
-from tests._factories.ingestion import fit_file, retain_file, store_legacy_file
+from tests._factories.ingestion import fit_file, retain_file, stored_bytes
 from tests._factories.users import make_user
 
 _API = core_config.ROOT_PATH
@@ -54,17 +52,14 @@ class TestOnTheBus:
             activity = make_activity(db, user.id)
             db.commit()
         file_id = retain_file(user.id, activity.id, fit_file(), storage)
-        other = uuid.uuid4()
-        store_legacy_file(other, activity_gpx(), storage, extension=".gpx")
         me = sign_in(user)
         etag = me.client.get(f"{_API}/activities/{activity.id}").headers["ETag"]
 
         response = me.client.delete(f"{_API}/activities/{activity.id}", headers={"If-Match": etag})
 
         assert response.status_code == 204
-        assert storage.get(_AREA, f"files/{file_id}.fit") is None
+        assert stored_bytes(storage, f"files/{file_id}.fit.gz") is None
         assert _state_of(committed_sessions, file_id) is None
-        assert file_storage.read_file(other, None, storage) is not None
 
     def test_a_storage_failure_never_breaks_the_deletion(
         self, platform, storage, committed_sessions, sign_in, break_storage
@@ -122,9 +117,9 @@ class TestOnADurableWorker:
 
         handler(_deleted_event(gone_activity, gone_file))
 
-        assert storage.get(_AREA, f"files/{gone_file}.fit") is None
+        assert stored_bytes(storage, f"files/{gone_file}.fit.gz") is None
         assert _state_of(committed_sessions, gone_file) is None
-        assert storage.get(_AREA, f"files/{kept_file}.fit") == b"two"
+        assert stored_bytes(storage, f"files/{kept_file}.fit.gz") == b"two"
 
     def test_keeps_a_file_another_activity_still_references(self, handler, storage, committed_sessions, user):
         with committed_sessions() as db:
@@ -139,7 +134,7 @@ class TestOnADurableWorker:
 
         handler(_deleted_event(first.id, shared))
 
-        assert storage.get(_AREA, f"files/{shared}.fit") == b"shared"
+        assert stored_bytes(storage, f"files/{shared}.fit.gz") == b"shared"
         assert _state_of(committed_sessions, shared) == _State.ATTACHED
 
     def test_a_retry_after_a_storage_failure_finishes_the_removal(
@@ -154,41 +149,11 @@ class TestOnADurableWorker:
         break_storage()
         handler(_deleted_event(activity_id, file_id))
 
-        assert storage.get(_AREA, f"files/{file_id}.fit") is None
+        assert stored_bytes(storage, f"files/{file_id}.fit.gz") is None
         assert _state_of(committed_sessions, file_id) is None
 
     def test_an_event_for_a_row_that_is_gone_is_a_no_op(self, handler):
         handler(_deleted_event(uuid.uuid4(), uuid.uuid4()))
-
-    def test_an_activity_without_a_file_row_has_its_legacy_file_deleted_by_id(self, handler, storage):
-        gone, kept = uuid.uuid4(), uuid.uuid4()
-        store_legacy_file(gone, fit_file(), storage)
-        store_legacy_file(kept, fit_file(), storage)
-
-        handler(_deleted_event(gone))
-
-        assert file_storage.read_file(gone, None, storage) is None
-        assert file_storage.read_file(kept, None, storage) is not None
-
-    def test_a_legacy_file_a_row_still_names_is_kept(self, handler, storage, committed_sessions, user):
-        with committed_sessions() as db:
-            holder = make_activity(db, user.id)
-            db.commit()
-        gone = uuid.uuid4()
-        store_legacy_file(gone, fit_file(), storage)
-        with committed_sessions() as db:
-            staged = file_storage.stage_adoption(gone, user.id, "a" * 64, ".fit", 1, db)
-            db.execute(
-                text("UPDATE activities SET file_id = :file WHERE id = :id"),
-                {"file": staged.ref.file_id, "id": holder.id},
-            )
-            file_storage.mark_attached(staged.ref.file_id, db)
-            db.commit()
-
-        handler(_deleted_event(gone))
-
-        assert storage.get(_AREA, f"processed/{gone}.fit") is not None
-        assert _state_of(committed_sessions, staged.ref.file_id) == _State.ATTACHED
 
     def test_an_activity_that_never_had_a_file_is_not_an_error(self, handler):
         handler(_deleted_event(uuid.uuid4()))
@@ -196,9 +161,3 @@ class TestOnADurableWorker:
     def test_a_malformed_event_is_refused(self, handler):
         with pytest.raises(ValidationError):
             handler(_deleted_event("not-a-uuid"))
-
-    def test_a_storage_failure_on_a_legacy_delete_is_raised_so_the_runner_retries(self, handler, break_storage):
-        break_storage(delete=RuntimeError("storage is down"))
-
-        with pytest.raises(RuntimeError, match="storage is down"):
-            handler(_deleted_event(uuid.uuid4()))

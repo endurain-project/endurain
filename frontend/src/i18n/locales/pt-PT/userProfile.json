@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Não foi possível carregar o perfil",
-    "description": "Ocorreu um erro ao carregar este perfil.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro ao carregar este perfil."
   },
   "editProfile": "Editar perfil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Atividades",
+    "records": "Recordes",
     "following": "A seguir",
     "followers": "Seguidores"
   },
   "activitiesError": {
     "title": "Não foi possível carregar as atividades",
-    "description": "Ocorreu um erro ao carregar as atividades.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro ao carregar as atividades."
   },
   "listError": {
     "title": "Não foi possível carregar a lista",
-    "description": "Ocorreu um erro. Tenta novamente.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro. Tenta novamente."
   },
   "follow": {
     "follow": "Seguir",
@@ -40,8 +38,6 @@
     "following": "A seguir",
     "withdraw": "Cancelar pedido",
     "unfollow": "Deixar de seguir",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "followError": "Não foi possível enviar o pedido de seguidor.",
     "unfollowError": "Não foi possível atualizar o pedido de seguidor.",
     "confirmCancelTitle": "Cancelar pedido",
@@ -54,8 +50,6 @@
     "decline": "Recusar",
     "remove": "Remover",
     "unfollow": "Deixar de seguir",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "accepted": "Aceite",
     "pending": "Pendente",
     "acceptError": "Não foi possível aceitar o pedido.",

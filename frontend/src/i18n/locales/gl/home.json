@@ -1,5 +1,9 @@
 {
   "addActivity": "Engadir actividade",
+  "addActivityMenu": {
+    "upload": "Subir ficheiro",
+    "manual": "Entrada manual"
+  },
   "upload": {
     "uploading": "Subindo…",
     "success": "Actividade subida correctamente",
@@ -24,12 +28,9 @@
     "scopeLabel": "Ámbito do feed",
     "myActivities": "As miñas actividades",
     "following": "A seguir",
-    "loadMore": "Cargar máis",
-    "loading": "Cargando…",
     "error": {
       "title": "Non se puideron cargar as actividades",
-      "description": "Produciuse un erro ao cargar o feed.",
-      "retry": "Tentar de novo"
+      "description": "Produciuse un erro ao cargar o feed."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Vela",
     "snow_shoeing": "Raquetas de neve",
     "inline_skating": "Patinaxe en liña",
+    "climbing": "Escalada",
+    "kitesurf": "Kitesurf",
     "other": "Outros"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Sen obxectivos definidos",
       "description": "Define obxectivos na configuración para rexistrar o teu progreso aquí."
+    }
+  },
+  "streak": {
+    "title": "Racha semanal",
+    "current": "Racha actual",
+    "weeks": "{count} semana | {count} semanas",
+    "personalBest": "Récord persoal",
+    "loadError": "Non se puido cargar a túa racha",
+    "day": {
+      "none": "{day}: ningunha actividade",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} actividade, última: {type} | {day}: {count} actividades, última: {type}"
+    },
+    "days": {
+      "met": "Feito por esta semana: {count} día activo | Feito por esta semana: {count} días activos",
+      "progress": "{done} de {target} día esta semana | {done} de {target} días esta semana",
+      "atRisk": "Para manter a túa racha, esta semana fáltache: {remaining} día activo | Para manter a túa racha, esta semana fáltache: {remaining} días activos",
+      "weekMet": "Semana do {date}: {count} día activo, obxectivo acadado | Semana do {date}: {count} días activos, obxectivo acadado",
+      "weekMissed": "Semana do {date}: {count} día activo | Semana do {date}: {count} días activos"
+    },
+    "activities": {
+      "met": "Feito por esta semana: {count} actividade | Feito por esta semana: {count} actividades",
+      "progress": "{done} de {target} actividade esta semana | {done} de {target} actividades esta semana",
+      "atRisk": "Para manter a túa racha, esta semana fáltache: {remaining} actividade | Para manter a túa racha, esta semana fáltache: {remaining} actividades",
+      "weekMet": "Semana do {date}: {count} actividade, obxectivo acadado | Semana do {date}: {count} actividades, obxectivo acadado",
+      "weekMissed": "Semana do {date}: {count} actividade | Semana do {date}: {count} actividades"
+    },
+    "longest": {
+      "none": "Aínda non hai racha. Rexistra unha actividade para comezar unha!",
+      "range": "Racha máis longa: {weeks} (semanas do {start} ao {end})"
+    },
+    "history": {
+      "label": "Semanas recentes",
+      "weeksAgo": "hai {count} semanas"
     }
   }
 }

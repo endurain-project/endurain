@@ -11,10 +11,12 @@
     "retry": "Prøv igjen",
     "toast": "Noe gikk galt. Vennligst prøv igjen."
   },
+  "loadMore": "Last inn flere",
+  "cancel": "Avbryt",
+  "close": "Lukk",
   "configError": {
     "title": "Konfigurasjonsfeil",
     "message": "Appen kunne ikke nå Endurain-backenden. Dette skyldes vanligvis en manglende eller feilkonfigurert ENDURAIN_HOST-miljøvariabel, eller at backenden ikke kjører.",
-    "notSet": "(ikke satt)",
     "help": "Kontroller at ENDURAIN_HOST peker til URL-en der Endurain-instansen din er tilgjengelig (for eksempel https://endurain.example.com) og at backenden kjører, og last deretter inn siden på nytt.",
     "reload": "Last inn på nytt"
   },
@@ -24,8 +26,7 @@
     "title": "Endurain oppgraderes",
     "message": "Serveren oppdaterer dataene dine for denne versjonen. Endurain er utilgjengelig til det er ferdig, og siden lastes inn på nytt av seg selv etterpå.",
     "steps": {
-      "activityReprocess": "Aktiviteter som gjenstår å beregne på nytt: {remaining}",
-      "activityMerge": "Brukere som gjenstår å sjekke for doble aktiviteter: {remaining}"
+      "activityReprocess": "Aktiviteter som gjenstår å beregne på nytt: {remaining}"
     },
     "stepOther": "Gjenstår i dette trinnet: {remaining}"
   },
@@ -78,5 +79,21 @@
   "retryAfter": {
     "tooManyAttempts": "For mange forsøk. Prøv igjen om {seconds} sekunder.",
     "unavailable": "Autentisering er midlertidig utilgjengelig. Prøv igjen om {seconds} sekunder."
+  },
+  "photoCrop": {
+    "title": "Beskjær bilde",
+    "description": "Dra i bildet for å velge hva som vises i sirkelen, og zoom med glidebryteren.",
+    "descriptionSquare": "Dra i bildet for å velge hva som vises, og zoom med glidebryteren.",
+    "area": "Område for beskjæring av bildet. Bruk piltastene for å flytte bildet og + eller - for å zoome.",
+    "zoom": "Zoom",
+    "save": "Lagre bilde",
+    "loadError": "Bildet kunne ikke åpnes. Velg et JPEG-, PNG- eller WebP-bilde.",
+    "exportError": "Bildet kunne ikke klargjøres. Prøv igjen.",
+    "tooSmall": "Bildet er for lite. Velg et på minst {size} × {size} piksler."
+  },
+  "upload": {
+    "uploading": "Laster opp…",
+    "checking": "Kontrollerer filen…",
+    "keepOpen": "Hold denne fanen åpen til opplastingen er ferdig."
   }
 }

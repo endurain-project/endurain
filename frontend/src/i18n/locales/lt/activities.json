@@ -2,6 +2,10 @@
   "back": "Atgal",
   "athlete": "Sportininkas",
   "virtual": "Virtuali",
+  "manualEntry": "Rankinis įvedimas",
+  "uploadedWith": "Įkelta naudojant {app}",
+  "recordedWith": "Įrašyta naudojant {origin}",
+  "originViaApp": "{origin} per {app}",
   "hidden": "Paslėpta",
   "privateNotes": "Privačios pastabos",
   "openInStrava": "Atidaryti Strava",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Veiklos",
     "subtitle": "Naršykite, filtruokite ir rūšiuokite visas savo veiklas.",
-    "searchPlaceholder": "Ieškoti pagal pavadinimą ar vietą",
+    "searchPlaceholder": "Pavadinimas ar vieta",
     "clearSearch": "Išvalyti paiešką",
     "resultCount": "{count} veikla | {count} veiklos | {count} veiklų",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Nepavyko įkelti veiklų",
-      "description": "Įkeliant jūsų veiklas kažkas nepavyko. Bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Įkeliant jūsų veiklas kažkas nepavyko. Bandykite dar kartą."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Centruoti žemėlapį iš naujo"
   },
   "heatmap": {
-    "mapLabel": "Jūsų veiklų maršrutų šilumos žemėlapis",
-    "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Savo šilumos žemėlapį matote tik jūs.",
+    "title": "Šilumos žemėlapis",
+    "subtitle": "Pažiūrėkite, pro kurias vietas veiklos eina dažniausiai.",
+    "scope": {
+      "label": "Kieno veiklas rodyti",
+      "mine": "Mano veiklos",
+      "visible": "Visi, kuriuos galiu matyti"
+    },
+    "mapLabel": "Veiklų maršrutų šilumos žemėlapis",
+    "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Šį šilumos žemėlapį matote tik jūs, tačiau maršrutai, kuriais dalijatės, skaičiuojami ir kitų žemėlapiuose.",
+    "explanationVisible": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau veiklų: jūsų ir tų, kurias kiti leidžia jums matyti. Niekada nerodoma, kieno jos.",
     "loading": "Įkeliamas šilumos žemėlapis…",
-    "fit": "Pritaikyti mano veikloms",
+    "fit": "Pritaikyti veikloms",
     "empty": "Nė viena jūsų veikla su maršrutu neatitinka šių filtrų.",
+    "emptyVisible": "Nė viena jums matoma veikla su maršrutu neatitinka šių filtrų.",
     "filters": {
       "type": "Veiklos tipas",
       "allTypes": "Visi tipai",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Žemėlapiai nepasiekiami",
-      "description": "Šiame diegime nėra žemėlapių atvaizdavimo priemonės."
+      "description": "Jūsų naršyklė negalėjo nupiešti žemėlapio. Žemėlapiams reikia WebGL 2."
     },
     "error": {
       "title": "Nepavyko įkelti šilumos žemėlapio",
-      "description": "Patikrinkite ryšį ir bandykite dar kartą.",
-      "retry": "Bandyti dar kartą"
+      "description": "Patikrinkite ryšį ir bandykite dar kartą."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Aukščio sumažėjimas",
     "avgHr": "Vid. pulsas",
     "maxHr": "Maks. pulsas",
+    "decoupling": "Aerobinis atsiejimas",
+    "decouplingHint": "Antroje pusėje prarastas našumas vienam širdies dūžiui. Mažiau nei 5 % paprastai yra gerai.",
     "avgPower": "Vid. galia",
     "maxPower": "Maks. galia",
     "normalizedPower": "Normalizuota galia",
+    "variabilityIndex": "Kintamumo indeksas",
+    "efficiencyFactor": "Efektyvumo koeficientas",
     "avgCadence": "Vid. kadencija",
     "maxCadence": "Maks. kadencija",
     "calories": "Kalorijos",
     "caloriesFromPower": "Įvertinta pagal galią",
     "caloriesFromHeartRate": "Įvertinta pagal pulsą",
     "caloriesFromActivity": "Įvertinta pagal veiklos tipą ir trukmę",
-    "jumps": "Šuoliai"
+    "jumps": "Šuoliai",
+    "swolf": "SWOLF",
+    "poolLength": "{length} baseinas"
   },
   "streams": {
+    "title": "Diagramos",
     "heartRate": "Pulsas",
     "power": "Galia",
     "cadence": "Kadencija",
@@ -122,8 +140,10 @@
     "basisDistance": "Atstumas",
     "basisTime": "Laikas"
   },
-  "hrZones": {
-    "title": "Pulso zonos",
+  "zones": {
+    "heartRate": "Pulso zonos",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Apšilimas"
     }
   },
+  "lengths": {
+    "title": "Baseino ilgiai",
+    "length": "Baseino ilgis",
+    "strokesPerLength": "Mostai per ilgį",
+    "stroke": "Plaukimo būdas",
+    "rest": "Poilsis",
+    "swolfAxis": "SWOLF (sekundės + mostai)"
+  },
+  "swimStrokes": {
+    "freestyle": "Laisvasis stilius",
+    "backstroke": "Nugara",
+    "breaststroke": "Krūtine",
+    "butterfly": "Peteliške",
+    "drill": "Pratimas",
+    "mixed": "Mišrus",
+    "im": "Kompleksinis plaukimas"
+  },
+  "climbs": {
+    "title": "Laipiojimai",
+    "completed": "Užbaigta",
+    "hardest": "Sunkiausias ({scale})",
+    "grade": "Sudėtingumas",
+    "result": "Rezultatas",
+    "falls": "Kritimai",
+    "results": {
+      "sent": "Įveikta",
+      "completed": "Užbaigta",
+      "attempted": "Bandyta"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Prancūziška",
+      "british_adjectival": "Britiška aprašomoji",
+      "british_technical": "Britiška techninė",
+      "ewbank": "Ewbank",
+      "brazilian": "Braziliška",
+      "saxon": "Saksoniška",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Geriausi rezultatai",
+    "record": "Rekordas",
+    "result": "Rezultatas",
+    "section": "Atkarpa",
+    "showSection": "Paryškinti {section}",
+    "ranks": {
+      "first": "Asmeninis rekordas",
+      "second": "2-as geriausias",
+      "third": "3-ias geriausias"
+    },
+    "more": "+{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete | +{count} dar geriausiųjų trejete"
+  },
+  "completedGoals": {
+    "title": "Tikslas pasiektas",
+    "more": "+{count} kitas tikslas | +{count} kiti tikslai | +{count} kitų tikslų"
+  },
+  "records": {
+    "sportLabel": "Sporto šaka",
+    "history": "Istorija",
+    "date": "Data",
+    "error": "Nepavyko įkelti rekordų",
+    "historyError": "Nepavyko įkelti istorijos",
+    "historyEmpty": "Čia nėra rezultatų, kuriuos galėtumėte matyti",
+    "empty": {
+      "ownTitle": "Rekordų dar nėra",
+      "ownDescription": "Rekordai čia atsiranda, kai jūsų veiklose yra įskaitomų rezultatų.",
+      "otherTitle": "Nėra rodytinų rekordų"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 mylia",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mylių",
+      "run_half_marathon": "Pusmaratonis",
+      "run_30k": "30 km",
+      "run_marathon": "Maratonas",
+      "run_50k": "50 km",
+      "run_longest": "Ilgiausias bėgimas",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Ilgiausias važiavimas dviračiu",
+      "bike_most_elevation": "Didžiausias aukščio prieaugis",
+      "bike_power_5s": "5 s galia",
+      "bike_power_1min": "1 min galia",
+      "bike_power_5min": "5 min galia",
+      "bike_power_20min": "20 min galia",
+      "bike_power_60min": "60 min galia",
+      "swim_pool_longest": "Ilgiausias plaukimas baseine",
+      "swim_open_water_longest": "Ilgiausias plaukimas atviruose vandenyse"
+    }
+  },
   "gear": {
     "title": "Įranga",
     "notSet": "Įranga nepriskirta",
@@ -219,12 +340,10 @@
     "remove": "Pašalinti įrangą",
     "addTitle": "Pridėti įrangą",
     "changeTitle": "Keisti įrangą",
-    "selectLabel": "Įranga",
-    "selectPlaceholder": "Pasirinkite įrangą",
     "noGears": "Suderinamos įrangos nerasta. Pirmiausia pridėkite įrangą įrangos puslapyje.",
+    "optionsError": "Nepavyko įkelti įrangos.",
+    "unfitDropped": "Išsaugojus pašalinama įranga, kurios šis veiklos tipas nenaudoja.",
     "save": "Išsaugoti",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "saveSuccess": "Įranga atnaujinta",
     "saveError": "Nepavyko atnaujinti įrangos",
     "removeTitle": "Pašalinti įrangą",
@@ -238,8 +357,6 @@
     "edit": "Redaguoti veiklą",
     "deleteTitle": "Ištrinti veiklą",
     "deleteBody": "Ištrinti „{name}“? Šio veiksmo atšaukti negalima.",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "deleteSuccess": "Veikla ištrinta",
     "deleteError": "Nepavyko ištrinti veiklos",
     "deleteMultisportBody": "Ištrinti \"{name}\" ir visus jos etapus? Šio veiksmo anuliuoti negalima.",
@@ -264,8 +381,6 @@
     "delete": "Ištrinti",
     "deleteTitle": "Ištrinti nuotrauką",
     "deleteBody": "Ištrinti šią nuotrauką? Šio veiksmo atšaukti negalima.",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "deleteSuccess": "Nuotrauka ištrinta",
     "deleteError": "Nepavyko ištrinti nuotraukos",
     "expand": "Žiūrėti viso dydžio",
@@ -286,14 +401,12 @@
     "unknownUser": "Nežinomas naudotojas",
     "likes": {
       "loadError": "Nepavyko įkelti patiktukų",
-      "empty": "Patiktukų dar nėra",
-      "loadMore": "Įkelti daugiau"
+      "empty": "Patiktukų dar nėra"
     },
     "dialog": {
       "description": "Šios veiklos patiktukai ir komentarai.",
       "likesTab": "Patiktukai ({count})",
-      "commentsTab": "Komentarai ({count})",
-      "close": "Uždaryti"
+      "commentsTab": "Komentarai ({count})"
     },
     "comments": {
       "loadError": "Nepavyko įkelti komentarų",
@@ -311,8 +424,6 @@
       "deleteTitle": "Ištrinti komentarą",
       "deleteBody": "Ištrinti šį komentarą? Šio veiksmo atšaukti negalima.",
       "deleteConfirm": "Ištrinti",
-      "cancel": "Atšaukti",
-      "close": "Uždaryti",
       "deleted": "Komentaras ištrintas",
       "deleteError": "Nepavyko ištrinti komentaro"
     }
@@ -322,8 +433,6 @@
     "loading": "Įkeliama veikla",
     "loadError": "Nepavyko įkelti veiklos",
     "save": "Išsaugoti pakeitimus",
-    "cancel": "Atšaukti",
-    "close": "Uždaryti",
     "name": "Pavadinimas",
     "nameRequired": "Įveskite veiklos pavadinimą",
     "type": "Veiklos tipas",
@@ -331,6 +440,8 @@
     "privateNotes": "Privačios pastabos",
     "visibility": "Matomumas",
     "isHidden": "Slėpti šią veiklą nuo visų",
+    "excludedFromThresholds": "Nenaudoti slenksčiams",
+    "excludedFromThresholdsHint": "Pagal šią veiklą neaptinkamas joks slenkstis, pavyzdžiui, maksimalus pulsas ar FTP. Ji vis tiek įskaičiuojama į bendras sumas ir treniruočių apkrovą.",
     "privacyTitle": "Slėpti nuo kitų",
     "hideStartTime": "Slėpti pradžios laiką",
     "hideLocation": "Slėpti vietą",
@@ -342,18 +453,86 @@
     "hideSpeed": "Slėpti greitį",
     "hidePace": "Slėpti tempą",
     "hideLaps": "Slėpti ratus",
-    "hideWorkoutSetsSteps": "Slėpti treniruotės serijas ir žingsnius",
+    "hideWorkoutSetsSteps": "Slėpti treniruotės serijas, žingsnius ir laipiojimus",
     "hideGear": "Slėpti įrangą",
+    "hidePhotos": "Slėpti nuotraukas",
     "hideCalories": "Slėpti kalorijas",
     "success": "Veikla atnaujinta",
     "error": "Nepavyko atnaujinti veiklos",
     "staleError": "Ši veikla buvo pakeista kitur, kol ją redagavote. Jūsų pakeitimai neišsaugoti. Atidarykite ją iš naujo, kad pamatytumėte dabartinę versiją.",
     "legPrivacyNote": "Privatumas nustatomas kelių sporto šakų veiklai ir galioja kiekvienam etapui.",
-    "multisportPrivacyNote": "Privatumas galioja kiekvienam šios veiklos etapui."
+    "multisportPrivacyNote": "Privatumas galioja kiekvienam šios veiklos etapui.",
+    "measuredHint": "Ši veikla įvesta rankiniu būdu, todėl galite pakeisti ir tai, ką būtų išmatavęs įrašas.",
+    "measuredByRecording": "Įrašas nuo to laiko išmatavo šią veiklą, todėl jos atstumo, laiko, aukščio prieaugio ir kalorijų redaguoti nebegalima. Veikla atnaujinta."
+  },
+  "create": {
+    "title": "Pridėti veiklą rankiniu būdu",
+    "loading": "Ruošiama forma",
+    "submit": "Pridėti veiklą",
+    "success": "Veikla pridėta",
+    "error": "Nepavyko pridėti veiklos",
+    "invalid": "Serveris atmetė vieną iš reikšmių. Patikrinkite jas ir bandykite dar kartą.",
+    "visibilityDefault": "Mano numatytasis privatumas",
+    "useDefaultGear": "Naudoti numatytąją šios sporto šakos įrangą"
+  },
+  "ratings": {
+    "title": "Kaip jautiausi",
+    "rpe": "Juntama įtampa (RPE)",
+    "feeling": "Savijauta",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nenustatyta",
+    "rpeLevels": {
+      "veryEasy": "Labai lengva",
+      "easy": "Lengva",
+      "moderate": "Vidutiniška",
+      "somewhatHard": "Šiek tiek sunku",
+      "hard": "Sunku",
+      "veryHard": "Labai sunku",
+      "maximal": "Maksimalu"
+    },
+    "feelingLevels": {
+      "veryWeak": "Labai silpna",
+      "weak": "Silpna",
+      "normal": "Normali",
+      "strong": "Stipri",
+      "veryStrong": "Labai stipri"
+    }
+  },
+  "measured": {
+    "start": "Pradžia",
+    "startDate": "Pradžios data",
+    "startTime": "Pradžios laikas",
+    "timeZoneHint": "Laikas nurodytas {timeZone} laiko juostoje",
+    "duration": "Trukmė",
+    "hours": "Valandos",
+    "minutes": "Minutės",
+    "seconds": "Sekundės",
+    "hoursShort": "val.",
+    "minutesShort": "min.",
+    "secondsShort": "s",
+    "distance": "Atstumas ({unit})",
+    "elevation": "Aukščio prieaugis ({unit})",
+    "calories": "Kalorijos ({unit})",
+    "sameEffort": "Šis laikas persidengia su veikla, kurią jau turite suderinamoje sporto šakoje.",
+    "sameEffortLink": "Peržiūrėti tą veiklą",
+    "error": {
+      "startRequired": "Įveskite veiklos pradžios datą ir laiką",
+      "startInvalid": "Tokios datos ir laiko šioje laiko juostoje nėra, nes tada keičiamas laikrodis",
+      "durationRequired": "Įveskite, kiek truko veikla",
+      "durationInvalid": "Įveskite sveikuosius valandų, minučių ir sekundžių skaičius",
+      "durationTooLong": "Veikla gali trukti daugiausia vieną savaitę",
+      "distanceInvalid": "Įveskite atstumą, lygų nuliui ar didesnį",
+      "elevationInvalid": "Įveskite aukščio prieaugį, lygų nuliui ar didesnį",
+      "caloriesInvalid": "Įveskite sveikąjį kalorijų skaičių, nulį ar daugiau",
+      "cannotClear": "Šią reikšmę galima pakeisti, bet negalima pašalinti"
+    }
   },
   "alerts": {
-    "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti.",
-    "privacy": "Kai kurios detalės paslėptos nuo kitų žmonių."
+    "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti, ir ji neskaičiuojama į jūsų tikslus, statistiką, treniruočių apkrovą ar asmeninius rekordus.",
+    "privacy": "Kai kurios detalės paslėptos nuo kitų žmonių.",
+    "detailDays": "Išsami informacija prieinama už paskutinę {count} dieną | Išsami informacija prieinama už paskutines {count} dienas | Išsami informacija prieinama už paskutines {count} dienų",
+    "detailUnavailable": "Šios veiklos išsami informacija neprieinama"
   },
   "multisport": {
     "switcher": "Perjungti tarp etapų",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Nepavyko įkelti šios veiklos",
-    "description": "Įkeliant veiklą kažkas nepavyko. Bandykite dar kartą.",
-    "retry": "Bandyti dar kartą"
+    "description": "Įkeliant veiklą kažkas nepavyko. Bandykite dar kartą."
   },
   "notFound": {
     "title": "Veikla neprieinama",
@@ -422,6 +600,61 @@
     "inlineSkating": "Riedučių sportas",
     "hiit": "HIIT",
     "jumpRope": "Šokimas su virve",
-    "multisport": "Kelių sporto šakų"
+    "multisport": "Kelių sporto šakų",
+    "rockClimbing": "Laipiojimas uolomis",
+    "indoorClimbing": "Laipiojimas salėje",
+    "bouldering": "Boulderingas",
+    "mountaineering": "Alpinizmas",
+    "kitesurf": "Jėgos aitvarai"
+  },
+  "globalMap": {
+    "title": "Visuotinis žemėlapis",
+    "subtitle": "Naršykite savo veiklų trasas pagal savaitę, mėnesį ar metus.",
+    "label": "Jūsų veiklų trasų žemėlapis",
+    "keyboardHint": "Žemėlapį stumdykite rodyklių klavišais, mastelį keiskite pliuso ir minuso klavišais. Paspauskite Enter, kad pamatytumėte jo centre esančias veiklas.",
+    "recenter": "Pritaikyti žemėlapį trasoms",
+    "cluster": "{count} veikla čia | {count} veiklos čia | {count} veiklų čia",
+    "periodSize": "Grupuoti pagal",
+    "periodSizes": {
+      "all": "Visi",
+      "week": "Savaitė",
+      "month": "Mėnuo",
+      "year": "Metai"
+    },
+    "period": "Laikotarpis",
+    "previous": "Ankstesnis laikotarpis su veiklomis",
+    "next": "Kitas laikotarpis su veiklomis",
+    "allTime": "Visas laikas",
+    "weekRange": "{start} – {end}",
+    "hint": "Spustelėkite trasą, kad pamatytumėte jos veiklas. Burbulas skaičiuoja veiklas, kurios esant šiam masteliui per mažos: spustelėkite jį, kad priartintumėte.",
+    "error": "Nepavyko įkelti jūsų trasų.",
+    "refreshError": "Nepavyko atnaujinti jūsų trasų. Žemėlapis jas rodo tokias, kokios buvo nuskaitytos paskutinį kartą.",
+    "empty": {
+      "title": "Trasų dar nėra",
+      "description": "Su GPS įrašytos veiklos rodomos šiame žemėlapyje."
+    },
+    "legend": {
+      "label": "Veiklos pagal sporto šaką",
+      "running": "Bėgimas",
+      "cycling": "Važiavimas dviračiu",
+      "swimming": "Plaukimas",
+      "hiking": "Ėjimas ir žygiai",
+      "multisport": "Kelių sporto šakų",
+      "other": "Kita"
+    },
+    "panel": {
+      "label": "Žemėlapio informacija",
+      "show": "Rodyti",
+      "activities": "Veiklos",
+      "journeys": "Kelionės",
+      "noJourneys": "Šiuo laikotarpiu kelionių nėra. Kelionė – tai dvi ar daugiau veiklų per kelias dienas, kurių kiekviena prasideda ten, kur baigėsi ankstesnė.",
+      "selection": "Pasirinktos veiklos",
+      "selected": "Pasirinkta: {count}",
+      "clear": "Išvalyti pasirinkimą",
+      "journey": "Kelionė",
+      "journeyActivities": "Veiklų: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Rodyti daugiau"
+    }
   }
 }

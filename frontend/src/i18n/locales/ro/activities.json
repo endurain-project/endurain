@@ -2,6 +2,10 @@
   "back": "Înapoi",
   "athlete": "Sportiv",
   "virtual": "Virtual",
+  "manualEntry": "Introducere manuală",
+  "uploadedWith": "Încărcată cu {app}",
+  "recordedWith": "Înregistrată cu {origin}",
+  "originViaApp": "{origin} prin {app}",
   "hidden": "Ascuns",
   "privateNotes": "Note private",
   "openInStrava": "Deschide în Strava",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Activități",
     "subtitle": "Răsfoiește, filtrează și sortează toate activitățile tale.",
-    "searchPlaceholder": "Caută după nume sau locație",
+    "searchPlaceholder": "Nume sau locație",
     "clearSearch": "Șterge căutarea",
     "resultCount": "{count} activitate | {count} activități | {count} de activități",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Nu am putut încărca activitățile",
-      "description": "Ceva nu a mers bine la încărcarea activităților tale. Te rugăm să încerci din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Ceva nu a mers bine la încărcarea activităților tale. Te rugăm să încerci din nou."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Recentrează harta"
   },
   "heatmap": {
-    "mapLabel": "Harta termică a traseelor activităților tale",
-    "explanation": "Zonele mai luminoase sunt locuri prin care trec mai multe dintre activitățile tale. Doar tu îți poți vedea harta termică.",
+    "title": "Hartă termică",
+    "subtitle": "Vezi locurile prin care activitățile trec cel mai des.",
+    "scope": {
+      "label": "Ale cui activități sunt afișate",
+      "mine": "Activitățile mele",
+      "visible": "Toți cei pe care îi pot vedea"
+    },
+    "mapLabel": "Harta termică a traseelor activităților",
+    "explanation": "Zonele mai luminoase sunt locuri prin care trec mai multe dintre activitățile tale. Doar tu poți vedea această hartă termică, dar traseele pe care le distribui se numără și în hărțile altora.",
+    "explanationVisible": "Zonele mai luminoase sunt locuri prin care trec mai multe activități: ale tale și cele pe care alții te lasă să le vezi. Nu se arată niciodată ale cui sunt.",
     "loading": "Se încarcă harta termică…",
-    "fit": "Încadrează activitățile mele",
+    "fit": "Încadrează activitățile",
     "empty": "Niciuna dintre activitățile tale cu traseu nu se potrivește acestor filtre.",
+    "emptyVisible": "Nicio activitate cu traseu pe care o poți vedea nu se potrivește acestor filtre.",
     "filters": {
       "type": "Tipul activității",
       "allTypes": "Toate tipurile",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Hărțile nu sunt disponibile",
-      "description": "Această instalare nu include un motor de afișare a hărților."
+      "description": "Browserul tău nu a putut desena harta. Hărțile au nevoie de WebGL 2."
     },
     "error": {
       "title": "Harta termică nu a putut fi încărcată",
-      "description": "Verifică conexiunea și încearcă din nou.",
-      "retry": "Încearcă din nou"
+      "description": "Verifică conexiunea și încearcă din nou."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Coborâre cumulată",
     "avgHr": "Puls mediu",
     "maxHr": "Puls maxim",
+    "decoupling": "Decuplare aerobă",
+    "decouplingHint": "Randament pierdut pe bătaie în a doua jumătate. Sub 5% este de obicei bine.",
     "avgPower": "Putere medie",
     "maxPower": "Putere maximă",
     "normalizedPower": "Putere normalizată",
+    "variabilityIndex": "Indice de variabilitate",
+    "efficiencyFactor": "Factor de eficiență",
     "avgCadence": "Cadență medie",
     "maxCadence": "Cadență maximă",
     "calories": "Calorii",
     "caloriesFromPower": "Estimate din putere",
     "caloriesFromHeartRate": "Estimate din ritmul cardiac",
     "caloriesFromActivity": "Estimate din tipul și durata activității",
-    "jumps": "Sărituri"
+    "jumps": "Sărituri",
+    "swolf": "SWOLF",
+    "poolLength": "Bazin de {length}"
   },
   "streams": {
+    "title": "Grafice",
     "heartRate": "Puls",
     "power": "Putere",
     "cadence": "Cadență",
@@ -122,8 +140,10 @@
     "basisDistance": "Distanță",
     "basisTime": "Timp"
   },
-  "hrZones": {
-    "title": "Zone de puls",
+  "zones": {
+    "heartRate": "Zone de puls",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zonă"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Încălzire"
     }
   },
+  "lengths": {
+    "title": "Lungimi",
+    "length": "Lungime",
+    "strokesPerLength": "Mișcări pe lungime",
+    "stroke": "Procedeu",
+    "rest": "Odihnă",
+    "swolfAxis": "SWOLF (secunde + mișcări)"
+  },
+  "swimStrokes": {
+    "freestyle": "Liber",
+    "backstroke": "Spate",
+    "breaststroke": "Bras",
+    "butterfly": "Fluture",
+    "drill": "Exercițiu",
+    "mixed": "Combinat",
+    "im": "Mixt individual"
+  },
+  "climbs": {
+    "title": "Escalade",
+    "completed": "Finalizate",
+    "hardest": "Cea mai grea ({scale})",
+    "grade": "Grad",
+    "result": "Rezultat",
+    "falls": "Căderi",
+    "results": {
+      "sent": "Reușită",
+      "completed": "Finalizată",
+      "attempted": "Încercată"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Franceză",
+      "british_adjectival": "Britanică adjectivală",
+      "british_technical": "Britanică tehnică",
+      "ewbank": "Ewbank",
+      "brazilian": "Braziliană",
+      "saxon": "Saxonă",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Cele mai bune performanțe",
+    "record": "Record",
+    "result": "Rezultat",
+    "section": "Interval",
+    "showSection": "Evidențiază {section}",
+    "ranks": {
+      "first": "Record personal",
+      "second": "A 2-a cea mai bună",
+      "third": "A 3-a cea mai bună"
+    },
+    "more": "+{count} în plus în top 3 | +{count} în plus în top 3 | +{count} în plus în top 3"
+  },
+  "completedGoals": {
+    "title": "Obiectiv atins",
+    "more": "+{count} alt obiectiv | +{count} alte obiective | +{count} de alte obiective"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Istoric",
+    "date": "Dată",
+    "error": "Recordurile nu au putut fi încărcate",
+    "historyError": "Istoricul nu a putut fi încărcat",
+    "historyEmpty": "Nu există aici performanțe pe care le poți vedea",
+    "empty": {
+      "ownTitle": "Încă niciun record",
+      "ownDescription": "Recordurile apar aici odată ce activitățile tale au performanțe care contează.",
+      "otherTitle": "Niciun record de afișat"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milă",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 mile",
+      "run_half_marathon": "Semimaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Cea mai lungă alergare",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Cea mai lungă tură cu bicicleta",
+      "bike_most_elevation": "Cea mai mare urcare cumulată",
+      "bike_power_5s": "Putere pe 5 s",
+      "bike_power_1min": "Putere pe 1 min",
+      "bike_power_5min": "Putere pe 5 min",
+      "bike_power_20min": "Putere pe 20 min",
+      "bike_power_60min": "Putere pe 60 min",
+      "swim_pool_longest": "Cel mai lung înot în bazin",
+      "swim_open_water_longest": "Cel mai lung înot în ape deschise"
+    }
+  },
   "gear": {
     "title": "Echipament",
     "notSet": "Niciun echipament atribuit",
@@ -219,12 +340,10 @@
     "remove": "Elimină echipamentul",
     "addTitle": "Adaugă echipament",
     "changeTitle": "Schimbă echipamentul",
-    "selectLabel": "Echipament",
-    "selectPlaceholder": "Selectează un echipament",
     "noGears": "Niciun echipament compatibil găsit. Adaugă mai întâi echipament din pagina de echipament.",
+    "optionsError": "Echipamentul nu a putut fi încărcat.",
+    "unfitDropped": "Salvarea elimină echipamentul pe care acest tip de activitate nu îl folosește.",
     "save": "Salvează",
-    "cancel": "Anulează",
-    "close": "Închide",
     "saveSuccess": "Echipament actualizat",
     "saveError": "Nu am putut actualiza echipamentul",
     "removeTitle": "Elimină echipamentul",
@@ -238,8 +357,6 @@
     "edit": "Editează activitatea",
     "deleteTitle": "Șterge activitatea",
     "deleteBody": "Ștergi „{name}”? Această acțiune nu poate fi anulată.",
-    "cancel": "Anulează",
-    "close": "Închide",
     "deleteSuccess": "Activitate ștearsă",
     "deleteError": "Nu am putut șterge activitatea",
     "deleteMultisportBody": "Ștergi \"{name}\" și toate etapele sale? Această acțiune nu poate fi anulată.",
@@ -264,8 +381,6 @@
     "delete": "Șterge",
     "deleteTitle": "Șterge fotografia",
     "deleteBody": "Ștergi această fotografie? Acțiunea nu poate fi anulată.",
-    "cancel": "Anulează",
-    "close": "Închide",
     "deleteSuccess": "Fotografie ștearsă",
     "deleteError": "Nu am putut șterge fotografia",
     "expand": "Vezi la dimensiune completă",
@@ -286,14 +401,12 @@
     "unknownUser": "Utilizator necunoscut",
     "likes": {
       "loadError": "Aprecierile nu au putut fi încărcate",
-      "empty": "Încă nu există aprecieri",
-      "loadMore": "Încarcă mai multe"
+      "empty": "Încă nu există aprecieri"
     },
     "dialog": {
       "description": "Aprecieri și comentarii pentru această activitate.",
       "likesTab": "Aprecieri ({count})",
-      "commentsTab": "Comentarii ({count})",
-      "close": "Închide"
+      "commentsTab": "Comentarii ({count})"
     },
     "comments": {
       "loadError": "Comentariile nu au putut fi încărcate",
@@ -311,8 +424,6 @@
       "deleteTitle": "Ștergere comentariu",
       "deleteBody": "Ștergi acest comentariu? Acțiunea nu poate fi anulată.",
       "deleteConfirm": "Șterge",
-      "cancel": "Anulează",
-      "close": "Închide",
       "deleted": "Comentariu șters",
       "deleteError": "Comentariul nu a putut fi șters"
     }
@@ -322,8 +433,6 @@
     "loading": "Se încarcă activitatea",
     "loadError": "Nu am putut încărca activitatea",
     "save": "Salvează modificările",
-    "cancel": "Anulează",
-    "close": "Închide",
     "name": "Nume",
     "nameRequired": "Introdu un nume pentru activitate",
     "type": "Tipul activității",
@@ -331,6 +440,8 @@
     "privateNotes": "Note private",
     "visibility": "Vizibilitate",
     "isHidden": "Ascunde această activitate de toți",
+    "excludedFromThresholds": "Nu folosi pentru praguri",
+    "excludedFromThresholdsHint": "Din această activitate nu este detectat niciun prag, cum ar fi pulsul maxim sau FTP. Contează în continuare în totalurile tale și în încărcarea de antrenament.",
     "privacyTitle": "Ascunde de ceilalți",
     "hideStartTime": "Ascunde ora de început",
     "hideLocation": "Ascunde locația",
@@ -342,18 +453,86 @@
     "hideSpeed": "Ascunde viteza",
     "hidePace": "Ascunde ritmul",
     "hideLaps": "Ascunde turele",
-    "hideWorkoutSetsSteps": "Ascunde seturile și pașii antrenamentului",
+    "hideWorkoutSetsSteps": "Ascunde seturile, pașii și escaladele antrenamentului",
     "hideGear": "Ascunde echipamentul",
+    "hidePhotos": "Ascunde fotografiile",
     "hideCalories": "Ascunde caloriile",
     "success": "Activitate actualizată",
     "error": "Nu am putut actualiza activitatea",
     "staleError": "Această activitate a fost modificată în altă parte în timp ce o editai. Modificările tale nu au fost salvate. Redeschide-o pentru a vedea versiunea curentă.",
     "legPrivacyNote": "Confidențialitatea se setează pe activitatea multisport și se aplică fiecărei etape.",
-    "multisportPrivacyNote": "Confidențialitatea se aplică fiecărei etape a acestei activități."
+    "multisportPrivacyNote": "Confidențialitatea se aplică fiecărei etape a acestei activități.",
+    "measuredHint": "Această activitate a fost introdusă manual, așa că poți modifica și ceea ce ar fi măsurat o înregistrare.",
+    "measuredByRecording": "Între timp, o înregistrare a măsurat această activitate, așa că distanța, timpul, urcarea și caloriile ei nu mai pot fi editate. Activitatea a fost reîmprospătată."
+  },
+  "create": {
+    "title": "Adaugă o activitate manual",
+    "loading": "Se pregătește formularul",
+    "submit": "Adaugă activitate",
+    "success": "Activitate adăugată",
+    "error": "Nu s-a putut adăuga activitatea",
+    "invalid": "Serverul a refuzat una dintre valori. Verifică-le și încearcă din nou.",
+    "visibilityDefault": "Setarea mea implicită de confidențialitate",
+    "useDefaultGear": "Folosește echipamentul implicit al acestui sport"
+  },
+  "ratings": {
+    "title": "Cum m-am simțit",
+    "rpe": "Efort perceput (RPE)",
+    "feeling": "Starea de bine",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nesetat",
+    "rpeLevels": {
+      "veryEasy": "Foarte ușor",
+      "easy": "Ușor",
+      "moderate": "Moderat",
+      "somewhatHard": "Oarecum greu",
+      "hard": "Greu",
+      "veryHard": "Foarte greu",
+      "maximal": "Maxim"
+    },
+    "feelingLevels": {
+      "veryWeak": "Foarte slab",
+      "weak": "Slab",
+      "normal": "Normal",
+      "strong": "Puternic",
+      "veryStrong": "Foarte puternic"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Data de start",
+    "startTime": "Ora de start",
+    "timeZoneHint": "Orele sunt în {timeZone}",
+    "duration": "Durată",
+    "hours": "Ore",
+    "minutes": "Minute",
+    "seconds": "Secunde",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Distanță ({unit})",
+    "elevation": "Urcare cumulată ({unit})",
+    "calories": "Calorii ({unit})",
+    "sameEffort": "Acest interval se suprapune cu o activitate pe care o ai deja într-un sport compatibil.",
+    "sameEffortLink": "Vezi acea activitate",
+    "error": {
+      "startRequired": "Introdu data și ora la care a început activitatea",
+      "startInvalid": "Această dată și oră nu există în acest fus orar, deoarece atunci se schimbă ora",
+      "durationRequired": "Introdu cât a durat activitatea",
+      "durationInvalid": "Introdu numere întregi pentru ore, minute și secunde",
+      "durationTooLong": "O activitate poate dura cel mult o săptămână",
+      "distanceInvalid": "Introdu o distanță egală cu zero sau mai mare",
+      "elevationInvalid": "Introdu o urcare cumulată egală cu zero sau mai mare",
+      "caloriesInvalid": "Introdu un număr întreg de calorii, egal cu zero sau mai mare",
+      "cannotClear": "Această valoare poate fi modificată, dar nu poate fi eliminată"
+    }
   },
   "alerts": {
-    "hidden": "Această activitate este ascunsă. Doar tu o poți vedea.",
-    "privacy": "Unele detalii sunt ascunse de celelalte persoane."
+    "hidden": "Această activitate este ascunsă. Doar tu o poți vedea și nu se contorizează în obiectivele, statisticile, încărcarea de antrenament sau recordurile tale personale.",
+    "privacy": "Unele detalii sunt ascunse de celelalte persoane.",
+    "detailDays": "Detaliile sunt disponibile pentru ultima {count} zi | Detaliile sunt disponibile pentru ultimele {count} zile | Detaliile sunt disponibile pentru ultimele {count} de zile",
+    "detailUnavailable": "Detaliile nu sunt disponibile pentru această activitate"
   },
   "multisport": {
     "switcher": "Comută între etape",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Nu am putut încărca această activitate",
-    "description": "Ceva nu a mers bine la încărcarea activității. Te rugăm să încerci din nou.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea activității. Te rugăm să încerci din nou."
   },
   "notFound": {
     "title": "Activitate indisponibilă",
@@ -422,6 +600,61 @@
     "inlineSkating": "Role",
     "hiit": "HIIT",
     "jumpRope": "Săritura cu frânghie",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Escaladă pe stâncă",
+    "indoorClimbing": "Escaladă în sală",
+    "bouldering": "Bouldering",
+    "mountaineering": "Alpinism",
+    "kitesurf": "Kitesurf"
+  },
+  "globalMap": {
+    "title": "Hartă globală",
+    "subtitle": "Răsfoiește traseele activităților tale pe săptămână, lună sau an.",
+    "label": "Harta traseelor activităților tale",
+    "keyboardHint": "Mută harta cu tastele săgeți și mărește cu plus și minus. Apasă Enter pentru a vedea activitățile din centrul ei.",
+    "recenter": "Potrivește harta la trasee",
+    "cluster": "{count} activitate aici | {count} activități aici | {count} de activități aici",
+    "periodSize": "Grupează după",
+    "periodSizes": {
+      "all": "Toate",
+      "week": "Săptămână",
+      "month": "Lună",
+      "year": "An"
+    },
+    "period": "Perioadă",
+    "previous": "Perioada anterioară cu activități",
+    "next": "Perioada următoare cu activități",
+    "allTime": "Tot timpul",
+    "weekRange": "{start} – {end}",
+    "hint": "Dă clic pe un traseu pentru a-i vedea activitățile. O bulă numără activitățile prea mici pentru a fi văzute la acest zoom: dă clic pe ea pentru a mări.",
+    "error": "Traseele tale nu au putut fi încărcate.",
+    "refreshError": "Traseele tale nu au putut fi reîmprospătate. Harta le arată așa cum au fost citite ultima dată.",
+    "empty": {
+      "title": "Încă niciun traseu",
+      "description": "Activitățile înregistrate cu GPS apar pe această hartă."
+    },
+    "legend": {
+      "label": "Activități pe sport",
+      "running": "Alergare",
+      "cycling": "Tură cu bicicleta",
+      "swimming": "Înot",
+      "hiking": "Mers și drumeții",
+      "multisport": "Multisport",
+      "other": "Altele"
+    },
+    "panel": {
+      "label": "Detaliile hărții",
+      "show": "Arată",
+      "activities": "Activități",
+      "journeys": "Călătorii",
+      "noJourneys": "Nicio călătorie în această perioadă. O călătorie înseamnă două sau mai multe activități pe parcursul mai multor zile, fiecare începând de unde s-a încheiat cea anterioară.",
+      "selection": "Activități selectate",
+      "selected": "Selectate: {count}",
+      "clear": "Șterge selecția",
+      "journey": "Călătorie",
+      "journeyActivities": "Activități: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Arată mai multe"
+    }
   }
 }

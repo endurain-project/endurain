@@ -3,10 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BellOff, CheckCheck } from '@lucide/vue'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import NotificationItem from '@/features/notifications/components/NotificationItem.vue'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
+import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useToasts } from '@/composables/useToasts'
@@ -66,61 +68,54 @@ function onMarkAllRead(): void {
 </script>
 
 <template>
-  <section class="flex flex-col 3">
-    <header class="flex items-start justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('notifications.title') }}</h1>
-        <p class="text-body">{{ t('notifications.subtitle') }}</p>
-      </div>
-      <Button
-        v-if="hasUnread"
-        variant="outline"
-        size="sm"
-        :disabled="markAllReadMutation.isPending.value"
-        @click="onMarkAllRead"
-      >
-        <CheckCheck class="size-4" aria-hidden="true" />
-        {{ t('notifications.markAllRead') }}
-      </Button>
-    </header>
+  <section class="flex flex-col gap-3">
+    <PageHeader :title="t('notifications.title')" :description="t('notifications.subtitle')">
+      <template v-if="hasUnread" #actions>
+        <Button
+          variant="outline"
+          :disabled="markAllReadMutation.isPending.value"
+          @click="onMarkAllRead"
+        >
+          <CheckCheck class="size-4" aria-hidden="true" />
+          {{ t('notifications.markAllRead') }}
+        </Button>
+      </template>
+    </PageHeader>
 
-    <div class="overflow-hidden rounded-card border border-border bg-card">
-      <!-- Loading: skeleton rows mirroring the item layout. -->
-      <div v-if="isPending" class="divide-y divide-border" aria-busy="true">
-        <div v-for="n in 6" :key="n" class="flex items-start gap-3 px-4 py-3">
-          <Skeleton class="size-5 shrink-0 rounded-full" />
-          <div class="flex-1 space-y-2">
-            <Skeleton class="h-4 w-1/3" />
-            <Skeleton class="h-3 w-2/3" />
+    <ListPanel
+      :is-loading="isPending"
+      :is-error="isError"
+      :is-empty="isEmpty"
+      :error-title="t('notifications.error.title')"
+      :error-description="t('notifications.error.description')"
+      :retry-label="t('app.error.retry')"
+      @retry="refetchList"
+    >
+      <!-- Skeleton rows mirroring the item layout. -->
+      <template #loading>
+        <div class="divide-y divide-border" aria-busy="true">
+          <div v-for="n in 6" :key="n" class="flex items-start gap-3 px-4 py-3">
+            <Skeleton class="size-5 shrink-0 rounded-full" />
+            <div class="flex-1 space-y-2">
+              <Skeleton class="h-4 w-1/3" />
+              <Skeleton class="h-3 w-2/3" />
+            </div>
           </div>
         </div>
-      </div>
+      </template>
 
-      <!-- Error -->
-      <ErrorState
-        v-else-if="isError"
-        :title="t('notifications.error.title')"
-        :description="t('notifications.error.description')"
-        @retry="refetchList"
-      >
-        <template #action="{ retry }">
-          <Button variant="outline" @click="retry">{{ t('notifications.error.retry') }}</Button>
-        </template>
-      </ErrorState>
+      <template #empty>
+        <EmptyState
+          :title="t('notifications.empty.title')"
+          :description="t('notifications.empty.description')"
+        >
+          <template #icon>
+            <BellOff class="size-8" aria-hidden="true" />
+          </template>
+        </EmptyState>
+      </template>
 
-      <!-- Empty -->
-      <EmptyState
-        v-else-if="isEmpty"
-        :title="t('notifications.empty.title')"
-        :description="t('notifications.empty.description')"
-      >
-        <template #icon>
-          <BellOff class="size-8" aria-hidden="true" />
-        </template>
-      </EmptyState>
-
-      <!-- List -->
-      <ul v-else class="divide-y divide-border">
+      <ul class="divide-y divide-border">
         <li v-for="item in notifications" :key="item.id">
           <NotificationItem
             :notification="item"
@@ -130,13 +125,11 @@ function onMarkAllRead(): void {
           />
         </li>
       </ul>
-    </div>
+    </ListPanel>
 
     <!-- Infinite-scroll sentinel + accessible manual fallback. -->
     <div v-if="!isPending && !isError && hasNextPage" ref="sentinel" class="flex justify-center">
-      <Button variant="ghost" :disabled="isFetchingNextPage" @click="fetchNextPage()">
-        {{ isFetchingNextPage ? t('notifications.loading') : t('notifications.loadMore') }}
-      </Button>
+      <LoadMoreButton :pending="isFetchingNextPage" @load="fetchNextPage()" />
     </div>
   </section>
 </template>

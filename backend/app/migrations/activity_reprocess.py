@@ -4,24 +4,17 @@ The data migration the ``migrations`` table tracks as row 15, walked in bounded 
 pass is requested while any activity is below the version, not only while row 15 is pending: an activity restored
 from a profile archive is stored below it, and the hourly request walks it within the hour.
 
-The walk lists the activities below ``ANALYSIS_VERSION`` and settles them one at a time, each in its own
-transaction: a reprocessed activity is stamped by the reprocess itself, any other (no retained file, no matching
-session, an unreadable file, an unexpected failure) is stamped here so it is not listed again. The migration is marked
-executed only when nothing is left below the version, so a walk that stops, in a pass or in a crash, resumes from what
-is left; the walk then requests the merge (:mod:`migrations.activity_merge`), which reads what it recomputed. A
+The walk lists the activities below ``ANALYSIS_VERSION`` and settles them one at a time, each in its own transaction: a
+reprocessed activity is stamped by the reprocess itself, any other (no retained file, no matching session, an unreadable
+file, an unexpected failure) is stamped here so it is not listed again. The migration is marked executed only when
+nothing is left below the version, so a walk that stops, in a pass or in a crash, resumes from what is left. A
 dependency that is unavailable or busy (storage, the platform state, a service, the database unreachable, a deadlock, a
 serialization failure, a lock or statement timeout) stops the pass with the activity it hit unstamped, so a later pass
 retries it. A busy dependency or a storage refusal is counted per activity in the platform state, shared by every
-replica (:func:`migrations.outages.is_retried`): an activity it stops
-:data:`migrations.outages.MAX_RETRIED_FAILURES` times is settled as a failure, so one that always meets, say, a
-statement timeout or a file storage refuses does not hold back the activities listed after it. Storage, a database or
-a platform state out of reach is never counted: it stops every activity alike.
-
-It also leaves no visited activity in the storage layout of an earlier release. An activity's file stored before file
-rows existed is adopted into an ``activity_files`` row at the key it has, whatever the file yields, and its file
-source takes the precedence of the file's format. An activity the reprocess did not rewrite, because it has no file
-(a Strava activity), none that can be read or none that holds its session, has its old waypoint streams converted to
-samples and deleted. The code that reads those layouts serves the activities the walk has not visited yet.
+replica (:func:`migrations.outages.is_retried`): an activity it stops :data:`migrations.outages.MAX_RETRIED_FAILURES`
+times is settled as a failure, so one that always meets, say, a statement timeout or a file storage refuses does not
+hold back the activities listed after it. Storage, a database or a platform state out of reach is never counted: it
+stops every activity alike.
 """
 
 import time
@@ -38,7 +31,6 @@ import core.database as core_database
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.scheduler as core_scheduler
-import migrations.activity_merge as migrations_activity_merge
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
@@ -73,12 +65,10 @@ class _Settled:
 
     Attributes:
         reprocessed: The activity was recomputed from its file.
-        converted: Old streams were converted to samples.
-        failed: An unexpected failure left the activity as it was, with its old layout where it had one.
+        failed: An unexpected failure left the activity as it was.
     """
 
     reprocessed: bool
-    converted: bool
     failed: bool
 
 
@@ -88,7 +78,7 @@ def _settle(
     isolation: platform_providers.IsolationProvider,
     state: platform_providers.StateProvider,
 ) -> _Settled:
-    """Reprocess one activity, convert its old streams when the reprocess did not rewrite them, and stamp it.
+    """Reprocess one activity and stamp it.
 
     Args:
         activity_id: The activity to settle.
@@ -103,7 +93,7 @@ def _settle(
         Exception: An outage or a busy dependency (:func:`migrations.outages.is_retried`), so the pass is retried with
             the activity unstamped.
     """
-    failed = converted = False
+    failed = False
     file_id = activity_ingestion_migration.get_file_id(activity_id)
     try:
         outcome = activity_ingestion_migration.reprocess_activity(activity_id, storage, isolation)
@@ -118,24 +108,11 @@ def _settle(
         outcome = None
         failed = True
     reprocessed = outcome is activity_ingestion_migration.ReprocessOutcome.REPROCESSED
-    if not reprocessed:
-        # The reprocess clears the old streams of an activity it rewrites; any other has them as its only data.
-        try:
-            converted = activity_ingestion_migration.convert_legacy_streams(activity_id)
-        except Exception as err:
-            if migrations_outages.is_retried(err, WALK.name, activity_id, state):
-                raise
-            logger.error(
-                "Could not convert the streams of an activity; they are kept and not retried",
-                exc_info=err,
-                extra=core_logger.context(activity_id=activity_id),
-            )
-            failed = True
     # Stamped whatever the outcome, so an activity is never listed again and the walk always ends; a no-op on one
     # the reprocess already stamped. One that took a file meanwhile is listed once more, to be reprocessed from it.
     activity_ingestion_migration.mark_reprocess_visited(activity_id, file_id)
     migrations_outages.forget_retried_failures(WALK.name, activity_id, state)
-    return _Settled(reprocessed, converted, failed)
+    return _Settled(reprocessed, failed)
 
 
 def run_batch(
@@ -157,8 +134,8 @@ def run_batch(
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
     Returns:
-        True when activities may be left and the caller must run it again; False when none are, the migration is
-        executed and the merge is requested.
+        True when activities may be left and the caller must run it again; False when none are and the migration is
+        executed.
 
     Raises:
         Exception: An outage or a busy dependency (:func:`migrations.outages.is_retried`); the activity it hit is left
@@ -191,10 +168,9 @@ def run_batch(
     logger.info("Activity reprocess finished", extra=migrations_walk.counts_context(WALK, summary, console=True))
     if summary["failed"]:
         logger.error(
-            "Activity reprocess finished with activities that kept data in the layout of an earlier release",
+            "Activity reprocess finished with activities that kept the values of an earlier analysis",
             extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
         )
-    migrations_activity_merge.request_merge()
     return False
 
 
@@ -229,7 +205,6 @@ def _walk(
             settled = _settle(activity_id, storage, isolation, state)
             counts["reprocessed"] += settled.reprocessed
             counts["skipped"] += not settled.reprocessed
-            counts["converted"] += settled.converted
             counts["failed"] += settled.failed
             if deadline is not None and time.monotonic() >= deadline:
                 return False
@@ -303,7 +278,7 @@ WALK = migrations_walk.Walk(
     remaining=lambda _state: activity_ingestion_migration.count_activities_to_reprocess(),
     run_batch=run_batch,
     pool=core_local_pool.BoundedPool("activity-reprocess", workers=1, max_pending=2),
-    totals=("reprocessed", "skipped", "converted", "failed"),
+    totals=("reprocessed", "skipped", "failed"),
     kept_state=(),
 )
 

@@ -18,7 +18,7 @@ import {
 import { exchangeSessionForTokens } from '@/services/identityProviders'
 import { queryClient } from '@/plugins/vueQuery'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { userUuid } from './fixtures/activity'
+import { activityUuid, userUuid } from './fixtures/activity'
 
 vi.mock('@/services/authTokens', async (importActual) => ({
   ...(await importActual<typeof import('@/services/authTokens')>()),
@@ -77,6 +77,8 @@ const authUser: User = {
   weightUnits: 'metric',
   currency: 'euro',
   firstDayOfWeek: 'sunday',
+  dateFormat: null,
+  timeFormat: null,
 }
 
 describe('auth store', () => {
@@ -175,7 +177,10 @@ describe('auth store', () => {
 
     expect(exchangeSessionForTokens).toHaveBeenCalledWith('sso-session', 'verifier-123')
     expect(result).toEqual({ status: 'authenticated', user: authUser })
-    expect(setAuthTokens).toHaveBeenCalledWith('access-token')
+    expect(setAuthTokens).toHaveBeenCalledWith(
+      'access-token',
+      '00000000-0000-4000-8000-0000000000f1',
+    )
   })
 
   it('moves an SSO exchange of an account with MFA on to the MFA step without storing tokens', async () => {
@@ -205,7 +210,10 @@ describe('auth store', () => {
       password: 'a new passphrase',
     })
     expect(result).toEqual({ status: 'authenticated', user: authUser })
-    expect(setAuthTokens).toHaveBeenCalledWith('access-token')
+    expect(setAuthTokens).toHaveBeenCalledWith(
+      'access-token',
+      '00000000-0000-4000-8000-0000000000f1',
+    )
   })
 
   it('hydrates the user after successful login', async () => {
@@ -216,7 +224,10 @@ describe('auth store', () => {
     const result = await auth.login('demo', 'password123')
 
     expect(result).toEqual({ status: 'authenticated', user: authUser })
-    expect(setAuthTokens).toHaveBeenCalledWith('access-token')
+    expect(setAuthTokens).toHaveBeenCalledWith(
+      'access-token',
+      '00000000-0000-4000-8000-0000000000f1',
+    )
     expect(auth.sessionId).toBe('00000000-0000-4000-8000-0000000000f1')
     expect(queryClient.getQueryData(queryKeys.currentUser())).toEqual(authUser)
     expect(auth.isAuthenticated).toBe(true)
@@ -240,6 +251,17 @@ describe('auth store', () => {
     expect(auth.isReady).toBe(true)
   })
 
+  it('drops the activities read while signed out, which the user may see more of', async () => {
+    const notFound = queryKeys.activities.detail(activityUuid(1))
+    queryClient.setQueryData(notFound, null)
+    vi.mocked(loginWithPassword).mockResolvedValue(tokenResponse)
+    vi.mocked(fetchCurrentUser).mockResolvedValue(authUser)
+
+    await useAuthStore().login('demo', 'password123')
+
+    expect(queryClient.getQueryState(notFound)).toBeUndefined()
+  })
+
   it('stores the tokens of a valid restore answer', async () => {
     vi.mocked(refreshSession).mockResolvedValue(tokenResponse)
     vi.mocked(fetchCurrentUser).mockResolvedValue(authUser)
@@ -247,7 +269,10 @@ describe('auth store', () => {
     const auth = useAuthStore()
     await auth.restoreSession()
 
-    expect(setAuthTokens).toHaveBeenCalledWith('access-token')
+    expect(setAuthTokens).toHaveBeenCalledWith(
+      'access-token',
+      '00000000-0000-4000-8000-0000000000f1',
+    )
     expect(auth.isAuthenticated).toBe(true)
   })
 
@@ -352,6 +377,20 @@ describe('auth store', () => {
     expect(broadcastSessionEnded).toHaveBeenCalledOnce()
   })
 
+  it('drops the session and tells the other tabs when the server already ended it', async () => {
+    vi.mocked(loginWithPassword).mockResolvedValue(tokenResponse)
+    vi.mocked(fetchCurrentUser).mockResolvedValue(authUser)
+    const auth = useAuthStore()
+    await auth.login('demo', 'password123')
+
+    auth.endSession()
+
+    expect(auth.isAuthenticated).toBe(false)
+    expect(clearAuthTokens).toHaveBeenCalled()
+    expect(logoutSession).not.toHaveBeenCalled()
+    expect(broadcastSessionEnded).toHaveBeenCalledOnce()
+  })
+
   it('tells the other tabs when the session expires while signed in', async () => {
     vi.mocked(loginWithPassword).mockResolvedValue(tokenResponse)
     vi.mocked(fetchCurrentUser).mockResolvedValue(authUser)
@@ -445,7 +484,7 @@ describe('auth store', () => {
       await auth.login('demo', 'password123')
       auth.requireMfaEnrolment()
 
-      auth.clearLocalSession()
+      auth.endSession()
 
       expect(auth.mfaEnrolmentRequired).toBe(false)
     })

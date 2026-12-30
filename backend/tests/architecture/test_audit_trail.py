@@ -41,13 +41,16 @@ _UNAUDITED_ROUTERS: dict[str, str] = {
     "health/health_fasting/router.py": _PERSONAL,
     "health/health_poop/router.py": _PERSONAL,
     "health/health_sleep/router.py": _PERSONAL,
-    "health/health_steps/router.py": _PERSONAL,
     "health/health_targets/router.py": _PERSONAL,
     "health/health_water/router.py": _PERSONAL,
     "health/health_weight/router.py": _PERSONAL,
     "notifications/router.py": _PERSONAL,
+    "training/training_load/router.py": _PERSONAL,
+    "training/training_thresholds/router.py": _PERSONAL,
+    "training/training_zones/router.py": _PERSONAL,
     "users/users_default_gear/router.py": _PERSONAL,
     "users/users_goals/router.py": _PERSONAL,
+    "users/users_streaks/router.py": _PERSONAL,
 }
 
 #: Write routes and the audit actions they record, in the request or in the job it queues for what was asked.
@@ -58,8 +61,18 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
         "activities.comment.admin_remove",
     ),
     ("activities/activity_social/router.py", "delete_activity_comment"): ("activities.comment.moderate",),
-    ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): ("activities.import.request",),
-    ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): ("activities.import.request",),
+    ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): (
+        "activities.import.request",
+        "activities.import.complete",
+    ),
+    ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): (
+        "activities.import.request",
+        "activities.import.complete",
+    ),
+    ("activities/activity_ingestion/router.py", "undo_bulk_import"): (
+        "activities.import.undo",
+        "activities.import.undo_complete",
+    ),
     ("auth/account_security/admin_api_keys_router.py", "revoke_api_key_user"): (
         "auth.api_key.revoke",
         "auth.backup_codes.use",
@@ -173,21 +186,25 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("auth/sign_up_tokens/public_router.py", "confirm_sign_up"): ("auth.sign_up.confirm",),
     ("auth/sign_up_tokens/public_router.py", "confirm_email_change"): ("auth.sign_up.confirm", "users.email.change"),
     ("auth/sign_up_tokens/public_router.py", "cancel_email_change"): ("auth.email_change.cancel",),
+    ("health/health_data_sources/router.py", "edit_health_data_source"): ("health.data_source.bind_key",),
+    ("health/health_ingestion/router.py", "import_health"): ("health.data_source.create",),
+    ("health/health_steps/router.py", "create_health_steps"): ("health.data_source.create",),
     ("followers/blocks_router.py", "block_user"): ("followers.block.add",),
     ("followers/blocks_router.py", "unblock_user"): ("followers.block.remove",),
     ("followers/router.py", "accept_follow_request"): ("followers.follow.accept",),
     ("followers/user_router.py", "delete_follow_relationship"): ("followers.follow.remove",),
-    ("garmin/router.py", "garminconnect_link"): ("garmin.account.link",),
-    ("garmin/router.py", "garminconnect_unlink"): ("garmin.account.unlink",),
+    ("integrations/garmin/router.py", "garminconnect_link"): ("garmin.account.link",),
+    ("integrations/garmin/router.py", "garminconnect_link_api_key"): ("garmin.account.link",),
+    ("integrations/garmin/router.py", "garminconnect_unlink"): ("garmin.account.unlink",),
     ("server_settings/logs_router.py", "clear_logs"): ("server_settings.logs.clear",),
     ("server_settings/router.py", "delete_login_photo"): ("server_settings.login_photo.delete",),
     ("server_settings/router.py", "edit_mail_settings"): ("server_settings.mail.update",),
     ("server_settings/router.py", "edit_server_settings"): ("server_settings.settings.update",),
     ("server_settings/router.py", "put_login_photo"): ("server_settings.login_photo.update",),
-    ("strava/router.py", "import_gear_from_strava_export"): ("strava.gear.import",),
-    ("strava/router.py", "strava_link"): ("strava.account.link",),
-    ("strava/router.py", "strava_set_user_client"): ("strava.client.update",),
-    ("strava/router.py", "strava_unlink"): ("strava.account.unlink",),
+    ("integrations/strava/router.py", "import_gear_from_strava_export"): ("strava.gear.import",),
+    ("integrations/strava/router.py", "import_components_from_strava_export"): ("strava.components.import",),
+    ("integrations/strava/router.py", "strava_link"): ("strava.account.link", "strava.account.link_request"),
+    ("integrations/strava/router.py", "strava_unlink"): ("strava.account.unlink",),
     ("users/users/router.py", "approve_user"): ("users.user.approve",),
     ("users/users/router.py", "create_user"): ("users.user.create",),
     ("users/users/router.py", "delete_user"): ("auth.session.revoke", "users.user.delete"),
@@ -240,6 +257,7 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
 _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("activities/activity/router.py", "delete_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "create_activity_with_uploaded_file"): _PERSONAL,
+    ("activities/activity_ingestion/router.py", "create_manual_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "refresh_activities"): _ROUTINE,
     ("activities/activity_social/router.py", "create_activity_like"): _CONTENT,
     ("activities/activity_social/router.py", "post_activity_comment"): _CONTENT,
@@ -256,23 +274,26 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("followers/router.py", "reject_follow_request"): _NO_ACCESS,
     ("followers/user_router.py", "follow_user"): _NO_ACCESS,
     (
-        "garmin/router.py",
+        "integrations/garmin/router.py",
         "garminconnect_mfa_code",
     ): "hands an MFA code to a pending Garmin link; the link itself is audited by garminconnect_link",
-    ("garmin/router.py", "garminconnect_retrieve_activities_days"): _ROUTINE,
-    ("garmin/router.py", "garminconnect_refetch_activity_file"): _ROUTINE,
-    ("garmin/router.py", "garminconnect_retrieve_gear"): _ROUTINE,
-    ("garmin/router.py", "garminconnect_retrieve_health_days"): _ROUTINE,
+    ("integrations/garmin/router.py", "garminconnect_retrieve_activities_days"): _ROUTINE,
+    ("integrations/garmin/router.py", "garminconnect_refetch_activity_file"): _ROUTINE,
+    ("integrations/garmin/router.py", "garminconnect_retrieve_gear"): _ROUTINE,
+    ("integrations/garmin/router.py", "garminconnect_retrieve_health_days"): _ROUTINE,
+    ("health/health_data_sources/router.py", "replace_health_source_priority"): _PERSONAL,
+    ("health/health_steps/router.py", "delete_health_steps"): _PERSONAL,
+    ("health/health_steps/router.py", "edit_health_steps"): _PERSONAL,
     (
         "server_settings/router.py",
         "send_test_email",
     ): "sends a test email to the requesting admin; changes no stored state",
     (
-        "strava/router.py",
+        "integrations/strava/router.py",
         "strava_begin_state",
-    ): "stores a one-time OAuth correlation state; the link it starts is audited by strava_link",
-    ("strava/router.py", "strava_retrieve_activities_days"): _ROUTINE,
-    ("strava/router.py", "strava_retrieve_gear"): _ROUTINE,
+    ): "holds a one-time OAuth state and its application; the link it starts stores and audits both (strava_link)",
+    ("integrations/strava/router.py", "strava_retrieve_activities_days"): _ROUTINE,
+    ("integrations/strava/router.py", "strava_retrieve_gear"): _ROUTINE,
     (
         "users/users_profile/router.py",
         "cancel_profile_email_change",
@@ -315,6 +336,15 @@ def _written_names() -> set[tuple[str, str]]:
     return used
 
 
+def _action_owner(name: str) -> str:
+    """Return the first segment the ids declared in an ``audit_actions`` module start with.
+
+    The top-level module, or the provider package for a module of the ``integrations`` namespace.
+    """
+    parts = name.split(".")
+    return parts[2] if parts[1] == "integrations" else parts[1]
+
+
 class TestAuditActionModules:
     def test_every_audit_actions_file_is_registered_by_a_runtime_module(self):
         registered = [module.audit_actions for module in runtime_module_registry.MODULES]
@@ -340,12 +370,12 @@ class TestAuditActionModules:
 
         assert not unused, f"Declared but never written; write them or mark them deprecated: {unused}"
 
-    def test_an_action_id_starts_with_its_top_level_module(self):
+    def test_an_action_id_starts_with_its_owner(self):
         misnamed = [
             f"{action.id} (declared in {name})"
             for name in _ACTION_MODULES
             for action in importlib.import_module(name).ACTIONS
-            if action.id.split(".")[0] != name.split(".")[1]
+            if action.id.split(".")[0] != _action_owner(name)
         ]
 
         assert not misnamed, misnamed

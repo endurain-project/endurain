@@ -8,8 +8,6 @@
   "dismiss": "Odbaci obaveštenje",
   "dismissError": "Obaveštenje nije moguće odbaciti. Pokušajte ponovo.",
   "seeAll": "Prikaži sve",
-  "loadMore": "Učitaj još",
-  "loading": "Učitavanje…",
   "badge": "{count} nepročitano obaveštenje | {count} nepročitana obaveštenja | {count} nepročitanih obaveštenja",
   "empty": {
     "title": "Sve ste pregledali",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Nije moguće učitati obaveštenja",
-    "description": "Nešto je pošlo naopako prilikom učitavanja vaših obaveštenja.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nešto je pošlo naopako prilikom učitavanja vaših obaveštenja."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Novi komentar",
       "body": "{name} ({'@'}{username}) je komentarisao/la vašu aktivnost."
     },
+    "personalRecord": {
+      "title": "Novi lični rekord",
+      "body": "Vaš najbolji rezultat do sada: {record}",
+      "bodyMore": "Vaš najbolji rezultat do sada: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Novi zahtev za praćenje",
       "body": "{name} ({'@'}{username}) želi da vas prati."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect zahteva pažnju",
-      "body": "Vaša Garmin Connect sesija je istekla. Ponovo je povežite da biste nastavili sinhronizaciju."
+      "body": "Vaša Garmin Connect sesija je istekla. Ponovo je povežite da biste nastavili sinhronizaciju.",
+      "bodyApiKey": "Vaš lični API ključ za Garmin Connect je istekao ili je obrisan. Napravite novi ključ i povežite ponovo."
     },
     "stravaTokenExpired": {
       "title": "Strava traži vašu pažnju",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Lozinka resetovana",
-        "body": "Vaša lozinka je resetovana pomoću linka za resetovanje. Ako to niste bili vi, ponovo resetujte lozinku i pregledajte svoja bezbednosna podešavanja. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Vaša lozinka je resetovana pomoću linka za resetovanje. Ako to niste bili vi, ponovo resetujte lozinku i pregledajte svoja bezbednosna podešavanja. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Vaša lozinka je resetovana pomoću linka za resetovanje. Ako to niste bili vi, ponovo resetujte lozinku i pregledajte svoja bezbednosna podešavanja. Any API keys were revoked and any pending email change was cancelled. Provajderi prijave povezani sa nalogom su uklonjeni. Mogu se ponovo povezati u Podešavanja → Bezbednost."
       },
       "passwordSetByAdmin": {
         "title": "Administrator je postavio lozinku",
-        "body": "Administrator je postavio novu lozinku za vaš nalog. Ako to niste očekivali, obratite se administratoru. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Administrator je postavio novu lozinku za vaš nalog. Ako to niste očekivali, obratite se administratoru. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Administrator je postavio novu lozinku za vaš nalog. Ako to niste očekivali, obratite se administratoru. Any API keys were revoked and any pending email change was cancelled. Provajderi prijave povezani sa nalogom su uklonjeni. Mogu se ponovo povezati u Podešavanja → Bezbednost."
       },
       "mfaEnabled": {
         "title": "Dvofaktorska autentifikacija uključena",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Obaveštenje",
       "body": "Imate novo obaveštenje."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktivnosti preuzete",
+        "body": "Aktivnosti sa servisa {provider} od {start} do {end} su preuzete."
+      },
+      "activitiesFailed": {
+        "title": "Aktivnosti nije moguće preuzeti",
+        "body": "Aktivnosti sa servisa {provider} od {start} do {end} nije moguće preuzeti."
+      },
+      "healthSucceeded": {
+        "title": "Zdravstveni podaci preuzeti",
+        "body": "Zdravstveni podaci sa servisa {provider} od {start} do {end} su preuzeti."
+      },
+      "healthFailed": {
+        "title": "Zdravstvene podatke nije moguće preuzeti",
+        "body": "Zdravstvene podatke sa servisa {provider} od {start} do {end} nije moguće preuzeti."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Uvoz je završen",
+        "body": "Uvezeni fajlovi: {imported}. Već postoje: {skipped}. Neuspeli: {failed}."
+      },
+      "failed": {
+        "title": "Uvoz nije uspeo"
+      }
     }
   }
 }

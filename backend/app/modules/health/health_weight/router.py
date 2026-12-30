@@ -13,6 +13,7 @@ import core.pagination as core_pagination
 import core.rate_limit as core_rate_limit
 import modules.auth.dependencies as auth_dependencies
 import modules.health.constants as health_constants
+import modules.health.health_data_sources.dependencies as health_data_sources_dependencies
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.health_weight.service as health_weight_service
 import modules.health.schema as health_schema
@@ -38,10 +39,43 @@ def read_health_weight_all_pagination(
 ) -> core_pagination.Page[health_weight_schema.HealthWeightRead]:
     """Retrieve paginated health weight records for the authenticated user.
 
-    One page of records, newest first, optionally limited to an interval. Access is
-    restricted to users with the 'health:read' scope.
+    One page of every source's records, newest first, optionally limited to an interval. A date appears once per
+    data source that has a record for it; `GET /health/weight/days` groups them by day. Access is restricted to users
+    with the 'health:read' scope.
     """
     return health_weight_service.list_health_weight(
+        token_user_id,
+        db,
+        page_number=page.page_number,
+        num_records=page.num_records,
+        interval=interval,
+        date_range=date_range,
+    )
+
+
+@router.get(
+    "/days",
+    response_model=core_pagination.Page[health_schema.HealthDayRead[health_weight_schema.HealthWeightRead]],
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["health:read"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def read_health_weight_days(
+    request: Request,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    page: core_pagination.ListPage,
+    date_range: core_date_range.DateRangeQuery,
+    interval: Annotated[
+        health_constants.Interval | None,
+        Query(description="Look back from today over this interval; ignored when `start_date` or `end_date` is given"),
+    ] = None,
+) -> core_pagination.Page[health_schema.HealthDayRead[health_weight_schema.HealthWeightRead]]:
+    """Retrieve the authenticated user's weight by day, newest first.
+
+    One item per date, with every source's record in your order of data sources; the first is the day's value.
+    `total` counts days. Access is restricted to users with the 'health:read' scope.
+    """
+    return health_weight_service.list_health_weight_days(
         token_user_id,
         db,
         page_number=page.page_number,
@@ -72,7 +106,8 @@ def read_health_weight_chart(
     """Chart the authenticated user's weight over an interval.
 
     One aggregated point per day, week or month depending on the interval, so the response stays small
-    however long the history. Access is restricted to users with the 'health:read' scope.
+    however long the history. A day counts once, with the value of the first source in your order. Access is
+    restricted to users with the 'health:read' scope.
     """
     return health_weight_service.get_health_weight_chart(token_user_id, interval, db, date_range=date_range)
 
@@ -104,15 +139,16 @@ def read_health_weight_by_id(
 def create_health_weight(
     request: Request,
     health_weight: health_weight_schema.HealthWeightCreate,
-    token_user_id: auth_dependencies.CurrentUserId,
+    writer: health_data_sources_dependencies.HealthWriter,
     db: core_dependencies.DbSession,
     response: Response,
 ) -> health_weight_schema.HealthWeightRead:
     """Create a health weight record for the authenticated user.
 
-    A date that already has a record is answered with a 409; change it with ``PATCH /{id}``.
+    The record belongs to your credential's data source: `manual` for a session, the key's own `client` source for an
+    API key. A date that source already has a record for is answered with a 409; change it with ``PATCH /{id}``.
     """
-    created = health_weight_service.create_health_weight(token_user_id, health_weight, db)
+    created = health_weight_service.create_health_weight(writer, health_weight, db)
     core_location.set_location(response, request, "read_health_weight_by_id", health_weight_id=created.id)
     core_etag.set_etag(response, created.version)
     return created
@@ -128,19 +164,17 @@ def edit_health_weight(
     request: Request,
     health_weight_id: core_dependencies.UuidId,
     health_weight: health_weight_schema.HealthWeightUpdate,
-    token_user_id: auth_dependencies.CurrentUserId,
+    writer: health_data_sources_dependencies.HealthWriter,
     db: core_dependencies.DbSession,
     response: Response,
     if_match: core_dependencies.IfMatch,
 ) -> health_weight_schema.HealthWeightRead:
     """Edit a health weight entry for the authenticated user.
 
-    This endpoint allows users with 'health:write' scope to update an existing
-    health weight record in the database.
+    A credential changes only the records of its own data source; a record of another source answers 403. Requires
+    'health:write' scope for authorization.
     """
-    updated = health_weight_service.edit_health_weight(
-        token_user_id, health_weight_id, health_weight, db, if_match=if_match
-    )
+    updated = health_weight_service.edit_health_weight(writer, health_weight_id, health_weight, db, if_match=if_match)
     core_etag.set_etag(response, updated.version)
     return updated
 
@@ -161,7 +195,7 @@ def delete_health_weight(
 ) -> None:
     """Delete a health weight entry for the authenticated user.
 
-    This endpoint allows users to delete their own health weight records. It requires
-    the 'health:write' scope for authorization.
+    This endpoint allows users to delete their own health weight records, whichever data source wrote them. It
+    requires the 'health:write' scope for authorization.
     """
     health_weight_service.delete_health_weight(token_user_id, health_weight_id, db, if_match=if_match)

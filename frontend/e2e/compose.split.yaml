@@ -1,0 +1,24 @@
+# Added to compose.yaml when E2E_LAYOUT=split (see global-setup.ts): the endurain-web image serves the web app, the API
+# serves only its own routes, and a reverse proxy puts both on one address.
+services:
+  endurain:
+    environment:
+      SERVE_FRONTEND: 'false'
+    ports: !reset []
+
+  web:
+    image: endurain-web-e2e:local
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+      target: web
+
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - '127.0.0.1:${E2E_PORT:?}:8080'
+    depends_on:
+      - endurain
+      - web

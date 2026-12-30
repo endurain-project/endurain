@@ -5,15 +5,17 @@ on a file hash (per recording start). They are what settles two imports of the s
 activity has at least one source; one nothing identifies has a single ``unknown`` source, which has no identity.
 """
 
+import dataclasses
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, func, select, text
+from sqlalchemy import ColumnElement, case, exists, func, or_, select, text
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import update as sa_update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 import core.database as core_database
 import core.exceptions as core_exceptions
@@ -34,12 +36,15 @@ def _channel(source: activity_contracts.NewSource) -> str | None:
     return source.channel or activity_constants.SYNC_CHANNEL_BY_KIND.get(source.kind)
 
 
-def to_orm(user_id: uuid.UUID, source: activity_contracts.NewSource) -> activity_models.ActivitySource:
+def to_orm(
+    user_id: uuid.UUID, source: activity_contracts.NewSource, *, is_primary: bool = False
+) -> activity_models.ActivitySource:
     """Build the row a new source persists.
 
     Args:
         user_id: The owner of the activity.
         source: The source to store.
+        is_primary: Whether the activity's data comes from it.
 
     Returns:
         The row, not yet attached to an activity.
@@ -52,7 +57,97 @@ def to_orm(user_id: uuid.UUID, source: activity_contracts.NewSource) -> activity
         session_start=source.session_start,
         precedence=source.precedence,
         channel=_channel(source),
+        is_primary=is_primary,
+        **dataclasses.asdict(source.app),
     )
+
+
+def clear_primary(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage that an activity's data comes from none of its sources, before another one supplies it.
+
+    Args:
+        activity_id: The activity.
+        db: Database session; the caller commits.
+    """
+    db.execute(
+        sa_update(activity_models.ActivitySource)
+        .where(activity_models.ActivitySource.activity_id == activity_id, activity_models.ActivitySource.is_primary)
+        .values(is_primary=False)
+    )
+    db.flush()
+
+
+def set_provider_primary(activity_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
+    """Stage that an activity's data comes from its source of a provider activity.
+
+    An activity without that source keeps the primary it has.
+
+    Args:
+        activity_id: The activity.
+        kind: ``garmin`` or ``strava``.
+        external_id: The provider's activity id as text.
+        db: Database session; the caller commits.
+
+    Returns:
+        ``True`` when the activity has that source.
+    """
+    columns = activity_models.ActivitySource
+    source_id = db.scalar(
+        select(columns.id)
+        .where(columns.activity_id == activity_id, columns.kind == kind, columns.external_id == external_id)
+        .order_by(columns.received_at, columns.id)
+        .limit(1)
+    )
+    if source_id is None:
+        return False
+    clear_primary(activity_id, db)
+    db.execute(sa_update(columns).where(columns.id == source_id).values(is_primary=True))
+    db.flush()
+    return True
+
+
+def _mark_missing_primary(scope: ColumnElement[bool], db: Session) -> None:
+    """Stage a primary source for each activity whose own is gone: the best of the others, and of equals the oldest.
+
+    Of two that arrived together it is the file, as an import that stores a file with the Garmin activity it is of reads
+    the data from the file.
+
+    Strava counts as no better than a manual entry, because a Strava activity attached to one never replaces its data.
+
+    Args:
+        scope: The condition that selects the sources of the activities to look at.
+        db: Database session; the caller commits.
+    """
+    columns = activity_models.ActivitySource
+    other = aliased(activity_models.ActivitySource)
+    trust = case(
+        (columns.kind == activity_constants.SOURCE_KIND_STRAVA, activity_constants.SOURCE_PRECEDENCE_MANUAL),
+        else_=columns.precedence,
+    )
+    best = (
+        select(columns.id)
+        .where(scope, ~exists().where(other.activity_id == columns.activity_id, other.is_primary))
+        .ext(distinct_on(columns.activity_id))
+        .order_by(
+            columns.activity_id,
+            trust.desc(),
+            columns.received_at,
+            columns.kind != activity_constants.SOURCE_KIND_FILE,
+            columns.id,
+        )
+    )
+    db.execute(sa_update(columns).where(columns.id.in_(best)).values(is_primary=True))
+    db.flush()
+
+
+def mark_missing_primary(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage a primary source for an activity that has none: the best of its sources, and of equals the oldest.
+
+    Args:
+        activity_id: The activity.
+        db: Database session; the caller commits.
+    """
+    _mark_missing_primary(activity_models.ActivitySource.activity_id == activity_id, db)
 
 
 def _identity(user_id: uuid.UUID, source: activity_contracts.NewSource) -> list[ColumnElement[bool]]:
@@ -88,9 +183,10 @@ def get_activity_id_by_source(
         db: Database session.
 
     Returns:
-        The activity's id, or ``None`` when the user has no such source; an unknown source identifies no activity.
+        The activity's id, or ``None`` when the user has no such source; an unknown or a manual source identifies
+        no activity.
     """
-    if source.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+    if source.kind in activity_constants.IDENTITYLESS_SOURCE_KINDS:
         return None
     return db.scalars(
         select(activity_models.ActivitySource.activity_id).where(*_identity(user_id, source)).limit(1)
@@ -123,27 +219,30 @@ def provider_source_exists(user_id: uuid.UUID, kind: str, external_id: str, db: 
     )
 
 
-def has_known_source(activity_id: uuid.UUID, db: Session) -> bool:
-    """Return whether an activity has a source other than an unknown one.
+def list_provider_activity_types(
+    user_id: uuid.UUID, kind: str, external_ids: Collection[str], db: Session
+) -> list[activity_constants.ActivityType]:
+    """Return the types of a user's activities that have a source of the given provider activities.
 
     Args:
-        activity_id: The activity.
+        user_id: The owner.
+        kind: ``garmin`` or ``strava``.
+        external_ids: The provider's activity ids as text.
         db: Database session.
 
     Returns:
-        ``True`` when a provider or file source belongs to it.
+        One type per source found.
     """
-    return (
-        db.scalars(
-            select(activity_models.ActivitySource.id)
-            .where(
-                activity_models.ActivitySource.activity_id == activity_id,
-                activity_models.ActivitySource.kind != activity_constants.SOURCE_KIND_UNKNOWN,
-            )
-            .limit(1)
-        ).first()
-        is not None
+    stmt = (
+        select(activity_models.Activity.activity_type)
+        .join(activity_models.ActivitySource, activity_models.ActivitySource.activity_id == activity_models.Activity.id)
+        .where(
+            activity_models.ActivitySource.user_id == user_id,
+            activity_models.ActivitySource.kind == kind,
+            activity_models.ActivitySource.external_id.in_(external_ids),
+        )
     )
+    return [activity_constants.ActivityType.from_stored(stored) for stored in db.scalars(stmt)]
 
 
 def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
@@ -162,13 +261,22 @@ def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
     db.flush()
 
 
-def set_unknown_source_channel(activity_id: uuid.UUID, channel: str | None, db: Session) -> None:
-    """Stage the channel of an activity's unknown source, as a restored archive records it.
+def restore_unknown_source(
+    activity_id: uuid.UUID,
+    channel: str | None,
+    app: activity_contracts.SourceApp,
+    db: Session,
+    *,
+    is_primary: bool = False,
+) -> None:
+    """Stage what a restored archive records of an activity's unknown source.
 
     Args:
         activity_id: The activity.
         channel: How the source reached the activity, or ``None`` when it is not known.
+        app: The app that sent it.
         db: Database session; the caller commits.
+        is_primary: Whether the activity's data comes from it.
     """
     db.execute(
         sa_update(activity_models.ActivitySource)
@@ -176,13 +284,18 @@ def set_unknown_source_channel(activity_id: uuid.UUID, channel: str | None, db: 
             activity_models.ActivitySource.activity_id == activity_id,
             activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_UNKNOWN,
         )
-        .values(channel=channel)
+        .values(channel=channel, is_primary=is_primary, **dataclasses.asdict(app))
     )
     db.flush()
 
 
 def add_source_if_absent(
-    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    source: activity_contracts.NewSource,
+    db: Session,
+    *,
+    is_primary: bool = False,
 ) -> bool:
     """Stage a source unless the user already holds its identity.
 
@@ -191,15 +304,16 @@ def add_source_if_absent(
         user_id: The owner.
         source: The source to store.
         db: Database session; the caller commits.
+        is_primary: Whether the activity's data comes from it, which it may only when it comes from no other.
 
     Returns:
-        ``True`` when the row was stored, ``False`` when the identity existed, or for an unknown source when the
-        activity holds one already.
+        ``True`` when the row was stored, ``False`` when the identity existed, or for an unknown or a manual source
+        when the activity holds one already.
     """
     result = db.execute(
         pg_insert(activity_models.ActivitySource)
         .values(
-            id=uuid.uuid4(),
+            id=uuid.uuid7(),
             activity_id=activity_id,
             user_id=user_id,
             kind=source.kind,
@@ -208,6 +322,8 @@ def add_source_if_absent(
             session_start=source.session_start,
             precedence=source.precedence,
             channel=_channel(source),
+            is_primary=is_primary,
+            **dataclasses.asdict(source.app),
         )
         .on_conflict_do_nothing()
         .returning(activity_models.ActivitySource.id)
@@ -215,10 +331,59 @@ def add_source_if_absent(
     return result.first() is not None
 
 
+def mark_strava_sources_bulk_imported(
+    activity_id: uuid.UUID, user_id: uuid.UUID, external_ids: Collection[str], db: Session
+) -> list[uuid.UUID]:
+    """Stage the bulk-import channel on the owner's Strava sources of an activity, or of one of its legs.
+
+    A Strava export that carries the activity's file records the Strava activity as the owner's own, so unlinking
+    Strava keeps the id. Only a source whose own activity holds a source of another kind changes: such an activity is
+    not live Strava data, so the mark changes neither who may see it, nor what its recompute takes from Strava, nor what
+    an unlink deletes (the activity stays either way): only that the Strava source survives the unlink.
+
+    Args:
+        activity_id: The activity, which may be a multisport activity whose leg holds a source.
+        user_id: The owner.
+        external_ids: The Strava activity ids, as text.
+        db: Database session; the caller commits.
+
+    Returns:
+        The ids of the activities, the given one or its legs, whose source changed; empty when none did.
+    """
+    other = aliased(activity_models.ActivitySource)
+    changed = db.scalars(
+        sa_update(activity_models.ActivitySource)
+        .where(
+            activity_models.ActivitySource.user_id == user_id,
+            activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_STRAVA,
+            activity_models.ActivitySource.external_id.in_(external_ids),
+            activity_models.ActivitySource.channel.is_distinct_from(activity_constants.SOURCE_CHANNEL_BULK_IMPORT),
+            activity_models.ActivitySource.activity_id.in_(
+                select(activity_models.Activity.id).where(
+                    or_(
+                        activity_models.Activity.id == activity_id,
+                        activity_models.Activity.parent_activity_id == activity_id,
+                    )
+                )
+            ),
+            exists().where(
+                other.activity_id == activity_models.ActivitySource.activity_id,
+                other.kind != activity_constants.SOURCE_KIND_STRAVA,
+            ),
+        )
+        .values(channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
+        .returning(activity_models.ActivitySource.activity_id)
+    )
+    activity_ids = list(dict.fromkeys(changed))
+    db.flush()
+    return activity_ids
+
+
 def delete_strava_sources_for_user(user_id: uuid.UUID, db: Session) -> int:
     """Stage the deletion of every Strava source a user has, except those a Strava export import recorded.
 
-    A bulk-import source is the record of the user's own file, not of the link to Strava, so unlinking keeps it.
+    A bulk-import source is the record of the user's own file, not of the link to Strava, so unlinking keeps it. An
+    activity whose data came from a deleted source gets its best other source as the primary one.
 
     Args:
         user_id: The owner.
@@ -239,7 +404,7 @@ def delete_strava_sources_for_user(user_id: uuid.UUID, db: Session) -> int:
         .values(updated_at=func.now())
     )
     deleted = core_database.rowcount(db, sa_delete(activity_models.ActivitySource).where(*unlinked))
-    db.flush()
+    _mark_missing_primary(activity_models.ActivitySource.user_id == user_id, db)
     return deleted
 
 
@@ -269,7 +434,9 @@ def list_for_activities(activity_ids: Sequence[uuid.UUID], db: Session) -> list[
             session_start=row.session_start,
             precedence=row.precedence,
             channel=row.channel,
+            app=activity_contracts.SourceApp(row.app_id, row.app_name, row.origin_app, row.origin_name),
             received_at=row.received_at,
+            is_primary=row.is_primary,
         )
         for row in rows
     ]

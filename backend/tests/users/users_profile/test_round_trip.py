@@ -24,12 +24,17 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
+import core.config as core_config
 import core.hashing as core_hashing
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
+import modules.activities.activity_climbs.contracts as climbs_contracts
+import modules.activities.activity_climbs.crud as climbs_crud
 import modules.activities.activity_file_storage.constants as activity_file_constants
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.crud as laps_crud
+import modules.activities.activity_lengths.contracts as lengths_contracts
+import modules.activities.activity_lengths.crud as lengths_crud
 import modules.activities.activity_media.constants as media_constants
 import modules.activities.activity_media.contracts as media_contracts
 import modules.activities.activity_media.crud as media_crud
@@ -44,31 +49,23 @@ import modules.gears.gear.integration_service as gear_integration
 import modules.gears.gear.schema as gear_schema
 import modules.gears.gear_components.crud as components_crud
 import modules.gears.gear_components.schema as components_schema
+import modules.health.health_fasting.contracts as fasting_contracts
 import modules.health.health_fasting.schema as fasting_schema
 import modules.health.health_fasting.service as fasting_service
-import modules.health.health_poop.schema as poop_schema
+import modules.health.health_poop.contracts as poop_contracts
 import modules.health.health_poop.service as poop_service
-import modules.health.health_sleep.integration_service as sleep_integration
-import modules.health.health_sleep.schema as sleep_schema
-import modules.health.health_steps.integration_service as steps_health_integration
-import modules.health.health_steps.schema as steps_health_schema
 import modules.health.health_targets.crud as targets_crud
 import modules.health.health_targets.schema as targets_schema
-import modules.health.health_water.schema as water_schema
-import modules.health.health_water.service as water_service
-import modules.health.health_weight.integration_service as weight_integration
-import modules.health.health_weight.schema as weight_schema
+import modules.integrations.garmin.crud as garmin_crud
+import modules.integrations.strava.crud as strava_crud
 import modules.users.users.constants as users_constants
 import modules.users.users.crud as users_crud
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
-import modules.users.users_default_gear.integration_service as default_gear_integration
 import modules.users.users_default_gear.schema as default_gear_schema
 import modules.users.users_default_gear.service as default_gear_service
 import modules.users.users_goals.integration_service as goals_integration
 import modules.users.users_goals.schema as goals_schema
-import modules.users.users_integrations.integration_service as integrations_integration
-import modules.users.users_integrations.schema as integrations_schema
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as privacy_schema
 import modules.users.users_profile.constants as profile_constants
@@ -76,14 +73,22 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as profile_export_service
 import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
+from modules.health.health_weight.bmi import calculate_bmi
+from tests._factories import garmin as garmin_factories
+from tests._factories import strava as strava_factories
+from tests._factories.activities import make_activity, make_samples
+from tests._factories.health import (
+    make_client_source,
+    make_health_sleep,
+    make_health_steps,
+    make_health_water,
+    make_health_weight,
+)
 from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 
-#: The checked-in archive of an export written by a UUID-era release, which the import accepts.
-_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive_v0_21.json"
-
-#: The checked-in archive of an export written while ids were integers, which the import refuses.
-_OLDER_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive.json"
+#: The checked-in archive of an export written by v0.21, before an archive named its release, which the import refuses.
+_PRE_V2027_1_FIXTURE = Path(__file__).parent / "fixtures" / "profile_export_archive_v0_21.json"
 
 _USERNAME = "roundtrip"
 _EMAIL = "round.trip@example.com"
@@ -117,8 +122,11 @@ _PRIVACY_FLAGS = (
     "hide_laps",
     "hide_workout_sets_steps",
     "hide_gear",
+    "hide_photos",
 )
 
+#: The entries that hold one record per date and data source.
+_PER_SOURCE_ENTRIES = {f"data/health_{kind}.json" for kind in ("steps", "weight", "water", "sleep")}
 #: Keys that name another row; the normaliser re-keys them onto the position of the row they name.
 _GEAR_KEYS = re.compile(r"(^|_)gear_id$")
 
@@ -157,14 +165,20 @@ def _png(width: int = 2, height: int = 2, shade: int = 200) -> bytes:
 
 
 def _create_account(factory: sessionmaker[Session]) -> uuid.UUID:
-    """Create the account the archive is exported from and imported into, with its default rows."""
+    """Create the account the archive is exported from and imported into, with its default rows.
+
+    Strava and Garmin Connect are linked, so their gear sync settings, which live with the link, are exported and
+    imported.
+    """
     with factory() as db:
         created = make_user(db, name="Round Trip", username=_USERNAME, email=_EMAIL)
+        strava_factories.link_strava(db, created.id)
+        garmin_factories.link_garmin(db, created.id)
         db.commit()
         return created.id
 
 
-def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID | None) -> activity_contracts.ActivityCore:
+def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID) -> activity_contracts.ActivityCore:
     return activity_contracts.ActivityCore(
         user_id=user_id,
         name=f"Ride {index}",
@@ -179,7 +193,7 @@ def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID | None) -> acti
         calories=500 + index,
         elevation_gain=120.0 + index,
         visibility=2,
-        gear_id=gear_id,
+        gear_ids=[gear_id],
         **{flag: index == 2 for flag in _PRIVACY_FLAGS},
     )
 
@@ -263,6 +277,32 @@ def _seed_activities(
             activity_id,
             db,
         )
+        lengths_crud.create_activity_lengths(
+            [
+                lengths_contracts.ActivityLengthsCreate(
+                    number=number, lap_number=1, duration=25.5 + number, strokes=14, swim_stroke="breaststroke"
+                )
+                for number in (1, 2)
+            ],
+            activity_id,
+            db,
+        )
+        climbs_crud.create_activity_climbs(
+            [
+                climbs_contracts.ActivityClimbsCreate(
+                    start_time=datetime(2026, 7, 20 + index, 9, climb, tzinfo=UTC),
+                    duration=42.5,
+                    grade_scale="vermin",
+                    grade_code=6 + climb,
+                    completed=climb == 1,
+                    sent=False,
+                    falls=climb,
+                )
+                for climb in range(2)
+            ],
+            activity_id,
+            db,
+        )
         streams_crud.create_activity_samples(
             activity_id,
             streams_contracts.ParsedSamples(
@@ -290,7 +330,12 @@ def _seed_activities(
         media_crud.create_activity_medias(
             [
                 media_contracts.ActivityMediaCreate(
-                    media_path=media_key, media_type=1, content_hash=core_hashing.sha256_hex(blob)
+                    media_path=media_key,
+                    media_type=1,
+                    content_hash=core_hashing.sha256_hex(blob),
+                    latitude=38.7 + index,
+                    longitude=-9.1,
+                    taken_at=datetime(2024, 1, 1 + index, 8, 5, tzinfo=UTC),
                 )
             ],
             activity_id,
@@ -304,32 +349,35 @@ def _seed_activities(
 
 
 def _seed_health(db: Session, user_id: uuid.UUID) -> None:
+    watch = make_client_source(db, user_id, name="Watch")
     for day in range(1, 4):
-        weight_integration.upsert_health_weight(
-            user_id,
-            weight_schema.HealthWeightImport(
-                date=date(2026, 7, day), weight_kg=70.0 + day, body_fat_percent=15.5, source="garmin"
-            ),
+        make_health_weight(
             db,
-        )
-        sleep_integration.upsert_health_sleep(
             user_id,
-            sleep_schema.HealthSleepImport(
-                date=date(2026, 7, day),
-                sleep_start_time_gmt=datetime(2026, 7, day, 22, 0, tzinfo=UTC),
-                sleep_end_time_gmt=datetime(2026, 7, day + 1, 6, 0, tzinfo=UTC),
-                total_sleep_seconds=27_000 + day,
-                deep_sleep_seconds=5_000,
-                sleep_score_overall=80 + day,
-            ),
+            date=date(2026, 7, day),
+            weight_kg=70.0 + day,
+            bmi=calculate_bmi(70.0 + day, 178),
+            body_fat_percent=15.5,
+            source="garmin",
+        )
+        make_health_sleep(
             db,
+            user_id,
+            date=date(2026, 7, day),
+            sleep_start_time_gmt=datetime(2026, 7, day, 22, 0, tzinfo=UTC),
+            sleep_end_time_gmt=datetime(2026, 7, day + 1, 6, 0, tzinfo=UTC),
+            total_sleep_seconds=27_000 + day,
+            deep_sleep_seconds=5_000,
+            sleep_score_overall=80 + day,
+            sleep_score_origin="endurain",
         )
-        steps_health_integration.upsert_health_steps(
-            user_id, steps_health_schema.HealthStepsImport(date=date(2026, 7, day), steps=8_000 + day), db
-        )
-        water_service.stage_upsert_health_water(
-            user_id, water_schema.HealthWaterImport(date=date(2026, 7, day), amount_ml=1_500.0 + day), db
-        )
+        make_health_steps(db, user_id, date=date(2026, 7, day), steps=8_000 + day)
+        from_watch = {"data_source": watch, "date": date(2026, 7, day), "source": "client"}
+        make_health_steps(db, user_id, steps=9_000 + day, **from_watch)
+        make_health_weight(db, user_id, weight_kg=71.0 + day, bmi=calculate_bmi(71.0 + day, 178), **from_watch)
+        make_health_water(db, user_id, amount_ml=1_000.0 + day, **from_watch)
+        make_health_sleep(db, user_id, total_sleep_seconds=26_000 + day, **from_watch)
+        make_health_water(db, user_id, date=date(2026, 7, day), amount_ml=1_500.0 + day)
     targets_crud.edit_health_targets(
         targets_schema.HealthTargetsUpdate(
             weight_kg=68.0, steps=10_000, sleep_seconds=28_800, water_ml=2_000, poop_count=1
@@ -340,7 +388,7 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
     )
     fasting_service.stage_import_health_fasting(
         user_id,
-        fasting_schema.HealthFastingImport(
+        fasting_contracts.HealthFastingImport(
             fast_start_time=datetime(2026, 7, 1, 20, 0, tzinfo=UTC),
             fast_end_time=datetime(2026, 7, 2, 12, 0, tzinfo=UTC),
             target_duration_seconds=57_600,
@@ -351,7 +399,7 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
     )
     poop_service.stage_import_health_poop(
         user_id,
-        poop_schema.HealthPoopImport(date_time=datetime(2026, 7, 1, 8, 0, tzinfo=UTC), bristol_type=4, notes="ok"),
+        poop_contracts.HealthPoopImport(date_time=datetime(2026, 7, 1, 8, 0, tzinfo=UTC), bristol_type=4, notes="ok"),
         db,
     )
 
@@ -362,13 +410,18 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
     with factory() as db:
         users_integration.edit_profile(
             user_id,
-            users_schema.ProfileUpdate(city="Lisbon", height=178, birthdate=date(1990, 5, 17), max_heart_rate=185),
+            users_schema.ProfileUpdate(city="Lisbon", height=178, birthdate=date(1990, 5, 17)),
             db,
             if_match="*",
         )
         gear_ids = _seed_gears(db, user_id)
         default_gear_service.stage_default_gear_edit(
-            default_gear_schema.UserDefaultGearUpdate(ride_gear_id=gear_ids[0], run_gear_id=gear_ids[1]),
+            default_gear_schema.UserDefaultGearUpdate(
+                assignments=[
+                    default_gear_schema.DefaultGearAssignment(activity_type="ride", gear_ids=[gear_ids[0]]),
+                    default_gear_schema.DefaultGearAssignment(activity_type="run", gear_ids=[gear_ids[1]]),
+                ]
+            ),
             user_id,
             db,
             if_match="*",
@@ -379,11 +432,8 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
                 goals_schema.UserGoalCreate(interval="weekly", activity_type="run", goal_type=goal_type, **goal),
                 db,
             )
-        integrations_integration.edit_integrations(
-            integrations_schema.UserIntegrationsUpdate(strava_sync_gear=True, garminconnect_sync_gear=True),
-            user_id,
-            db,
-        )
+        strava_crud.set_strava_sync_gear_if_linked(user_id, True, db)
+        garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, db)
         privacy_integration.edit_privacy_settings(
             user_id,
             privacy_schema.UserPrivacySettingsUpdate(hide_activity_map=True, hide_activity_hr=True),
@@ -449,12 +499,12 @@ def _json_entries(entries: dict[str, bytes]) -> dict[str, Any]:
 class _Normaliser:
     """Re-key an archive's ids onto the position of the row they name.
 
-    The import gives every row a new id, so two archives of the same data differ in every id. A
-    gear or an activity is identified by its position in the archive's own list, and each key that
-    names one (``activity_id``, ``gear_id``, ``*_gear_id``, the id inside a media key or a file
-    name) is rewritten to that position. A link that points at the wrong row, or at none, shows up
-    as a difference. The ids of every other row, the owner, the version counter and the ``updated_at`` stamp, which
-    the import renews, are dropped.
+    The import gives every row a new id, so two archives of the same data differ in every id. A gear or an activity is
+    identified by its position in the archive's own list, and a health data source by its kind and name. Each key that
+    names one (``activity_id``, ``gear_id``, ``*_gear_id``, ``gear_ids``, ``data_source_id``, the id inside a media key
+    or a file name) is rewritten to that. A link that points at the wrong row, or at none, shows up as a difference. The
+    ids of every other row, the owner, the version counter and the ``updated_at`` stamp, which the import renews, are
+    dropped.
     """
 
     #: ``activity_files/{activity_id}.gpx`` and ``activity_media/{activity_id}_{suffix}``.
@@ -468,6 +518,10 @@ class _Normaliser:
             row["id"]: f"activity-{position}" for position, row in enumerate(entries["data/activities.json"])
         }
 
+        self.data_sources = {
+            row["id"]: f"{row['kind']}-{row['name']}" for row in entries["data/health_data_sources.json"]
+        }
+
     def name(self, entry: str) -> str:
         if match := self._USER_IMAGE.match(entry):
             return f"user_images/user{match['ext']}"
@@ -476,7 +530,14 @@ class _Normaliser:
         return entry
 
     def entry(self, name: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        return [self._row(name, row) for row in rows]
+        if name == "data/health_data_sources.json":
+            # The new account's own manual source is younger than the one it stands for.
+            return [{"id": source} for source in sorted(self.data_sources[row["id"]] for row in rows)]
+        rekeyed = [self._row(name, row) for row in rows]
+        if name in _PER_SOURCE_ENTRIES:
+            # The records of one day are listed by id, which the import assigns anew.
+            rekeyed.sort(key=lambda row: (row["date"], row["data_source_id"]))
+        return rekeyed
 
     def _row(self, name: str, row: dict[str, Any]) -> dict[str, Any]:
         keep_id = {"data/gears.json": self.gears, "data/activities.json": self.activities}.get(name)
@@ -489,8 +550,17 @@ class _Normaliser:
                 continue
             elif key == "activity_id":
                 out[key] = self.activities[value]
+            elif key == "data_source_id":
+                out[key] = self.data_sources[value]
             elif _GEAR_KEYS.search(key):
                 out[key] = None if value is None else self.gears[value]
+            elif key == "gear_ids":
+                out[key] = sorted(self.gears[gear_id] for gear_id in value)
+            elif key == "assignments":
+                out[key] = [
+                    {**assignment, "gear_ids": sorted(self.gears[gear_id] for gear_id in assignment["gear_ids"])}
+                    for assignment in value
+                ]
             elif key == "photo_path":
                 # A signed URL naming the owner: only whether there is a photo can carry over.
                 out[key] = bool(value)
@@ -545,10 +615,10 @@ def test_an_export_imported_into_a_fresh_account_exports_the_same_archive(commit
     second_data, second_binaries = _normalised(second)
 
     assert first_data.keys() == second_data.keys()
+    assert first_data["data/archive.json"] == [{"release": core_config.API_RELEASE}]
+    assert first_data["counts.json"][0]["archive"] == 1
     assert any(name.startswith("data/activity_samples") for name in first_data), "the samples are exported"
-    assert not any("activity_streams" in name for name in first_data), "the old streams are not"
     assert "activity_samples" in first_data["counts.json"][0]
-    assert "activity_streams" not in first_data["counts.json"][0]
     assert any(re.fullmatch(r"data/activity_laps_\d{3}\.json \(size\)", name) for name in first_data), "no split files"
     assert first_binaries.keys() == second_binaries.keys()
     assert {name for name in first_binaries if name.startswith("activity_files/")}
@@ -565,24 +635,30 @@ def test_an_export_imported_into_a_fresh_account_exports_the_same_archive(commit
             assert second_data[name] == rows, name
 
 
-def _document_of(archive: bytes) -> dict[str, dict[str, Any]]:
-    """Describe an archive as a text document: JSON entries as JSON, the rest as base64."""
-    return {
-        name: {"json": json.loads(data)} if name.endswith(".json") else {"base64": base64.b64encode(data).decode()}
-        for name, data in sorted(_entries(archive).items())
-    }
+def test_the_restored_samples_have_their_best_efforts(committed_sessions, storage):
+    first_user = _create_account(committed_sessions)
+    with committed_sessions() as db:
+        make_samples(db, make_activity(db, first_user), list(range(0, 11000, 1000)), power=[200.0] * 11)
+        db.commit()
+    archive = _export(committed_sessions, storage, first_user)
+
+    _wipe(committed_sessions, storage, first_user)
+    second_user = _create_account(committed_sessions)
+    _import(committed_sessions, storage, second_user, archive)
+
+    with committed_sessions() as db:
+        rows = db.execute(
+            text(
+                "SELECT e.kind, e.value FROM activity_best_efforts e JOIN activities a ON a.id = e.activity_id "
+                "WHERE a.user_id = :id"
+            ),
+            {"id": second_user},
+        ).all()
+    assert [tuple(row) for row in rows] == [(101, 200.0)]
 
 
-def _archive_of(document: dict[str, dict[str, Any]]) -> bytes:
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zipf:
-        for name, entry in document.items():
-            zipf.writestr(name, json.dumps(entry["json"]) if "json" in entry else base64.b64decode(entry["base64"]))
-    return buffer.getvalue()
-
-
-def test_an_archive_exported_with_integer_ids_is_refused_and_imports_nothing(committed_sessions, storage):
-    document = json.loads(_OLDER_FIXTURE.read_text(encoding="utf-8"))
+def test_an_archive_exported_before_v2027_1_is_refused_and_imports_nothing(committed_sessions, storage):
+    document = json.loads(_PRE_V2027_1_FIXTURE.read_text(encoding="utf-8"))
     user_id = _create_account(committed_sessions)
 
     with pytest.raises(profile_exceptions.ImportArchiveFromOlderVersionError):
@@ -596,58 +672,9 @@ def test_an_archive_exported_with_integer_ids_is_refused_and_imports_nothing(com
         )
 
 
-def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessions, storage):
-    document = json.loads(_FIXTURE.read_text(encoding="utf-8"))
-    user_id = _create_account(committed_sessions)
-
-    imported = _import(committed_sessions, storage, user_id, _archive_of(document))
-
-    exported = document["counts.json"]["json"][0]
-    # The archive predates the samples, so it counts none of them.
-    assert imported == {key: exported.get(key, 0) for key in imported}
-    assert imported["gears"] == 2
-    assert imported["gear_components"] == 2
-    assert imported["activities"] == 3
-    assert imported["activity_laps"] == imported["activity_sets"] == imported["activity_streams"] == 6
-    assert (imported["activity_workout_steps"], imported["activity_media"]) == (6, 3)
-    assert (imported["activity_files"], imported["media"], imported["user_images"]) == (2, 3, 1)
-    assert all(imported[key] == 3 for key in ("health_weight", "health_sleep", "health_steps", "health_water"))
-
-    with committed_sessions() as db:
-        gears = {gear.nickname: gear.id for gear in gear_integration.get_gear_user(user_id, db)}
-        default_gear = default_gear_integration.get_default_gear(user_id, db)
-        assert default_gear is not None
-        assert (default_gear.ride_gear_id, default_gear.run_gear_id) == (gears["Road Bike"], gears["Trail Shoes"])
-        road = db.execute(
-            text("SELECT initial_distance, purchase_value FROM gear WHERE user_id = :u AND nickname = 'Road Bike'"),
-            {"u": user_id},
-        ).one()
-        assert float(road.initial_distance) == 12_500.0
-        component_price = db.execute(
-            text("SELECT purchase_value FROM gear_components WHERE user_id = :u AND type = 'chain'"), {"u": user_id}
-        ).scalar_one()
-        assert float(component_price) == 45.5
-        weights = db.execute(
-            text("SELECT weight_kg, body_fat_percent, source FROM health_weight WHERE user_id = :u ORDER BY date"),
-            {"u": user_id},
-        ).all()
-        assert [(float(w), float(f), src) for w, f, src in weights] == [
-            (71.0, 15.5, "garmin"),
-            (72.0, 15.5, "garmin"),
-            (73.0, 15.5, "garmin"),
-        ]
-        targets = db.execute(
-            text("SELECT weight_kg, sleep_seconds FROM health_targets WHERE user_id = :u"), {"u": user_id}
-        ).one()
-        assert (float(targets.weight_kg), targets.sleep_seconds) == (68.0, 28800)
-        assert users_integration.require_user(user_id, db).city == "Lisbon"
-        # The streams of the old archive are stored as samples, and no old stream row is written.
-        owned = "FROM {table} t JOIN activities a ON a.id = t.activity_id WHERE a.user_id = :u"
-        assert (
-            db.execute(text("SELECT count(*) " + owned.format(table="activity_samples")), {"u": user_id}).scalar_one()
-            == 3
-        )
-        assert (
-            db.execute(text("SELECT count(*) " + owned.format(table="activities_streams")), {"u": user_id}).scalar_one()
-            == 0
-        )
+def _archive_of(document: dict[str, dict[str, Any]]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zipf:
+        for name, entry in document.items():
+            zipf.writestr(name, json.dumps(entry["json"]) if "json" in entry else base64.b64decode(entry["base64"]))
+    return buffer.getvalue()

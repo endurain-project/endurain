@@ -143,16 +143,21 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             # Extra connect-src origins for deployments behind a
             # forward-auth reverse proxy that redirects API calls
             # to its own domain (see CSP_ADDITIONAL_CONNECT_SRC).
-            connect_src = "'self' https://api.github.com"
-            extra_connect_src = core_config.settings.CSP_ADDITIONAL_CONNECT_SRC
-            if extra_connect_src:
-                connect_src = f"{connect_src} {' '.join(extra_connect_src)}"
+            # The map hosts are there because a MapLibre style and its tiles are fetched, not loaded as images.
+            connect_src = " ".join(
+                [
+                    "'self'",
+                    "https://api.github.com",
+                    *allowed_tile_domains,
+                    *core_config.settings.CSP_ADDITIONAL_CONNECT_SRC,
+                ]
+            )
 
             # No inline script or style is allowed; the SPA writes styles through the CSSOM, which style-src does not
-            # block.
+            # block. ``blob:`` images let the SPA show a picked file (the photo crop dialog) before it is uploaded.
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; "
-                f"img-src 'self' data: {tile_domains_str}{blob_src} "
+                f"img-src 'self' data: blob: {tile_domains_str}{blob_src} "
                 "https://fastapi.tiangolo.com; "
                 "style-src 'self'; "
                 "script-src 'self'; "

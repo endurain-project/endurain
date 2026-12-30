@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Activity as ActivityIcon, Plus, RefreshCw, Users as UsersIcon } from '@lucide/vue'
+import {
+  Activity as ActivityIcon,
+  ChevronDown,
+  Plus,
+  RefreshCw,
+  Users as UsersIcon,
+} from '@lucide/vue'
 import type { LucideIcon } from '@lucide/vue'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
+import AddActivityMenu from '@/features/home/components/AddActivityMenu.vue'
 import HomeProfileCard from '@/features/home/components/HomeProfileCard.vue'
 import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
 import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import HomeActivityCardSkeleton from '@/features/home/components/HomeActivityCardSkeleton.vue'
+import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
+import WeeklyStreakCompactCard from '@/features/home/components/WeeklyStreakCompactCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -16,38 +26,37 @@ import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { useToasts } from '@/composables/useToasts'
 import { useInfiniteScroll } from '@/composables/useInfiniteScroll'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useDisplayUnits } from '@/features/activities/composables/useActivityDetail'
-import { ACTIVITY_FILE_ACCEPT } from '@/features/upload/types'
-import {
-  uploadErrorMessage,
-  useUploadActivityFileMutation,
-} from '@/features/upload/composables/useUpload'
+import { useIsUploading } from '@/features/upload/composables/useUpload'
+import { useActivityRefresh } from '@/features/home/composables/useActivityRefresh'
 import {
   useActivityStatsQuery,
   useFollowersActivitiesFeed,
   useGoalResultsQuery,
-  useRefreshActivitiesMutation,
   useUserActivitiesFeed,
 } from '@/features/home/composables/useHome'
+import { useMyWeeklyStreakQuery } from '@/features/streaks/composables/useStreaks'
 
 const { t } = useI18n()
-const toasts = useToasts()
 
 const { data: currentUser } = useCurrentUser()
 const units = useDisplayUnits()
 const currentUserId = computed(() => currentUser.value?.id ?? null)
 
-/** Whether the viewer can pull fresh activities from a linked integration. */
-const canRefresh = computed(
-  () => !!currentUser.value?.isStravaLinked || !!currentUser.value?.isGarminConnectLinked,
-)
-
 // --- Distance stats (left) ---
 const weekStats = useActivityStatsQuery(currentUserId, 'week')
 const monthStats = useActivityStatsQuery(currentUserId, 'month')
+
+/** Refetches the stats of both periods after an error. */
+function refetchStats(): void {
+  void weekStats.refetch()
+  void monthStats.refetch()
+}
+
+// --- Weekly streak (right, or one line above the feed on small screens) ---
+const weeklyStreak = useMyWeeklyStreakQuery()
 
 // --- Goal results (right) ---
 const goalResults = useGoalResultsQuery()
@@ -126,112 +135,69 @@ useInfiniteScroll(sentinel, () => fetchNextPage(), {
   enabled: () => hasNextPage.value && !isFetchingNextPage.value,
 })
 
-// --- Add activity (file upload) ---
-const fileInput = ref<HTMLInputElement | null>(null)
-const uploadMutation = useUploadActivityFileMutation()
-const acceptedFileTypes = ACTIVITY_FILE_ACCEPT
-
 /**
  * Whether to show a placeholder card at the top of the viewer's own feed while
  * an upload is in flight. Scoped to the "mine" feed because that is where the
  * new activity is pinned to the top once the upload resolves.
  */
-const showUploadPlaceholder = computed(
-  () => scope.value === 'mine' && uploadMutation.isPending.value,
-)
+const isUploading = useIsUploading()
+const showUploadPlaceholder = computed(() => scope.value === 'mine' && isUploading.value)
 
-/** Opens the hidden file picker. */
-function pickFile(): void {
-  fileInput.value?.click()
-}
-
-/** Uploads the chosen file, surfacing the outcome as a toast. */
-function onFileChange(event: Event): void {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) {
-    return
-  }
-  uploadMutation.mutate(file, {
-    onSuccess: () => toasts.success(t('home.upload.success')),
-    onError: (error) => toasts.error(uploadErrorMessage(error, t)),
-  })
-}
-
-// --- Refresh integrations ---
-const refreshMutation = useRefreshActivitiesMutation()
-
-/** Pulls fresh activities from the viewer's linked integrations. */
-function onRefresh(): void {
-  refreshMutation.mutate(undefined, {
-    onSuccess: () => toasts.success(t('home.refresh.success')),
-    onError: () => toasts.error(t('home.refresh.error')),
-  })
-}
+const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
 </script>
 
 <template>
   <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
-    <!-- Left sidebar -->
-    <aside class="flex flex-col gap-3 lg:col-span-3">
-      <!-- Profile (photo + username) — hidden on small screens. -->
-      <div class="hidden lg:block">
-        <HomeProfileCard
-          v-if="currentUser"
-          :name="currentUser.name"
-          :username="currentUser.username"
-          :avatar-url="currentUser.avatarUrl"
-        />
-        <Card v-else class="flex flex-col items-center gap-3">
-          <Skeleton class="size-20 rounded-full" />
-          <Skeleton class="h-5 w-32" />
-          <Skeleton class="h-4 w-24" />
-        </Card>
-      </div>
+    <h1 class="sr-only">{{ t('nav.home') }}</h1>
+
+    <!-- Left sidebar (hidden on small screens, where the bottom bar has the actions). -->
+    <aside class="hidden flex-col gap-3 lg:col-span-3 lg:flex">
+      <HomeProfileCard
+        v-if="currentUser"
+        :name="currentUser.name"
+        :username="currentUser.username"
+        :avatar-url="currentUser.avatarUrl"
+      />
+      <Card v-else class="flex flex-col items-center gap-3">
+        <Skeleton class="size-20 rounded-full" />
+        <Skeleton class="h-5 w-32" />
+        <Skeleton class="h-4 w-24" />
+      </Card>
 
       <!-- Actions -->
       <Card class="flex flex-col gap-2">
-        <Button :disabled="uploadMutation.isPending.value" @click="pickFile">
-          <Plus class="size-4" aria-hidden="true" />
-          {{ uploadMutation.isPending.value ? t('home.upload.uploading') : t('home.addActivity') }}
+        <AddActivityMenu align="start">
+          <Button>
+            <Plus class="size-4" aria-hidden="true" />
+            {{ isUploading ? t('home.upload.uploading') : t('home.addActivity') }}
+            <ChevronDown class="size-4" aria-hidden="true" />
+          </Button>
+        </AddActivityMenu>
+        <Button v-if="canRefresh" variant="outline" :disabled="isRefreshing" @click="refresh">
+          <RefreshCw :class="cn('size-4', isRefreshing && 'animate-spin')" aria-hidden="true" />
+          {{ isRefreshing ? t('home.refresh.refreshing') : t('home.refresh.label') }}
         </Button>
-        <Button
-          v-if="canRefresh"
-          variant="outline"
-          :disabled="refreshMutation.isPending.value"
-          @click="onRefresh"
-        >
-          <RefreshCw
-            :class="cn('size-4', refreshMutation.isPending.value && 'animate-spin')"
-            aria-hidden="true"
-          />
-          {{
-            refreshMutation.isPending.value ? t('home.refresh.refreshing') : t('home.refresh.label')
-          }}
-        </Button>
-        <input
-          ref="fileInput"
-          type="file"
-          class="hidden"
-          :accept="acceptedFileTypes"
-          @change="onFileChange"
-        />
       </Card>
 
-      <!-- Distance stats — hidden on small screens. -->
-      <div class="hidden lg:block">
-        <UserDistanceStats
-          :week-stats="weekStats.data.value"
-          :month-stats="monthStats.data.value"
-          :units="units"
-          :is-loading="weekStats.isLoading.value || monthStats.isLoading.value"
-        />
-      </div>
+      <UserDistanceStats
+        :week-stats="weekStats.data.value"
+        :month-stats="monthStats.data.value"
+        :units="units"
+        :is-loading="weekStats.isLoading.value || monthStats.isLoading.value"
+        :is-error="weekStats.isError.value || monthStats.isError.value"
+        @retry="refetchStats"
+      />
     </aside>
 
     <!-- Center feed -->
     <section class="flex flex-col gap-3 lg:col-span-6">
+      <WeeklyStreakCompactCard
+        class="lg:hidden"
+        :streak="weeklyStreak.data.value"
+        :is-error="weeklyStreak.isError.value"
+        @retry="weeklyStreak.refetch()"
+      />
+
       <!-- Scope toggle -->
       <Tabs v-model="scopeModel">
         <TabsList class="grid w-full grid-cols-2" :aria-label="t('home.feed.scopeLabel')">
@@ -253,33 +219,34 @@ function onRefresh(): void {
       </div>
 
       <!-- Error -->
-      <ErrorState
-        v-else-if="isError"
-        :title="t('home.feed.error.title')"
-        :description="t('home.feed.error.description')"
-        @retry="refetchFeed"
-      >
-        <template #action="{ retry }">
-          <Button variant="outline" @click="retry">{{ t('home.feed.error.retry') }}</Button>
-        </template>
-      </ErrorState>
+      <Card v-else-if="isError" padding="none">
+        <ErrorState
+          :title="t('home.feed.error.title')"
+          :description="t('home.feed.error.description')"
+          :retry-label="t('app.error.retry')"
+          @retry="refetchFeed"
+        />
+      </Card>
 
       <!-- Empty -->
-      <EmptyState
-        v-else-if="isEmpty && !showUploadPlaceholder"
-        :title="
-          scope === 'mine' ? t('home.feed.empty.mine.title') : t('home.feed.empty.following.title')
-        "
-        :description="
-          scope === 'mine'
-            ? t('home.feed.empty.mine.description')
-            : t('home.feed.empty.following.description')
-        "
-      >
-        <template #icon>
-          <ActivityIcon class="size-8" aria-hidden="true" />
-        </template>
-      </EmptyState>
+      <Card v-else-if="isEmpty && !showUploadPlaceholder" padding="none">
+        <EmptyState
+          :title="
+            scope === 'mine'
+              ? t('home.feed.empty.mine.title')
+              : t('home.feed.empty.following.title')
+          "
+          :description="
+            scope === 'mine'
+              ? t('home.feed.empty.mine.description')
+              : t('home.feed.empty.following.description')
+          "
+        >
+          <template #icon>
+            <ActivityIcon class="size-8" aria-hidden="true" />
+          </template>
+        </EmptyState>
+      </Card>
 
       <!-- Feed -->
       <template v-else>
@@ -296,19 +263,24 @@ function onRefresh(): void {
 
         <!-- Infinite-scroll sentinel + accessible manual fallback. -->
         <div v-if="hasNextPage" ref="sentinel" class="flex justify-center">
-          <Button variant="ghost" :disabled="isFetchingNextPage" @click="fetchNextPage">
-            {{ isFetchingNextPage ? t('home.feed.loading') : t('home.feed.loadMore') }}
-          </Button>
+          <LoadMoreButton :pending="isFetchingNextPage" @load="fetchNextPage()" />
         </div>
       </template>
     </section>
 
     <!-- Right sidebar (hidden on small screens). -->
     <aside class="hidden flex-col gap-3 lg:col-span-3 lg:flex">
+      <WeeklyStreakCard
+        :streak="weeklyStreak.data.value"
+        :is-error="weeklyStreak.isError.value"
+        @retry="weeklyStreak.refetch()"
+      />
       <UserGoalResults
         :goals="goalResults.data.value ?? []"
         :units="units"
         :is-loading="goalResults.isLoading.value"
+        :is-error="goalResults.isError.value"
+        @retry="goalResults.refetch()"
       />
     </aside>
   </div>

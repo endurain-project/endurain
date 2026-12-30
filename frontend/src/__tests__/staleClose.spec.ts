@@ -10,7 +10,7 @@ import type { Component } from 'vue'
 import type { Activity } from '@/features/activities/types'
 import type { Gear } from '@/features/gears/types'
 import type { HealthTargets, WaterEntry } from '@/features/health/types'
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 
 import i18n from '@/i18n'
 import { useToasts } from '@/composables/useToasts'
@@ -47,12 +47,15 @@ vi.mock('@/features/activities/services/activities', async (importOriginal) => (
 
 vi.mock('@/features/activities/composables/useActivityDetail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activities/composables/useActivityDetail')>()),
-  useActivityGearOptionsQuery: () => ({ data: ref([]) }),
+  useActivityGearOptionsQuery: () =>
+    ref({ gearsByType: {}, isPending: false, isError: false, refetch: () => undefined }),
 }))
 
 vi.mock('@/features/gears/composables/useGears', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/gears/composables/useGears')>()),
   useGearQuery: () => ({ data: ref(undefined) }),
+  useGearsByIdsQuery: () =>
+    ref({ gears: [], isPending: false, isError: false, refetch: () => undefined }),
 }))
 
 const { profileData, defaultGearData } = await vi.hoisted(async () => {
@@ -60,7 +63,7 @@ const { profileData, defaultGearData } = await vi.hoisted(async () => {
   return { profileData: vueRef<unknown>(null), defaultGearData: vueRef<unknown>(null) }
 })
 
-vi.mock('@/features/profile/composables/useProfile', async (importOriginal) => {
+vi.mock('@/features/auth/composables/useProfileQuery', async (importOriginal) => {
   const { ref: vueRef } = await import('vue')
   const settled = (data: unknown) => ({
     data,
@@ -69,7 +72,7 @@ vi.mock('@/features/profile/composables/useProfile', async (importOriginal) => {
     refetch: vi.fn<() => void>(),
   })
   return {
-    ...(await importOriginal<typeof import('@/features/profile/composables/useProfile')>()),
+    ...(await importOriginal<typeof import('@/features/auth/composables/useProfileQuery')>()),
     useProfileQuery: () => settled(profileData),
   }
 })
@@ -95,7 +98,8 @@ const waterEntry: WaterEntry = {
   version: 2,
   date: '2026-10-30',
   amountMl: 500,
-  source: null,
+  dataSourceId: '00000000-0000-4000-8000-0000000000d1',
+  source: 'manual',
 }
 
 vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
@@ -109,7 +113,8 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import('@/features/health/composables/useHealth')>()),
     useHealthTargetsQuery: () => settled(null),
-    useWaterEntriesQuery: () => settled({ records: [waterEntry], total: 1 }),
+    useWaterDaysQuery: () =>
+      settled({ records: [{ date: '2026-10-30', records: [waterEntry] }], total: 1 }),
     useHealthChartQuery: () => settled(undefined),
     useDeleteWaterEntryMutation: () => ({
       mutate: (_vars: unknown, options: { onError: (error: unknown) => void }) =>
@@ -118,6 +123,13 @@ vi.mock('@/features/health/composables/useHealth', async (importOriginal) => {
     }),
   }
 })
+
+vi.mock('@/features/health/composables/useHealthDetailWindow', () => ({
+  useHealthDetailWindow: () => ({ detailDays: ref(null), locked: ref(undefined) }),
+}))
+vi.mock('@/features/health/composables/useDataSourceLabels', () => ({
+  useDataSourceLabels: () => ({ labelOf: () => '' }),
+}))
 
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: ref({ units: 'metric' }) }),
@@ -170,10 +182,11 @@ const profile = {
   height: 172,
   preferredLanguage: 'en',
   firstDayOfWeek: 'monday',
+  dateFormat: null,
+  timeFormat: null,
   timezone: 'UTC',
   accessType: 'regular',
   hasLocalPassword: true,
-  integrationsVersion: 1,
   privacy: {},
 } as unknown as ProfileDetails
 
@@ -308,7 +321,7 @@ describe('ActivityGearCard', () => {
   function mountCard() {
     const activity: Activity = makeActivity({
       id: activityUuid(5),
-      gearId: '00000000-0000-4000-8000-000000000002',
+      gearIds: ['00000000-0000-4000-8000-000000000002'],
       activityType: 'run',
     })
     return mount(ActivityGearCard, {

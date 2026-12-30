@@ -1,7 +1,7 @@
 """The seam that lets ingestion pull from a provider without importing one.
 
 Ingestion needs "fetch this user's recent activities from everything they have
-linked". Importing ``modules.strava`` and ``modules.garmin`` to answer that would
+linked". Importing ``modules.integrations.strava`` and ``modules.integrations.garmin`` to answer that would
 make the dependency mutual, since both providers import back into ingestion.
 
 The direction is one-way: a provider depends on activities and *registers*
@@ -16,6 +16,7 @@ job runs wherever it is claimed.
 
 from dataclasses import dataclass
 
+import core.sync_range as core_sync_range
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 
 
@@ -27,11 +28,14 @@ class ActivityProvider:
         name: Stable provider identifier, used for logging and de-duplication.
         fetch_window: Fetches one time window for one user.
         linked_user_ids: Pages through the users who linked this provider.
+        window: How many days one ``fetch_window`` call may cover: the strictest limit among the link methods
+            that share ``name``.
     """
 
     name: str
     fetch_window: activity_ingestion_contracts.FetchWindow
     linked_user_ids: activity_ingestion_contracts.LinkedUserIds
+    window: core_sync_range.WindowLimit
 
 
 _providers: dict[str, ActivityProvider] = {}

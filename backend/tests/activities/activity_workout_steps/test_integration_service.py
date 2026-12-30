@@ -68,6 +68,6 @@ class TestProfileArchive:
 def test_other_modules_read_the_first_page_of_steps_of_an_activity_they_may_see(db, activity):
     make_workout_steps(db, activity, [_STEP])
 
-    page = steps_integration.list_for_activity(activity, activity.user_id, db)
+    page = steps_integration.list_for_activity(activity, activity.user_id, db, detail_locked=False)
 
     assert page.total == 1

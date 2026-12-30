@@ -1,9 +1,10 @@
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartRenderOptions, ChartSection } from '@/composables/useChartProvider'
 import type { GeoPoint } from '@/composables/useMapProvider'
 
 import type { UnitKey } from '@/i18n'
 import { themeColor } from '@/lib/themeColor'
-import { formatFixed, formatNumber } from '@/utils/formatNumber'
+import { formatFixed, formatNumber, formatPercent } from '@/utils/formatNumber'
+import { celsiusToFahrenheit } from '@/utils/units'
 
 import type {
   Activity,
@@ -14,6 +15,7 @@ import type {
   StreamMetric,
 } from '../types'
 import {
+  activityTypeIsOnWater,
   activityTypeIsRowing,
   activityTypeIsStandUpPaddling,
   activityTypeIsSwimming,
@@ -21,7 +23,6 @@ import {
 } from './activityType'
 import {
   cadenceUnitLabel,
-  celsiusToFahrenheit,
   distanceToDisplay,
   distanceUnitLabel,
   elevationToDisplay,
@@ -100,7 +101,7 @@ export const METRIC_PRIVACY_FIELD: Record<StreamMetric, keyof ActivityPrivacy | 
 /**
  * Whether a metric is relevant to show for an activity type, following the
  * pace-vs-speed split: pace for foot/water sports, speed for cycling and other
- * speed sports, and no elevation for swimming. HR, power, cadence and
+ * speed sports, and no elevation for sports on water. HR, power, cadence and
  * temperature are always relevant when present.
  *
  * @param metric - The stream metric.
@@ -114,7 +115,7 @@ export function isMetricRelevantForType(metric: StreamMetric, activityType: Acti
     case 'velocity':
       return !activityTypeUsesPace(activityType)
     case 'elevation':
-      return !activityTypeIsSwimming(activityType)
+      return !activityTypeIsOnWater(activityType)
     default:
       return true
   }
@@ -217,6 +218,37 @@ export function chartBases(streams: ActivityStreams): ChartBasis[] {
 
 /** Milliseconds per minute: the time axis counts minutes, so Chart.js picks whole-minute ticks. */
 const MS_PER_MINUTE = 60_000
+
+/** The part of an activity between two moments, in seconds from its start. */
+export interface StreamSection {
+  startSeconds: number
+  endSeconds: number
+}
+
+/**
+ * Finds the sample closest in time to a moment, the earlier of two.
+ *
+ * @param streams - The activity's samples.
+ * @param seconds - The moment, in seconds from the start.
+ * @param isUsable - Whether the sample at an index can be the one.
+ * @returns Its index, or `-1` when no sample is usable.
+ */
+function closestSample(
+  streams: ActivityStreams,
+  seconds: number,
+  isUsable: (index: number) => boolean,
+): number {
+  let closest = -1
+  let least = Infinity
+  streams.offsetsMs.forEach((offset, index) => {
+    const distance = Math.abs(offset - seconds * 1000)
+    if (distance < least && isUsable(index)) {
+      closest = index
+      least = distance
+    }
+  })
+  return closest
+}
 
 /** The x-axis of a stream chart. */
 interface ChartXAxis {
@@ -348,6 +380,8 @@ export interface StreamStat {
   value: string
   /** Unit key, or `null` for a unitless value. */
   unit: UnitKey | null
+  /** i18n key of a short explanation shown under the value. */
+  hintKey?: string
 }
 
 /** Whether a numeric activity field is present and finite. */
@@ -357,14 +391,21 @@ function statPresent(value: number | null | undefined): value is number {
 
 /**
  * Builds the summary stats shown beneath a metric's chart, drawn from the
- * activity's aggregate fields (avg/max for the metric).
+ * activity's aggregate fields (avg/max for the metric) and, for the heart rate, the decoupling the
+ * server computes from the samples.
  *
+ * @param streams - The activity's samples.
  * @param metric - The chart metric.
  * @param activity - The activity domain model.
  * @param units - The user's unit system.
  * @returns The ordered stats to render under the chart.
  */
-function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units): StreamStat[] {
+function buildStreamStats(
+  streams: ActivityStreams,
+  metric: StreamMetric,
+  activity: Activity,
+  units: Units,
+): StreamStat[] {
   const type = activity.activityType
   const stats: StreamStat[] = []
   const push = (labelKey: string, formatted: { value: string; unit: UnitKey | null }): void => {
@@ -372,6 +413,11 @@ function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units
   }
   const watts = (labelKey: string, value: number): void => {
     stats.push({ labelKey, value: formatNumber(value), unit: 'w' })
+  }
+  const ratio = (labelKey: string, value: number | null, of: number | null): void => {
+    if (statPresent(value) && statPresent(of) && of > 0) {
+      stats.push({ labelKey, value: formatFixed(value / of, 2), unit: null })
+    }
   }
   // The summary "Time" tile already shows the activity duration, so the speed
   // and pace rows add elapsed time only when stops make it longer.
@@ -402,6 +448,15 @@ function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units
           unit: 'bpm',
         })
       }
+      if (streams.decouplingPercent !== null) {
+        stats.push({
+          labelKey: 'activities.metrics.decoupling',
+          // Rounded first, and 0 added, so a gain too small to show does not read as -0.0%.
+          value: formatPercent(Math.round(streams.decouplingPercent * 10) / 10 + 0, 1),
+          unit: null,
+          hintKey: 'activities.metrics.decouplingHint',
+        })
+      }
       break
     case 'power':
       if (statPresent(activity.averagePower)) {
@@ -413,6 +468,8 @@ function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units
       if (statPresent(activity.normalizedPower)) {
         watts('activities.metrics.normalizedPower', activity.normalizedPower)
       }
+      ratio('activities.metrics.variabilityIndex', activity.normalizedPower, activity.averagePower)
+      ratio('activities.metrics.efficiencyFactor', activity.normalizedPower, activity.averageHr)
       break
     case 'cadence':
       if (statPresent(activity.averageCadence)) {
@@ -523,7 +580,7 @@ export function buildStreamChart(
       valueFormat: valueFormatter(metric, type, units, unitLabel),
       zoom: true,
     },
-    stats: buildStreamStats(metric, activity, units),
+    stats: buildStreamStats(streams, metric, activity, units),
   }
 }
 
@@ -579,4 +636,75 @@ export function extractTrackPoints(streams: ActivityStreams | null | undefined):
     }
   })
   return points
+}
+
+/** The position of a sample, or `null` when it has none. */
+function pointAt(streams: ActivityStreams, index: number): GeoPoint | null {
+  const lat = streams.latitude?.[index] ?? null
+  const lng = streams.longitude?.[index] ?? null
+  return lat === null || lng === null ? null : { lat, lng }
+}
+
+/**
+ * The part of an activity's track inside a section of it.
+ *
+ * @param streams - The activity's samples.
+ * @param section - The section.
+ * @returns Ordered geo points, or an empty array when no sample in the section has a position.
+ */
+export function sectionPoints(streams: ActivityStreams, section: StreamSection): GeoPoint[] {
+  return streams.offsetsMs.flatMap((offset, index) => {
+    const inside = offset >= section.startSeconds * 1000 && offset <= section.endSeconds * 1000
+    return (inside && pointAt(streams, index)) || []
+  })
+}
+
+/**
+ * Where the activity was at a moment of it.
+ *
+ * @param streams - The activity's samples.
+ * @param seconds - The moment, in seconds from the start.
+ * @returns The position of the closest sample that has one, or `null` when none does.
+ */
+export function positionAt(streams: ActivityStreams, seconds: number): GeoPoint | null {
+  return pointAt(
+    streams,
+    closestSample(streams, seconds, (index) => pointAt(streams, index) !== null),
+  )
+}
+
+/**
+ * Where the activity was at the end of a section of it.
+ *
+ * @param streams - The activity's samples.
+ * @param section - The section.
+ * @returns The position of the closest sample that has one, or `null` when none does.
+ */
+export function sectionEnd(streams: ActivityStreams, section: StreamSection): GeoPoint | null {
+  return positionAt(streams, section.endSeconds)
+}
+
+/**
+ * Where a section of an activity lies on the x-axis of its charts.
+ *
+ * @param streams - The activity's samples.
+ * @param section - The section.
+ * @param basis - What the charts plot against (see {@link chartBases}).
+ * @param activityType - The activity type (swims count metres/yards).
+ * @param units - The user's unit system.
+ * @returns The x values of the samples closest to its ends, or `null` when no sample has one.
+ */
+export function chartSection(
+  streams: ActivityStreams,
+  section: StreamSection,
+  basis: ChartBasis,
+  activityType: ActivityType,
+  units: Units,
+): ChartSection | null {
+  const { values } = buildChartXAxis(streams, basis, activityType, units)
+  const valueAt = (seconds: number) =>
+    values[closestSample(streams, seconds, (index) => Number.isFinite(values[index]))]
+  const from = valueAt(section.startSeconds)
+  const to = valueAt(section.endSeconds)
+  return from === undefined || to === undefined ? null : { from, to }
 }

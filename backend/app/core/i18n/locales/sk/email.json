@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Ak ste túto zmenu neurobili vy, použite tlačidlo vyššie do {days} dní od žiadosti. Vráti vašu predchádzajúcu adresu, ak je ešte voľná, odhlási váš účet všade a zruší jeho API kľúče. Potom obnovte svoje heslo, pretože ho môže poznať niekto iný.",
   "security_change.greeting": "Ahoj {name},",
   "security_change.recovery_effects": "Všetky API kľúče účtu boli zrušené, preto vytvorte nové v Nastavenia → Zabezpečenie, a každá čakajúca zmena e-mailu bola zrušená.",
+  "security_change.identity_links_removed": "Poskytovatelia prihlásenia prepojení s účtom boli odstránení. Znova ich možno prepojiť v Nastavenia → Zabezpečenie.",
   "security_change.security_label": "Bezpečnostné upozornenie:",
   "security_change.security_notice": "Ak ste túto zmenu neurobili vy, ihneď obnovte svoje heslo a skontrolujte nastavenia zabezpečenia účtu, pretože k vášmu účtu môže mať prístup niekto iný.",
   "security_change.security_notice_admin": "Ak ste túto zmenu nečakali, ihneď kontaktujte svojho správcu Endurain, pretože k vášmu účtu môže mať prístup niekto iný.",

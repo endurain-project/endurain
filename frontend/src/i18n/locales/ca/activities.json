@@ -2,6 +2,10 @@
   "back": "Enrere",
   "athlete": "Atleta",
   "virtual": "Virtual",
+  "manualEntry": "Entrada manual",
+  "uploadedWith": "Pujada amb {app}",
+  "recordedWith": "Enregistrada amb {origin}",
+  "originViaApp": "{origin} mitjançant {app}",
   "hidden": "Oculta",
   "privateNotes": "Notes privades",
   "openInStrava": "Obre a Strava",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Activitats",
     "subtitle": "Explora, filtra i ordena totes les teves activitats.",
-    "searchPlaceholder": "Cerca per nom o ubicació",
+    "searchPlaceholder": "Nom o ubicació",
     "clearSearch": "Esborra la cerca",
     "resultCount": "{count} activitat | {count} activitats",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "No s'han pogut carregar les activitats",
-      "description": "S'ha produït un error en carregar les teves activitats. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves activitats. Torna-ho a intentar."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Centra el mapa"
   },
   "heatmap": {
-    "mapLabel": "Mapa de calor de les rutes de les teves activitats",
-    "explanation": "Les zones més brillants són llocs per on passen més activitats teves. Només tu pots veure el teu mapa de calor.",
+    "title": "Mapa de calor",
+    "subtitle": "Mira els llocs per on passen més sovint les activitats.",
+    "scope": {
+      "label": "De qui es mostren les activitats",
+      "mine": "Les meves activitats",
+      "visible": "Tothom que puc veure"
+    },
+    "mapLabel": "Mapa de calor de rutes d'activitats",
+    "explanation": "Les zones més brillants són llocs per on passen més activitats teves. Només tu pots veure aquest mapa de calor, però les rutes que comparteixes també compten en els d'altres persones.",
+    "explanationVisible": "Les zones més brillants són llocs per on passen més activitats: les teves i les que altres persones et deixen veure. Mai no mostra de qui són.",
     "loading": "S'està carregant el mapa de calor…",
-    "fit": "Ajusta a les meves activitats",
+    "fit": "Ajusta a les activitats",
     "empty": "Cap de les teves activitats amb ruta coincideix amb aquests filtres.",
+    "emptyVisible": "Cap activitat amb ruta que puguis veure coincideix amb aquests filtres.",
     "filters": {
       "type": "Tipus d'activitat",
       "allTypes": "Tots els tipus",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Els mapes no estan disponibles",
-      "description": "Aquesta instal·lació no inclou cap renderitzador de mapes."
+      "description": "El teu navegador no ha pogut dibuixar el mapa. Els mapes necessiten WebGL 2."
     },
     "error": {
       "title": "No s'ha pogut carregar el mapa de calor",
-      "description": "Comprova la connexió i torna-ho a provar.",
-      "retry": "Torna-ho a intentar"
+      "description": "Comprova la connexió i torna-ho a provar."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Desnivell negatiu",
     "avgHr": "FC mitjana",
     "maxHr": "FC màxima",
+    "decoupling": "Desacoblament aeròbic",
+    "decouplingHint": "Rendiment perdut per batec a la segona meitat. Per sota del 5 % sol ser bo.",
     "avgPower": "Potència mitjana",
     "maxPower": "Potència màxima",
     "normalizedPower": "Potència normalitzada",
+    "variabilityIndex": "Índex de variabilitat",
+    "efficiencyFactor": "Factor d'eficiència",
     "avgCadence": "Cadència mitjana",
     "maxCadence": "Cadència màxima",
     "calories": "Calories",
     "caloriesFromPower": "Estimades a partir de la potència",
     "caloriesFromHeartRate": "Estimades a partir de la freqüència cardíaca",
     "caloriesFromActivity": "Estimades a partir del tipus i la durada de l'activitat",
-    "jumps": "Salts"
+    "jumps": "Salts",
+    "swolf": "SWOLF",
+    "poolLength": "Piscina de {length}"
   },
   "streams": {
+    "title": "Gràfics",
     "heartRate": "Freqüència cardíaca",
     "power": "Potència",
     "cadence": "Cadència",
@@ -122,8 +140,10 @@
     "basisDistance": "Distància",
     "basisTime": "Temps"
   },
-  "hrZones": {
-    "title": "Zones de freqüència cardíaca",
+  "zones": {
+    "heartRate": "Zones de freqüència cardíaca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Escalfament"
     }
   },
+  "lengths": {
+    "title": "Llargs",
+    "length": "Llarg",
+    "strokesPerLength": "Braçades per llarg",
+    "stroke": "Estil",
+    "rest": "Descans",
+    "swolfAxis": "SWOLF (segons + braçades)"
+  },
+  "swimStrokes": {
+    "freestyle": "Crol",
+    "backstroke": "Esquena",
+    "breaststroke": "Braça",
+    "butterfly": "Papallona",
+    "drill": "Exercici",
+    "mixed": "Mixt",
+    "im": "Estils individual"
+  },
+  "climbs": {
+    "title": "Escalades",
+    "completed": "Completades",
+    "hardest": "La més difícil ({scale})",
+    "grade": "Grau",
+    "result": "Resultat",
+    "falls": "Caigudes",
+    "results": {
+      "sent": "Encadenada",
+      "completed": "Completada",
+      "attempted": "Intentada"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francesa",
+      "british_adjectival": "Britànica adjectival",
+      "british_technical": "Britànica tècnica",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasilera",
+      "saxon": "Saxona",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Millors esforços",
+    "record": "Rècord",
+    "result": "Resultat",
+    "section": "Interval",
+    "showSection": "Ressalta {section}",
+    "ranks": {
+      "first": "Rècord personal",
+      "second": "2a millor marca",
+      "third": "3a millor marca"
+    },
+    "more": "+{count} més al top 3 | +{count} més al top 3"
+  },
+  "completedGoals": {
+    "title": "Objectiu assolit",
+    "more": "+{count} objectiu més | +{count} objectius més"
+  },
+  "records": {
+    "sportLabel": "Esport",
+    "history": "Historial",
+    "date": "Data",
+    "error": "No s'han pogut carregar els rècords",
+    "historyError": "No s'ha pogut carregar l'historial",
+    "historyEmpty": "No hi ha esforços que puguis veure aquí",
+    "empty": {
+      "ownTitle": "Encara no hi ha rècords",
+      "ownDescription": "Els rècords apareixen aquí quan les teves activitats tenen esforços que compten.",
+      "otherTitle": "Sense rècords per mostrar"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 milla",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 milles",
+      "run_half_marathon": "Mitja marató",
+      "run_30k": "30 km",
+      "run_marathon": "Marató",
+      "run_50k": "50 km",
+      "run_longest": "Cursa més llarga",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Sortida en bici més llarga",
+      "bike_most_elevation": "Desnivell positiu màxim",
+      "bike_power_5s": "Potència en 5 s",
+      "bike_power_1min": "Potència en 1 min",
+      "bike_power_5min": "Potència en 5 min",
+      "bike_power_20min": "Potència en 20 min",
+      "bike_power_60min": "Potència en 60 min",
+      "swim_pool_longest": "Natació en piscina més llarga",
+      "swim_open_water_longest": "Natació en aigües obertes més llarga"
+    }
+  },
   "gear": {
     "title": "Equipament",
     "notSet": "Sense equipament assignat",
@@ -219,12 +340,10 @@
     "remove": "Elimina l'equipament",
     "addTitle": "Afegeix equipament",
     "changeTitle": "Canvia l'equipament",
-    "selectLabel": "Equipament",
-    "selectPlaceholder": "Selecciona un equipament",
     "noGears": "No s'ha trobat equipament compatible. Afegeix equipament des de la pàgina d'equipament.",
+    "optionsError": "No s'ha pogut carregar l'equipament.",
+    "unfitDropped": "En desar s'elimina l'equipament que aquest tipus d'activitat no admet.",
     "save": "Desa",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "saveSuccess": "Equipament actualitzat",
     "saveError": "No s'ha pogut actualitzar l'equipament",
     "removeTitle": "Elimina l'equipament",
@@ -238,8 +357,6 @@
     "edit": "Edita l'activitat",
     "deleteTitle": "Elimina l'activitat",
     "deleteBody": "Eliminar \"{name}\"? Aquesta acció no es pot desfer.",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "deleteSuccess": "Activitat eliminada",
     "deleteError": "No s'ha pogut eliminar l'activitat",
     "deleteMultisportBody": "Vols eliminar \"{name}\" i tots els seus trams? Aquesta acció no es pot desfer.",
@@ -264,8 +381,6 @@
     "delete": "Elimina",
     "deleteTitle": "Elimina la foto",
     "deleteBody": "Eliminar aquesta foto? Aquesta acció no es pot desfer.",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "deleteSuccess": "Foto eliminada",
     "deleteError": "No s'ha pogut eliminar la foto",
     "expand": "Veure a mida completa",
@@ -286,14 +401,12 @@
     "unknownUser": "Usuari desconegut",
     "likes": {
       "loadError": "No s'han pogut carregar els m'agrada",
-      "empty": "Encara no hi ha cap m'agrada",
-      "loadMore": "Carrega'n més"
+      "empty": "Encara no hi ha cap m'agrada"
     },
     "dialog": {
       "description": "M'agrada i comentaris d'aquesta activitat.",
       "likesTab": "M'agrada ({count})",
-      "commentsTab": "Comentaris ({count})",
-      "close": "Tanca"
+      "commentsTab": "Comentaris ({count})"
     },
     "comments": {
       "loadError": "No s'han pogut carregar els comentaris",
@@ -311,8 +424,6 @@
       "deleteTitle": "Suprimeix el comentari",
       "deleteBody": "Vols suprimir aquest comentari? Aquesta acció no es pot desfer.",
       "deleteConfirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "deleted": "Comentari suprimit",
       "deleteError": "No s'ha pogut suprimir el comentari"
     }
@@ -322,8 +433,6 @@
     "loading": "Carregant l'activitat",
     "loadError": "No s'ha pogut carregar l'activitat",
     "save": "Desa els canvis",
-    "cancel": "Cancel·la",
-    "close": "Tanca",
     "name": "Nom",
     "nameRequired": "Introdueix un nom per a l'activitat",
     "type": "Tipus d'activitat",
@@ -331,6 +440,8 @@
     "privateNotes": "Notes privades",
     "visibility": "Visibilitat",
     "isHidden": "Amaga aquesta activitat a tothom",
+    "excludedFromThresholds": "No l'utilitzis per als llindars",
+    "excludedFromThresholdsHint": "No es detecta cap llindar, com ara la freqüència cardíaca màxima o l'FTP, a partir d'aquesta activitat. Continua comptant en els totals i en la càrrega d'entrenament.",
     "privacyTitle": "Amaga als altres",
     "hideStartTime": "Amaga l'hora d'inici",
     "hideLocation": "Amaga la ubicació",
@@ -342,18 +453,86 @@
     "hideSpeed": "Amaga la velocitat",
     "hidePace": "Amaga el ritme",
     "hideLaps": "Amaga les voltes",
-    "hideWorkoutSetsSteps": "Amaga les sèries i passos de l'entrenament",
+    "hideWorkoutSetsSteps": "Amaga les sèries, els passos i les escalades de l'entrenament",
     "hideGear": "Amaga l'equipament",
+    "hidePhotos": "Amaga les fotos",
     "hideCalories": "Amaga les calories",
     "success": "Activitat actualitzada",
     "error": "No s'ha pogut actualitzar l'activitat",
     "staleError": "Aquesta activitat s'ha modificat des d'un altre lloc mentre l'editaves. Els teus canvis no s'han desat. Torna-la a obrir per veure'n la versió actual.",
     "legPrivacyNote": "La privadesa s'estableix a l'activitat multiesport i s'aplica a tots els trams.",
-    "multisportPrivacyNote": "La privadesa s'aplica a tots els trams d'aquesta activitat."
+    "multisportPrivacyNote": "La privadesa s'aplica a tots els trams d'aquesta activitat.",
+    "measuredHint": "Aquesta activitat s'ha introduït a mà, així que també pots canviar el que hauria mesurat un enregistrament.",
+    "measuredByRecording": "Des d'aleshores un enregistrament ha mesurat aquesta activitat, de manera que ja no se'n poden editar la distància, el temps, el desnivell ni les calories. L'activitat s'ha actualitzat."
+  },
+  "create": {
+    "title": "Afegeix una activitat a mà",
+    "loading": "Preparant el formulari",
+    "submit": "Afegeix activitat",
+    "success": "Activitat afegida",
+    "error": "No s'ha pogut afegir l'activitat",
+    "invalid": "El servidor ha rebutjat un dels valors. Comprova'ls i torna-ho a provar.",
+    "visibilityDefault": "La meva privadesa per defecte",
+    "useDefaultGear": "Utilitza l'equipament per defecte d'aquest esport"
+  },
+  "ratings": {
+    "title": "Com m'he sentit",
+    "rpe": "Esforç percebut (RPE)",
+    "feeling": "Sensació",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "No definit",
+    "rpeLevels": {
+      "veryEasy": "Molt fàcil",
+      "easy": "Fàcil",
+      "moderate": "Moderat",
+      "somewhatHard": "Una mica dur",
+      "hard": "Dur",
+      "veryHard": "Molt dur",
+      "maximal": "Màxim"
+    },
+    "feelingLevels": {
+      "veryWeak": "Molt fluix",
+      "weak": "Fluix",
+      "normal": "Normal",
+      "strong": "Fort",
+      "veryStrong": "Molt fort"
+    }
+  },
+  "measured": {
+    "start": "Inici",
+    "startDate": "Data d'inici",
+    "startTime": "Hora d'inici",
+    "timeZoneHint": "Les hores són en {timeZone}",
+    "duration": "Durada",
+    "hours": "Hores",
+    "minutes": "Minuts",
+    "seconds": "Segons",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Distància ({unit})",
+    "elevation": "Desnivell positiu ({unit})",
+    "calories": "Calories ({unit})",
+    "sameEffort": "Aquest horari se solapa amb una activitat que ja tens en un esport compatible.",
+    "sameEffortLink": "Veure aquesta activitat",
+    "error": {
+      "startRequired": "Introdueix la data i l'hora en què va començar l'activitat",
+      "startInvalid": "Aquesta data i hora no existeixen en aquest fus horari, perquè llavors canvia l'hora",
+      "durationRequired": "Introdueix quant va durar l'activitat",
+      "durationInvalid": "Introdueix nombres enters d'hores, minuts i segons",
+      "durationTooLong": "Una activitat pot durar com a màxim una setmana",
+      "distanceInvalid": "Introdueix una distància de zero o més",
+      "elevationInvalid": "Introdueix un desnivell positiu de zero o més",
+      "caloriesInvalid": "Introdueix un nombre enter de calories, zero o més",
+      "cannotClear": "Aquest valor es pot canviar, però no eliminar"
+    }
   },
   "alerts": {
-    "hidden": "Aquesta activitat està oculta. Només tu la pots veure.",
-    "privacy": "Alguns detalls estan ocults a les altres persones."
+    "hidden": "Aquesta activitat està oculta. Només tu la pots veure, i no compta per als teus objectius, estadístiques, càrrega d'entrenament ni rècords personals.",
+    "privacy": "Alguns detalls estan ocults a les altres persones.",
+    "detailDays": "Els detalls estan disponibles per a l'últim {count} dia | Els detalls estan disponibles per als últims {count} dies",
+    "detailUnavailable": "Els detalls no estan disponibles per a aquesta activitat"
   },
   "multisport": {
     "switcher": "Canvia entre trams",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "No s'ha pogut carregar aquesta activitat",
-    "description": "S'ha produït un error en carregar l'activitat. Torna-ho a intentar.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error en carregar l'activitat. Torna-ho a intentar."
   },
   "notFound": {
     "title": "Activitat no disponible",
@@ -422,6 +600,61 @@
     "inlineSkating": "Patinatge en línia",
     "hiit": "HIIT",
     "jumpRope": "Saltar corda",
-    "multisport": "Multiesport"
+    "multisport": "Multiesport",
+    "rockClimbing": "Escalada en roca",
+    "indoorClimbing": "Escalada en interior",
+    "bouldering": "Escalada en bloc",
+    "mountaineering": "Alpinisme",
+    "kitesurf": "Kitesurf"
+  },
+  "globalMap": {
+    "title": "Mapa global",
+    "subtitle": "Explora els recorreguts de les teves activitats per setmana, mes o any.",
+    "label": "Mapa dels recorreguts de les teves activitats",
+    "keyboardHint": "Mou el mapa amb les fletxes i fes zoom amb més i menys. Prem Retorn per llistar les activitats del centre.",
+    "recenter": "Ajusta el mapa als recorreguts",
+    "cluster": "{count} activitat aquí | {count} activitats aquí",
+    "periodSize": "Agrupa per",
+    "periodSizes": {
+      "all": "Tots",
+      "week": "Setmana",
+      "month": "Mes",
+      "year": "Any"
+    },
+    "period": "Període",
+    "previous": "Període anterior amb activitats",
+    "next": "Període següent amb activitats",
+    "allTime": "Sempre",
+    "weekRange": "{start} – {end}",
+    "hint": "Fes clic en un recorregut per llistar-ne les activitats. Una bombolla compta les activitats massa petites per veure-les amb aquest zoom: fes-hi clic per apropar-te.",
+    "error": "No s'han pogut carregar els teus recorreguts.",
+    "refreshError": "No s'han pogut actualitzar els teus recorreguts. El mapa els mostra tal com es van llegir l'última vegada.",
+    "empty": {
+      "title": "Encara no hi ha recorreguts",
+      "description": "Les activitats enregistrades amb GPS apareixen en aquest mapa."
+    },
+    "legend": {
+      "label": "Activitats per esport",
+      "running": "Cursa",
+      "cycling": "Ciclisme",
+      "swimming": "Natació",
+      "hiking": "Caminada i senderisme",
+      "multisport": "Multiesport",
+      "other": "Altres"
+    },
+    "panel": {
+      "label": "Detalls del mapa",
+      "show": "Mostra",
+      "activities": "Activitats",
+      "journeys": "Viatges",
+      "noJourneys": "Cap viatge en aquest període. Un viatge són dues o més activitats al llarg de diversos dies, cadascuna començant on va acabar l'anterior.",
+      "selection": "Activitats seleccionades",
+      "selected": "{count} seleccionades",
+      "clear": "Esborra la selecció",
+      "journey": "Viatge",
+      "journeyActivities": "{count} activitats",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mostra'n més"
+    }
   }
 }

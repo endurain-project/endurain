@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Introdueix un valor superior a 0 o deixa-ho buit per treure l'objectiu.",
   "chartError": "No s'ha pogut carregar el gràfic d'aquest interval de temps.",
+  "detailDays": "Les dades de salut estan disponibles per a l'últim {count} dia | Les dades de salut estan disponibles per als últims {count} dies",
+  "emptyDetailDays": "No hi ha registres de l'últim {count} dia | No hi ha registres dels últims {count} dies",
+  "interval": {
+    "label": "Interval de temps",
+    "last_7_days": "Últims 7 dies",
+    "last_30_days": "Últims 30 dies",
+    "last_90_days": "Últims 90 dies",
+    "last_year": "Últim any",
+    "all_time": "Sempre"
+  },
   "nav": {
     "label": "Seccions de salut",
-    "soon": "Aviat",
     "dashboard": "Tauler",
     "sleep": "Son",
     "rhr": "FC en repòs",
+    "hrv": "Variabilitat de la FC",
     "steps": "Passos",
     "weight": "Pes",
     "fasting": "Dejuni",
     "water": "Ingesta d'aigua",
-    "poop": "Moviments intestinals"
+    "poop": "Moviments intestinals",
+    "sources": "Fonts"
   },
   "dashboard": {
     "title": "Tauler",
     "subtitle": "El teu benestar diari d'un cop d'ull",
+    "groups": {
+      "recovery": "Recuperació",
+      "body": "Cos",
+      "daily": "Hàbits diaris"
+    },
     "sleep": "Son",
     "restingHeartRate": "FC en repòs",
+    "overnightHrv": "HRV nocturna",
     "avgSkinTemperatureDeviation": "Desv. temp. pell",
     "weight": "Pes",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Baix",
     "hrvPoor": "Deficient",
     "labelNoData": "Sense dades",
+    "measured": "Mesurat {when}",
     "errorTitle": "No s'han pogut carregar les teves dades de salut",
-    "errorDescription": "S'ha produït un error en carregar les teves estadístiques de salut diàries. Torna-ho a intentar.",
-    "retry": "Torna-ho a intentar"
+    "errorDescription": "S'ha produït un error en carregar les teves estadístiques de salut diàries. Torna-ho a intentar."
   },
   "weight": {
     "title": "Pes",
     "subtitle": "Fes un seguiment del teu pes i composició corporal al llarg del temps",
     "logButton": "Registra el pes",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostra/amaga els detalls de composició corporal",
     "chartTitle": "Tendència del pes",
     "chartWeightSeries": "Pes",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -101,8 +109,6 @@
       "muscleMass": "Massa muscular",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Pes registrat.",
       "updateSuccess": "Entrada de pes actualitzada.",
       "saveError": "No s'ha pogut desar l'entrada de pes. Torna-ho a intentar."
@@ -113,8 +119,6 @@
       "weight": "Pes objectiu",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de pes actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu de pes. Torna-ho a intentar."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de pes",
-      "description": "S'ha produït un error en carregar les teves entrades de pes. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades de pes. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada de pes",
       "body": "Aquesta entrada de pes s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada de pes eliminada.",
       "error": "No s'ha pogut eliminar l'entrada de pes. Torna-ho a intentar."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Fes un seguiment del teu recompte diari de passos al llarg del temps",
     "logButton": "Registra els passos",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendència de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Introdueix un recompte de passos superior a zero.",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Passos registrats.",
       "updateSuccess": "Entrada de passos actualitzada.",
       "saveError": "No s'ha pogut desar l'entrada de passos. Torna-ho a intentar."
@@ -181,8 +171,6 @@
       "steps": "Passos diaris objectiu",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de passos actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu de passos. Torna-ho a intentar."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de passos",
-      "description": "S'ha produït un error en carregar les teves entrades de passos. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades de passos. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada de passos",
       "body": "Aquesta entrada de passos s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada de passos eliminada.",
       "error": "No s'ha pogut eliminar l'entrada de passos. Torna-ho a intentar."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Freqüència cardíaca en repòs",
     "subtitle": "Fes un seguiment de la teva freqüència cardíaca en repòs al llarg del temps",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendència de la FC en repòs",
     "chartSeries": "FC en repòs",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "empty": {
       "title": "Encara no hi ha dades de FC en repòs",
       "description": "La FC en repòs es registra juntament amb el son. Sincronitza un dispositiu que la mesuri per veure la teva tendència aquí."
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de FC en repòs",
-      "description": "S'ha produït un error en carregar les teves dades de FC en repòs. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves dades de FC en repòs. Torna-ho a intentar."
+    }
+  },
+  "hrv": {
+    "title": "Variabilitat de la FC",
+    "subtitle": "Fes un seguiment de la teva variabilitat mitjana de la freqüència cardíaca (HRV) nocturna al llarg del temps",
+    "chartTitle": "Tendència de la HRV",
+    "chartSeries": "HRV nocturna",
+    "empty": {
+      "title": "Encara no hi ha dades d'HRV",
+      "description": "La HRV es registra juntament amb el son. Sincronitza un dispositiu que la mesuri per veure la teva tendència aquí."
+    },
+    "error": {
+      "title": "No s'ha pogut carregar el teu historial d'HRV",
+      "description": "S'ha produït un error en carregar les teves dades d'HRV. Torna-ho a intentar."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Fes un seguiment de la durada i qualitat del teu son al llarg del temps",
     "logButton": "Registra el son",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostra/amaga els detalls del son",
     "chartTitle": "Tendència del son",
     "chartSleepSeries": "Son",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Despertat",
       "score": "Puntuació del son",
+      "scoredBy": "Puntuat per",
       "quality": "Qualitat",
       "duration": "Durada",
       "restingHeartRate": "FC en repòs",
+      "overnightHrv": "HRV nocturna",
+      "overnightHrvSdnn": "HRV nocturna (SDNN)",
       "avgHeartRate": "FC mitjana",
       "minHeartRate": "FC mínima",
       "maxHeartRate": "FC màxima",
       "skinTempDeviation": "Desv. temp. pell",
+      "skinTemp": "Temp. pell",
       "hrv": "Estat HRV",
       "spo2": "SpO₂ mitjana",
       "lowestSpo2": "SpO₂ mínima",
@@ -326,7 +310,6 @@
       "rem": "Son REM",
       "awake": "Despertat",
       "metrics": "Mètriques (opcional)",
-      "sleepScore": "Puntuació del son (0–100)",
       "restingHeartRate": "FC en repòs (bpm)",
       "skinTempDeviation": "Desviació temp. pell (°C)",
       "spo2": "SpO₂ mitjana (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Durada",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Son registrat.",
       "updateSuccess": "Entrada de son actualitzada.",
       "saveError": "No s'ha pogut desar l'entrada de son. Torna-ho a intentar.",
@@ -375,8 +356,6 @@
       "minutes": "Minuts",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de son actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu de son. Torna-ho a intentar."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de son",
-      "description": "S'ha produït un error en carregar les teves entrades de son. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades de son. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada de son",
       "body": "Aquesta entrada de son s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada de son eliminada.",
       "error": "No s'ha pogut eliminar l'entrada de son. Torna-ho a intentar."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Fes un seguiment de la teva ingesta diària d'aigua al llarg del temps",
     "logButton": "Registra l'aigua",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendència de la ingesta d'aigua",
     "chartWaterSeries": "Aigua",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -431,12 +398,9 @@
       "amountInvalid": "Introdueix una quantitat superior a zero.",
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Aigua registrada.",
       "updateSuccess": "Entrada d'aigua actualitzada.",
-      "saveError": "No s'ha pogut desar l'entrada d'aigua. Torna-ho a intentar.",
-      "dayTakenError": "Ja existeix un registre d'aigua per a aquest dia. Edita'l en lloc d'afegir-ne un altre."
+      "saveError": "No s'ha pogut desar l'entrada d'aigua. Torna-ho a intentar."
     },
     "target": {
       "title": "Estableix l'objectiu d'aigua",
@@ -444,8 +408,6 @@
       "amount": "Objectiu diari",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu d'aigua actualitzat.",
       "saveError": "No s'ha pogut actualitzar l'objectiu d'aigua. Torna-ho a intentar."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial d'aigua",
-      "description": "S'ha produït un error en carregar les teves entrades d'aigua. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades d'aigua. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada d'aigua",
       "body": "Aquesta entrada d'aigua s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada d'aigua eliminada.",
       "error": "No s'ha pogut eliminar l'entrada d'aigua. Torna-ho a intentar."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Freqüència diària",
     "chartCountSeries": "Moviments intestinals",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -499,6 +450,15 @@
       "dateTime": "Data i hora",
       "dateTimeRequired": "Tria una data i hora.",
       "bristolType": "Tipus d'escala de Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Trossos durs separats",
+        "type_2": "Bristol 2: En forma de salsitxa, amb grumolls",
+        "type_3": "Bristol 3: En forma de salsitxa, amb esquerdes",
+        "type_4": "Bristol 4: Salsitxa llisa i tova",
+        "type_5": "Bristol 5: Trossos tous amb vores definides",
+        "type_6": "Bristol 6: Pastosa, amb vores irregulars",
+        "type_7": "Bristol 7: Líquida, sense trossos sòlids"
+      },
       "color": "Color",
       "notes": "Notes",
       "none": "Cap",
@@ -514,8 +474,6 @@
       },
       "create": "Registra",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Moviment intestinal registrat.",
       "updateSuccess": "Moviment intestinal actualitzat.",
       "saveError": "No s'ha pogut desar la teva entrada. Torna-ho a intentar."
@@ -526,8 +484,6 @@
       "count": "Objectiu per dia",
       "hint": "Deixa buit per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de moviments intestinals actualitzat.",
       "saveError": "No s'ha pogut actualitzar el teu objectiu. Torna-ho a intentar."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial",
-      "description": "S'ha produït un error en carregar les teves entrades. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves entrades. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina l'entrada",
       "body": "Aquesta entrada s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Entrada eliminada.",
       "error": "No s'ha pogut eliminar l'entrada. Torna-ho a intentar."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Inicia un dejuni, segueix el teu progrés i revisa el teu historial",
     "startButton": "Inicia el dejuni",
     "targetButton": "Estableix objectiu",
-    "sourceGarmin": "De Garmin Connect",
     "active": {
       "title": "Dejuni en curs",
       "started": "Iniciat",
@@ -591,14 +543,6 @@
       "broken": "Trencat",
       "cancelled": "Cancel·lat"
     },
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita el dejuni",
       "delete": "Elimina el dejuni"
@@ -619,8 +563,6 @@
       "notes": "Notes",
       "create": "Inicia",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "createSuccess": "Dejuni iniciat.",
       "updateSuccess": "Sessió de dejuni actualitzada.",
       "saveError": "No s'ha pogut desar la teva sessió de dejuni. Torna-ho a intentar.",
@@ -634,8 +576,6 @@
       "minutes": "Minuts",
       "hint": "Deixa tots dos buits per eliminar el teu objectiu.",
       "save": "Desa",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "saveSuccess": "Objectiu de dejuni actualitzat.",
       "saveError": "No s'ha pogut actualitzar el teu objectiu de dejuni. Torna-ho a intentar."
     },
@@ -654,8 +594,7 @@
         "body": "El dejuni acaba ara i es desa com a cancel·lat. No es pot desfer.",
         "confirm": "Cancel·la el dejuni"
       },
-      "cancel": "Continua el dejuni",
-      "close": "Tanca"
+      "cancel": "Continua el dejuni"
     },
     "empty": {
       "title": "Encara no hi ha dejunis",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "No s'ha pogut carregar el teu historial de dejunis",
-      "description": "S'ha produït un error en carregar les teves sessions de dejuni. Torna-ho a intentar.",
-      "retry": "Torna-ho a intentar"
+      "description": "S'ha produït un error en carregar les teves sessions de dejuni. Torna-ho a intentar."
     },
     "delete": {
       "title": "Elimina la sessió de dejuni",
       "body": "Aquesta sessió de dejuni s'eliminarà permanentment. Aquesta acció no es pot desfer.",
       "confirm": "Elimina",
-      "cancel": "Cancel·la",
-      "close": "Tanca",
       "success": "Sessió de dejuni eliminada.",
       "error": "No s'ha pogut eliminar la sessió de dejuni. Torna-ho a intentar."
+    }
+  },
+  "sources": {
+    "title": "Fonts de dades",
+    "subtitle": "D'on venen les teves dades de salut i quina font s'utilitza primer",
+    "listTitle": "Fonts",
+    "added": "Afegida el {date}",
+    "noKey": "Sense clau",
+    "count": "{count} font | {count} fonts",
+    "save": "Desa",
+    "saveError": "No s'ha pogut desar el canvi. Torna-ho a intentar.",
+    "dateTaken": "Ja tens una entrada per a aquest dia. Edita aquella entrada.",
+    "label": {
+      "manual": "Introduït a Endurain",
+      "apiKey": "Clau API {prefix}",
+      "unnamed": "Font sense nom"
+    },
+    "rename": {
+      "button": "Canvia el nom",
+      "title": "Canvia el nom de la font de dades",
+      "description": "Posa a aquesta font un nom que reconeguis.",
+      "name": "Nom",
+      "hint": "Deixa-ho buit per mostrar la clau API.",
+      "hintApp": "Deixa-ho buit per mostrar el nom de l'aplicació.",
+      "success": "S'ha canviat el nom de la font de dades."
+    },
+    "changeKey": {
+      "button": "Canvia la clau",
+      "title": "Canvia la clau API",
+      "description": "Els registres escrits amb la clau que triïs pertanyen a aquesta font a partir d'ara. Una clau que fa servir una altra font passa a aquesta.",
+      "descriptionOrigin": "Els registres de {origin} escrits amb la clau que triïs pertanyeran a aquesta font a partir d'ara. Una clau que fa servir una altra font de {origin} passa a aquesta.",
+      "key": "Clau API",
+      "success": "S'ha canviat la clau API."
+    },
+    "priority": {
+      "title": "Ordre de les fonts",
+      "explanation": "Quan un dia té dades de més d'una font, s'utilitza la primera font amb dades. Canviar l'ordre també canvia els dies passats.",
+      "moveUp": "Mou {source} amunt",
+      "moveDown": "Mou {source} avall",
+      "success": "S'ha desat l'ordre de les fonts."
+    },
+    "error": {
+      "title": "No s'han pogut carregar les teves fonts de dades",
+      "description": "Alguna cosa ha anat malament en carregar les teves fonts de dades. Torna-ho a intentar."
     }
   }
 }

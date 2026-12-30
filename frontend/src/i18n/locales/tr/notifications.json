@@ -8,8 +8,6 @@
   "dismiss": "Bildirimi kapat",
   "dismissError": "Bildirim kapatılamadı. Lütfen tekrar deneyin.",
   "seeAll": "Tümünü gör",
-  "loadMore": "Daha fazla yükle",
-  "loading": "Yükleniyor…",
   "badge": "{count} okunmamış bildirim | {count} okunmamış bildirim",
   "empty": {
     "title": "Her şeyi gördünüz",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Bildirimler yüklenemedi",
-    "description": "Bildirimleriniz yüklenirken bir şeyler ters gitti.",
-    "retry": "Tekrar dene"
+    "description": "Bildirimleriniz yüklenirken bir şeyler ters gitti."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Yeni yorum",
       "body": "{name} ({'@'}{username}) etkinliğinize yorum yaptı."
     },
+    "personalRecord": {
+      "title": "Yeni kişisel rekor",
+      "body": "Şimdiye kadarki en iyi dereceniz: {record}",
+      "bodyMore": "Şimdiye kadarki en iyi dereceniz: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Yeni takip isteği",
       "body": "{name} ({'@'}{username}) sizi takip etmek istiyor."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect ilgi bekliyor",
-      "body": "Garmin Connect oturumunuzun süresi doldu. Eşitlemeyi sürdürmek için yeniden bağlanın."
+      "body": "Garmin Connect oturumunuzun süresi doldu. Eşitlemeyi sürdürmek için yeniden bağlanın.",
+      "bodyApiKey": "Garmin Connect kişisel API anahtarınızın süresi doldu veya silindi. Yeni bir anahtar oluşturun ve yeniden bağlayın."
     },
     "stravaTokenExpired": {
       "title": "Strava dikkatinizi bekliyor",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Parola sıfırlandı",
-        "body": "Parolanız bir sıfırlama bağlantısıyla sıfırlandı. Bunu siz yapmadıysanız parolanızı tekrar sıfırlayın ve güvenlik ayarlarınızı gözden geçirin. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Parolanız bir sıfırlama bağlantısıyla sıfırlandı. Bunu siz yapmadıysanız parolanızı tekrar sıfırlayın ve güvenlik ayarlarınızı gözden geçirin. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Parolanız bir sıfırlama bağlantısıyla sıfırlandı. Bunu siz yapmadıysanız parolanızı tekrar sıfırlayın ve güvenlik ayarlarınızı gözden geçirin. Any API keys were revoked and any pending email change was cancelled. Hesaba bağlı giriş sağlayıcıları kaldırıldı. Ayarlar → Güvenlik bölümünden yeniden bağlanabilirler."
       },
       "passwordSetByAdmin": {
         "title": "Parola bir yönetici tarafından belirlendi",
-        "body": "Bir yönetici hesabınız için yeni bir parola belirledi. Bunu beklemiyorsanız yöneticinizle iletişime geçin. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Bir yönetici hesabınız için yeni bir parola belirledi. Bunu beklemiyorsanız yöneticinizle iletişime geçin. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Bir yönetici hesabınız için yeni bir parola belirledi. Bunu beklemiyorsanız yöneticinizle iletişime geçin. Any API keys were revoked and any pending email change was cancelled. Hesaba bağlı giriş sağlayıcıları kaldırıldı. Ayarlar → Güvenlik bölümünden yeniden bağlanabilirler."
       },
       "mfaEnabled": {
         "title": "İki adımlı kimlik doğrulama açıldı",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Bildirim",
       "body": "Yeni bir bildiriminiz var."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Etkinlikler alındı",
+        "body": "{provider} etkinlikleri ({start} - {end}) alındı."
+      },
+      "activitiesFailed": {
+        "title": "Etkinlikler alınamadı",
+        "body": "{provider} etkinlikleri ({start} - {end}) alınamadı."
+      },
+      "healthSucceeded": {
+        "title": "Sağlık verileri alındı",
+        "body": "{provider} sağlık verileri ({start} - {end}) alındı."
+      },
+      "healthFailed": {
+        "title": "Sağlık verileri alınamadı",
+        "body": "{provider} sağlık verileri ({start} - {end}) alınamadı."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "İçe aktarma tamamlandı",
+        "body": "İçe aktarılan dosyalar: {imported}. Zaten mevcut: {skipped}. Başarısız: {failed}."
+      },
+      "failed": {
+        "title": "İçe aktarma başarısız oldu"
+      }
     }
   }
 }

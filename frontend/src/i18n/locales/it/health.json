@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Inserisci un valore maggiore di 0 oppure lascia vuoto per rimuovere l'obiettivo.",
   "chartError": "Impossibile caricare il grafico per questo intervallo di tempo.",
+  "detailDays": "I dati sulla salute sono disponibili per l'ultimo {count} giorno | I dati sulla salute sono disponibili per gli ultimi {count} giorni",
+  "emptyDetailDays": "Nessuna voce nell'ultimo {count} giorno | Nessuna voce negli ultimi {count} giorni",
+  "interval": {
+    "label": "Intervallo di tempo",
+    "last_7_days": "Ultimi 7 giorni",
+    "last_30_days": "Ultimi 30 giorni",
+    "last_90_days": "Ultimi 90 giorni",
+    "last_year": "Ultimo anno",
+    "all_time": "Da sempre"
+  },
   "nav": {
     "label": "Sezioni salute",
-    "soon": "Presto",
     "dashboard": "Dashboard",
     "sleep": "Sonno",
     "rhr": "Frequenza cardiaca a riposo",
+    "hrv": "Variabilità della frequenza cardiaca",
     "steps": "Passi",
     "weight": "Peso",
     "fasting": "Digiuno",
     "water": "Idratazione",
-    "poop": "Movimenti intestinali"
+    "poop": "Movimenti intestinali",
+    "sources": "Fonti"
   },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Il tuo benessere quotidiano a colpo d'occhio",
+    "groups": {
+      "recovery": "Recupero",
+      "body": "Corpo",
+      "daily": "Abitudini quotidiane"
+    },
     "sleep": "Sonno",
     "restingHeartRate": "FC a riposo",
+    "overnightHrv": "HRV notturna",
     "avgSkinTemperatureDeviation": "Dev. temp. cutanea",
     "weight": "Peso",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Basso",
     "hrvPoor": "Scarso",
     "labelNoData": "Nessun dato",
+    "measured": "Misurato {when}",
     "errorTitle": "Impossibile caricare i dati sulla salute",
-    "errorDescription": "Si è verificato un errore durante il caricamento delle statistiche di salute quotidiane. Riprova.",
-    "retry": "Riprova"
+    "errorDescription": "Si è verificato un errore durante il caricamento delle statistiche di salute quotidiane. Riprova."
   },
   "weight": {
     "title": "Peso",
     "subtitle": "Monitora il tuo peso e la composizione corporea nel tempo",
     "logButton": "Registra peso",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "toggleDetails": "Mostra/nascondi dettagli composizione corporea",
     "chartTitle": "Andamento del peso",
     "chartWeightSeries": "Peso",
     "chartTargetSeries": "Obiettivo",
-    "interval": {
-      "label": "Intervallo di tempo",
-      "last_7_days": "Ultimi 7 giorni",
-      "last_30_days": "Ultimi 30 giorni",
-      "last_90_days": "Ultimi 90 giorni",
-      "last_year": "Ultimo anno",
-      "all_time": "Da sempre"
-    },
     "actions": {
       "edit": "Modifica voce",
       "delete": "Elimina voce"
@@ -101,8 +109,6 @@
       "muscleMass": "Massa muscolare",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Peso registrato.",
       "updateSuccess": "Voce peso aggiornata.",
       "saveError": "Impossibile salvare la voce peso. Riprova."
@@ -113,8 +119,6 @@
       "weight": "Peso obiettivo",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo peso aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo peso. Riprova."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia del peso",
-      "description": "Si è verificato un errore durante il caricamento delle voci peso. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci peso. Riprova."
     },
     "delete": {
       "title": "Elimina voce peso",
       "body": "Questa voce peso verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce peso eliminata.",
       "error": "Impossibile eliminare la voce peso. Riprova."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Monitora il conteggio giornaliero dei passi nel tempo",
     "logButton": "Registra passi",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "chartTitle": "Andamento dei passi",
     "chartStepsSeries": "Passi",
     "chartTargetSeries": "Obiettivo",
-    "interval": {
-      "label": "Intervallo di tempo",
-      "last_7_days": "Ultimi 7 giorni",
-      "last_30_days": "Ultimi 30 giorni",
-      "last_90_days": "Ultimi 90 giorni",
-      "last_year": "Ultimo anno",
-      "all_time": "Da sempre"
-    },
     "actions": {
       "edit": "Modifica voce",
       "delete": "Elimina voce"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Inserisci un conteggio maggiore di zero.",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Passi registrati.",
       "updateSuccess": "Voce passi aggiornata.",
       "saveError": "Impossibile salvare la voce passi. Riprova."
@@ -181,8 +171,6 @@
       "steps": "Passi giornalieri obiettivo",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo passi aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo passi. Riprova."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia dei passi",
-      "description": "Si è verificato un errore durante il caricamento delle voci passi. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci passi. Riprova."
     },
     "delete": {
       "title": "Elimina voce passi",
       "body": "Questa voce passi verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce passi eliminata.",
       "error": "Impossibile eliminare la voce passi. Riprova."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Frequenza cardiaca a riposo",
     "subtitle": "Monitora la tua frequenza cardiaca a riposo nel tempo",
-    "sourceGarmin": "Da Garmin Connect",
     "chartTitle": "Andamento della FC a riposo",
     "chartSeries": "Frequenza cardiaca a riposo",
-    "interval": {
-      "label": "Intervallo di tempo",
-      "last_7_days": "Ultimi 7 giorni",
-      "last_30_days": "Ultimi 30 giorni",
-      "last_90_days": "Ultimi 90 giorni",
-      "last_year": "Ultimo anno",
-      "all_time": "Da sempre"
-    },
     "empty": {
       "title": "Ancora nessun dato sulla FC a riposo",
       "description": "La frequenza cardiaca a riposo viene registrata insieme al sonno. Sincronizza un dispositivo che la monitora per vedere il tuo andamento qui."
     },
     "error": {
       "title": "Impossibile caricare la cronologia della FC a riposo",
-      "description": "Si è verificato un errore durante il caricamento dei dati sulla FC a riposo. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento dei dati sulla FC a riposo. Riprova."
+    }
+  },
+  "hrv": {
+    "title": "Variabilità della frequenza cardiaca",
+    "subtitle": "Monitora la tua variabilità media della frequenza cardiaca (HRV) notturna nel tempo",
+    "chartTitle": "Andamento della HRV",
+    "chartSeries": "HRV notturna",
+    "empty": {
+      "title": "Ancora nessun dato sulla HRV",
+      "description": "La HRV viene registrata insieme al sonno. Sincronizza un dispositivo che la monitora per vedere il tuo andamento qui."
+    },
+    "error": {
+      "title": "Impossibile caricare la cronologia della HRV",
+      "description": "Si è verificato un errore durante il caricamento dei dati sulla HRV. Riprova."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Monitora la durata e la qualità del sonno nel tempo",
     "logButton": "Registra sonno",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "toggleDetails": "Mostra/nascondi dettagli sonno",
     "chartTitle": "Andamento del sonno",
     "chartSleepSeries": "Sonno",
     "chartTargetSeries": "Obiettivo",
-    "interval": {
-      "label": "Intervallo di tempo",
-      "last_7_days": "Ultimi 7 giorni",
-      "last_30_days": "Ultimi 30 giorni",
-      "last_90_days": "Ultimi 90 giorni",
-      "last_year": "Ultimo anno",
-      "all_time": "Da sempre"
-    },
     "actions": {
       "edit": "Modifica voce",
       "delete": "Elimina voce"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Sveglio",
       "score": "Punteggio sonno",
+      "scoredBy": "Punteggio di",
       "quality": "Qualità",
       "duration": "Durata",
       "restingHeartRate": "FC a riposo",
+      "overnightHrv": "HRV notturna",
+      "overnightHrvSdnn": "HRV notturna (SDNN)",
       "avgHeartRate": "FC media",
       "minHeartRate": "FC minima",
       "maxHeartRate": "FC massima",
       "skinTempDeviation": "Dev. temp. cutanea",
+      "skinTemp": "Temp. cutanea",
       "hrv": "Stato HRV",
       "spo2": "SpO₂ media",
       "lowestSpo2": "SpO₂ minima",
@@ -326,7 +310,6 @@
       "rem": "Sonno REM",
       "awake": "Sveglio",
       "metrics": "Metriche (opzionale)",
-      "sleepScore": "Punteggio sonno (0–100)",
       "restingHeartRate": "Frequenza cardiaca a riposo (bpm)",
       "skinTempDeviation": "Dev. temperatura cutanea (°C)",
       "spo2": "SpO₂ media (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Durata",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Sonno registrato.",
       "updateSuccess": "Voce sonno aggiornata.",
       "saveError": "Impossibile salvare la voce sonno. Riprova.",
@@ -375,8 +356,6 @@
       "minutes": "Minuti",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo sonno aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo sonno. Riprova."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia del sonno",
-      "description": "Si è verificato un errore durante il caricamento delle voci sonno. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci sonno. Riprova."
     },
     "delete": {
       "title": "Elimina voce sonno",
       "body": "Questa voce sonno verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce sonno eliminata.",
       "error": "Impossibile eliminare la voce sonno. Riprova."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Monitora la tua assunzione giornaliera di acqua nel tempo",
     "logButton": "Registra acqua",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "chartTitle": "Andamento dell'idratazione",
     "chartWaterSeries": "Acqua",
     "chartTargetSeries": "Obiettivo",
-    "interval": {
-      "label": "Intervallo di tempo",
-      "last_7_days": "Ultimi 7 giorni",
-      "last_30_days": "Ultimi 30 giorni",
-      "last_90_days": "Ultimi 90 giorni",
-      "last_year": "Ultimo anno",
-      "all_time": "Da sempre"
-    },
     "actions": {
       "edit": "Modifica voce",
       "delete": "Elimina voce"
@@ -431,12 +398,9 @@
       "amountInvalid": "Inserisci una quantità maggiore di zero.",
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Acqua registrata.",
       "updateSuccess": "Voce acqua aggiornata.",
-      "saveError": "Impossibile salvare la voce acqua. Riprova.",
-      "dayTakenError": "Esiste già una registrazione di acqua per quel giorno. Modificala invece di aggiungerne un'altra."
+      "saveError": "Impossibile salvare la voce acqua. Riprova."
     },
     "target": {
       "title": "Imposta obiettivo idratazione",
@@ -444,8 +408,6 @@
       "amount": "Obiettivo giornaliero",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo idratazione aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo idratazione. Riprova."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia dell'idratazione",
-      "description": "Si è verificato un errore durante il caricamento delle voci acqua. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci acqua. Riprova."
     },
     "delete": {
       "title": "Elimina voce acqua",
       "body": "Questa voce acqua verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce acqua eliminata.",
       "error": "Impossibile eliminare la voce acqua. Riprova."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Frequenza giornaliera",
     "chartCountSeries": "Movimenti intestinali",
     "chartTargetSeries": "Obiettivo",
-    "interval": {
-      "label": "Intervallo di tempo",
-      "last_7_days": "Ultimi 7 giorni",
-      "last_30_days": "Ultimi 30 giorni",
-      "last_90_days": "Ultimi 90 giorni",
-      "last_year": "Ultimo anno",
-      "all_time": "Da sempre"
-    },
     "actions": {
       "edit": "Modifica voce",
       "delete": "Elimina voce"
@@ -499,6 +450,15 @@
       "dateTime": "Data e ora",
       "dateTimeRequired": "Scegli una data e un'ora.",
       "bristolType": "Tipo Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Grumi duri separati",
+        "type_2": "Bristol 2: A forma di salsiccia, grumosa",
+        "type_3": "Bristol 3: A forma di salsiccia, con crepe",
+        "type_4": "Bristol 4: Salsiccia liscia e morbida",
+        "type_5": "Bristol 5: Pezzi morbidi dai bordi netti",
+        "type_6": "Bristol 6: Pastosa, dai bordi irregolari",
+        "type_7": "Bristol 7: Liquida, senza pezzi solidi"
+      },
       "color": "Colore",
       "notes": "Note",
       "none": "Nessuno",
@@ -514,8 +474,6 @@
       },
       "create": "Registra",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Movimento intestinale registrato.",
       "updateSuccess": "Movimento intestinale aggiornato.",
       "saveError": "Impossibile salvare la voce. Riprova."
@@ -526,8 +484,6 @@
       "count": "Obiettivo per giorno",
       "hint": "Lascia vuoto per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo movimenti intestinali aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo. Riprova."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia",
-      "description": "Si è verificato un errore durante il caricamento delle voci. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle voci. Riprova."
     },
     "delete": {
       "title": "Elimina voce",
       "body": "Questa voce verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Voce eliminata.",
       "error": "Impossibile eliminare la voce. Riprova."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Inizia un digiuno, monitora i progressi e rivedi la cronologia",
     "startButton": "Inizia il digiuno",
     "targetButton": "Imposta obiettivo",
-    "sourceGarmin": "Da Garmin Connect",
     "active": {
       "title": "Digiuno in corso",
       "started": "Iniziato",
@@ -591,14 +543,6 @@
       "broken": "Interrotto",
       "cancelled": "Annullato"
     },
-    "interval": {
-      "label": "Intervallo di tempo",
-      "last_7_days": "Ultimi 7 giorni",
-      "last_30_days": "Ultimi 30 giorni",
-      "last_90_days": "Ultimi 90 giorni",
-      "last_year": "Ultimo anno",
-      "all_time": "Da sempre"
-    },
     "actions": {
       "edit": "Modifica digiuno",
       "delete": "Elimina digiuno"
@@ -619,8 +563,6 @@
       "notes": "Note",
       "create": "Inizia",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "createSuccess": "Digiuno avviato.",
       "updateSuccess": "Sessione di digiuno aggiornata.",
       "saveError": "Impossibile salvare la sessione di digiuno. Riprova.",
@@ -634,8 +576,6 @@
       "minutes": "Minuti",
       "hint": "Lascia entrambi vuoti per rimuovere l'obiettivo.",
       "save": "Salva",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "saveSuccess": "Obiettivo digiuno aggiornato.",
       "saveError": "Impossibile aggiornare l'obiettivo digiuno. Riprova."
     },
@@ -654,8 +594,7 @@
         "body": "Il digiuno termina ora e viene salvato come annullato. L'operazione non può essere annullata.",
         "confirm": "Annulla digiuno"
       },
-      "cancel": "Continua il digiuno",
-      "close": "Chiudi"
+      "cancel": "Continua il digiuno"
     },
     "empty": {
       "title": "Ancora nessun digiuno",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Impossibile caricare la cronologia del digiuno",
-      "description": "Si è verificato un errore durante il caricamento delle sessioni di digiuno. Riprova.",
-      "retry": "Riprova"
+      "description": "Si è verificato un errore durante il caricamento delle sessioni di digiuno. Riprova."
     },
     "delete": {
       "title": "Elimina sessione di digiuno",
       "body": "Questa sessione di digiuno verrà eliminata definitivamente. Non sarà possibile annullare l'operazione.",
       "confirm": "Elimina",
-      "cancel": "Annulla",
-      "close": "Chiudi",
       "success": "Sessione di digiuno eliminata.",
       "error": "Impossibile eliminare la sessione di digiuno. Riprova."
+    }
+  },
+  "sources": {
+    "title": "Fonti dei dati",
+    "subtitle": "Da dove provengono i tuoi dati sulla salute e quale fonte viene usata per prima",
+    "listTitle": "Fonti",
+    "added": "Aggiunta il {date}",
+    "noKey": "Nessuna chiave",
+    "count": "{count} fonte | {count} fonti",
+    "save": "Salva",
+    "saveError": "Impossibile salvare la modifica. Riprova.",
+    "dateTaken": "Hai già una voce per questo giorno. Modifica quella voce.",
+    "label": {
+      "manual": "Inserito in Endurain",
+      "apiKey": "Chiave API {prefix}",
+      "unnamed": "Fonte senza nome"
+    },
+    "rename": {
+      "button": "Rinomina",
+      "title": "Rinomina fonte dei dati",
+      "description": "Dai a questa fonte un nome che riconosci.",
+      "name": "Nome",
+      "hint": "Lascia vuoto per mostrare la chiave API.",
+      "hintApp": "Lascia vuoto per mostrare il nome dell'app.",
+      "success": "Fonte dei dati rinominata."
+    },
+    "changeKey": {
+      "button": "Cambia chiave",
+      "title": "Cambia chiave API",
+      "description": "Le voci scritte con la chiave scelta appartengono d'ora in poi a questa fonte. Una chiave usata da un'altra fonte passa a questa.",
+      "descriptionOrigin": "Le registrazioni di {origin} scritte con la chiave scelta appartengono da ora a questa fonte. Una chiave usata da un'altra fonte di {origin} passa a questa.",
+      "key": "Chiave API",
+      "success": "Chiave API cambiata."
+    },
+    "priority": {
+      "title": "Ordine delle fonti",
+      "explanation": "Quando un giorno ha dati da più di una fonte, viene usata la prima fonte con dati. Cambiare l'ordine modifica anche i giorni passati.",
+      "moveUp": "Sposta {source} in su",
+      "moveDown": "Sposta {source} in giù",
+      "success": "Ordine delle fonti salvato."
+    },
+    "error": {
+      "title": "Impossibile caricare le tue fonti dei dati",
+      "description": "Si è verificato un errore durante il caricamento delle tue fonti dei dati. Riprova."
     }
   }
 }

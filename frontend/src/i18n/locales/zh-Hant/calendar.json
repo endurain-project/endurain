@@ -1,0 +1,18 @@
+{
+  "title": "行事曆",
+  "subtitle": "逐日查看您的活動、訓練和健康",
+  "today": "今天",
+  "week": "週",
+  "shown": "每天顯示（{count}/{max}）",
+  "metric": "每天顯示",
+  "dayLabel": "{day}：{activities}",
+  "more": "還有 {count} 項",
+  "noActivities": "這一天沒有活動",
+  "locked": "這一天無法使用",
+  "average": "{metric}（平均）",
+  "metricsError": "無法載入：{metrics}",
+  "error": {
+    "title": "無法載入行事曆",
+    "description": "載入您的活動時發生錯誤。您可以再試一次。"
+  }
+}

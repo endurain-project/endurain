@@ -3,13 +3,14 @@
 Records become one time-ordered sample table for the file. Each session message becomes a session whose records
 run from its start through its own end (start plus elapsed time, inclusive), cut short, exclusive, at the next
 session's start; a session with no elapsed time runs to the next start, the last one to the end of the file. Records
-written after a session's own end belong to no session. Laps, lengths and sets go to the session whose start is the
-latest one at or before their time. Messages with no time of their own (split summaries, timeless sets and lengths)
-belong to the session message that follows them in the file, or to the last session when none follows. The
+written after a session's own end belong to no session. Laps, lengths, sets and climbs go to the session whose start
+is the latest one at or before their time. Messages with no time of their own (split summaries, timeless sets and
+lengths) belong to the session message that follows them in the file, or to the last session when none follows. The
 frame-level readers the decoder needs sit at the top of the module.
 """
 
 import bisect
+import io
 import math
 import struct
 from collections.abc import Iterator, Mapping
@@ -23,6 +24,8 @@ import fitdecode
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_climbs.constants as activity_climbs_constants
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 
@@ -538,6 +541,78 @@ class _SessionEntry:
     lengths: list[activity_file_import_recording.Length] = field(default_factory=list)
     split_summaries: list[activity_file_import_recording.SplitSummary] = field(default_factory=list)
     sets: list[list[object]] = field(default_factory=list)
+    climbs: list[activity_climbs_contracts.ActivityClimbsCreate] = field(default_factory=list)
+
+
+#: The heart-rate sensors a FIT ``device_info`` message names, by its source type and its device type. A device type
+#: means nothing without the source type, which decides the profile enum it is read from.
+_HEART_RATE_SENSORS: Mapping[tuple[str, str], activity_constants.HeartRateSource] = MappingProxyType(
+    {
+        ("antplus", "heart_rate"): activity_constants.HeartRateSource.EXTERNAL,
+        ("bluetooth_low_energy", "heart_rate"): activity_constants.HeartRateSource.EXTERNAL,
+        ("local", "whr"): activity_constants.HeartRateSource.WRIST,
+    }
+)
+
+
+@dataclass(slots=True)
+class _HeartRateSensors:
+    """The heart-rate sensors the file's ``device_info`` messages name, one batch at a time.
+
+    A device lists its sensors in batches of consecutive messages that share a timestamp, and lists its own optical
+    sensor even while an external one is connected. So a batch that names an external sensor counts as external
+    whatever else it names, and a batch that names no heart-rate sensor does not count. Only the current batch and the
+    kinds of the closed ones are kept, however many messages the file holds.
+
+    Attributes:
+        batch_time: The current batch's raw timestamp.
+        batch_source: What the current batch names so far.
+        external_seen: Whether a closed batch was external.
+        wrist_seen: Whether a closed batch named the device's own sensor alone.
+    """
+
+    batch_time: object = None
+    batch_source: activity_constants.HeartRateSource | None = None
+    external_seen: bool = False
+    wrist_seen: bool = False
+
+    def read(self, frame: fitdecode.FitDataMessage) -> None:
+        """Add a ``device_info`` message to its batch; one without a timestamp belongs to the current batch.
+
+        Args:
+            frame: The decoded FIT device-info message.
+        """
+        time = get_raw_value_from_frame(frame, "timestamp")
+        if time is not None and time != self.batch_time:
+            self._close_batch()
+            self.batch_time = time
+        sensor = _HEART_RATE_SENSORS.get(
+            (get_value_from_frame(frame, "source_type"), get_value_from_frame(frame, "device_type"))
+        )
+        if self.batch_source is None or sensor is activity_constants.HeartRateSource.EXTERNAL:
+            self.batch_source = sensor
+
+    def source(self) -> activity_constants.HeartRateSource | None:
+        """Close the last batch and sum up the file.
+
+        Returns:
+            The source every batch agrees on, ``MIXED`` when they differ, ``None`` when none names a heart-rate
+            sensor.
+        """
+        self._close_batch()
+        if self.external_seen and self.wrist_seen:
+            return activity_constants.HeartRateSource.MIXED
+        if self.external_seen:
+            return activity_constants.HeartRateSource.EXTERNAL
+        return activity_constants.HeartRateSource.WRIST if self.wrist_seen else None
+
+    def _close_batch(self) -> None:
+        """Count the current batch and start an empty one."""
+        if self.batch_source is activity_constants.HeartRateSource.EXTERNAL:
+            self.external_seen = True
+        elif self.batch_source is activity_constants.HeartRateSource.WRIST:
+            self.wrist_seen = True
+        self.batch_source = None
 
 
 class _Untimed[T](TypedDict):
@@ -560,12 +635,14 @@ class _FitContent:
     split_summaries: list[_Untimed[activity_file_import_recording.SplitSummary]] = field(default_factory=list)
     timed_sets: list[list[object]] = field(default_factory=list)
     untimed_sets: list[_Untimed[list[object]]] = field(default_factory=list)
+    climbs: list[activity_climbs_contracts.ActivityClimbsCreate] = field(default_factory=list)
     workout_steps: list[activity_workout_steps_contracts.ActivityWorkoutStepsCreate] = field(default_factory=list)
     exercise_titles: list[_ExerciseTitle] = field(default_factory=list)
     timer_events: list[tuple[datetime, bool]] = field(default_factory=list)
     developer_channels: dict[tuple[int, int], str] = field(default_factory=dict)
     name: str | None = None
     file_id: FitFileId = field(default_factory=FitFileId)
+    heart_rate_sensors: _HeartRateSensors = field(default_factory=_HeartRateSensors)
     local_time_offset: int | None = None
     device_time_offset: int | None = None
     multisport: bool = False
@@ -607,6 +684,8 @@ def _read_summary(frame: fitdecode.FitDataMessage) -> activity_file_import_recor
         total_ascent=get_value_from_frame(frame, "total_ascent"),
         total_descent=get_value_from_frame(frame, "total_descent"),
         total_cycles=get_value_from_frame(frame, "total_cycles"),
+        pool_length=get_value_from_frame(frame, "pool_length") or None,
+        pool_length_unit=_as_name(get_value_from_frame(frame, "pool_length_unit")),
         workout_feeling=get_value_from_frame(frame, "workout_feel"),
         # Polar writes workout_rpe=0 when no RPE was entered; the field is 10-100.
         workout_rpe=get_value_from_frame(frame, "workout_rpe") or None,
@@ -690,6 +769,57 @@ def _read_length(frame: fitdecode.FitDataMessage) -> activity_file_import_record
         swim_stroke=_as_name(get_value_from_frame(frame, "swim_stroke")),
         avg_swimming_cadence=get_value_from_frame(frame, "avg_swimming_cadence"),
         length_type=_as_name(get_value_from_frame(frame, "length_type")),
+    )
+
+
+#: The climbing fields of the FIT ``split`` message, by number: the FIT profile has them since 21.217, and
+#: ``fitdecode`` ships an older one that names none of them.
+_CLIMB_GRADING_SCALE_FIELD = 69
+_CLIMB_GRADE_VALUE_FIELD = 70
+_CLIMB_STATUS_FIELD = 71
+_CLIMB_FALLS_FIELD = 72
+_CLIMB_SEND_FIELD = 73
+
+#: Whether each FIT ``split_status`` is a completed climb: failure, success, climb attempted and climb completed.
+_CLIMB_COMPLETED = {0: False, 1: True, 2: False, 3: True}
+
+#: The grading scales by their FIT code.
+_CLIMB_SCALES = {scale.stored: scale for scale in activity_climbs_constants.ClimbGradeScale}
+
+#: The largest grade code the database holds; the longest scale has under a hundred.
+_MAX_GRADE_CODE = 2**15 - 1
+
+
+def _read_climb(
+    frame: fitdecode.FitDataMessage, start_time: datetime
+) -> activity_climbs_contracts.ActivityClimbsCreate:
+    """Read the climb a FIT split message holds.
+
+    Args:
+        frame: The decoded FIT split message, of type ``climb_active``.
+        start_time: When the climb started, UTC.
+
+    Returns:
+        The climb; a field the message leaves out, or whose value the profile does not define, is ``None``.
+    """
+
+    def whole(field_number: int, maximum: int) -> int | None:
+        value = get_raw_value_from_frame(frame, field_number)
+        return value if isinstance(value, int) and 0 <= value <= maximum else None
+
+    duration = _first_present(frame, "total_timer_time", "total_elapsed_time")
+    plausible = _is_number(duration) and 0 <= duration <= activity_file_import_recording.MAX_SESSION_SECONDS
+    scale = _CLIMB_SCALES.get(get_raw_value_from_frame(frame, _CLIMB_GRADING_SCALE_FIELD))
+    sent = whole(_CLIMB_SEND_FIELD, 1)
+    return activity_climbs_contracts.ActivityClimbsCreate(
+        start_time=start_time,
+        duration=float(duration) if plausible else None,
+        grade_scale=scale,
+        # A grade code means nothing without the scale it is on.
+        grade_code=None if scale is None else whole(_CLIMB_GRADE_VALUE_FIELD, _MAX_GRADE_CODE),
+        completed=_CLIMB_COMPLETED.get(get_raw_value_from_frame(frame, _CLIMB_STATUS_FIELD)),
+        sent=None if sent is None else bool(sent),
+        falls=whole(_CLIMB_FALLS_FIELD, activity_constants.MAX_WHOLE),
     )
 
 
@@ -807,6 +937,11 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
             content.untimed_sets.append({"after_sessions": len(content.sessions), "item": set_data})
         else:
             content.timed_sets.append(set_data)
+    elif name == "split":
+        start_time = _as_time(get_value_from_frame(frame, "start_time"))
+        if start_time is not None and get_value_from_frame(frame, "split_type") == "climb_active":
+            content.limits.count_climb()
+            content.climbs.append(_read_climb(frame, start_time))
     elif name == "workout_step":
         content.limits.count_workout_step()
         content.workout_steps.append(parse_frame_workout_step(frame))
@@ -826,6 +961,8 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
         _read_field_description(frame, content)
     elif name == "file_id":
         content.file_id = parse_frame_file_id(frame)
+    elif name == "device_info":
+        content.heart_rate_sensors.read(frame)
     elif name == "activity":
         content.local_time_offset = parse_frame_activity(frame)
         content.multisport = get_value_from_frame(frame, "type") == "auto_multi_sport"
@@ -980,6 +1117,8 @@ def _build_sessions(
         set_time = _as_time(set_data[4])
         if set_time is not None:
             ordered[_owner(starts, set_time)].sets.append(set_data)
+    for climb in content.climbs:
+        ordered[_owner(starts, climb.start_time)].climbs.append(climb)
     for untimed_length in content.untimed_lengths:
         owner = position[_file_order_owner(untimed_length["after_sessions"], len(entries))]
         ordered[owner].lengths.append(untimed_length["item"])
@@ -1014,6 +1153,7 @@ def _build_sessions(
                 lengths=tuple(entry.lengths),
                 split_summaries=tuple(entry.split_summaries),
                 sets=tuple(entry.sets),
+                climbs=tuple(entry.climbs),
                 workout_steps=tuple(step for step in steps if step_owner.get(step.message_index, 0) == index),
                 summary=entry.summary,
             )
@@ -1122,6 +1262,27 @@ def _frames(source: BinaryIO) -> Iterator[fitdecode.FitChunk]:
         raise core_exceptions.InvalidInputError("Can't parse FIT file") from err
 
 
+def read_file_type(head: bytes) -> FitEnum | None:
+    """Read what kind of FIT file the first bytes of one say it is, without reading the file.
+
+    The file-id message comes first, or after a few others in some of the files a watch writes about itself.
+
+    Args:
+        head: The first bytes of the file.
+
+    Returns:
+        The type: ``"activity"``, another name of the FIT profile, or the number of a type the profile does not name.
+        ``None`` when the bytes are not a readable FIT file or do not say.
+    """
+    try:
+        for frame in _frames(io.BytesIO(head)):
+            if isinstance(frame, fitdecode.FitDataMessage) and frame.name == "file_id":
+                return parse_frame_file_id(frame)["type"]
+    except core_exceptions.InvalidInputError:
+        return None
+    return None
+
+
 def decode_fit(path: str) -> activity_file_import_recording.Recording:
     """Decode a FIT file into a recording, with no math.
 
@@ -1146,7 +1307,7 @@ def decode_fit(path: str) -> activity_file_import_recording.Recording:
         raise core_exceptions.ProcessingError("Can't read FIT file") from err
 
     if not content.sessions:
-        raise core_exceptions.InvalidInputError("The FIT file has no session")
+        raise core_exceptions.NoActivityInFileError("The FIT file has no session")
     _drop_empty_duplicates(content)
     starts = [entry.start_time for entry in content.sessions]
     if len(set(starts)) != len(starts):
@@ -1164,4 +1325,5 @@ def decode_fit(path: str) -> activity_file_import_recording.Recording:
         device_time_offset=content.device_time_offset,
         multisport=content.multisport,
         timer_time=content.timer_time,
+        heart_rate_source=content.heart_rate_sensors.source(),
     )

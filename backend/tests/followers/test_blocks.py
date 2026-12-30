@@ -15,6 +15,7 @@ import modules.followers.events as followers_events
 import modules.followers.service as followers_service
 import modules.notifications.constants as notifications_constants
 import modules.notifications.models as notifications_models
+import modules.users.users.integration_service as users_integration
 from tests._factories.activities import make_activity, make_comment, make_like
 from tests._factories.followers import make_block, make_follow
 from tests._factories.notifications import make_notification_of
@@ -22,6 +23,11 @@ from tests._factories.users import make_user
 from tests.followers.conftest import audited
 
 _NOW = datetime(2025, 3, 10, 12, 0, tzinfo=UTC)
+
+
+def _blocked_ids(blocker_id: uuid.UUID, db) -> list[uuid.UUID]:
+    visible = users_integration.select_publicly_visible_user_ids()
+    return followers_crud.list_blocked_user_ids(blocker_id, visible, db, limit=10, offset=0)
 
 
 class TestBlockUser:
@@ -37,7 +43,7 @@ class TestBlockUser:
         followers_service.block_user(alice.id, bob.id, db)
         followers_service.block_user(alice.id, bob.id, db)
 
-        assert followers_crud.list_blocked_user_ids(alice.id, db) == [bob.id]
+        assert _blocked_ids(alice.id, db) == [bob.id]
         assert len(audited(db)) == 1
 
     @pytest.mark.parametrize("state", ["missing", "inactive", "pending"])
@@ -52,7 +58,7 @@ class TestBlockUser:
     def test_blocking_a_user_that_does_not_exist_stores_nothing(self, db, alice):
         followers_service.block_user(alice.id, uuid.uuid4(), db)
 
-        assert followers_crud.list_blocked_user_ids(alice.id, db) == []
+        assert _blocked_ids(alice.id, db) == []
         assert audited(db) == []
 
     def test_blocking_removes_follows_in_both_directions_and_takes_back_the_pending_request(
@@ -155,6 +161,22 @@ class TestListBlockedUsers:
         assert [user.id for user in first.items] == [blocked[3].id, blocked[2].id]
         assert [user.id for user in second.items] == [blocked[0].id]
         assert (first.next, second.next) == (2, None)
+
+    def test_a_page_reads_the_profiles_of_its_own_users_only(self, db, alice, monkeypatch):
+        for index in range(4):
+            make_block(db, alice.id, make_user(db).id, created_at=_NOW + timedelta(hours=index))
+        read = users_integration.list_public_profiles
+        asked = []
+
+        def recorded(user_ids, session):
+            asked.append(len(user_ids))
+            return read(user_ids, session)
+
+        monkeypatch.setattr(users_integration, "list_public_profiles", recorded)
+
+        followers_service.list_blocked_users(alice.id, db, page_number=1, num_records=2)
+
+        assert asked == [2]
 
     def test_lists_only_the_callers_blocks(self, db, alice, bob):
         make_block(db, bob.id, alice.id)

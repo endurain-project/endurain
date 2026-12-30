@@ -11,7 +11,8 @@ import MfaSetupDialog from '@/features/security/components/MfaSetupDialog.vue'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
@@ -158,12 +159,10 @@ function confirmRegenerate(input: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.security.mfa.title') }}</h2>
-      <p class="text-hint">{{ t('settings.security.mfa.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.security.mfa.title')"
+    :description="t('settings.security.mfa.subtitle')"
+  >
     <!-- Loading -->
     <div v-if="statusQuery.isPending.value" class="flex flex-col gap-2" aria-busy="true">
       <Skeleton class="h-5 w-48" />
@@ -171,12 +170,12 @@ function confirmRegenerate(input: StepUpInput): void {
     </div>
 
     <!-- Error -->
-    <div v-else-if="statusQuery.isError.value" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.security.mfa.loadError') }}</p>
-      <Button variant="outline" size="sm" @click="() => statusQuery.refetch()">
-        {{ t('settings.security.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="statusQuery.isError.value"
+      :title="t('settings.security.mfa.loadError')"
+      :retry-label="t('app.error.retry')"
+      @retry="statusQuery.refetch()"
+    />
 
     <template v-else>
       <!-- Disabled -->
@@ -258,5 +257,5 @@ function confirmRegenerate(input: StepUpInput): void {
       </Switch>
     </StepUpDialog>
     <BackupCodesDialog v-model:open="backupCodesOpen" :codes="backupCodes" />
-  </Card>
+  </SectionCard>
 </template>

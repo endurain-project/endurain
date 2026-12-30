@@ -12,6 +12,7 @@ import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { resumeTargetId, useAdminStepUp } from '@/features/security/composables/useAdminStepUp'
@@ -223,16 +224,14 @@ watch(
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('settings.idp.title') }}</h1>
-        <p class="text-body">{{ t('settings.idp.subtitle') }}</p>
-      </div>
-      <Button class="w-full sm:w-auto" @click="openAdd">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('settings.idp.buttonAdd') }}
-      </Button>
-    </div>
+    <PageHeader :title="t('settings.idp.title')" :description="t('settings.idp.subtitle')">
+      <template #actions>
+        <Button @click="openAdd">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ t('settings.idp.buttonAdd') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <ListPanel
       :is-loading="providersQuery.isPending.value"
@@ -241,7 +240,7 @@ watch(
       :show-header="false"
       :error-title="t('settings.idp.error.title')"
       :error-description="t('settings.idp.error.description')"
-      :retry-label="t('settings.idp.error.retry')"
+      :retry-label="t('app.error.retry')"
       @retry="providersQuery.refetch()"
     >
       <template #empty>

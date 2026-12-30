@@ -2,6 +2,7 @@
 import { TriangleAlert } from '@lucide/vue'
 import type { HTMLAttributes } from 'vue'
 
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
   title: string
   /** Optional supporting copy explaining the failure or next step. */
   description?: string
+  /** Label of the built-in retry button; without it there is none. */
+  retryLabel?: string
   class?: HTMLAttributes['class']
 }
 
@@ -32,11 +35,13 @@ const emit = defineEmits<{
       </slot>
     </div>
     <p class="text-item-title">{{ title }}</p>
-    <p v-if="description" class="max-w-sm text-body">
+    <p v-if="description" class="max-w-prose text-body">
       {{ description }}
     </p>
-    <div v-if="$slots.action" class="mt-1">
-      <slot name="action" :retry="() => emit('retry')" />
+    <div v-if="$slots.action || retryLabel" class="mt-1">
+      <slot name="action" :retry="() => emit('retry')">
+        <Button type="button" variant="outline" @click="emit('retry')">{{ retryLabel }}</Button>
+      </slot>
     </div>
   </div>
 </template>

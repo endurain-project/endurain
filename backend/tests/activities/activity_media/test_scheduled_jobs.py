@@ -41,8 +41,10 @@ def test_a_sweep_with_nothing_to_remove_leaves_the_blobs_alone(tmp_path):
     assert len(list(storage.iter_objects(_AREA))) == 1
 
 
-def test_the_sweep_runs_daily_under_its_own_lock():
-    [job] = media_jobs.recurring_jobs()
+def test_the_sweep_runs_daily_and_the_conversion_request_hourly_each_under_its_own_lock():
+    sweep, conversion = media_jobs.recurring_jobs()
 
-    assert job.func is media_jobs.sweep_orphaned_media
-    assert (job.minutes, job.lock_name) == (1440, media_jobs.SWEEP_LOCK_NAME)
+    assert sweep.func is media_jobs.sweep_orphaned_media
+    assert (sweep.minutes, sweep.lock_name) == (1440, media_jobs.SWEEP_LOCK_NAME)
+    assert conversion.func is media_jobs.request_webp_conversion
+    assert (conversion.minutes, conversion.lock_name) == (60, media_jobs.WEBP_CONVERSION_REQUEST_LOCK_NAME)

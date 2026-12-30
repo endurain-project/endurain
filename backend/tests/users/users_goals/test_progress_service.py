@@ -94,6 +94,12 @@ class TestGoalMetrics:
 
         assert (progress.total_distance, progress.percentage_completed) == (20000, 100)
 
+    def test_a_goal_just_missed_is_not_a_hundred_percent(self, db, user):
+        goal = make_goal(db, user.id, goal_distance=10010)
+        make_activity(db, user.id, start_time=_at(10), distance=10000)
+
+        assert _progress(db, user, goal).percentage_completed == 99
+
     def test_no_activity_in_the_window_is_zero_progress(self, db, user):
         goal = make_goal(db, user.id)
         make_activity(db, user.id, start_time=_at(2))

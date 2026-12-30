@@ -2,6 +2,10 @@
   "back": "Atpakaļ",
   "athlete": "Sportists",
   "virtual": "Virtuāls",
+  "manualEntry": "Manuāla ievade",
+  "uploadedWith": "Augšupielādēts ar {app}",
+  "recordedWith": "Ierakstīts ar {origin}",
+  "originViaApp": "{origin}, izmantojot {app}",
   "hidden": "Slēpts",
   "privateNotes": "Privātās piezīmes",
   "openInStrava": "Atvērt Strava",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Aktivitātes",
     "subtitle": "Pārlūkojiet, filtrējiet un kārtojiet visas savas aktivitātes.",
-    "searchPlaceholder": "Meklēt pēc nosaukuma vai atrašanās vietas",
+    "searchPlaceholder": "Nosaukums vai vieta",
     "clearSearch": "Notīrīt meklēšanu",
     "resultCount": "{count} aktivitātes | {count} aktivitāte | {count} aktivitātes",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Neizdevās ielādēt aktivitātes",
-      "description": "Ielādējot jūsu aktivitātes, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu aktivitātes, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Centrēt karti"
   },
   "heatmap": {
-    "mapLabel": "Jūsu aktivitāšu maršrutu siltuma karte",
-    "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Savu siltuma karti redzat tikai jūs.",
+    "title": "Siltuma karte",
+    "subtitle": "Apskatiet vietas, kurām aktivitātes visbiežāk iet cauri.",
+    "scope": {
+      "label": "Kuru aktivitātes rādīt",
+      "mine": "Manas aktivitātes",
+      "visible": "Visi, kurus varu redzēt"
+    },
+    "mapLabel": "Aktivitāšu maršrutu siltuma karte",
+    "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Šo siltuma karti redzat tikai jūs, taču maršruti, ar kuriem dalāties, tiek skaitīti arī citu kartēs.",
+    "explanationVisible": "Gaišākās vietas ir tās, kurām cauri iet vairāk aktivitāšu: jūsu un to, kuras citi ļauj jums redzēt. Nekad netiek rādīts, kam tās pieder.",
     "loading": "Ielādē siltuma karti…",
-    "fit": "Pielāgot manām aktivitātēm",
+    "fit": "Pielāgot aktivitātēm",
     "empty": "Neviena jūsu aktivitāte ar maršrutu neatbilst šiem filtriem.",
+    "emptyVisible": "Neviena jums redzama aktivitāte ar maršrutu neatbilst šiem filtriem.",
     "filters": {
       "type": "Aktivitātes veids",
       "allTypes": "Visi veidi",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Kartes nav pieejamas",
-      "description": "Šajā instalācijā nav karšu attēlotāja."
+      "description": "Jūsu pārlūks nevarēja uzzīmēt karti. Kartēm nepieciešams WebGL 2."
     },
     "error": {
       "title": "Neizdevās ielādēt siltuma karti",
-      "description": "Pārbaudiet savienojumu un mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Pārbaudiet savienojumu un mēģiniet vēlreiz."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Augstuma zudums",
     "avgHr": "Vid. sirdsdarbība",
     "maxHr": "Maks. sirdsdarbība",
+    "decoupling": "Aerobā atsaiste",
+    "decouplingHint": "Otrajā pusē zaudētais sniegums uz vienu sirdspukstu. Mazāk par 5 % parasti ir labi.",
     "avgPower": "Vid. jauda",
     "maxPower": "Maks. jauda",
     "normalizedPower": "Normalizētā jauda",
+    "variabilityIndex": "Mainīguma indekss",
+    "efficiencyFactor": "Efektivitātes faktors",
     "avgCadence": "Vid. kadence",
     "maxCadence": "Maks. kadence",
     "calories": "Kalorijas",
     "caloriesFromPower": "Aprēķināts pēc jaudas",
     "caloriesFromHeartRate": "Aprēķināts pēc sirdsdarbības",
     "caloriesFromActivity": "Aprēķināts pēc aktivitātes veida un ilguma",
-    "jumps": "Lēcieni"
+    "jumps": "Lēcieni",
+    "swolf": "SWOLF",
+    "poolLength": "{length} baseins"
   },
   "streams": {
+    "title": "Diagrammas",
     "heartRate": "Sirdsdarbība",
     "power": "Jauda",
     "cadence": "Kadence",
@@ -122,8 +140,10 @@
     "basisDistance": "Attālums",
     "basisTime": "Laiks"
   },
-  "hrZones": {
-    "title": "Sirdsdarbības zonas",
+  "zones": {
+    "heartRate": "Sirdsdarbības zonas",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Iesildīšanās"
     }
   },
+  "lengths": {
+    "title": "Baseina garumi",
+    "length": "Baseina garums",
+    "strokesPerLength": "Vilcieni garumā",
+    "stroke": "Peldēšanas stils",
+    "rest": "Atpūta",
+    "swolfAxis": "SWOLF (sekundes + vilcieni)"
+  },
+  "swimStrokes": {
+    "freestyle": "Brīvais stils",
+    "backstroke": "Uz muguras",
+    "breaststroke": "Brass",
+    "butterfly": "Tauriņstils",
+    "drill": "Vingrinājums",
+    "mixed": "Jaukts",
+    "im": "Kompleksais peldējums"
+  },
+  "climbs": {
+    "title": "Kāpieni",
+    "completed": "Pabeigti",
+    "hardest": "Grūtākais ({scale})",
+    "grade": "Grūtības pakāpe",
+    "result": "Rezultāts",
+    "falls": "Kritieni",
+    "results": {
+      "sent": "Izkāpts",
+      "completed": "Pabeigts",
+      "attempted": "Mēģināts"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Franču",
+      "british_adjectival": "Britu aprakstošā",
+      "british_technical": "Britu tehniskā",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazīlijas",
+      "saxon": "Saksijas",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Labākie rezultāti",
+    "record": "Rekords",
+    "result": "Rezultāts",
+    "section": "Posms",
+    "showSection": "Izcelt {section}",
+    "ranks": {
+      "first": "Personiskais rekords",
+      "second": "2. labākais",
+      "third": "3. labākais"
+    },
+    "more": "+{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā | +{count} vēl labāko trijniekā"
+  },
+  "completedGoals": {
+    "title": "Mērķis sasniegts",
+    "more": "+{count} citu mērķu | +{count} cits mērķis | +{count} citi mērķi"
+  },
+  "records": {
+    "sportLabel": "Sporta veids",
+    "history": "Vēsture",
+    "date": "Datums",
+    "error": "Neizdevās ielādēt rekordus",
+    "historyError": "Neizdevās ielādēt vēsturi",
+    "historyEmpty": "Šeit nav rezultātu, ko jūs varat redzēt",
+    "empty": {
+      "ownTitle": "Rekordu vēl nav",
+      "ownDescription": "Rekordi parādās šeit, tiklīdz jūsu aktivitātēs ir ieskaitāmi rezultāti.",
+      "otherTitle": "Nav rekordu, ko rādīt"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 jūdze",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 jūdzes",
+      "run_half_marathon": "Pusmaratons",
+      "run_30k": "30 km",
+      "run_marathon": "Maratons",
+      "run_50k": "50 km",
+      "run_longest": "Garākais skrējiens",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Garākais brauciens",
+      "bike_most_elevation": "Lielākais augstuma ieguvums",
+      "bike_power_5s": "5 s jauda",
+      "bike_power_1min": "1 min jauda",
+      "bike_power_5min": "5 min jauda",
+      "bike_power_20min": "20 min jauda",
+      "bike_power_60min": "60 min jauda",
+      "swim_pool_longest": "Garākais peldējums baseinā",
+      "swim_open_water_longest": "Garākais peldējums atklātā ūdenī"
+    }
+  },
   "gear": {
     "title": "Inventārs",
     "notSet": "Nav piešķirts inventārs",
@@ -219,12 +340,10 @@
     "remove": "Noņemt inventāru",
     "addTitle": "Pievienot inventāru",
     "changeTitle": "Mainīt inventāru",
-    "selectLabel": "Inventārs",
-    "selectPlaceholder": "Atlasiet inventāru",
     "noGears": "Nav atrasts saderīgs inventārs. Vispirms pievienojiet inventāru inventāra lapā.",
+    "optionsError": "Neizdevās ielādēt ekipējumu.",
+    "unfitDropped": "Saglabājot tiek noņemts ekipējums, ko šis aktivitātes veids neizmanto.",
     "save": "Saglabāt",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "saveSuccess": "Inventārs atjaunināts",
     "saveError": "Neizdevās atjaunināt inventāru",
     "removeTitle": "Noņemt inventāru",
@@ -238,8 +357,6 @@
     "edit": "Rediģēt aktivitāti",
     "deleteTitle": "Dzēst aktivitāti",
     "deleteBody": "Dzēst \"{name}\"? Šo darbību nevar atsaukt.",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "deleteSuccess": "Aktivitāte dzēsta",
     "deleteError": "Neizdevās dzēst aktivitāti",
     "deleteMultisportBody": "Vai dzēst \"{name}\" un visus tās posmus? Šo darbību nevar atsaukt.",
@@ -264,8 +381,6 @@
     "delete": "Dzēst",
     "deleteTitle": "Dzēst fotoattēlu",
     "deleteBody": "Dzēst šo fotoattēlu? Šo nevar atsaukt.",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "deleteSuccess": "Fotoattēls dzēsts",
     "deleteError": "Neizdevās dzēst fotoattēlu",
     "expand": "Skatīt pilnā izmērā",
@@ -286,14 +401,12 @@
     "unknownUser": "Nezināms lietotājs",
     "likes": {
       "loadError": "Neizdevās ielādēt atzīmes “Patīk”",
-      "empty": "Pagaidām nav atzīmju “Patīk”",
-      "loadMore": "Ielādēt vairāk"
+      "empty": "Pagaidām nav atzīmju “Patīk”"
     },
     "dialog": {
       "description": "Šīs aktivitātes atzīmes “Patīk” un komentāri.",
       "likesTab": "Patīk ({count})",
-      "commentsTab": "Komentāri ({count})",
-      "close": "Aizvērt"
+      "commentsTab": "Komentāri ({count})"
     },
     "comments": {
       "loadError": "Neizdevās ielādēt komentārus",
@@ -311,8 +424,6 @@
       "deleteTitle": "Dzēst komentāru",
       "deleteBody": "Vai dzēst šo komentāru? Šo darbību nevar atsaukt.",
       "deleteConfirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "deleted": "Komentārs izdzēsts",
       "deleteError": "Neizdevās izdzēst komentāru"
     }
@@ -322,8 +433,6 @@
     "loading": "Notiek aktivitātes ielāde",
     "loadError": "Neizdevās ielādēt aktivitāti",
     "save": "Saglabāt izmaiņas",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "name": "Nosaukums",
     "nameRequired": "Ievadiet aktivitātes nosaukumu",
     "type": "Aktivitātes veids",
@@ -331,6 +440,8 @@
     "privateNotes": "Privātās piezīmes",
     "visibility": "Redzamība",
     "isHidden": "Slēpt šo aktivitāti no visiem",
+    "excludedFromThresholds": "Neizmantot sliekšņiem",
+    "excludedFromThresholdsHint": "No šīs aktivitātes netiek noteikts neviens slieksnis, piemēram, maksimālā sirdsdarbība vai FTP. Tā joprojām tiek ieskaitīta kopsummās un treniņa slodzē.",
     "privacyTitle": "Slēpt no citiem",
     "hideStartTime": "Slēpt sākuma laiku",
     "hideLocation": "Slēpt atrašanās vietu",
@@ -342,18 +453,86 @@
     "hideSpeed": "Slēpt ātrumu",
     "hidePace": "Slēpt tempu",
     "hideLaps": "Slēpt apļus",
-    "hideWorkoutSetsSteps": "Slēpt treniņa piegājienus un soļus",
+    "hideWorkoutSetsSteps": "Slēpt treniņa piegājienus, soļus un kāpienus",
     "hideGear": "Slēpt inventāru",
+    "hidePhotos": "Slēpt fotoattēlus",
     "hideCalories": "Slēpt kalorijas",
     "success": "Aktivitāte atjaunināta",
     "error": "Neizdevās atjaunināt aktivitāti",
     "staleError": "Šī aktivitāte tika mainīta citur, kamēr Jūs to rediģējāt. Jūsu izmaiņas netika saglabātas. Atveriet to vēlreiz, lai redzētu pašreizējo versiju.",
     "legPrivacyNote": "Privātums tiek iestatīts vairāku sporta veidu aktivitātei un attiecas uz katru posmu.",
-    "multisportPrivacyNote": "Privātums attiecas uz katru šīs aktivitātes posmu."
+    "multisportPrivacyNote": "Privātums attiecas uz katru šīs aktivitātes posmu.",
+    "measuredHint": "Šī aktivitāte ir ievadīta manuāli, tāpēc varat mainīt arī to, ko būtu izmērījis ieraksts.",
+    "measuredByRecording": "Ieraksts kopš tā laika ir izmērījis šo aktivitāti, tāpēc tās attālumu, laiku, augstuma ieguvumu un kalorijas vairs nevar rediģēt. Aktivitāte tika atsvaidzināta."
+  },
+  "create": {
+    "title": "Pievienot aktivitāti manuāli",
+    "loading": "Notiek veidlapas sagatavošana",
+    "submit": "Pievienot aktivitāti",
+    "success": "Aktivitāte pievienota",
+    "error": "Neizdevās pievienot aktivitāti",
+    "invalid": "Serveris noraidīja vienu no vērtībām. Pārbaudiet tās un mēģiniet vēlreiz.",
+    "visibilityDefault": "Mans privātuma noklusējums",
+    "useDefaultGear": "Izmantot šī sporta veida noklusējuma inventāru"
+  },
+  "ratings": {
+    "title": "Kā justies",
+    "rpe": "Uztvertā piepūle (RPE)",
+    "feeling": "Pašsajūta",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nav iestatīts",
+    "rpeLevels": {
+      "veryEasy": "Ļoti viegli",
+      "easy": "Viegli",
+      "moderate": "Mērens",
+      "somewhatHard": "Diezgan grūti",
+      "hard": "Grūti",
+      "veryHard": "Ļoti grūti",
+      "maximal": "Maksimāls"
+    },
+    "feelingLevels": {
+      "veryWeak": "Ļoti vāji",
+      "weak": "Vāji",
+      "normal": "Normāli",
+      "strong": "Spēcīgi",
+      "veryStrong": "Ļoti spēcīgi"
+    }
+  },
+  "measured": {
+    "start": "Sākums",
+    "startDate": "Sākuma datums",
+    "startTime": "Sākuma laiks",
+    "timeZoneHint": "Laiki ir norādīti joslā {timeZone}",
+    "duration": "Ilgums",
+    "hours": "Stundas",
+    "minutes": "Minūtes",
+    "seconds": "Sekundes",
+    "hoursShort": "st",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Attālums ({unit})",
+    "elevation": "Augstuma ieguvums ({unit})",
+    "calories": "Kalorijas ({unit})",
+    "sameEffort": "Šis laiks pārklājas ar jau esošu aktivitāti saderīgā sporta veidā.",
+    "sameEffortLink": "Skatīt šo aktivitāti",
+    "error": {
+      "startRequired": "Ievadiet aktivitātes sākuma datumu un laiku",
+      "startInvalid": "Šāda datuma un laika šajā laika joslā nav, jo tad mainās pulksteņa laiks",
+      "durationRequired": "Ievadiet aktivitātes ilgumu",
+      "durationInvalid": "Ievadiet veselus stundu, minūšu un sekunžu skaitļus",
+      "durationTooLong": "Aktivitāte var ilgt ne vairāk kā vienu nedēļu",
+      "distanceInvalid": "Ievadiet attālumu, kas ir nulle vai lielāks",
+      "elevationInvalid": "Ievadiet augstuma ieguvumu, kas ir nulle vai lielāks",
+      "caloriesInvalid": "Ievadiet veselu kaloriju skaitli, nulle vai lielāks",
+      "cannotClear": "Šo vērtību var mainīt, bet nevar noņemt"
+    }
   },
   "alerts": {
-    "hidden": "Šī aktivitāte ir slēpta. Tikai jūs to varat redzēt.",
-    "privacy": "Daži dati ir slēpti no citiem cilvēkiem."
+    "hidden": "Šī aktivitāte ir slēpta. Tikai jūs to varat redzēt, un tā netiek ieskaitīta jūsu mērķos, statistikā, treniņa slodzē vai personiskajos rekordos.",
+    "privacy": "Daži dati ir slēpti no citiem cilvēkiem.",
+    "detailDays": "Detalizēti dati ir pieejami par pēdējām {count} dienām | Detalizēti dati ir pieejami par pēdējo {count} dienu | Detalizēti dati ir pieejami par pēdējām {count} dienām",
+    "detailUnavailable": "Šai aktivitātei detalizēti dati nav pieejami"
   },
   "multisport": {
     "switcher": "Pārslēgties starp posmiem",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Neizdevās ielādēt šo aktivitāti",
-    "description": "Ielādējot aktivitāti, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot aktivitāti, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
   },
   "notFound": {
     "title": "Aktivitāte nav pieejama",
@@ -422,6 +600,61 @@
     "inlineSkating": "Skrituļslidošana",
     "hiit": "HIIT",
     "jumpRope": "Ložu trauciens",
-    "multisport": "Multisports"
+    "multisport": "Multisports",
+    "rockClimbing": "Klinšu kāpšana",
+    "indoorClimbing": "Kāpšana telpās",
+    "bouldering": "Boulderings",
+    "mountaineering": "Alpīnisms",
+    "kitesurf": "Kaitsērfings"
+  },
+  "globalMap": {
+    "title": "Globālā karte",
+    "subtitle": "Pārlūkojiet savu aktivitāšu maršrutus pa nedēļām, mēnešiem vai gadiem.",
+    "label": "Jūsu aktivitāšu maršrutu karte",
+    "keyboardHint": "Pārvietojiet karti ar bulttaustiņiem un tuviniet ar plus un mīnus. Nospiediet Enter, lai redzētu aktivitātes tās centrā.",
+    "recenter": "Pielāgot karti maršrutiem",
+    "cluster": "{count} aktivitāšu šeit | {count} aktivitāte šeit | {count} aktivitātes šeit",
+    "periodSize": "Grupēt pēc",
+    "periodSizes": {
+      "all": "Visi",
+      "week": "Nedēļa",
+      "month": "Mēnesis",
+      "year": "Gads"
+    },
+    "period": "Periods",
+    "previous": "Iepriekšējais periods ar aktivitātēm",
+    "next": "Nākamais periods ar aktivitātēm",
+    "allTime": "Visu laiku",
+    "weekRange": "{start} – {end}",
+    "hint": "Noklikšķiniet uz maršruta, lai redzētu tā aktivitātes. Burbulis skaita aktivitātes, kas šajā mērogā ir pārāk mazas: noklikšķiniet uz tā, lai tuvinātu.",
+    "error": "Neizdevās ielādēt jūsu maršrutus.",
+    "refreshError": "Neizdevās atsvaidzināt jūsu maršrutus. Karte tos rāda tādus, kādi tie tika nolasīti pēdējo reizi.",
+    "empty": {
+      "title": "Vēl nav maršrutu",
+      "description": "Ar GPS ierakstītās aktivitātes parādās šajā kartē."
+    },
+    "legend": {
+      "label": "Aktivitātes pa sporta veidiem",
+      "running": "Skrējiens",
+      "cycling": "Brauciens",
+      "swimming": "Peldēšana",
+      "hiking": "Pastaigas un pārgājieni",
+      "multisport": "Multisports",
+      "other": "Citi"
+    },
+    "panel": {
+      "label": "Kartes informācija",
+      "show": "Rādīt",
+      "activities": "Aktivitātes",
+      "journeys": "Ceļojumi",
+      "noJourneys": "Šajā periodā nav ceļojumu. Ceļojums ir divas vai vairāk aktivitātes vairāku dienu garumā, un katra no tām sākas tur, kur beidzās iepriekšējā.",
+      "selection": "Atlasītās aktivitātes",
+      "selected": "Atlasītas: {count}",
+      "clear": "Notīrīt atlasi",
+      "journey": "Ceļojums",
+      "journeyActivities": "Aktivitātes: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Rādīt vairāk"
+    }
   }
 }

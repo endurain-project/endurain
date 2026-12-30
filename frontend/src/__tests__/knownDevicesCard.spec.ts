@@ -25,6 +25,9 @@ const device = (id: string, isCurrent: boolean) => ({
   isCurrent,
 })
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('@/features/security/composables/useSecurity', () => ({
   useKnownDevicesQuery: () => ({
     data: ref(mocks.devices),

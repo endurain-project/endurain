@@ -61,6 +61,8 @@ def _sample(annotation: typing.Any) -> typing.Any:
         return _sample(members[0])
     if origin is list:
         return [_sample(typing.get_args(annotation)[0])]
+    if origin is typing.Literal:
+        return typing.get_args(annotation)[0]
     if inspect.isclass(annotation) and issubclass(annotation, enum.Enum):
         return next(iter(annotation))
     if annotation in _SCALAR_SAMPLES:

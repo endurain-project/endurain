@@ -31,7 +31,7 @@ export function useGoalsQuery(filters: MaybeRefOrGetter<GoalFilters>) {
 
 /**
  * Create mutation. Invalidates every goals query on settle so the list refetches
- * the server-authoritative state.
+ * the server-authoritative state, and the activities, which carry the goals they completed.
  *
  * @returns The TanStack Query mutation for creating a goal.
  */
@@ -39,11 +39,12 @@ export function useCreateGoalMutation() {
   return useInvalidatingMutation<Goal, GoalInput>({
     mutationKey: queryKeys.goals.all(),
     mutationFn: (input) => createGoal(input),
+    alsoInvalidate: [queryKeys.activities.all()],
   })
 }
 
 /**
- * Update mutation. Invalidates every goals query on settle.
+ * Update mutation. Invalidates every goals query and the activities on settle.
  *
  * @returns The TanStack Query mutation for updating a goal.
  */
@@ -51,11 +52,12 @@ export function useUpdateGoalMutation() {
   return useInvalidatingMutation<Goal, { id: string; input: GoalInput; version: number }>({
     mutationKey: queryKeys.goals.all(),
     mutationFn: ({ id, input, version }) => updateGoal(id, input, version),
+    alsoInvalidate: [queryKeys.activities.all()],
   })
 }
 
 /**
- * Delete mutation. Invalidates every goals query on settle.
+ * Delete mutation. Invalidates every goals query and the activities on settle.
  *
  * @returns The TanStack Query mutation for deleting a goal.
  */
@@ -63,5 +65,6 @@ export function useDeleteGoalMutation() {
   return useInvalidatingMutation<void, { id: string; version: number }>({
     mutationKey: queryKeys.goals.all(),
     mutationFn: ({ id, version }) => deleteGoal(id, version),
+    alsoInvalidate: [queryKeys.activities.all()],
   })
 }

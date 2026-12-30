@@ -1,34 +1,53 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft, ChevronRight, Trash2, X } from '@lucide/vue'
 
-import type { GeoPoint } from '@/composables/useMapProvider'
-import type { ActivityMedia } from '@/features/activities/types'
+import type { MapOverviewLine, MapPin, MapTrack } from '@/composables/useMapProvider'
+import type { ActivityMedia, ActivityRecord } from '@/features/activities/types'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Image } from '@/components/ui/image'
+import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
 import ActivityMap from '@/features/activities/components/ActivityMap.vue'
+import PhotoPin from '@/features/activities/components/PhotoPin.vue'
+import RecordPin from '@/features/activities/components/RecordPin.vue'
 import { useToasts } from '@/composables/useToasts'
 import {
   useActivityMediaQuery,
   useDeleteActivityMediaMutation,
 } from '@/features/activities/composables/useActivityDetail'
+import { photoPoint, type TimedRoute } from '@/features/activities/utils/photos'
+import { thumbnailOffsets } from '@/features/activities/utils/records'
 
 const props = withDefaults(
   defineProps<{
-    /** GPS track points; when non-empty the interactive map leads the slides. */
-    points: GeoPoint[]
+    /** The map of the activity; when set, the interactive map leads the slides. */
+    track?: MapTrack | null
+    /** Places marked on that map before the photos, the most important first. */
+    pins?: readonly MapPin[]
+    /** The routes on that map, which place a photo that only says when it was taken. */
+    photoRoutes?: readonly TimedRoute[]
+    /** Part of that map's track to stress; none for `null`. */
+    highlight?: MapOverviewLine | null
+    /**
+     * Why the map is not served. When set, a placeholder with this message leads the slides in
+     * place of the map.
+     */
+    lockedMessage?: string
     /** The activity whose photos populate the remaining slides. */
     activityId: string
     /**
-     * Static map thumbnail used as the lead slide when no GPS `points` are
-     * given (e.g. the home feed, which avoids a live map per card). Ignored
-     * while `points` is non-empty.
+     * Static map thumbnail used as the lead slide when no `track` is given
+     * (e.g. the home feed, which avoids a live map per card). Ignored while
+     * `track` is set.
      */
     thumbnailUrl?: string | null
+    /** The record marked on the thumbnail, where the thumbnail shows the place it was set at. */
+    thumbnailRecord?: ActivityRecord
     /** Optional route that turns the thumbnail slide into a link to the activity. */
     thumbnailTo?: RouteLocationRaw
     /**
@@ -47,7 +66,13 @@ const props = withDefaults(
     isOwner?: boolean
   }>(),
   {
+    track: null,
+    pins: () => [],
+    photoRoutes: () => [],
+    highlight: null,
+    lockedMessage: undefined,
     thumbnailUrl: null,
+    thumbnailRecord: undefined,
     thumbnailTo: undefined,
     thumbnailPending: false,
     heightClass: 'h-72 lg:h-150',
@@ -55,13 +80,20 @@ const props = withDefaults(
   },
 )
 
+const emit = defineEmits<{
+  /** The pointer entered a pin of `pins`, or left it for `null`. */
+  pinHover: [id: string | null]
+  /** A pin of `pins` was clicked or tapped. */
+  pinSelect: [id: string]
+}>()
+
 const { t } = useI18n()
 const toasts = useToasts()
 
 const { data: media } = useActivityMediaQuery(() => props.activityId)
 const deleteMutation = useDeleteActivityMediaMutation(() => props.activityId)
 const photos = computed(() => media.value ?? [])
-const hasMap = computed(() => props.points.length > 0)
+const hasMap = computed(() => props.track !== null)
 // The static thumbnail stands in for the map when no live track is supplied.
 const hasThumbnail = computed(() => !hasMap.value && Boolean(props.thumbnailUrl))
 // Placeholder for a thumbnail still being rendered: it takes the exact slide the
@@ -71,14 +103,16 @@ const hasPendingThumbnail = computed(
 )
 
 type Slide =
-  | { kind: 'map' }
+  | { kind: 'map'; track: MapTrack }
+  | { kind: 'locked'; message: string }
   | { kind: 'thumbnail' }
   | { kind: 'thumbnailPending' }
   | { kind: 'photo'; media: ActivityMedia }
 
-// The lead slide (interactive map or static thumbnail) comes first, then the photos.
+// The lead slide (interactive map, its placeholder or static thumbnail) comes first, then the photos.
 const slides = computed<Slide[]>(() => [
-  ...(hasMap.value ? [{ kind: 'map' as const }] : []),
+  ...(props.track ? [{ kind: 'map' as const, track: props.track }] : []),
+  ...(props.lockedMessage ? [{ kind: 'locked' as const, message: props.lockedMessage }] : []),
   ...(hasThumbnail.value ? [{ kind: 'thumbnail' as const }] : []),
   ...(hasPendingThumbnail.value ? [{ kind: 'thumbnailPending' as const }] : []),
   ...photos.value.map((item) => ({ kind: 'photo' as const, media: item })),
@@ -119,22 +153,16 @@ function openLightbox(item: ActivityMedia): void {
   lightboxOpen.value = true
 }
 
-function closeLightbox(): void {
-  lightboxOpen.value = false
-}
-
 function lightboxGo(index: number): void {
   lightboxIndex.value = Math.min(Math.max(index, 0), photoSlides.value.length - 1)
 }
 
-/** Handles keyboard navigation when the lightbox is open. */
+/** Moves between the photos with the arrow keys while the viewer is open. */
 function onKeydown(e: KeyboardEvent): void {
   if (!lightboxOpen.value) {
     return
   }
-  if (e.key === 'Escape') {
-    closeLightbox()
-  } else if (e.key === 'ArrowLeft') {
+  if (e.key === 'ArrowLeft') {
     lightboxGo(lightboxIndex.value - 1)
   } else if (e.key === 'ArrowRight') {
     lightboxGo(lightboxIndex.value + 1)
@@ -143,6 +171,44 @@ function onKeydown(e: KeyboardEvent): void {
 
 onMounted(() => document.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
+// ── Photos on the map ─────────────────────────────────────────────────────────
+const mapPins = computed<MapPin[]>(() => [
+  ...props.pins,
+  ...photos.value.flatMap((item) => {
+    const point = photoPoint(item, props.photoRoutes)
+    return point
+      ? [
+          {
+            id: item.id,
+            point,
+            label: t('activities.media.alt'),
+            content: () => h(PhotoPin, { url: item.url }),
+          },
+        ]
+      : []
+  }),
+])
+
+/** The photo a pin stands for, or `undefined` for a pin of `pins`. */
+function pinnedPhoto(pinId: string): ActivityMedia | undefined {
+  return photos.value.find((item) => item.id === pinId)
+}
+
+/** Tells the page which of its own pins is pointed at. */
+function onPinHover(pinId: string | null): void {
+  emit('pinHover', pinId !== null && pinnedPhoto(pinId) ? null : pinId)
+}
+
+/** Opens the photo of a pin, or tells the page that one of its own was chosen. */
+function onPinSelect(pinId: string): void {
+  const photo = pinnedPhoto(pinId)
+  if (photo) {
+    openLightbox(photo)
+  } else {
+    emit('pinSelect', pinId)
+  }
+}
 
 // ── Delete ────────────────────────────────────────────────────────────────────
 const pendingDelete = ref<ActivityMedia | null>(null)
@@ -172,10 +238,11 @@ async function confirmDelete(): Promise<void> {
 <template>
   <div
     v-if="slides.length > 0"
+    data-testid="activity-gallery"
     class="relative overflow-hidden rounded-card border border-border bg-muted"
   >
     <!-- Every slide stays mounted (translated, never `display:none`) so the
-         Leaflet map keeps its measured size as the carousel moves. -->
+         map keeps its measured size as the carousel moves. -->
     <div
       class="flex transition-transform duration-300 ease-out"
       :style="{ transform: `translateX(-${current * 100}%)` }"
@@ -187,14 +254,33 @@ async function confirmDelete(): Promise<void> {
         :class="heightClass"
         :aria-hidden="index !== current"
       >
-        <ActivityMap v-if="slide.kind === 'map'" :points="points" />
+        <ActivityMap
+          v-if="slide.kind === 'map'"
+          :track="slide.track"
+          :pins="mapPins"
+          :highlight="highlight"
+          @pin-hover="onPinHover"
+          @pin-select="onPinSelect"
+        />
+        <LockedPlaceholder
+          v-else-if="slide.kind === 'locked'"
+          shape="route"
+          :message="slide.message"
+          class="size-full rounded-none"
+        />
         <component
           :is="thumbnailTo ? RouterLink : 'div'"
           v-else-if="slide.kind === 'thumbnail'"
           :to="thumbnailTo"
-          class="block size-full"
+          class="relative block [container-type:size] size-full overflow-hidden"
         >
           <img :src="thumbnailUrl ?? ''" alt="" loading="lazy" class="size-full object-cover" />
+          <RecordPin
+            v-if="thumbnailRecord?.thumbnailPosition"
+            :rank="thumbnailRecord.rankWhenSet"
+            :style="thumbnailOffsets(thumbnailRecord.thumbnailPosition)"
+            class="absolute -translate-1/2"
+          />
         </component>
         <div
           v-else-if="slide.kind === 'thumbnailPending'"
@@ -220,7 +306,7 @@ async function confirmDelete(): Promise<void> {
           <button
             v-if="isOwner"
             type="button"
-            class="absolute right-2 bottom-2 z-10 flex size-9 items-center justify-center rounded-full bg-card/80 text-destructive backdrop-blur transition-colors hover:bg-destructive/10"
+            class="absolute right-2 bottom-2 z-10 flex size-11 lg:size-9 items-center justify-center rounded-full bg-card/80 text-destructive backdrop-blur transition-colors hover:bg-destructive/10"
             :aria-label="t('activities.media.deleteTitle')"
             @click="requestDelete(slide.media)"
           >
@@ -233,7 +319,7 @@ async function confirmDelete(): Promise<void> {
     <template v-if="slides.length > 1">
       <button
         type="button"
-        class="absolute left-2 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
+        class="absolute left-2 top-1/2 z-10 flex size-11 lg:size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
         :disabled="current === 0"
         :aria-label="t('activities.gallery.previous')"
         @click="go(current - 1)"
@@ -242,7 +328,7 @@ async function confirmDelete(): Promise<void> {
       </button>
       <button
         type="button"
-        class="absolute right-2 top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
+        class="absolute right-2 top-1/2 z-10 flex size-11 lg:size-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/80 text-foreground backdrop-blur transition-colors hover:bg-card disabled:opacity-40"
         :disabled="current === slides.length - 1"
         :aria-label="t('activities.gallery.next')"
         @click="go(current + 1)"
@@ -265,16 +351,19 @@ async function confirmDelete(): Promise<void> {
     </template>
   </div>
 
-  <!-- ── Lightbox overlay ─────────────────────────────────────────────────── -->
-  <Teleport to="body">
-    <Transition name="lightbox">
+  <!-- ── Photo viewer ─────────────────────────────────────────────────────── -->
+  <Dialog v-model:open="lightboxOpen">
+    <DialogContent
+      :show-close="false"
+      class="inset-0 size-full max-w-none translate-0 rounded-none border-0 bg-black/90 p-0"
+    >
+      <DialogTitle class="sr-only">{{ t('activities.gallery.lightbox') }}</DialogTitle>
+
+      <!-- The photo covers part of this; a click on the rest closes the viewer. -->
       <div
-        v-if="lightboxOpen"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="t('activities.gallery.lightbox')"
-        class="fixed inset-0 z-[2000] flex items-center justify-center bg-black/90"
-        @click.self="closeLightbox"
+        data-testid="photo-viewer-backdrop"
+        class="relative flex size-full min-h-0 items-center justify-center"
+        @click.self="lightboxOpen = false"
       >
         <!-- Image -->
         <Image
@@ -285,20 +374,18 @@ async function confirmDelete(): Promise<void> {
         />
 
         <!-- Close -->
-        <button
-          type="button"
+        <DialogClose
           class="absolute top-4 right-4 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
           :aria-label="t('activities.gallery.close')"
-          @click="closeLightbox"
         >
           <X class="size-5" />
-        </button>
+        </DialogClose>
 
         <!-- Prev / Next (only when more than one photo) -->
         <template v-if="photoSlides.length > 1">
           <button
             type="button"
-            class="absolute left-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
+            class="absolute left-4 top-1/2 flex size-11 lg:size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
             :disabled="lightboxIndex === 0"
             :aria-label="t('activities.gallery.previous')"
             @click="lightboxGo(lightboxIndex - 1)"
@@ -307,7 +394,7 @@ async function confirmDelete(): Promise<void> {
           </button>
           <button
             type="button"
-            class="absolute right-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
+            class="absolute right-4 top-1/2 flex size-11 lg:size-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 disabled:opacity-30"
             :disabled="lightboxIndex === photoSlides.length - 1"
             :aria-label="t('activities.gallery.next')"
             @click="lightboxGo(lightboxIndex + 1)"
@@ -321,28 +408,17 @@ async function confirmDelete(): Promise<void> {
           </p>
         </template>
       </div>
-    </Transition>
-  </Teleport>
+    </DialogContent>
+  </Dialog>
 
   <ConfirmDialog
     v-model:open="isDeleteOpen"
     :title="t('activities.media.deleteTitle')"
     :description="t('activities.media.deleteBody')"
     :confirm-label="t('activities.media.delete')"
-    :cancel-label="t('activities.media.cancel')"
-    :close-label="t('activities.media.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :pending="deleteMutation.isPending.value"
     @confirm="confirmDelete"
   />
 </template>
-
-<style scoped>
-.lightbox-enter-active,
-.lightbox-leave-active {
-  transition: opacity 0.18s ease;
-}
-.lightbox-enter-from,
-.lightbox-leave-to {
-  opacity: 0;
-}
-</style>

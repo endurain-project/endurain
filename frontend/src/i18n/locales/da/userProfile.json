@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Kunne ikke indlæse profil",
-    "description": "Noget gik galt under indlæsningen af denne profil.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsningen af denne profil."
   },
   "editProfile": "Redigér profil",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktiviteter",
+    "records": "Rekorder",
     "following": "Følger",
     "followers": "Følgere"
   },
   "activitiesError": {
     "title": "Kunne ikke indlæse aktiviteter",
-    "description": "Noget gik galt under indlæsningen af aktiviteter.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsningen af aktiviteter."
   },
   "listError": {
     "title": "Kunne ikke indlæse listen",
-    "description": "Noget gik galt. Prøv venligst igen.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt. Prøv venligst igen."
   },
   "follow": {
     "follow": "Følg",
@@ -40,8 +38,6 @@
     "following": "Følger",
     "withdraw": "Træk anmodning tilbage",
     "unfollow": "Stop med at følge",
-    "cancel": "Annullér",
-    "close": "Luk",
     "followError": "Kunne ikke sende følgeanmodningen.",
     "unfollowError": "Kunne ikke opdatere følgeanmodningen.",
     "confirmCancelTitle": "Træk anmodning tilbage",
@@ -54,8 +50,6 @@
     "decline": "Afvis",
     "remove": "Fjern",
     "unfollow": "Stop med at følge",
-    "cancel": "Annullér",
-    "close": "Luk",
     "accepted": "Accepteret",
     "pending": "Afventer",
     "acceptError": "Kunne ikke acceptere anmodningen.",

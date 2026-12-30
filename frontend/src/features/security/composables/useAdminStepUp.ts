@@ -3,7 +3,7 @@ import { computed, watch } from 'vue'
 import type { StepUpAction } from '@/features/security/types'
 import type { IdpStepUpResume, StepUpPending } from '@/features/security/composables/useIdpStepUp'
 
-import { useProfileQuery } from '@/features/profile/composables/useProfile'
+import { useProfileQuery } from '@/features/auth/composables/useProfileQuery'
 
 /**
  * What the step-up dialog of an admin operation asks for: the signed-in administrator's own

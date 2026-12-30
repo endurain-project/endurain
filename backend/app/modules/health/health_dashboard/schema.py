@@ -1,6 +1,7 @@
 """Response shapes of the consolidated daily health dashboard."""
 
 import uuid
+from datetime import date as datetime_date
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
@@ -15,6 +16,7 @@ class HealthSleepDashboard(BaseModel):
         total_sleep_seconds: Total sleep duration in seconds.
         resting_heart_rate: Resting heart rate in bpm.
         hrv_status: Heart rate variability status.
+        overnight_hrv_ms: Average overnight HRV (rMSSD) in milliseconds.
         avg_skin_temp_deviation: Skin temp deviation in celsius.
     """
 
@@ -29,6 +31,10 @@ class HealthSleepDashboard(BaseModel):
     hrv_status: str | None = Field(
         default=None,
         description="Heart rate variability status",
+    )
+    overnight_hrv_ms: StrictFloat | None = Field(
+        default=None,
+        description="Average overnight heart rate variability, as rMSSD, in milliseconds",
     )
     avg_skin_temp_deviation: StrictFloat | None = Field(
         default=None,
@@ -46,10 +52,15 @@ class HealthWeightDashboard(BaseModel):
     """Latest weight metrics for dashboard display.
 
     Attributes:
+        date: The day the weight was measured, the user's today or earlier.
         weight_kg: Weight in kilograms.
         bmi: Body Mass Index.
     """
 
+    date: datetime_date = Field(
+        ...,
+        description="The day the weight was measured; the latest weight on or before the user's today",
+    )
     weight_kg: StrictFloat | None = Field(
         default=None,
         description="Weight in kilograms",
@@ -166,6 +177,7 @@ class HealthDashboardResponse(BaseModel):
     """Consolidated dashboard response with current health metrics.
 
     Attributes:
+        date: The day the dashboard is of, today in the user's timezone.
         sleep: Latest sleep data.
         weight: Latest weight data.
         steps: Today's step count.
@@ -176,6 +188,10 @@ class HealthDashboardResponse(BaseModel):
             the ``health-targets:read`` scope.
     """
 
+    date: datetime_date = Field(
+        ...,
+        description="The day the dashboard is of: today in the timezone of the user's profile",
+    )
     sleep: HealthSleepDashboard | None = Field(
         default=None,
         description="Latest sleep metrics",

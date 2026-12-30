@@ -1,98 +1,28 @@
+import type { PrivacySettings } from '@/features/auth/types'
 import type {
-  PrivacySettings,
+  AccountLimits,
+  AccountLimitsDto,
   PrivacyUpdateDto,
-  ProfileDetails,
-  ProfileDto,
   ProfileEditInput,
   ProfileUpdateDto,
 } from '@/features/profile/types'
 
-import { resolveAvatarUrl } from '@/features/auth/services/mappers'
 import { apiFetch } from '@/services/http'
-import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
+import { ifMatchHeaders } from '@/services/ifMatch'
 
 /**
- * Maps the privacy subset of a `/profile` payload to {@link PrivacySettings},
- * normalizing the backend's nullable columns to plain booleans and a concrete
- * default visibility.
- *
- * @param dto - Raw `/profile` payload.
- * @returns The normalized privacy settings.
- */
-export function mapPrivacySettings(dto: ProfileDto): PrivacySettings {
-  return {
-    version: rowVersion(dto.privacy_settings_version),
-    defaultActivityVisibility:
-      (dto.default_activity_visibility as PrivacySettings['defaultActivityVisibility'] | null) ??
-      'private',
-    hideStartTime: dto.hide_activity_start_time ?? false,
-    hideLocation: dto.hide_activity_location ?? false,
-    hideMap: dto.hide_activity_map ?? false,
-    hideHr: dto.hide_activity_hr ?? false,
-    hidePower: dto.hide_activity_power ?? false,
-    hideCadence: dto.hide_activity_cadence ?? false,
-    hideElevation: dto.hide_activity_elevation ?? false,
-    hideSpeed: dto.hide_activity_speed ?? false,
-    hidePace: dto.hide_activity_pace ?? false,
-    hideLaps: dto.hide_activity_laps ?? false,
-    hideWorkoutSetsSteps: dto.hide_activity_workout_sets_steps ?? false,
-    hideGear: dto.hide_activity_gear ?? false,
-    hideCalories: dto.hide_activity_calories ?? false,
-    discoverable: dto.discoverable ?? true,
-  }
-}
-
-/**
- * Maps a raw `/profile` (`UserMe`) payload to the clean {@link ProfileDetails}
- * model — the single boundary where the backend wire format is normalized.
- *
- * @param dto - Raw `/profile` payload from the backend.
- * @returns The normalized self-profile model.
- */
-export function mapProfileDetails(dto: ProfileDto): ProfileDetails {
-  return {
-    id: dto.id,
-    version: rowVersion(dto.version),
-    name: dto.name,
-    username: dto.username,
-    email: dto.email,
-    pendingEmail: dto.pending_email ?? null,
-    pendingEmailExpiresAt: dto.pending_email_expires_at ?? null,
-    city: dto.city ?? null,
-    birthdate: dto.birthdate ?? null,
-    gender: dto.gender,
-    units: dto.units,
-    weightUnits: dto.weight_units ?? null,
-    currency: dto.currency,
-    height: dto.height ?? null,
-    maxHeartRate: dto.max_heart_rate ?? null,
-    preferredLanguage: dto.preferred_language,
-    firstDayOfWeek: dto.first_day_of_week,
-    timezone: dto.timezone ?? null,
-    accessType: dto.access_type,
-    hasLocalPassword: dto.has_local_password,
-    mfaEnabled: dto.mfa_enabled,
-    integrationsVersion: rowVersion(dto.integrations_version),
-    stravaLinked: dto.is_strava_linked ?? false,
-    stravaRevokedAt: dto.strava_revoked_at ?? null,
-    stravaDataDeletionAt: dto.strava_data_deletion_at ?? null,
-    garminLinked: dto.is_garminconnect_linked ?? false,
-    photoPath: dto.photo_path ?? null,
-    avatarUrl: resolveAvatarUrl(dto.photo_path),
-    privacy: mapPrivacySettings(dto),
-  }
-}
-
-/**
- * Fetches the authenticated user's full profile (identity + privacy).
+ * Fetches the limits that apply to the authenticated user's account.
  *
  * @param signal - Optional abort signal for cancellation.
- * @returns The profile, mapped to the clean model.
+ * @returns The limits the app shows something about.
  * @throws {HttpError} When the request fails.
  */
-export async function fetchProfile(signal?: AbortSignal): Promise<ProfileDetails> {
-  const dto = await apiFetch<ProfileDto>('/profile', { signal })
-  return mapProfileDetails(dto)
+export async function fetchAccountLimits(signal?: AbortSignal): Promise<AccountLimits> {
+  const dto = await apiFetch<AccountLimitsDto>('/profile/limits', { signal })
+  return {
+    activityDetailDays: dto.activity_detail_days,
+    healthDetailDays: dto.health_detail_days,
+  }
 }
 
 /**
@@ -115,9 +45,10 @@ export async function updateProfile(
     weight_units: input.weightUnits,
     currency: input.currency,
     height: input.height,
-    max_heart_rate: input.maxHeartRate,
     preferred_language: input.preferredLanguage,
     first_day_of_week: input.firstDayOfWeek,
+    date_format: input.dateFormat,
+    time_format: input.timeFormat,
     timezone: input.timezone,
   }
   await apiFetch('/profile', {
@@ -148,8 +79,11 @@ export async function updatePrivacySettings(privacy: PrivacySettings): Promise<v
     hide_activity_laps: privacy.hideLaps,
     hide_activity_workout_sets_steps: privacy.hideWorkoutSetsSteps,
     hide_activity_gear: privacy.hideGear,
+    hide_activity_photos: privacy.hidePhotos,
     hide_activity_calories: privacy.hideCalories,
     discoverable: privacy.discoverable,
+    goal_completions_shared: privacy.goalCompletionsShared,
+    streak_shared: privacy.streakShared,
   }
   await apiFetch('/profile/privacy', {
     method: 'PATCH',

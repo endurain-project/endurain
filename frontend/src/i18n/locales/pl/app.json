@@ -11,10 +11,12 @@
     "retry": "Spróbuj ponownie",
     "toast": "Coś poszło nie tak. Spróbuj ponownie."
   },
+  "loadMore": "Wczytaj więcej",
+  "cancel": "Anuluj",
+  "close": "Zamknij",
   "configError": {
     "title": "Błąd konfiguracji",
     "message": "Aplikacja nie mogła połączyć się z zapleczem Endurain. Zwykle jest to spowodowane brakującą lub błędnie skonfigurowaną zmienną środowiskową ENDURAIN_HOST albo niedziałającym zapleczem.",
-    "notSet": "(nie ustawiono)",
     "help": "Sprawdź, czy ENDURAIN_HOST wskazuje adres URL, pod którym dostępna jest Twoja instancja Endurain (na przykład https://endurain.example.com), oraz czy zaplecze działa, a następnie odśwież stronę.",
     "reload": "Odśwież"
   },
@@ -24,8 +26,7 @@
     "title": "Aktualizacja Endurain",
     "message": "Serwer aktualizuje Twoje dane do tej wersji. Do czasu zakończenia Endurain jest niedostępny, a ta strona sama się wtedy odświeży.",
     "steps": {
-      "activityReprocess": "Aktywności pozostałe do przeliczenia: {remaining}",
-      "activityMerge": "Użytkownicy pozostali do sprawdzenia pod kątem zduplikowanych aktywności: {remaining}"
+      "activityReprocess": "Aktywności pozostałe do przeliczenia: {remaining}"
     },
     "stepOther": "Pozostało w tym kroku: {remaining}"
   },
@@ -78,5 +79,21 @@
   "retryAfter": {
     "tooManyAttempts": "Zbyt wiele prób. Spróbuj ponownie za {seconds} s.",
     "unavailable": "Uwierzytelnianie jest tymczasowo niedostępne. Spróbuj ponownie za {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Przytnij zdjęcie",
+    "description": "Przeciągnij zdjęcie, aby wybrać, co będzie widać w kółku, i powiększ je suwakiem.",
+    "descriptionSquare": "Przeciągnij zdjęcie, aby wybrać, co będzie widać, i powiększ je suwakiem.",
+    "area": "Obszar przycinania zdjęcia. Użyj strzałek, aby przesunąć zdjęcie, oraz + lub -, aby je powiększyć lub pomniejszyć.",
+    "zoom": "Powiększenie",
+    "save": "Zapisz zdjęcie",
+    "loadError": "Nie udało się otworzyć tego obrazu. Wybierz obraz JPEG, PNG lub WebP.",
+    "exportError": "Nie udało się przygotować zdjęcia. Spróbuj ponownie.",
+    "tooSmall": "To zdjęcie jest za małe. Wybierz zdjęcie o rozmiarze co najmniej {size} × {size} pikseli."
+  },
+  "upload": {
+    "uploading": "Przesyłanie…",
+    "checking": "Sprawdzanie pliku…",
+    "keepOpen": "Nie zamykaj tej karty, dopóki przesyłanie się nie zakończy."
   }
 }

@@ -2,7 +2,7 @@ import { computed, type MaybeRefOrGetter, toValue, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
-import type { User } from '@/features/auth/types'
+import type { ProfileDetails, User } from '@/features/auth/types'
 import type { StepUpInput } from '@/features/security/types'
 import type {
   CreateUserInput,
@@ -18,7 +18,7 @@ import { useJobQuery } from '@/composables/useJobQuery'
 import { bumpAvatarCacheToken } from '@/lib/avatarCache'
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { invalidateHeightDependentQueries } from '@/features/profile/composables/useProfile'
+import { invalidateHeightDependentQueries } from '@/features/auth/composables/useProfileQuery'
 import {
   approveUser,
   changeUserPassword,
@@ -91,8 +91,9 @@ export function useCreateUserMutation() {
 }
 
 /**
- * Update mutation. Invalidates the users domain on settle, and the health data
- * when the signed-in user's own height changed, since BMI derives from it.
+ * Update mutation. Invalidates the users domain on settle, the signed-in user, in
+ * case administrators edited their own account, and the health data when the
+ * signed-in user's own height changed, since BMI derives from it.
  *
  * @returns The TanStack Query mutation for updating a user.
  */
@@ -108,11 +109,12 @@ export function useUpdateUserMutation() {
     }
   >({
     mutationKey: queryKeys.users.all(),
-    alsoInvalidate: [queryKeys.profile.all()],
+    alsoInvalidate: [queryKeys.profile.all(), queryKeys.currentUser()],
     mutationFn: async ({ user, edits, stepUp }) => {
+      const profile = client.getQueryData<ProfileDetails>(queryKeys.profile.detail())
       const updated = await updateUser(user, edits, stepUp)
       if (client.getQueryData<User>(queryKeys.currentUser())?.id === user.id) {
-        invalidateHeightDependentQueries(client, edits.height)
+        invalidateHeightDependentQueries(client, profile, edits.height)
       }
       return updated
     },

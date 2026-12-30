@@ -99,7 +99,7 @@ function onToggleLike(): void {
         <button
           v-if="social.isLikeListVisible"
           type="button"
-          class="inline-flex items-center gap-2 rounded-input text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          class="inline-flex min-h-11 items-center gap-2 rounded-input lg:min-h-0 text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           @click="openDialog('likes')"
         >
           <span
@@ -127,7 +127,7 @@ function onToggleLike(): void {
 
     <button
       type="button"
-      class="inline-flex items-center gap-1.5 rounded-input text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      class="inline-flex min-h-11 items-center gap-1.5 rounded-input lg:min-h-0 text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       @click="openDialog('comments')"
     >
       <MessageCircle class="size-4" aria-hidden="true" />

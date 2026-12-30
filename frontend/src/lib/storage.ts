@@ -3,6 +3,8 @@ const DEVICE_SCOPED_KEYS = new Set([
   `${PREFIX}theme`,
   `${PREFIX}locale`,
   `${PREFIX}activityChartBasis`,
+  `${PREFIX}calendarMetrics`,
+  `${PREFIX}calendarMetric`,
 ])
 
 /**

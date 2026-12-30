@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Enter a value greater than 0, or leave it empty to remove the target.",
   "chartError": "Couldn't load the chart for this time range.",
+  "detailDays": "Health data is available for the last {count} day | Health data is available for the last {count} days",
+  "emptyDetailDays": "No records in the last {count} day | No records in the last {count} days",
+  "interval": {
+    "label": "Time range",
+    "last_7_days": "Last 7 days",
+    "last_30_days": "Last 30 days",
+    "last_90_days": "Last 90 days",
+    "last_year": "Last year",
+    "all_time": "All time"
+  },
   "nav": {
     "label": "Health sections",
-    "soon": "Soon",
     "dashboard": "Dashboard",
     "sleep": "Sleep",
     "rhr": "Resting heart rate",
+    "hrv": "Heart rate variability",
     "steps": "Steps",
     "weight": "Weight",
     "fasting": "Fasting",
     "water": "Water intake",
-    "poop": "Bowel movements"
+    "poop": "Bowel movements",
+    "sources": "Sources"
   },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Your daily wellbeing at a glance",
+    "groups": {
+      "recovery": "Recovery",
+      "body": "Body",
+      "daily": "Daily habits"
+    },
     "sleep": "Sleep",
     "restingHeartRate": "Resting HR",
+    "overnightHrv": "Overnight HRV",
     "avgSkinTemperatureDeviation": "Skin temp. dev.",
     "weight": "Weight",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Low",
     "hrvPoor": "Poor",
     "labelNoData": "No data",
+    "measured": "Measured {when}",
     "errorTitle": "Couldn't load your health data",
-    "errorDescription": "Something went wrong loading your daily health stats. Please try again.",
-    "retry": "Try again"
+    "errorDescription": "Something went wrong loading your daily health stats. Please try again."
   },
   "weight": {
     "title": "Weight",
     "subtitle": "Track your weight and body composition over time",
     "logButton": "Log weight",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "toggleDetails": "Toggle body composition details",
     "chartTitle": "Weight trend",
     "chartWeightSeries": "Weight",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -101,8 +109,6 @@
       "muscleMass": "Muscle mass",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Weight logged.",
       "updateSuccess": "Weight entry updated.",
       "saveError": "Couldn't save your weight entry. Please try again."
@@ -113,8 +119,6 @@
       "weight": "Target weight",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Weight target updated.",
       "saveError": "Couldn't update your weight target. Please try again."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Couldn't load your weight history",
-      "description": "Something went wrong loading your weight entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your weight entries. Please try again."
     },
     "delete": {
       "title": "Delete weight entry",
       "body": "This weight entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Weight entry deleted.",
       "error": "Couldn't delete the weight entry. Please try again."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Track your daily step count over time",
     "logButton": "Log steps",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "chartTitle": "Steps trend",
     "chartStepsSeries": "Steps",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Enter a step count greater than zero.",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Steps logged.",
       "updateSuccess": "Steps entry updated.",
       "saveError": "Couldn't save your steps entry. Please try again."
@@ -181,8 +171,6 @@
       "steps": "Target daily steps",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Steps target updated.",
       "saveError": "Couldn't update your steps target. Please try again."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Couldn't load your steps history",
-      "description": "Something went wrong loading your steps entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your steps entries. Please try again."
     },
     "delete": {
       "title": "Delete steps entry",
       "body": "This steps entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Steps entry deleted.",
       "error": "Couldn't delete the steps entry. Please try again."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Resting heart rate",
     "subtitle": "Track your resting heart rate over time",
-    "sourceGarmin": "From Garmin Connect",
     "chartTitle": "Resting heart rate trend",
     "chartSeries": "Resting heart rate",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "empty": {
       "title": "No resting heart rate data yet",
       "description": "Resting heart rate is recorded alongside your sleep. Sync a device that tracks it to see your trend here."
     },
     "error": {
       "title": "Couldn't load your resting heart rate history",
-      "description": "Something went wrong loading your resting heart rate data. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your resting heart rate data. Please try again."
+    }
+  },
+  "hrv": {
+    "title": "Heart rate variability",
+    "subtitle": "Track your average overnight heart rate variability (HRV) over time",
+    "chartTitle": "HRV trend",
+    "chartSeries": "Overnight HRV",
+    "empty": {
+      "title": "No HRV data yet",
+      "description": "HRV is recorded alongside your sleep. Sync a device that tracks it to see your trend here."
+    },
+    "error": {
+      "title": "Couldn't load your HRV history",
+      "description": "Something went wrong loading your HRV data. Please try again."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Track your sleep duration and quality over time",
     "logButton": "Log sleep",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "toggleDetails": "Toggle sleep details",
     "chartTitle": "Sleep trend",
     "chartSleepSeries": "Sleep",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Awake",
       "score": "Sleep score",
+      "scoredBy": "Scored by",
       "quality": "Quality",
       "duration": "Duration",
       "restingHeartRate": "Resting HR",
+      "overnightHrv": "Overnight HRV",
+      "overnightHrvSdnn": "Overnight HRV (SDNN)",
       "avgHeartRate": "Avg HR",
       "minHeartRate": "Min HR",
       "maxHeartRate": "Max HR",
       "skinTempDeviation": "Skin temp. dev.",
+      "skinTemp": "Skin temperature",
       "hrv": "HRV status",
       "spo2": "Avg SpO₂",
       "lowestSpo2": "Lowest SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM sleep",
       "awake": "Awake",
       "metrics": "Metrics (optional)",
-      "sleepScore": "Sleep score (0–100)",
       "restingHeartRate": "Resting heart rate (bpm)",
       "skinTempDeviation": "Skin temp. deviation (°C)",
       "spo2": "Avg SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Duration",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Sleep logged.",
       "updateSuccess": "Sleep entry updated.",
       "saveError": "Couldn't save your sleep entry. Please try again.",
@@ -375,8 +356,6 @@
       "minutes": "Minutes",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Sleep target updated.",
       "saveError": "Couldn't update your sleep target. Please try again."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Couldn't load your sleep history",
-      "description": "Something went wrong loading your sleep entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your sleep entries. Please try again."
     },
     "delete": {
       "title": "Delete sleep entry",
       "body": "This sleep entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Sleep entry deleted.",
       "error": "Couldn't delete the sleep entry. Please try again."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Track your daily water intake over time",
     "logButton": "Log water",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "chartTitle": "Water intake trend",
     "chartWaterSeries": "Water",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -431,12 +398,9 @@
       "amountInvalid": "Enter an amount greater than zero.",
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Water logged.",
       "updateSuccess": "Water entry updated.",
-      "saveError": "Couldn't save your water entry. Please try again.",
-      "dayTakenError": "A water entry for that day already exists. Edit it instead of adding another."
+      "saveError": "Couldn't save your water entry. Please try again."
     },
     "target": {
       "title": "Set water target",
@@ -444,8 +408,6 @@
       "amount": "Daily target",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Water target updated.",
       "saveError": "Couldn't update your water target. Please try again."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Couldn't load your water history",
-      "description": "Something went wrong loading your water entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your water entries. Please try again."
     },
     "delete": {
       "title": "Delete water entry",
       "body": "This water entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Water entry deleted.",
       "error": "Couldn't delete the water entry. Please try again."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Daily frequency",
     "chartCountSeries": "Bowel movements",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -499,6 +450,15 @@
       "dateTime": "Date & time",
       "dateTimeRequired": "Please choose a date and time.",
       "bristolType": "Bristol stool type",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Separate hard lumps",
+        "type_2": "Bristol 2: Lumpy, sausage-shaped",
+        "type_3": "Bristol 3: Sausage-shaped with cracks",
+        "type_4": "Bristol 4: Smooth, soft sausage",
+        "type_5": "Bristol 5: Soft blobs with clear edges",
+        "type_6": "Bristol 6: Mushy, ragged edges",
+        "type_7": "Bristol 7: Liquid, no solid pieces"
+      },
       "color": "Color",
       "notes": "Notes",
       "none": "None",
@@ -514,8 +474,6 @@
       },
       "create": "Log",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Bowel movement logged.",
       "updateSuccess": "Bowel movement updated.",
       "saveError": "Couldn't save your entry. Please try again."
@@ -526,8 +484,6 @@
       "count": "Target per day",
       "hint": "Leave empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Bowel movement target updated.",
       "saveError": "Couldn't update your target. Please try again."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Couldn't load your history",
-      "description": "Something went wrong loading your entries. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your entries. Please try again."
     },
     "delete": {
       "title": "Delete entry",
       "body": "This entry will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Entry deleted.",
       "error": "Couldn't delete the entry. Please try again."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Start a fast, track your progress, and review your history",
     "startButton": "Start fasting",
     "targetButton": "Set target",
-    "sourceGarmin": "From Garmin Connect",
     "active": {
       "title": "Fast in progress",
       "started": "Started",
@@ -591,14 +543,6 @@
       "broken": "Broken",
       "cancelled": "Cancelled"
     },
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit fast",
       "delete": "Delete fast"
@@ -619,8 +563,6 @@
       "notes": "Notes",
       "create": "Start",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Fast started.",
       "updateSuccess": "Fasting session updated.",
       "saveError": "Couldn't save your fasting session. Please try again.",
@@ -634,8 +576,6 @@
       "minutes": "Minutes",
       "hint": "Leave both empty to remove your target.",
       "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "saveSuccess": "Fasting target updated.",
       "saveError": "Couldn't update your fasting target. Please try again."
     },
@@ -654,8 +594,7 @@
         "body": "The fast ends now and is saved as cancelled. This cannot be undone.",
         "confirm": "Cancel fast"
       },
-      "cancel": "Keep fasting",
-      "close": "Close"
+      "cancel": "Keep fasting"
     },
     "empty": {
       "title": "No fasts yet",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Couldn't load your fasting history",
-      "description": "Something went wrong loading your fasting sessions. Please try again.",
-      "retry": "Try again"
+      "description": "Something went wrong loading your fasting sessions. Please try again."
     },
     "delete": {
       "title": "Delete fasting session",
       "body": "This fasting session will be permanently deleted. This action cannot be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Fasting session deleted.",
       "error": "Couldn't delete the fasting session. Please try again."
+    }
+  },
+  "sources": {
+    "title": "Data sources",
+    "subtitle": "Where your health data comes from, and which source is used first",
+    "listTitle": "Sources",
+    "added": "Added {date}",
+    "noKey": "No key",
+    "count": "{count} source | {count} sources",
+    "save": "Save",
+    "saveError": "Couldn't save your change. Please try again.",
+    "dateTaken": "You already have an entry for this day. Edit that entry instead.",
+    "label": {
+      "manual": "Entered in Endurain",
+      "apiKey": "API key {prefix}",
+      "unnamed": "Unnamed source"
+    },
+    "rename": {
+      "button": "Rename",
+      "title": "Rename data source",
+      "description": "Give this source a name you recognize.",
+      "name": "Name",
+      "hint": "Leave empty to show the API key instead.",
+      "hintApp": "Leave empty to show the app's name instead.",
+      "success": "Data source renamed."
+    },
+    "changeKey": {
+      "button": "Change key",
+      "title": "Change API key",
+      "description": "Records written with the key you choose belong to this source from now on. A key that another source uses moves to this one.",
+      "descriptionOrigin": "Records from {origin} written with the key you choose belong to this source from now on. A key that another {origin} source uses moves to this one.",
+      "key": "API key",
+      "success": "API key changed."
+    },
+    "priority": {
+      "title": "Source order",
+      "explanation": "When a day has data from more than one source, the first source with data is used. Changing the order changes past days too.",
+      "moveUp": "Move {source} up",
+      "moveDown": "Move {source} down",
+      "success": "Source order saved."
+    },
+    "error": {
+      "title": "Couldn't load your data sources",
+      "description": "Something went wrong loading your data sources. Please try again."
     }
   }
 }

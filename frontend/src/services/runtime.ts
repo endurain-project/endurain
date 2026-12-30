@@ -10,18 +10,29 @@ function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, '')
 }
 
+let backendHost: string | null = null
+
 /**
- * Returns the runtime backend host configured by `/env.js`.
+ * Sets the address every later request goes to, as the server reported it at boot.
  *
- * @returns The configured backend host, or `null` when not set.
+ * @param host - The `scheme://host[:port]` of the server, or `null` to use the origin of the page.
  */
-export function getRuntimeBackendHost(): string | null {
-  const host = window.env?.ENDURAIN_HOST?.trim()
-  return host ? trimTrailingSlash(host) : null
+export function setRuntimeBackendHost(host: string | null): void {
+  backendHost = host ? trimTrailingSlash(host) : null
 }
 
 /**
- * Resolves the API base URL using runtime config first, then build-time fallback.
+ * Returns the address the server reported at boot.
+ *
+ * @returns The backend host, or `null` when the server has not reported it.
+ */
+export function getRuntimeBackendHost(): string | null {
+  return backendHost
+}
+
+/**
+ * Resolves the API base URL: the address the server reported, then `VITE_API_URL`, then the origin of the page.
+ * It changes once the server has reported its address, so resolve it for each request.
  *
  * @returns API base URL without a trailing slash.
  */

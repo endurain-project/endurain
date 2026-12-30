@@ -12,12 +12,12 @@ import SessionsCard from '@/features/security/components/SessionsCard.vue'
 import ApiKeysCard from '@/features/security/components/ApiKeysCard.vue'
 import DeleteAccountCard from '@/features/security/components/DeleteAccountCard.vue'
 import SectionTabsBar from '@/components/SectionTabsBar.vue'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
-import { useProfileQuery } from '@/features/profile/composables/useProfile'
+import { useProfileQuery } from '@/features/auth/composables/useProfileQuery'
 import { useTabQuery } from '@/composables/useTabQuery'
 import { useToasts } from '@/composables/useToasts'
 import { consumeIdpStepUpReturn } from '@/features/security/composables/useIdpStepUp'
@@ -56,10 +56,10 @@ const mfaEnabled = computed(() => profile.value?.mfaEnabled ?? false)
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('settings.security.title') }}</h1>
-      <p class="text-body">{{ t('settings.security.subtitle') }}</p>
-    </div>
+    <PageHeader
+      :title="t('settings.security.title')"
+      :description="t('settings.security.subtitle')"
+    />
 
     <!-- Loading: mirror the stacked cards — form-style (change password, MFA)
          then list-style (linked accounts, sessions) — to match the load. -->
@@ -96,17 +96,14 @@ const mfaEnabled = computed(() => profile.value?.mfaEnabled ?? false)
     </div>
 
     <!-- Error -->
-    <ErrorState
-      v-else-if="profileQuery.isError.value"
-      :title="t('settings.security.loadError.title')"
-      :description="t('settings.security.loadError.description')"
-    >
-      <template #action>
-        <Button variant="outline" @click="() => profileQuery.refetch()">
-          {{ t('settings.security.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+    <Card v-else-if="profileQuery.isError.value" padding="none">
+      <ErrorState
+        :title="t('settings.security.loadError.title')"
+        :description="t('settings.security.loadError.description')"
+        :retry-label="t('app.error.retry')"
+        @retry="profileQuery.refetch()"
+      />
+    </Card>
 
     <!-- Loaded -->
     <Tabs

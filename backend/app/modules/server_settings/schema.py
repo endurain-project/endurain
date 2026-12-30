@@ -2,8 +2,10 @@
 
 import re
 from enum import Enum
+from typing import Annotated
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -16,8 +18,12 @@ from pydantic import (
 
 import core.geocoding as core_geocoding
 import core.mail as core_mail
+import core.portal_links as core_portal_links
+import core.route_map as core_route_map
 import core.sanitization as core_sanitization
+import modules.activities.activity.constants as activity_constants
 import modules.auth.schema as auth_schema
+import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.contracts as server_settings_contracts
 
 
@@ -168,8 +174,8 @@ class ServerSettingsBase(BaseModel):
         ):
             raise ValueError("Tile server URL must use https:// (http:// only allowed for localhost)")
 
-        # Must contain required tile coordinate placeholders
-        required = ["{z}", "{x}", "{y}"]
+        # Must be a MapLibre style, or contain the tile coordinate placeholders
+        required = [] if core_route_map.is_map_style_url(value) else ["{z}", "{x}", "{y}"]
         missing = [p for p in required if p not in value]
         if missing:
             missing_str = ", ".join(missing)
@@ -210,6 +216,17 @@ class ServerSettingsBase(BaseModel):
 #: Bare ``host[:port]`` authority: a hostname, IPv4 address or bracketed IPv6 literal, no scheme or path.
 _GEOCODING_HOST_PATTERN = re.compile(r"^([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?$")
 
+#: The paths the platform accepts: segments of unreserved characters, none of them ``.`` or ``..``.
+_GEOCODING_PATH_PATTERN = re.compile(r"(?:/(?!\.{1,2}(?:/|\Z))[A-Za-z0-9._~-]+)*")
+#: The characters an HTTP header name may hold.
+_HEADER_NAME_PATTERN = re.compile(r"[A-Za-z0-9!#$%&'*+.^_`|~-]+")
+#: The headers of the geocoding request itself, lower-cased, which the platform lets no credential replace.
+_RESERVED_GEOCODING_HEADERS = frozenset({"host", "user-agent", "content-length", "transfer-encoding", "connection"})
+_GEOCODING_PATH_DESCRIPTION = "Path of the geocoding service before /reverse, e.g. /v1/photon (empty - none)"
+_GEOCODING_API_KEY_HEADER_DESCRIPTION = (
+    "Header a Nominatim or Photon service reads the API key from, e.g. X-Api-Key (empty - no key is sent)"
+)
+
 
 class ServerSettingsGeocoding(BaseModel):
     """The reverse-geocoding fields, kept off the public settings model.
@@ -220,8 +237,10 @@ class ServerSettingsGeocoding(BaseModel):
     Attributes:
         geocoding_service: The reverse-geocoding service.
         geocoding_host: Host (and optional port) of the service; empty for the service's default host.
+        geocoding_path: Path of the service before ``/reverse``; empty for none.
         geocoding_use_https: Address the host over HTTPS.
         geocoding_rate_limit: Maximum requests per second (0 disables throttling).
+        geocoding_api_key_header: Header a Nominatim or Photon service reads the API key from; empty sends no key.
     """
 
     geocoding_service: core_geocoding.GeocodingService = Field(
@@ -232,11 +251,15 @@ class ServerSettingsGeocoding(BaseModel):
         max_length=253,
         description="Host of the geocoding service, e.g. nominatim.example.org:8080 (empty - the service's default)",
     )
+    geocoding_path: StrictStr | None = Field(..., max_length=255, description=_GEOCODING_PATH_DESCRIPTION)
     geocoding_use_https: StrictBool = Field(
         ..., description="Address the geocoding host over HTTPS (true - yes, false - no)"
     )
     geocoding_rate_limit: float = Field(
         ..., ge=0, le=100, description="Maximum geocoding requests per second (0 disables throttling)"
+    )
+    geocoding_api_key_header: StrictStr | None = Field(
+        ..., max_length=100, description=_GEOCODING_API_KEY_HEADER_DESCRIPTION
     )
 
     @field_validator("geocoding_host", mode="after")
@@ -258,6 +281,52 @@ class ServerSettingsGeocoding(BaseModel):
             return None
         if not _GEOCODING_HOST_PATTERN.fullmatch(value):
             raise ValueError("Geocoding host must be a hostname or IP address with an optional port")
+        return value
+
+    @field_validator("geocoding_path", mode="after")
+    @classmethod
+    def validate_geocoding_path(cls, value: str | None) -> str | None:
+        """Normalise the geocoding path to a leading slash and no trailing one, and refuse anything but a plain path.
+
+        Args:
+            value: The submitted path.
+
+        Returns:
+            The normalised path, or None when blank.
+
+        Raises:
+            ValueError: If the value carries a query, an empty or dot segment, or other characters.
+        """
+        value = (value or "").strip().rstrip("/")
+        if not value:
+            return None
+        if not value.startswith("/"):
+            value = f"/{value}"
+        if not _GEOCODING_PATH_PATTERN.fullmatch(value):
+            raise ValueError("Geocoding path must hold only letters, digits and -._~ between single slashes")
+        return value
+
+    @field_validator("geocoding_api_key_header", mode="after")
+    @classmethod
+    def validate_geocoding_api_key_header(cls, value: str | None) -> str | None:
+        """Refuse a header name the geocoding request cannot carry the API key in.
+
+        Args:
+            value: The submitted header name.
+
+        Returns:
+            The header name, or None when blank.
+
+        Raises:
+            ValueError: If the value is not a header name, or names a header of the request itself.
+        """
+        value = (value or "").strip()
+        if not value:
+            return None
+        if not _HEADER_NAME_PATTERN.fullmatch(value):
+            raise ValueError("Geocoding API key header must be a valid header name")
+        if value.lower() in _RESERVED_GEOCODING_HEADERS:
+            raise ValueError("Geocoding API key header must not be a header of the request itself")
         return value
 
 
@@ -324,6 +393,69 @@ class ServerSettingsSessionPolicy(BaseModel):
         return self
 
 
+def _keep_audit_trail_above_the_floor(days: int) -> int:
+    """Refuse an audit retention the database would not apply.
+
+    Raises:
+        ValueError: If the retention is neither 0 nor at least the shortest one.
+    """
+    if 0 < days < server_settings_constants.MIN_AUDIT_RETENTION_DAYS:
+        raise ValueError(
+            f"must be 0 (keep everything) or at least {server_settings_constants.MIN_AUDIT_RETENTION_DAYS} days"
+        )
+    return days
+
+
+#: How long the audit trail is kept, in days: 0 keeps everything, otherwise 30 to 3650.
+AuditRetentionDays = Annotated[StrictInt, Field(ge=0, le=3650), AfterValidator(_keep_audit_trail_above_the_floor)]
+
+_AUDIT_RETENTION_DAYS_DESCRIPTION = (
+    "Days after which the audit trail is pruned: 0 keeps everything, otherwise 30 to 3650. A shorter retention also "
+    "deletes the days already recorded, for good"
+)
+_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION = (
+    "Import the activity files in each active user's bulk-import folder every hour, and remove them from the folder "
+    "once they are staged (true - yes, false - no)"
+)
+_ACTIVITY_PHOTOS_WEBP_DESCRIPTION = (
+    "Store activity photos as WebP: new photos are stored as WebP, and the stored ones are converted in the background "
+    "and their old files deleted. The conversion cannot be undone, so once true it stays true (true - yes, false - no)"
+)
+_AUDIT_LEGAL_HOLD_DESCRIPTION = "Suspend all pruning of the audit trail (true - yes, false - no)"
+
+#: How long the event log or the job history is kept, in days: 0 keeps everything, up to the platform's own limit.
+RecordRetentionDays = Annotated[StrictInt, Field(ge=0, le=36500)]
+
+_EVENT_LOG_RETENTION_DAYS_DESCRIPTION = (
+    "Days after which the records of the event log, kept for diagnostics, are pruned: 0 keeps everything"
+)
+_JOBS_RETENTION_DAYS_DESCRIPTION = (
+    "Days after which the records of finished background jobs are pruned: 0 keeps everything. It also decides when "
+    "finished import job records and the files that failed in a bulk import are deleted, for good"
+)
+
+#: How many days back an account's data is served: 0 sets no limit.
+DetailDays = Annotated[StrictInt, Field(ge=0, le=36500)]
+
+#: How many bytes the activity media of an account may take: 0 sets no limit.
+MediaQuotaBytes = Annotated[StrictInt, Field(ge=0, le=server_settings_constants.MAX_MEDIA_QUOTA_BYTES)]
+
+_ACTIVITY_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the detail of an account's activities (map, charts, original file and export) is served, counted from "
+    "the day an activity was recorded: 0 sets no limit. An account may have its own value"
+)
+_HEALTH_DETAIL_DAYS_DESCRIPTION = (
+    "Days back the health data of an account is served, counted from the day of a record: 0 sets no limit. An account "
+    "may have its own value"
+)
+_MEDIA_QUOTA_BYTES_DESCRIPTION = (
+    "Bytes the activity media of an account may take: 0 sets no limit. An account may have its own value"
+)
+_BULK_IMPORT_ALLOWED_DESCRIPTION = (
+    "Allow accounts to import history in bulk (true - yes, false - no). An account may have its own value"
+)
+
+
 class ServerSettingsRetention(BaseModel):
     """The data retention fields, kept off the public settings model.
 
@@ -332,6 +464,11 @@ class ServerSettingsRetention(BaseModel):
         activity_file_retention: How long original activity files are kept (forever, days, none).
         activity_file_retention_days: Days after which an original activity file is removed (1-3650); applies
             when ``activity_file_retention`` is ``days``.
+        audit_retention_days: Days after which the audit trail is pruned (0 keeps everything, otherwise 30-3650).
+        audit_legal_hold: Suspend all pruning of the audit trail.
+        event_log_retention_days: Days after which event log records are pruned (0-36500, 0 keeps everything).
+        jobs_retention_days: Days after which finished job records, ingestion job records included, and failed
+            bulk-import files are deleted (0-36500, 0 keeps everything).
     """
 
     read_notification_retention_days: StrictInt = Field(
@@ -352,17 +489,120 @@ class ServerSettingsRetention(BaseModel):
         description="Days after which an original activity file is removed, counted from when it was stored; "
         "applies when the retention is days",
     )
+    audit_retention_days: AuditRetentionDays = Field(..., description=_AUDIT_RETENTION_DAYS_DESCRIPTION)
+    audit_legal_hold: StrictBool = Field(..., description=_AUDIT_LEGAL_HOLD_DESCRIPTION)
+    event_log_retention_days: RecordRetentionDays = Field(..., description=_EVENT_LOG_RETENTION_DAYS_DESCRIPTION)
+    jobs_retention_days: RecordRetentionDays = Field(..., description=_JOBS_RETENTION_DAYS_DESCRIPTION)
+
+
+_KEPT_WHEN_OMITTED = "Kept as stored when a change omits it"
+
+
+class ServerSettingsPrivacyDefaults(BaseModel):
+    """The privacy settings a new account starts with, kept off the public settings model.
+
+    Each is named after the privacy setting it is the default of. An account that exists keeps its own settings.
+    They have default factories, not defaults: a client written for v0.22 does not send them, a write applies only the
+    fields that were set, and the published schema must not promise a value an omitted field never gets.
+
+    Attributes:
+        default_activity_visibility: Default activity visibility.
+        default_hide_activity_start_time: Hide the start time from others.
+        default_hide_activity_location: Hide the location from others.
+        default_hide_activity_map: Hide the map from others.
+        default_hide_activity_hr: Hide heart rate from others.
+        default_hide_activity_calories: Hide calories from others.
+        default_hide_activity_power: Hide power from others.
+        default_hide_activity_cadence: Hide cadence from others.
+        default_hide_activity_elevation: Hide elevation from others.
+        default_hide_activity_speed: Hide speed from others.
+        default_hide_activity_pace: Hide pace from others.
+        default_hide_activity_laps: Hide laps from others.
+        default_hide_activity_workout_sets_steps: Hide workout sets, steps and climbs from others.
+        default_hide_activity_gear: Hide gear from others.
+        default_hide_activity_photos: Hide photos from others.
+        default_discoverable: Appear in other users' username search.
+        default_goal_completions_shared: Show others which activities completed a goal.
+        default_streak_shared: Show others the weekly streak on the profile.
+    """
+
+    default_activity_visibility: activity_constants.ActivityVisibility = Field(
+        default_factory=lambda: activity_constants.ActivityVisibility.PRIVATE,
+        description=f"Default activity visibility a new account starts with. {_KEPT_WHEN_OMITTED}",
+    )
+    default_hide_activity_start_time: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide the start time from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_location: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide the location from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_map: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide the map from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_hr: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide heart rate from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_calories: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide calories from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_power: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide power from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_cadence: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide cadence from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_elevation: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide elevation from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_speed: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide speed from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_pace: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide pace from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_laps: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide laps from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_workout_sets_steps: StrictBool = Field(
+        default_factory=bool,
+        description=f"Does a new account hide workout sets, steps and climbs from others. {_KEPT_WHEN_OMITTED}",
+    )
+    default_hide_activity_gear: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide gear from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_hide_activity_photos: StrictBool = Field(
+        default_factory=bool, description=f"Does a new account hide photos from others. {_KEPT_WHEN_OMITTED}"
+    )
+    default_discoverable: StrictBool = Field(
+        default_factory=lambda: True,
+        description=f"Does a new account start in other users' username search. {_KEPT_WHEN_OMITTED}",
+    )
+    default_goal_completions_shared: StrictBool = Field(
+        default_factory=bool,
+        description=f"Does a new account show others which activities completed a goal. {_KEPT_WHEN_OMITTED}",
+    )
+    default_streak_shared: StrictBool = Field(
+        default_factory=bool,
+        description=f"Does a new account show others its weekly streak. {_KEPT_WHEN_OMITTED}",
+    )
 
 
 class ServerSettingsEdit(
-    ServerSettingsBase, ServerSettingsGeocoding, ServerSettingsSessionPolicy, ServerSettingsRetention
+    ServerSettingsBase,
+    ServerSettingsGeocoding,
+    ServerSettingsSessionPolicy,
+    ServerSettingsRetention,
+    ServerSettingsPrivacyDefaults,
 ):
     """Request body for editing the server settings.
 
-    A full replacement: every setting except the tile API key is required. The row
-    id and the login-photo flag are not here: the id is fixed (singleton) and the
-    flag is set only by the login-photo upload and delete routes, so a stale form
-    can never reset it.
+    A full replacement: every setting is required except the API keys, which are never returned, and the audit
+    retention, legal hold, event log retention, job retention, bulk-import folder scan, activity photos as WebP,
+    account limits, privacy defaults, geocoding path and geocoding API key header, which a client written for v0.22 does
+    not know.
+    Omitting one of those keeps its stored value, because a write applies only the fields that were set. The row id and
+    the login-photo flag are not here: the id is fixed (singleton) and the flag is set only by the login-photo upload
+    and delete routes, so a stale form can never reset it.
 
     Attributes:
         tileserver_api_key: Plain-text API key for the tile server; stored encrypted
@@ -379,6 +619,26 @@ class ServerSettingsEdit(
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         geocoding_api_key: Plain-text API key for the geocoding service; same
             write-only semantics as ``tileserver_api_key``.
+        geocoding_path: Path of the geocoding service before ``/reverse``; omit it to keep the stored value.
+        geocoding_api_key_header: Header a Nominatim or Photon service reads the API key from; omit it to keep the
+            stored value.
+        audit_retention_days: Days after which the audit trail is pruned; omit it to keep the stored value.
+        audit_legal_hold: Suspend all pruning of the audit trail; omit it to keep the stored value.
+        event_log_retention_days: Days after which event log records are pruned; omit it to keep the stored value.
+        jobs_retention_days: Days after which finished job records and failed bulk-import files are deleted; omit it
+            to keep the stored value.
+        bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour; omit it to
+            keep the stored value.
+        activity_photos_webp_enabled: Store activity photos as WebP, which cannot be switched off again; omit it to
+            keep the stored value.
+        activity_detail_days: Days back the activity detail of an account without its own value is served; omit it to
+            keep the stored value.
+        health_detail_days: Days back the health data of an account without its own value is served; omit it to keep
+            the stored value.
+        media_quota_bytes: Bytes the activity media of an account without its own value may take; omit it to keep the
+            stored value.
+        bulk_import_allowed: Whether an account without its own value may import in bulk; omit it to keep the stored
+            value.
     """
 
     # Capped so the Fernet token (about 1.37x the plain length) fits the 512-char column.
@@ -391,6 +651,17 @@ class ServerSettingsEdit(
         default=None,
         max_length=256,
         description="API key for the geocoding service (write-only); omit to keep, null or empty to remove",
+    )
+    # Default factories, as below: an omitted field keeps the stored value.
+    geocoding_path: StrictStr | None = Field(
+        default_factory=lambda: None,
+        max_length=255,
+        description=f"{_GEOCODING_PATH_DESCRIPTION}. Omit to keep the stored value",
+    )
+    geocoding_api_key_header: StrictStr | None = Field(
+        default_factory=lambda: None,
+        max_length=100,
+        description=f"{_GEOCODING_API_KEY_HEADER_DESCRIPTION}. Omit to keep the stored value",
     )
     signup_sso_enabled: StrictBool = Field(
         ...,
@@ -421,6 +692,58 @@ class ServerSettingsEdit(
             "only enrol it and sign out"
         ),
     )
+    # A default factory, not a default: the published schema must not promise a value an omitted field never gets.
+    audit_retention_days: AuditRetentionDays = Field(
+        default_factory=lambda: server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS,
+        description=f"{_AUDIT_RETENTION_DAYS_DESCRIPTION}. Omit to keep the stored value",
+    )
+    audit_legal_hold: StrictBool = Field(
+        default_factory=bool, description=f"{_AUDIT_LEGAL_HOLD_DESCRIPTION}. Omit to keep the stored value"
+    )
+    event_log_retention_days: RecordRetentionDays = Field(
+        default_factory=lambda: server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        description=f"{_EVENT_LOG_RETENTION_DAYS_DESCRIPTION}. Omit to keep the stored value",
+    )
+    jobs_retention_days: RecordRetentionDays = Field(
+        default_factory=lambda: server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        description=f"{_JOBS_RETENTION_DAYS_DESCRIPTION}. Omit to keep the stored value",
+    )
+    bulk_import_folder_scan_enabled: StrictBool = Field(
+        default_factory=bool, description=f"{_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION}. Omit to keep the stored value"
+    )
+    activity_photos_webp_enabled: StrictBool = Field(
+        default_factory=bool, description=f"{_ACTIVITY_PHOTOS_WEBP_DESCRIPTION}. Omit to keep the stored value"
+    )
+    activity_detail_days: DetailDays = Field(
+        default_factory=int, description=f"{_ACTIVITY_DETAIL_DAYS_DESCRIPTION}. Omit to keep the stored value"
+    )
+    health_detail_days: DetailDays = Field(
+        default_factory=int, description=f"{_HEALTH_DETAIL_DAYS_DESCRIPTION}. Omit to keep the stored value"
+    )
+    media_quota_bytes: MediaQuotaBytes = Field(
+        default_factory=int, description=f"{_MEDIA_QUOTA_BYTES_DESCRIPTION}. Omit to keep the stored value"
+    )
+    bulk_import_allowed: StrictBool = Field(
+        default_factory=lambda: True, description=f"{_BULK_IMPORT_ALLOWED_DESCRIPTION}. Omit to keep the stored value"
+    )
+
+    @field_validator("geocoding_api_key", mode="after")
+    @classmethod
+    def validate_geocoding_api_key(cls, value: str | None) -> str | None:
+        """Refuse an API key a request header cannot carry.
+
+        Args:
+            value: The submitted key.
+
+        Returns:
+            The key, unchanged.
+
+        Raises:
+            ValueError: If the key is not printable ASCII or has space around it.
+        """
+        if value and not (value.isascii() and value.isprintable() and value == value.strip()):
+            raise ValueError("Geocoding API key must be printable ASCII with no space around it")
+        return value
 
 
 class ServerSettingsEditRequest(ServerSettingsEdit):
@@ -495,7 +818,11 @@ class ServerSettingsRead(ServerSettingsEdit):
 
 
 class ServerSettingsAdminRead(
-    ServerSettingsBase, ServerSettingsGeocoding, ServerSettingsSessionPolicy, ServerSettingsRetention
+    ServerSettingsBase,
+    ServerSettingsGeocoding,
+    ServerSettingsSessionPolicy,
+    ServerSettingsRetention,
+    ServerSettingsPrivacyDefaults,
 ):
     """Complete server settings response for admins; API keys are never returned.
 
@@ -510,9 +837,20 @@ class ServerSettingsAdminRead(
         signup_require_email_verification: Require email verification for new sign-ups.
         password_breach_check_enabled: Refuse a new password found in a known data breach.
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
+        bulk_import_folder_scan_enabled: Import the files in the users' bulk-import folders every hour.
+        activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
+        activity_detail_days: Days back the activity detail of an account without its own value is served.
+        health_detail_days: Days back the health data of an account without its own value is served.
+        media_quota_bytes: Bytes the activity media of an account without its own value may take.
+        bulk_import_allowed: Whether an account without its own value may import in bulk.
         step_up_fields: The settings whose change needs the administrator's step-up; read-only.
         logs_viewer_enabled: Whether the server log can be read through the API on this deployment; read-only.
+        admin_console_url: Admin console to link to (ADMIN_CONSOLE_URL), empty outside the distributed profile;
+            read-only.
     """
+
+    # The server always sends the privacy defaults, which only a change may omit.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     id: StrictInt = Field(..., description="Unique identifier for server settings (always 1)")
     login_photo_set: StrictBool = Field(..., description="Is login photo set (true - yes, false - no)")
@@ -550,11 +888,22 @@ class ServerSettingsAdminRead(
             "only enrol it and sign out"
         ),
     )
+    bulk_import_folder_scan_enabled: StrictBool = Field(..., description=_BULK_IMPORT_FOLDER_SCAN_DESCRIPTION)
+    activity_photos_webp_enabled: StrictBool = Field(..., description=_ACTIVITY_PHOTOS_WEBP_DESCRIPTION)
+    activity_detail_days: DetailDays = Field(..., description=_ACTIVITY_DETAIL_DAYS_DESCRIPTION)
+    health_detail_days: DetailDays = Field(..., description=_HEALTH_DETAIL_DAYS_DESCRIPTION)
+    media_quota_bytes: MediaQuotaBytes = Field(..., description=_MEDIA_QUOTA_BYTES_DESCRIPTION)
+    bulk_import_allowed: StrictBool = Field(..., description=_BULK_IMPORT_ALLOWED_DESCRIPTION)
     step_up_fields: list[StrictStr] = Field(
         ..., description="The settings whose change needs the administrator's step-up"
     )
     logs_viewer_enabled: StrictBool = Field(
         ..., description="Can the server log be read through the API (true - yes, false - no)"
+    )
+    admin_console_url: str | None = Field(
+        ...,
+        description="Admin console to link to in the settings menu; null when unset or when the profile is not "
+        "`distributed`",
     )
 
 
@@ -576,6 +925,10 @@ class ServerSettingsReadPublic(ServerSettingsBase):
         allowed_redirect_uris: Exact redirect addresses (ALLOWED_REDIRECT_URIS) that
             SSO redirects may target, so the frontend validates the same allow-list
             as the backend.
+        mail_configured: Whether a mail server is set, so the sign-in page offers a
+            password reset only when one can be sent.
+        account_portal_links: External links for the settings menu (ACCOUNT_PORTAL_LINKS);
+            empty outside the distributed profile.
     """
 
     login_photo_set: StrictBool = Field(..., description="Is login photo set (true - yes, false - no)")
@@ -586,6 +939,14 @@ class ServerSettingsReadPublic(ServerSettingsBase):
     allowed_redirect_uris: list[str] = Field(
         ...,
         description="Exact addresses SSO redirects may target",
+    )
+    mail_configured: StrictBool = Field(
+        ...,
+        description="Is a mail server set, so password reset emails can be sent (true - yes, false - no)",
+    )
+    account_portal_links: list[core_portal_links.AccountPortalLink] = Field(
+        ...,
+        description="External links to show in the settings menu, in order",
     )
 
 

@@ -3,7 +3,6 @@ import { computed, watch } from 'vue'
 import { LoaderCircle } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useUpgradeStatusQuery } from '@/features/upgrade/composables/useUpgradeInProgress'
 
@@ -13,7 +12,6 @@ const { data: status } = useUpgradeStatusQuery()
 // The message of each step the frontend knows, by the walk the server names; any other step gets the generic one.
 const STEP_MESSAGES: Partial<Record<string, string>> = {
   activity_reprocess: 'app.upgrade.steps.activityReprocess',
-  activity_merge: 'app.upgrade.steps.activityMerge',
 }
 
 // What the current step has left, once the server has reported it.
@@ -44,7 +42,8 @@ watch(
       <div
         class="mb-6 flex flex-wrap items-center justify-center gap-3 border-b border-border pb-5"
       >
-        <LocaleSwitcher />
+        <!-- The app shell puts its language control here. -->
+        <slot />
         <ThemeToggle />
       </div>
       <div role="status" aria-live="polite">
@@ -54,7 +53,7 @@ watch(
             aria-hidden="true"
           />
         </div>
-        <h1 class="mb-3 text-section-heading">{{ t('app.upgrade.title') }}</h1>
+        <h1 class="mb-3 text-card-heading">{{ t('app.upgrade.title') }}</h1>
         <p class="text-body">{{ t('app.upgrade.message') }}</p>
         <p v-if="progress" class="mt-4 text-body font-medium" data-testid="upgrade-progress">
           {{ progress }}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { Schemas } from '@/types'
@@ -35,6 +35,12 @@ const { unitLabel } = useUnitFormat()
 
 const updateTargetMutation = useUpdateWaterTargetMutation()
 
+/**
+ * The targets the form was filled from, whose version goes out as `If-Match`. A newer copy that arrives
+ * while the dialog is open does not replace it, so a save that would overwrite that change is refused as stale.
+ */
+const source = shallowRef(props.targets)
+
 /** Form shape: the numeric target is kept as a string and parsed at submit. */
 interface TargetFormValues {
   amount: string
@@ -66,7 +72,7 @@ async function submitForm(values: TargetFormValues): Promise<void> {
   }
   try {
     await updateTargetMutation.mutateAsync({
-      version: props.targets.version,
+      version: source.value.version,
       waterMl: targetToMl(values.amount),
     })
     emit('success', t('health.water.target.saveSuccess'))
@@ -98,6 +104,7 @@ const amountLabel = computed(() => `${t('health.water.target.amount')} (${amount
 /** Seeds the field from the current target each time the dialog opens. */
 function populate(): void {
   reset()
+  source.value = props.targets
   const ml = props.targets.waterMl
   if (ml === null) {
     values.amount = ''
@@ -120,8 +127,8 @@ watch(open, (isOpen) => {
     :title="t('health.water.target.title')"
     :description="t('health.water.target.description')"
     :submit-label="t('health.water.target.save')"
-    :cancel-label="t('health.water.target.cancel')"
-    :close-label="t('health.water.target.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     @submit="handleSubmit"
   >

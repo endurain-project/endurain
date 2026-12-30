@@ -6,7 +6,9 @@ import {
   dateTimeLocalToIso,
   formatHealthChartLabel,
   formatHoursMinutes,
+  formatHrv,
   formatRestingHeartRate,
+  formatSkinTemp,
   formatSkinTempDeviation,
   formatWater,
   requiredDateTimeLocalToIso,
@@ -35,6 +37,11 @@ describe('unit-bearing formatters', () => {
     expect(formatRestingHeartRate(51.6, label)).toBe('52 <bpm>')
   })
 
+  it('formatHrv keeps the decimal a source gives, if any', () => {
+    expect(formatHrv(48.54, label)).toBe('48.5 <ms>')
+    expect(formatHrv(52, label)).toBe('52 <ms>')
+  })
+
   it('formatSkinTempDeviation takes the Celsius symbol from the resolver', () => {
     expect(formatSkinTempDeviation(-1.24, 'metric', label)).toBe('-1.2 <celsius>')
   })
@@ -48,6 +55,11 @@ describe('unit-bearing formatters', () => {
   it('formatSkinTempDeviation scales a delta to Fahrenheit without the +32 offset', () => {
     expect(formatSkinTempDeviation(1, 'imperial', label)).toBe('+1.8 <fahrenheit>')
     expect(formatSkinTempDeviation(-0.5, 'imperial', label)).toBe('-0.9 <fahrenheit>')
+  })
+
+  it('formatSkinTemp converts a temperature with the +32 offset and without a sign', () => {
+    expect(formatSkinTemp(34.24, 'metric', label)).toBe('34.2 <celsius>')
+    expect(formatSkinTemp(34.24, 'imperial', label)).toBe('93.6 <fahrenheit>')
   })
 
   it('formatWeight picks kg or lb by unit system', () => {
@@ -122,15 +134,22 @@ describe('localDayOf', () => {
 })
 
 describe('formatHealthChartLabel', () => {
-  it('labels a monthly bucket with its month and year', () => {
-    expect(formatHealthChartLabel('2026-06-01', 'month', 'en')).toBe('Jun 2026')
+  const formatDate = (date: string, timeZone: string) => `${date} in ${timeZone}`
+
+  it('labels a monthly bucket with its month and year in the language', () => {
+    expect(formatHealthChartLabel('2026-06-01', 'month', 'en', formatDate)).toBe('Jun 2026')
   })
 
-  it.each(['day', 'week'] as const)('labels a %s bucket with its first day', (bucket) => {
-    expect(formatHealthChartLabel('2026-06-22', bucket, 'en')).toBe('Jun 22, 2026')
-  })
+  it.each(['day', 'week'] as const)(
+    'labels a %s bucket with its first day in the format of the user',
+    (bucket) => {
+      expect(formatHealthChartLabel('2026-06-22', bucket, 'en', formatDate)).toBe(
+        '2026-06-22 in UTC',
+      )
+    },
+  )
 
   it('returns an empty string for an unparseable date', () => {
-    expect(formatHealthChartLabel('nonsense', 'month', 'en')).toBe('')
+    expect(formatHealthChartLabel('nonsense', 'month', 'en', formatDate)).toBe('')
   })
 })

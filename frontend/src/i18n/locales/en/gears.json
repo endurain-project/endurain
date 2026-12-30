@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurf board",
     "waterSportsBoard": "Water sports board",
+    "treadmill": "Treadmill",
+    "bikeTrainer": "Bike trainer",
     "unknown": "Gear"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Nickname must be 250 characters or fewer",
     "nicknameTaken": "You already have gear with that nickname",
     "componentsOutsideType": "Remove the components that don't fit the new gear type first.",
+    "gearTypeInUse": "Activities or default gear using this gear don't take the new gear type, or already have gear of that type.",
     "gearType": "Type",
     "brand": "Brand",
     "brandTooLong": "Brand must be 250 characters or fewer",
@@ -47,8 +50,6 @@
     "totalCost": "Total cost",
     "create": "Add gear",
     "save": "Save changes",
-    "cancel": "Cancel",
-    "close": "Close",
     "createSuccess": "Gear added",
     "updateSuccess": "Gear updated",
     "saveError": "Couldn't save the gear. Please try again."
@@ -59,8 +60,6 @@
     "activities": "{count} activity uses this gear; it will be kept and unassigned. | {count} activities use this gear; they will be kept and unassigned.",
     "components": "Its {count} component will be deleted. | Its {count} components will be deleted.",
     "confirm": "Delete",
-    "cancel": "Cancel",
-    "close": "Close",
     "success": "Gear deleted",
     "deleting": "Deleting…",
     "inProgress": "This gear is already being deleted.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Couldn't load gear",
-    "description": "Something went wrong while loading your gear.",
-    "retry": "Try again"
+    "description": "Something went wrong while loading your gear."
   },
   "empty": {
     "title": "No gear yet",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "The retired date must be after the purchase date.",
       "create": "Add component",
       "save": "Save changes",
-      "cancel": "Cancel",
-      "close": "Close",
       "createSuccess": "Component added",
       "updateSuccess": "Component updated",
       "saveError": "Couldn't save the component. Please try again."
@@ -133,8 +129,6 @@
       "title": "Delete component",
       "body": "Are you sure you want to delete \"{name}\"? This can't be undone.",
       "confirm": "Delete",
-      "cancel": "Cancel",
-      "close": "Close",
       "success": "Component deleted",
       "error": "Couldn't delete the component. Please try again."
     },

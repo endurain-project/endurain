@@ -1,0 +1,18 @@
+{
+  "title": "Calendari",
+  "subtitle": "Les teves activitats, entrenament i salut, dia a dia",
+  "today": "Avui",
+  "week": "Setmana",
+  "shown": "Es mostra a cada dia ({count} de {max})",
+  "metric": "Es mostra a cada dia",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} més",
+  "noActivities": "Cap activitat en aquest dia",
+  "locked": "No disponible per a aquest dia",
+  "average": "{metric} (mitj.)",
+  "metricsError": "No s'ha pogut carregar: {metrics}",
+  "error": {
+    "title": "No s'ha pogut carregar el calendari",
+    "description": "Alguna cosa ha anat malament en carregar les teves activitats. Pots tornar-ho a provar."
+  }
+}

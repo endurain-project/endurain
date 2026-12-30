@@ -2,6 +2,7 @@
 
 import uuid
 import warnings
+import zlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import IO
@@ -26,6 +27,9 @@ _DEFAULT_LAP_DISTANCE_KM = 1.0
 
 #: How many distinct warning messages a parse reports; a hostile file can raise one for every few bytes it holds.
 MAX_REPORTED_WARNINGS = 20
+
+#: How much of the start of a file :func:`is_fit_without_activity` needs.
+FILE_HEAD_BYTES = 1024
 
 type _Encoder = Callable[[activity_file_import_recording.Recording, IO[bytes]], None]
 
@@ -94,6 +98,30 @@ def parse_reporting_warnings(
         parsed = parser(path, user_id, activity_name, default_timezone, lap_distance_km)
     messages = tuple(dict.fromkeys(str(warning.message) for warning in raised))
     return ParseReport(parsed, messages[:MAX_REPORTED_WARNINGS], len(messages))
+
+
+def is_fit_without_activity(file_name: str, head: bytes) -> bool:
+    """Say whether a file is a FIT file of another kind than an activity, from its first bytes.
+
+    A watch also writes FIT files of its daily monitoring, sleep, courses and more. Only a file that says it is one of
+    those counts: one that is damaged, or does not say what it is, is left for the parser to judge.
+
+    Args:
+        file_name: The file's name; ``.fit``, or ``.fit.gz`` for a compressed one.
+        head: The first :data:`FILE_HEAD_BYTES` of the file, or all of a shorter one.
+
+    Returns:
+        True when the file says it holds something else than an activity.
+    """
+    name = file_name.lower()
+    if name.endswith(".fit.gz"):
+        try:
+            head = zlib.decompressobj(wbits=zlib.MAX_WBITS | 16).decompress(head, FILE_HEAD_BYTES)
+        except zlib.error:
+            return False
+    elif not name.endswith(".fit"):
+        return False
+    return activity_file_import_fit_decoder.read_file_type(head) not in (None, "activity")
 
 
 def auto_lap_distance_km(imperial: bool) -> float:

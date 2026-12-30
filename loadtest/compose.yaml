@@ -41,7 +41,7 @@ volumes:
 
 services:
   postgres:
-    image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+    image: postgres:18@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
     env_file: [.env.loadtest, .env.secrets]
     command:
       - postgres
@@ -71,7 +71,7 @@ services:
   # Every connection of the application to PostgreSQL goes through here, so the fault scenarios can drop them and add
   # latency (faults.py, through the API on 127.0.0.1:18474). With no toxic it only relays.
   toxiproxy:
-    image: ghcr.io/shopify/toxiproxy:2.12.0@sha256:9378ed52a28bc50edc1350f936f518f31fa95f0d15917d6eb40b8e376d1a214e
+    image: ghcr.io/shopify/toxiproxy:2.13.0@sha256:5d3dae09bc185dcc5ff6cf43abf6062a4a720aff0c4306a471e773acdcd107aa
     command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
     volumes:
       - ./toxiproxy.json:/config/toxiproxy.json:ro
@@ -81,7 +81,7 @@ services:
       postgres: {condition: service_healthy}
 
   redis:
-    image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+    image: redis:8@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -93,7 +93,7 @@ services:
   # starts. CI's s3mock is not used here: it rewrites a bucket's whole key index on every write, so after 2 hours (about
   # 20,000 objects) a 100 KB PUT took 74 ms against 3 ms into an empty bucket, and the run measured the mock.
   s3:
-    image: versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
+    image: versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
     entrypoint: ["sh", "-c", "mkdir -p /data/endurain-loadtest && exec versitygw --port :9090 posix /data"]
     environment:
       ROOT_ACCESS_KEY: ${AWS_ACCESS_KEY_ID:?set in .env.loadtest}
@@ -128,6 +128,8 @@ services:
       dockerfile: docker/Dockerfile
       args:
         PYTHON_EXTRAS: distributed
+    # Longer than the 10 seconds a stopped replica of the distributed profile keeps serving.
+    stop_grace_period: 30s
 
   # The work a user waits on (uploads, syncs, emails, notifications); scaled by run.sh.
   worker:
@@ -135,8 +137,6 @@ services:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: default
-    healthcheck:
-      disable: true
 
   # Imports, exports and deletions, so they never hold up the default queue.
   worker-background:
@@ -144,8 +144,6 @@ services:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: background
-    healthcheck:
-      disable: true
 
   # Thumbnails and geocoding, at the pace of the servers they call, so they never hold up the queues above.
   worker-enrichment:
@@ -153,11 +151,9 @@ services:
     environment:
       APP_ROLE: worker
       JOBS_QUEUES: enrichment
-    healthcheck:
-      disable: true
 
   proxy:
-    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     ports:

@@ -5,9 +5,11 @@ dependencies, summaries, the file-import parsers) can import without pulling in
 the ingestion/parsing machinery.
 """
 
+from datetime import timedelta
 from enum import StrEnum
 from typing import Literal, get_args
 
+import modules.gears.gear.schema as gears_schema
 from core.stored_enum import StoredStrEnum
 
 
@@ -89,6 +91,11 @@ class ActivityType(StoredStrEnum):
     HIIT = ("hiit", 46, "HIIT")
     JUMP_ROPE = ("jump_rope", 47, "Jump rope")
     MULTISPORT = ("multisport", 48, "Multisport")
+    ROCK_CLIMBING = ("rock_climbing", 49, "Rock climbing")
+    INDOOR_CLIMBING = ("indoor_climbing", 50, "Indoor climbing")
+    BOULDERING = ("bouldering", 51, "Bouldering")
+    MOUNTAINEERING = ("mountaineering", 52, "Mountaineering")
+    KITESURF = ("kitesurf", 53, "Kitesurf")
 
 
 class CaloriesMethod(StoredStrEnum):
@@ -98,7 +105,7 @@ class CaloriesMethod(StoredStrEnum):
     method of their sum.
 
     Attributes:
-        RECORDED: The file or the provider the activity came from.
+        RECORDED: The file, the provider or the athlete the activity came from.
         POWER: Estimated from the average power and the active time.
         HEART_RATE: Estimated from the average heart rate and the owner's weight, age and sex.
         MET: Estimated from the activity type's metabolic equivalent, the owner's weight and the active time.
@@ -108,6 +115,56 @@ class CaloriesMethod(StoredStrEnum):
     POWER = ("power", 2)
     HEART_RATE = ("heart_rate", 3)
     MET = ("met", 4)
+
+
+class HeartRateSource(StoredStrEnum):
+    """The heart-rate sensors an activity file says were in use; ``stored`` is the integer the database keeps.
+
+    It tells which sensors were connected, not which one each heartbeat was read from.
+
+    Attributes:
+        EXTERNAL: A sensor paired with the recording device.
+        WRIST: The recording device's own optical sensor alone.
+        MIXED: An external sensor for part of the file and the device's own sensor alone for another part.
+    """
+
+    EXTERNAL = ("external", 1)
+    WRIST = ("wrist", 2)
+    MIXED = ("mixed", 3)
+
+
+class PoolLengthUnit(StoredStrEnum):
+    """The unit a pool is measured in, as its owner set it on the device; ``stored`` is the integer the database keeps.
+
+    Attributes:
+        METRES: A pool of whole metres, such as 25 m.
+        YARDS: A pool of whole yards, such as 25 yd (22.86 m).
+    """
+
+    METRES = ("metres", 1)
+    YARDS = ("yards", 2)
+
+
+class SwimStroke(StoredStrEnum):
+    """The stroke of a pool length or of a whole swim; ``stored`` is the FIT ``swim_stroke`` code.
+
+    Attributes:
+        FREESTYLE: Freestyle.
+        BACKSTROKE: Backstroke.
+        BREASTSTROKE: Breaststroke.
+        BUTTERFLY: Butterfly.
+        DRILL: A drill, which a device times without counting strokes.
+        MIXED: More than one stroke.
+        IM: Individual medley.
+    """
+
+    FREESTYLE = ("freestyle", 0)
+    BACKSTROKE = ("backstroke", 1)
+    BREASTSTROKE = ("breaststroke", 2)
+    BUTTERFLY = ("butterfly", 3)
+    DRILL = ("drill", 4)
+    MIXED = ("mixed", 5)
+    IM = ("im", 6)
 
 
 #: The ``hide_*`` flag of the metric each estimate is worked out from. The estimate gives the metric back, so it is
@@ -128,26 +185,32 @@ DEFAULT_ACTIVITY_NAME = "Workout"
 #: when nothing identifies where its recording came from (an activity restored from an archive with no ids and no
 #: file, one stored before sources existed with neither, an import with nothing to identify it): it has no identity,
 #: so it never matches a re-import, and it is not Strava's, so the activity is never taken for live Strava data.
+#: ``manual`` is an activity the athlete entered by hand, with no recording: it has no identity either, and a recording
+#: of the same effort replaces its numbers.
 SOURCE_KIND_FILE = "file"
 SOURCE_KIND_GARMIN = "garmin"
 SOURCE_KIND_STRAVA = "strava"
 SOURCE_KIND_UNKNOWN = "unknown"
+SOURCE_KIND_MANUAL = "manual"
 #: Every kind, as a schema field accepts it.
-SourceKind = Literal["file", "garmin", "strava", "unknown"]
+SourceKind = Literal["file", "garmin", "strava", "unknown", "manual"]
 SOURCE_KINDS: tuple[str, ...] = get_args(SourceKind)
+#: The kinds that carry neither an external id nor a file hash, so no identity matches a re-import.
+IDENTITYLESS_SOURCE_KINDS: frozenset[str] = frozenset({SOURCE_KIND_UNKNOWN, SOURCE_KIND_MANUAL})
 
-#: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava sync
-#: or a Garmin Connect sync. A channel says how the source arrived; the kind above says what identifies it, and a
-#: kind can arrive by several channels (a file by upload or by bulk import). A Garmin or Strava source whose arrival
-#: was not recorded is taken to have come through that provider's sync (:data:`SYNC_CHANNEL_BY_KIND`); any other is
-#: ``None`` when it is not known: an activity restored from an archive that does not record it, or one stored before
-#: channels were recorded.
+#: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava
+#: sync, a Garmin Connect sync or a manual entry. A channel says how the source arrived; the kind above says what
+#: identifies it, and a kind can arrive by several channels (a file by upload or by bulk import). A Garmin or Strava
+#: source whose arrival was not recorded is taken to have come through that provider's sync
+#: (:data:`SYNC_CHANNEL_BY_KIND`); any other is ``None`` when it is not known: an activity restored from an archive that
+#: does not record it, or one stored before channels were recorded.
 SOURCE_CHANNEL_UPLOAD = "upload"
 SOURCE_CHANNEL_BULK_IMPORT = "bulk_import"
 SOURCE_CHANNEL_STRAVA_SYNC = "strava_sync"
 SOURCE_CHANNEL_GARMIN_SYNC = "garmin_sync"
+SOURCE_CHANNEL_MANUAL = "manual"
 #: Every channel, as a schema field accepts it.
-SourceChannel = Literal["upload", "bulk_import", "strava_sync", "garmin_sync"]
+SourceChannel = Literal["upload", "bulk_import", "strava_sync", "garmin_sync", "manual"]
 SOURCE_CHANNELS: tuple[str, ...] = get_args(SourceChannel)
 
 #: The channel of a provider's source whose arrival was not recorded: its provider's sync.
@@ -157,12 +220,29 @@ SYNC_CHANNEL_BY_KIND: dict[str, str] = {
 }
 
 #: How much a source's data is trusted: a device file (a FIT upload, the Garmin sync) over a generic file (TCX, GPX)
-#: over the Strava API's streams. A source with a higher precedence is the better record of the same effort. An unknown
-#: source ranks with a device file, so an activity of unknown origin is never replaced.
+#: over the Strava API's streams over a manual entry. A source with a higher precedence is the better record of the same
+#: effort: a manual entry is replaced by any recording that can recompute it. An unknown source ranks with a device
+#: file, so an activity of unknown origin is never replaced.
 SOURCE_PRECEDENCE_DEVICE_FILE = 2
 SOURCE_PRECEDENCE_GENERIC_FILE = 1
 SOURCE_PRECEDENCE_API = 0
+SOURCE_PRECEDENCE_MANUAL = -1
 SOURCE_PRECEDENCE_UNKNOWN = SOURCE_PRECEDENCE_DEVICE_FILE
+
+#: How long before a recording starts an activity may start and still be the same effort: it must be a recording that
+#: runs into this one, and a day's activity is never longer than this. It is also the longest an activity a client
+#: enters by hand may last.
+EFFORT_LOOKBACK = timedelta(days=7)
+
+#: The most characters an activity's description and private notes hold.
+MAX_TEXT_LENGTH = 2500
+
+#: The largest whole number an activity's integer columns (distance, elevation gain, calories) hold.
+MAX_WHOLE = 2**31 - 1
+
+#: The bound, exclusive, of what an activity's DECIMAL(20, 10) columns (elapsed and timer time, speed, pace) hold: ten
+#: digits before the point.
+DECIMAL_CEILING = 10**10
 
 
 def file_source_precedence(extension: str) -> int:
@@ -193,6 +273,83 @@ ACTIVITY_NAME_TO_ID = {name.lower(): activity_type_id for activity_type_id, name
 #: the question the parsers ask, so every consumer shares one answer.
 VIRTUAL_ACTIVITY_TYPES = frozenset({3, 7})
 
+_GEAR = gears_schema.GearType
+
+#: The gear types an activity of each type may use, at most one gear of each. A type absent here takes no gear; a
+#: multisport activity's gear is its legs'.
+GEAR_TYPES_BY_ACTIVITY_TYPE: dict[ActivityType, frozenset[gears_schema.GearType]] = {
+    **dict.fromkeys(
+        (
+            ActivityType.RUN,
+            ActivityType.TRAIL_RUN,
+            ActivityType.TRACK_RUN,
+            ActivityType.WALK,
+            ActivityType.HIKE,
+            ActivityType.MOUNTAINEERING,
+            ActivityType.SNOW_SHOEING,
+        ),
+        frozenset({_GEAR.SHOES}),
+    ),
+    **dict.fromkeys(
+        (ActivityType.VIRTUAL_RUN, ActivityType.TREADMILL_RUN, ActivityType.INDOOR_WALK),
+        frozenset({_GEAR.SHOES, _GEAR.TREADMILL}),
+    ),
+    **dict.fromkeys(
+        (
+            ActivityType.RIDE,
+            ActivityType.GRAVEL_RIDE,
+            ActivityType.MTB_RIDE,
+            ActivityType.COMMUTING_RIDE,
+            ActivityType.MIXED_SURFACE_RIDE,
+            ActivityType.EBIKE_RIDE,
+            ActivityType.EBIKE_MOUNTAIN_RIDE,
+        ),
+        frozenset({_GEAR.BIKE}),
+    ),
+    **dict.fromkeys((ActivityType.VIRTUAL_RIDE, ActivityType.INDOOR_RIDE), frozenset({_GEAR.BIKE, _GEAR.BIKE_TRAINER})),
+    **dict.fromkeys((ActivityType.LAP_SWIMMING, ActivityType.OPEN_WATER_SWIMMING), frozenset({_GEAR.WETSUIT})),
+    **dict.fromkeys(
+        (
+            ActivityType.TENNIS,
+            ActivityType.TABLE_TENNIS,
+            ActivityType.BADMINTON,
+            ActivityType.SQUASH,
+            ActivityType.RACQUETBALL,
+            ActivityType.PICKLEBALL,
+            ActivityType.PADEL,
+        ),
+        frozenset({_GEAR.RACQUET}),
+    ),
+    **dict.fromkeys((ActivityType.ALPINE_SKI, ActivityType.NORDIC_SKI), frozenset({_GEAR.SKI})),
+    ActivityType.SNOWBOARD: frozenset({_GEAR.SNOWBOARD}),
+    ActivityType.WINDSURF: frozenset({_GEAR.WINDSURF}),
+    **dict.fromkeys(
+        (ActivityType.STAND_UP_PADDLING, ActivityType.SURF, ActivityType.KITESURF),
+        frozenset({_GEAR.WATER_SPORTS_BOARD}),
+    ),
+}
+
+
+def activity_types_taking_gear_type(gear_type: gears_schema.GearType) -> frozenset[ActivityType]:
+    """Return the activity types that may use a gear type.
+
+    Args:
+        gear_type: The gear type.
+
+    Returns:
+        The activity types whose gear types include it.
+    """
+    return frozenset(
+        activity_type for activity_type, gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.items() if gear_type in gear_types
+    )
+
+
+#: How many of the latest likers an activity's social summary names.
+MAX_RECENT_LIKERS = 3
+
+#: The most gear one activity can carry: one of each gear type its type may use.
+MAX_GEARS_PER_ACTIVITY = max(len(gear_types) for gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.values())
+
 #: The sport each activity type belongs to. The activities module owns the
 #: activity-type vocabulary, so it owns the grouping over it too: a consumer that
 #: needs "which types count as running?" asks here instead of keeping its own
@@ -208,7 +365,7 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "bike": (4, 5, 6, 7, 27, 28, 29, 35, 36),
     "swim": (8, 9),
     "walk": (11, 31),
-    "hike": (12,),
+    "hike": (12, 52),
     "rowing": (13,),
     "snow_ski": (15, 16),
     "snowboard": (17,),
@@ -219,6 +376,8 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "sailing": (43,),
     "snow_shoeing": (44,),
     "inline_skating": (45,),
+    "climbing": (49, 50, 51),
+    "kitesurf": (53,),
 }
 
 #: ``ACTIVITY_TYPES_BY_SPORT`` reversed: the sport of each activity type that has one,
@@ -271,6 +430,39 @@ def is_step_cadence_type(activity_type_id: int | None) -> bool:
     return activity_type_id in STEP_CADENCE_TYPE_IDS
 
 
+class RecordType(StoredStrEnum):
+    """A record; ``stored`` is its place in the catalogue, stable once released and never reused.
+
+    The numbers leave room to add records to a sport.
+    """
+
+    RUN_400M = ("run_400m", 1)
+    RUN_1K = ("run_1k", 2)
+    RUN_1MILE = ("run_1mile", 3)
+    RUN_5K = ("run_5k", 4)
+    RUN_10K = ("run_10k", 5)
+    RUN_15K = ("run_15k", 6)
+    RUN_10MILE = ("run_10mile", 7)
+    RUN_HALF_MARATHON = ("run_half_marathon", 8)
+    RUN_30K = ("run_30k", 9)
+    RUN_MARATHON = ("run_marathon", 10)
+    RUN_50K = ("run_50k", 11)
+    RUN_LONGEST = ("run_longest", 12)
+    BIKE_10K = ("bike_10k", 20)
+    BIKE_20K = ("bike_20k", 21)
+    BIKE_40K = ("bike_40k", 22)
+    BIKE_100K = ("bike_100k", 23)
+    BIKE_LONGEST = ("bike_longest", 24)
+    BIKE_MOST_ELEVATION = ("bike_most_elevation", 25)
+    BIKE_POWER_5S = ("bike_power_5s", 26)
+    BIKE_POWER_1MIN = ("bike_power_1min", 27)
+    BIKE_POWER_5MIN = ("bike_power_5min", 28)
+    BIKE_POWER_20MIN = ("bike_power_20min", 29)
+    BIKE_POWER_60MIN = ("bike_power_60min", 30)
+    SWIM_POOL_LONGEST = ("swim_pool_longest", 40)
+    SWIM_OPEN_WATER_LONGEST = ("swim_open_water_longest", 41)
+
+
 class FeedScope(StrEnum):
     """Whose activities the cursor feed lists.
 
@@ -281,6 +473,18 @@ class FeedScope(StrEnum):
 
     FOLLOWING = "following"
     MINE = "mine"
+
+
+class HeatmapScope(StrEnum):
+    """Whose activities a heatmap adds up.
+
+    Attributes:
+        MINE: The caller's own activities.
+        VISIBLE: The caller's own activities and every other user's whose map the caller may see.
+    """
+
+    MINE = "mine"
+    VISIBLE = "visible"
 
 
 class StatsPeriod(StrEnum):
@@ -311,6 +515,14 @@ class SummaryPeriod(StrEnum):
     LIFETIME = "lifetime"
 
 
+#: The ``ActivityEdit`` fields that state what was measured. A recording owns them, so only an activity the athlete
+#: entered by hand, whose every source is manual, accepts them.
+MANUAL_MEASURED_FIELDS = frozenset({"distance", "start_time", "duration_seconds", "elevation_gain", "calories"})
+
+#: The athlete's own ratings of a session. A file only fills them (a reprocess keeps the stored value), and only the
+#: owner sees them.
+ATHLETE_RATING_FIELDS = ("workout_rpe", "workout_feeling")
+
 #: The activity fields that decide who may see an activity or a part of it. A multisport activity owns them for
 #: its legs.
 PRIVACY_FIELDS = frozenset(
@@ -330,12 +542,9 @@ PRIVACY_FIELDS = frozenset(
         "hide_laps",
         "hide_workout_sets_steps",
         "hide_gear",
+        "hide_photos",
     }
 )
-
-#: The owner-filled activity fields a merge of two activities of one effort carries to the activity it keeps when
-#: that one has none; two different values are a conflict, and the pair is not merged.
-MERGE_CARRIED_FIELDS = ("description", "private_notes", "gear_id")
 
 #: The activity columns a file analysis computes, which a reprocess rewrites; the start point is derived from the
 #: samples. Everything else is the owner's (``ActivityEdit``), a provider's (ids), geocoding's (city, town, country) or
@@ -358,15 +567,21 @@ DERIVED_FIELDS = (
     "max_hr",
     "average_cad",
     "max_cad",
-    "workout_feeling",
-    "workout_rpe",
     "calories",
     "tracker_manufacturer",
     "tracker_model",
+    "heart_rate_source",
     "total_cycles",
+    "pool_length",
+    "pool_length_unit",
+    "length_count",
+    "swim_stroke",
     "start_latitude",
     "start_longitude",
 )
+
+#: The derived columns that sum up the pool lengths of a lap swim.
+POOL_SWIM_FIELDS = ("pool_length", "pool_length_unit", "length_count", "swim_stroke")
 
 #: The earliest year a yearly summary may be requested for.
 MIN_SUMMARY_YEAR = 1900
@@ -433,6 +648,7 @@ ACTIVITY_NAME_TO_ID.update(
     {
         "running": 1,
         "trail running": 2,
+        "trail_running": 2,
         "trailrun": 2,
         "trail": 2,
         "virtualrun": 3,
@@ -440,10 +656,13 @@ ACTIVITY_NAME_TO_ID.update(
         "cycling": 4,
         "biking": 4,
         "road": 4,
+        "road_biking": 4,
+        "cyclocross": 4,
         "gravelride": 5,
         "gravel_cycling": 5,
         "mountainbikeride": 6,
         "mountain": 6,
+        "mountain_biking": 6,
         "virtualride": 7,
         "virtual_ride": 7,
         "swim": 8,
@@ -453,6 +672,7 @@ ACTIVITY_NAME_TO_ID.update(
         "open_water": 9,
         "walk": 11,
         "walking": 11,
+        "casual_walking": 11,
         "hike": 12,
         "hiking": 12,
         "rowing": 13,
@@ -462,13 +682,18 @@ ACTIVITY_NAME_TO_ID.update(
         "resort_skiing": 15,
         "alpine_skiing": 15,
         "nordicski": 16,
+        "cross_country_skiing": 16,
+        "skate_skiing": 16,
         "snowboard": 17,
+        "snowboarding": 17,
         "transition": 18,
+        "transition_v2": 18,
         "strength_training": 19,
         "weighttraining": 19,
         "crossfit": 20,
         "tennis": 21,
         "tabletennis": 22,
+        "table_tennis": 22,
         "badminton": 23,
         "squash": 24,
         "racquetball": 25,
@@ -488,6 +713,7 @@ ACTIVITY_NAME_TO_ID.update(
         "track": 34,
         "ebikeride": 35,
         "e_bike": 35,
+        "e_biking": 35,
         "ebike": 35,
         "e_bike_ride": 35,
         "e_bike_fitness": 35,
@@ -497,13 +723,16 @@ ACTIVITY_NAME_TO_ID.update(
         "e_bike_mountain_ride": 36,
         "ebikemountainride": 36,
         "iceskate": 37,
+        "ice_skating": 37,
         "soccer": 38,
         "padel": 39,
         "padelball": 39,
         "paddelball": 39,
         "treadmill": 40,
+        "treadmill_running": 40,
         "indoor_running": 40,
         "cardio_training": 41,
+        "indoor_cardio": 41,
         "kayaking": 42,
         "sailing": 43,
         "sail": 43,
@@ -516,6 +745,13 @@ ACTIVITY_NAME_TO_ID.update(
         "highintensityintervaltraining": 46,
         "jump_rope": 47,
         "jumprope": 47,
+        "multi_sport": 48,
+        "rock_climbing": 49,
+        "rockclimbing": 49,
+        "rockclimb": 49,
+        "indoor_climbing": 50,
+        "kitesurfing": 53,
+        "kiteboarding": 53,
     }
 )
 

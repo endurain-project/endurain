@@ -1,4 +1,4 @@
-"""Like and comment notifications follow the activity that absorbs the one they name, in a regroup or a merge."""
+"""Like and comment notifications follow the activity that absorbs the one they name in a regroup."""
 
 from datetime import timedelta
 
@@ -12,7 +12,6 @@ import modules.notifications.models as notifications_models
 from tests._factories.activities import DEFAULT_START, make_activity_at, make_parsed_activity
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
-from tests.activities.activity_social.test_merged_activities import _merge, _stage_pair
 
 _LIKE = notifications_constants.NotificationType.ACTIVITY_LIKE
 _COMMENT = notifications_constants.NotificationType.ACTIVITY_COMMENT
@@ -60,18 +59,13 @@ def _absorb_by_regroup(db, owner):
     return [leg.id for leg in legs], lambda: _regroup(db, owner, legs).id
 
 
-def _absorb_by_merge(db, owner):
-    kept, merged = _stage_pair(db, owner.id)
-    return [merged.id, kept.id], lambda: (_merge(owner.id)(db), kept.id)[1]
-
-
-@pytest.fixture(params=[_absorb_by_regroup, _absorb_by_merge], ids=["regroup", "merge"])
-def absorption(request, db, owner):
+@pytest.fixture
+def absorption(db, owner):
     """The two activities that end up as one, the first of them absorbed, and the function that does it.
 
     The function returns the surviving activity's id.
     """
-    return request.param(db, owner)
+    return _absorb_by_regroup(db, owner)
 
 
 class TestNotificationsOfAbsorbedActivities:

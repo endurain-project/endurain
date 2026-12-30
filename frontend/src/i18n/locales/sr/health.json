@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Unesite vrednost veću od 0 ili ostavite prazno da biste uklonili cilj.",
   "chartError": "Grafikon za ovaj period nije mogao da se učita.",
+  "detailDays": "Zdravstveni podaci su dostupni za poslednji {count} dan | Zdravstveni podaci su dostupni za poslednja {count} dana | Zdravstveni podaci su dostupni za poslednjih {count} dana",
+  "emptyDetailDays": "Nema unosa za poslednji {count} dan | Nema unosa za poslednja {count} dana | Nema unosa za poslednjih {count} dana",
+  "interval": {
+    "label": "Vremenski opseg",
+    "last_7_days": "Poslednjih 7 dana",
+    "last_30_days": "Poslednjih 30 dana",
+    "last_90_days": "Poslednjih 90 dana",
+    "last_year": "Poslednja godina",
+    "all_time": "Sve vreme"
+  },
   "nav": {
     "label": "Zdravstveni odeljci",
-    "soon": "Uskoro",
     "dashboard": "Kontrolna tabla",
     "sleep": "San",
     "rhr": "Puls u mirovanju",
+    "hrv": "Varijabilnost pulsa",
     "steps": "Koraci",
     "weight": "Težina",
     "fasting": "Post",
     "water": "Unos vode",
-    "poop": "Pražnjenje creva"
+    "poop": "Pražnjenje creva",
+    "sources": "Izvori"
   },
   "dashboard": {
     "title": "Kontrolna tabla",
     "subtitle": "Vaše dnevno blagostanje na prvi pogled",
+    "groups": {
+      "recovery": "Oporavak",
+      "body": "Telo",
+      "daily": "Dnevne navike"
+    },
     "sleep": "San",
     "restingHeartRate": "Puls u mirovanju",
+    "overnightHrv": "Noćni HRV",
     "avgSkinTemperatureDeviation": "Odst. temp. kože",
     "weight": "Težina",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Nisko",
     "hrvPoor": "Loše",
     "labelNoData": "Nema podataka",
+    "measured": "Izmereno {when}",
     "errorTitle": "Nije moguće učitati vaše zdravstvene podatke",
-    "errorDescription": "Nešto je pošlo naopako prilikom učitavanja dnevne zdravstvene statistike. Pokušajte ponovo.",
-    "retry": "Pokušaj ponovo"
+    "errorDescription": "Nešto je pošlo naopako prilikom učitavanja dnevne zdravstvene statistike. Pokušajte ponovo."
   },
   "weight": {
     "title": "Težina",
     "subtitle": "Pratite svoju težinu i telesni sastav tokom vremena",
     "logButton": "Zabeleži težinu",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "toggleDetails": "Uključi/isključi detalje telesnog sastava",
     "chartTitle": "Trend težine",
     "chartWeightSeries": "Težina",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski opseg",
-      "last_7_days": "Poslednjih 7 dana",
-      "last_30_days": "Poslednjih 30 dana",
-      "last_90_days": "Poslednjih 90 dana",
-      "last_year": "Poslednja godina",
-      "all_time": "Sve vreme"
-    },
     "actions": {
       "edit": "Izmeni unos",
       "delete": "Obriši unos"
@@ -101,8 +109,6 @@
       "muscleMass": "Mišićna masa",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Težina je zabeležena.",
       "updateSuccess": "Unos težine je ažuriran.",
       "saveError": "Nije moguće sačuvati unos težine. Pokušajte ponovo."
@@ -113,8 +119,6 @@
       "weight": "Ciljna težina",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj težine je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj težine. Pokušajte ponovo."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju težine",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa težine. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa težine. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos težine",
       "body": "Ovaj unos težine biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos težine je obrisan.",
       "error": "Nije moguće obrisati unos težine. Pokušajte ponovo."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Pratite svoj dnevni broj koraka tokom vremena",
     "logButton": "Zabeleži korake",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend koraka",
     "chartStepsSeries": "Koraci",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski opseg",
-      "last_7_days": "Poslednjih 7 dana",
-      "last_30_days": "Poslednjih 30 dana",
-      "last_90_days": "Poslednjih 90 dana",
-      "last_year": "Poslednja godina",
-      "all_time": "Sve vreme"
-    },
     "actions": {
       "edit": "Izmeni unos",
       "delete": "Obriši unos"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Unesite broj koraka veći od nule.",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Koraci su zabeleženi.",
       "updateSuccess": "Unos koraka je ažuriran.",
       "saveError": "Nije moguće sačuvati unos koraka. Pokušajte ponovo."
@@ -181,8 +171,6 @@
       "steps": "Ciljni dnevni koraci",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj koraka je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj koraka. Pokušajte ponovo."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju koraka",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa koraka. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa koraka. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos koraka",
       "body": "Ovaj unos koraka biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos koraka je obrisan.",
       "error": "Nije moguće obrisati unos koraka. Pokušajte ponovo."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Puls u mirovanju",
     "subtitle": "Pratite svoj puls u mirovanju tokom vremena",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend pulsa u mirovanju",
     "chartSeries": "Puls u mirovanju",
-    "interval": {
-      "label": "Vremenski opseg",
-      "last_7_days": "Poslednjih 7 dana",
-      "last_30_days": "Poslednjih 30 dana",
-      "last_90_days": "Poslednjih 90 dana",
-      "last_year": "Poslednja godina",
-      "all_time": "Sve vreme"
-    },
     "empty": {
       "title": "Još nema podataka o pulsu u mirovanju",
       "description": "Puls u mirovanju se beleži uz vaš san. Sinhronizujte uređaj koji ga prati da biste ovde videli svoj trend."
     },
     "error": {
       "title": "Nije moguće učitati istoriju pulsa u mirovanju",
-      "description": "Nešto je pošlo naopako prilikom učitavanja podataka o pulsu u mirovanju. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja podataka o pulsu u mirovanju. Pokušajte ponovo."
+    }
+  },
+  "hrv": {
+    "title": "Varijabilnost pulsa",
+    "subtitle": "Pratite svoju prosečnu noćnu varijabilnost pulsa (HRV) tokom vremena",
+    "chartTitle": "Trend HRV-a",
+    "chartSeries": "Noćni HRV",
+    "empty": {
+      "title": "Još nema podataka o HRV-u",
+      "description": "HRV se beleži uz vaš san. Sinhronizujte uređaj koji ga prati da biste ovde videli svoj trend."
+    },
+    "error": {
+      "title": "Nije moguće učitati istoriju HRV-a",
+      "description": "Nešto je pošlo naopako prilikom učitavanja podataka o HRV-u. Pokušajte ponovo."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Pratite trajanje i kvalitet sna tokom vremena",
     "logButton": "Zabeleži san",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "toggleDetails": "Uključi/isključi detalje sna",
     "chartTitle": "Trend sna",
     "chartSleepSeries": "San",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski opseg",
-      "last_7_days": "Poslednjih 7 dana",
-      "last_30_days": "Poslednjih 30 dana",
-      "last_90_days": "Poslednjih 90 dana",
-      "last_year": "Poslednja godina",
-      "all_time": "Sve vreme"
-    },
     "actions": {
       "edit": "Izmeni unos",
       "delete": "Obriši unos"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Budan",
       "score": "Rezultat sna",
+      "scoredBy": "Ocenio",
       "quality": "Kvalitet",
       "duration": "Trajanje",
       "restingHeartRate": "Puls u mirovanju",
+      "overnightHrv": "Noćni HRV",
+      "overnightHrvSdnn": "Noćni HRV (SDNN)",
       "avgHeartRate": "Prosečan puls",
       "minHeartRate": "Min puls",
       "maxHeartRate": "Maks puls",
       "skinTempDeviation": "Odst. temp. kože",
+      "skinTemp": "Temp. kože",
       "hrv": "HRV status",
       "spo2": "Prosečan SpO₂",
       "lowestSpo2": "Najniži SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM san",
       "awake": "Budan",
       "metrics": "Metrike (opciono)",
-      "sleepScore": "Rezultat sna (0–100)",
       "restingHeartRate": "Puls u mirovanju (bpm)",
       "skinTempDeviation": "Odst. temp. kože (°C)",
       "spo2": "Prosečan SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Trajanje",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "San je zabeležen.",
       "updateSuccess": "Unos sna je ažuriran.",
       "saveError": "Nije moguće sačuvati unos sna. Pokušajte ponovo.",
@@ -375,8 +356,6 @@
       "minutes": "Minuti",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj sna je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj sna. Pokušajte ponovo."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju sna",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa sna. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa sna. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos sna",
       "body": "Ovaj unos sna biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos sna je obrisan.",
       "error": "Nije moguće obrisati unos sna. Pokušajte ponovo."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Pratite svoj dnevni unos vode tokom vremena",
     "logButton": "Zabeleži vodu",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "chartTitle": "Trend unosa vode",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski opseg",
-      "last_7_days": "Poslednjih 7 dana",
-      "last_30_days": "Poslednjih 30 dana",
-      "last_90_days": "Poslednjih 90 dana",
-      "last_year": "Poslednja godina",
-      "all_time": "Sve vreme"
-    },
     "actions": {
       "edit": "Izmeni unos",
       "delete": "Obriši unos"
@@ -431,12 +398,9 @@
       "amountInvalid": "Unesite količinu veću od nule.",
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Voda je zabeležena.",
       "updateSuccess": "Unos vode je ažuriran.",
-      "saveError": "Nije moguće sačuvati unos vode. Pokušajte ponovo.",
-      "dayTakenError": "Unos vode za taj dan već postoji. Izmenite ga umesto dodavanja novog."
+      "saveError": "Nije moguće sačuvati unos vode. Pokušajte ponovo."
     },
     "target": {
       "title": "Postavi cilj vode",
@@ -444,8 +408,6 @@
       "amount": "Dnevni cilj",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj vode je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj vode. Pokušajte ponovo."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju vode",
-      "description": "Nešto je pošlo naopako prilikom učitavanja unosa vode. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja unosa vode. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos vode",
       "body": "Ovaj unos vode biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos vode je obrisan.",
       "error": "Nije moguće obrisati unos vode. Pokušajte ponovo."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Dnevna učestalost",
     "chartCountSeries": "Pražnjenja creva",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski opseg",
-      "last_7_days": "Poslednjih 7 dana",
-      "last_30_days": "Poslednjih 30 dana",
-      "last_90_days": "Poslednjih 90 dana",
-      "last_year": "Poslednja godina",
-      "all_time": "Sve vreme"
-    },
     "actions": {
       "edit": "Izmeni unos",
       "delete": "Obriši unos"
@@ -499,6 +450,15 @@
       "dateTime": "Datum i vreme",
       "dateTimeRequired": "Izaberite datum i vreme.",
       "bristolType": "Bristol tip stolice",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Odvojene tvrde grudvice",
+        "type_2": "Bristol 2: U obliku kobasice, grudvasta",
+        "type_3": "Bristol 3: U obliku kobasice, sa pukotinama",
+        "type_4": "Bristol 4: Glatka, mekana kobasica",
+        "type_5": "Bristol 5: Mekani komadići jasnih ivica",
+        "type_6": "Bristol 6: Kašasta, nepravilnih ivica",
+        "type_7": "Bristol 7: Tečna, bez čvrstih komadića"
+      },
       "color": "Boja",
       "notes": "Beleške",
       "none": "Nijedna",
@@ -514,8 +474,6 @@
       },
       "create": "Zabeleži",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Pražnjenje creva je zabeleženo.",
       "updateSuccess": "Pražnjenje creva je ažurirano.",
       "saveError": "Nije moguće sačuvati vaš unos. Pokušajte ponovo."
@@ -526,8 +484,6 @@
       "count": "Cilj po danu",
       "hint": "Ostavite prazno da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj pražnjenja creva je ažuriran.",
       "saveError": "Nije moguće ažurirati vaš cilj. Pokušajte ponovo."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Nije moguće učitati vašu istoriju",
-      "description": "Nešto je pošlo naopako prilikom učitavanja vaših unosa. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja vaših unosa. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši unos",
       "body": "Ovaj unos biće trajno obrisan. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Unos je obrisan.",
       "error": "Nije moguće obrisati unos. Pokušajte ponovo."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Započnite post, pratite svoj napredak i pregledajte svoju istoriju",
     "startButton": "Započni post",
     "targetButton": "Postavi cilj",
-    "sourceGarmin": "Iz Garmin Connect",
     "active": {
       "title": "Post u toku",
       "started": "Započet",
@@ -591,14 +543,6 @@
       "broken": "Prekinuto",
       "cancelled": "Otkazano"
     },
-    "interval": {
-      "label": "Vremenski opseg",
-      "last_7_days": "Poslednjih 7 dana",
-      "last_30_days": "Poslednjih 30 dana",
-      "last_90_days": "Poslednjih 90 dana",
-      "last_year": "Poslednja godina",
-      "all_time": "Sve vreme"
-    },
     "actions": {
       "edit": "Izmeni post",
       "delete": "Obriši post"
@@ -619,8 +563,6 @@
       "notes": "Beleške",
       "create": "Započni",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "createSuccess": "Post je započet.",
       "updateSuccess": "Sesija posta je ažurirana.",
       "saveError": "Nije moguće sačuvati sesiju posta. Pokušajte ponovo.",
@@ -634,8 +576,6 @@
       "minutes": "Minuti",
       "hint": "Ostavite oba polja prazna da biste uklonili cilj.",
       "save": "Sačuvaj",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "saveSuccess": "Cilj posta je ažuriran.",
       "saveError": "Nije moguće ažurirati cilj posta. Pokušajte ponovo."
     },
@@ -654,8 +594,7 @@
         "body": "Post se završava sada i čuva se kao otkazan. Ovo se ne može poništiti.",
         "confirm": "Otkaži post"
       },
-      "cancel": "Nastavi sa postom",
-      "close": "Zatvori"
+      "cancel": "Nastavi sa postom"
     },
     "empty": {
       "title": "Još nema postova",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Nije moguće učitati istoriju posta",
-      "description": "Nešto je pošlo naopako prilikom učitavanja vaših sesija posta. Pokušajte ponovo.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja vaših sesija posta. Pokušajte ponovo."
     },
     "delete": {
       "title": "Obriši sesiju posta",
       "body": "Ova sesija posta biće trajno obrisana. Ova radnja se ne može poništiti.",
       "confirm": "Obriši",
-      "cancel": "Otkaži",
-      "close": "Zatvori",
       "success": "Sesija posta je obrisana.",
       "error": "Nije moguće obrisati sesiju posta. Pokušajte ponovo."
+    }
+  },
+  "sources": {
+    "title": "Izvori podataka",
+    "subtitle": "Odakle dolaze vaši zdravstveni podaci i koji izvor se koristi prvi",
+    "listTitle": "Izvori",
+    "added": "Dodato {date}",
+    "noKey": "Bez ključa",
+    "count": "{count} izvor | {count} izvora | {count} izvora",
+    "save": "Sačuvaj",
+    "saveError": "Nije moguće sačuvati izmenu. Pokušajte ponovo.",
+    "dateTaken": "Već imate unos za ovaj dan. Umesto toga izmenite taj unos.",
+    "label": {
+      "manual": "Uneto u Endurain",
+      "apiKey": "API ključ {prefix}",
+      "unnamed": "Izvor bez naziva"
+    },
+    "rename": {
+      "button": "Preimenuj",
+      "title": "Preimenuj izvor podataka",
+      "description": "Dajte ovom izvoru naziv koji prepoznajete.",
+      "name": "Naziv",
+      "hint": "Ostavite prazno da se umesto naziva prikaže API ključ.",
+      "hintApp": "Ostavite prazno da bi se prikazao naziv aplikacije.",
+      "success": "Izvor podataka je preimenovan."
+    },
+    "changeKey": {
+      "button": "Promeni ključ",
+      "title": "Promeni API ključ",
+      "description": "Unosi zapisani izabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor premešta se na ovaj.",
+      "descriptionOrigin": "Zapisi iz {origin} upisani izabranim ključem od sada pripadaju ovom izvoru. Ključ koji koristi drugi izvor {origin} prelazi na ovaj.",
+      "key": "API ključ",
+      "success": "API ključ je promenjen."
+    },
+    "priority": {
+      "title": "Redosled izvora",
+      "explanation": "Kada dan ima podatke iz više izvora, koristi se prvi izvor sa podacima. Promena redosleda menja i prošle dane.",
+      "moveUp": "Pomeri nagore: {source}",
+      "moveDown": "Pomeri nadole: {source}",
+      "success": "Redosled izvora je sačuvan."
+    },
+    "error": {
+      "title": "Nije moguće učitati vaše izvore podataka",
+      "description": "Nešto je pošlo naopako pri učitavanju vaših izvora podataka. Pokušajte ponovo."
     }
   }
 }

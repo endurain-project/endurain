@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Zusammenfassung konnte nicht geladen werden",
-    "description": "Beim Laden deiner Statistiken ist etwas schiefgelaufen. Überprüfe deine Verbindung und versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "description": "Beim Laden deiner Statistiken ist etwas schiefgelaufen. Überprüfe deine Verbindung und versuche es erneut."
   }
 }

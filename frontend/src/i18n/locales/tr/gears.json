@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Rüzgar sörfü tahtası",
     "waterSportsBoard": "Su sporları tahtası",
+    "treadmill": "Koşu bandı",
+    "bikeTrainer": "Bisiklet antrenmanı makinesi",
     "unknown": "Ekipman"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Takma ad en fazla 250 karakter olmalı",
     "nicknameTaken": "Bu takma ada sahip bir ekipmanınız zaten var",
     "componentsOutsideType": "Önce yeni ekipman türüne uymayan bileşenleri kaldırın.",
+    "gearTypeInUse": "Bu ekipmanı kullanan aktiviteler veya varsayılan ekipmanlar yeni türü kabul etmiyor ya da zaten o türde ekipmana sahip.",
     "gearType": "Tür",
     "brand": "Marka",
     "brandTooLong": "Marka en fazla 250 karakter olmalı",
@@ -47,8 +50,6 @@
     "totalCost": "Toplam maliyet",
     "create": "Ekipman ekle",
     "save": "Değişiklikleri kaydet",
-    "cancel": "İptal",
-    "close": "Kapat",
     "createSuccess": "Ekipman eklendi",
     "updateSuccess": "Ekipman güncellendi",
     "saveError": "Ekipman kaydedilemedi. Lütfen tekrar deneyin."
@@ -59,8 +60,6 @@
     "activities": "{count} etkinlik bu ekipmanı kullanıyor; etkinlik korunacak ve ekipmanla ilişkisi kaldırılacak. | {count} etkinlik bu ekipmanı kullanıyor; etkinlikler korunacak ve ekipmanla ilişkileri kaldırılacak.",
     "components": "{count} bileşeni silinecek. | {count} bileşeni silinecek.",
     "confirm": "Sil",
-    "cancel": "İptal",
-    "close": "Kapat",
     "success": "Ekipman silindi",
     "deleting": "Siliniyor…",
     "inProgress": "Bu ekipman zaten siliniyor.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Ekipman yüklenemedi",
-    "description": "Ekipmanınız yüklenirken bir şeyler ters gitti.",
-    "retry": "Tekrar dene"
+    "description": "Ekipmanınız yüklenirken bir şeyler ters gitti."
   },
   "empty": {
     "title": "Henüz ekipman yok",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "Kullanımdan kaldırılma tarihi, satın alma tarihinden sonra olmalıdır.",
       "create": "Bileşen ekle",
       "save": "Değişiklikleri kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Bileşen eklendi",
       "updateSuccess": "Bileşen güncellendi",
       "saveError": "Bileşen kaydedilemedi. Lütfen tekrar deneyin."
@@ -133,8 +129,6 @@
       "title": "Bileşeni sil",
       "body": "\"{name}\" öğesini silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Bileşen silindi",
       "error": "Bileşen silinemedi. Lütfen tekrar deneyin."
     },

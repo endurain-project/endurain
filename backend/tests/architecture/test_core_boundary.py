@@ -6,7 +6,20 @@ import pathlib
 _CORE = pathlib.Path("app/core")
 
 #: Top-level packages and modules of the application layer, which ``core`` must not import.
-_APPLICATION = {"api", "main", "migrations", "model_registry", "module_registry", "modules", "worker"}
+_APPLICATION = {
+    "api",
+    "bootstrap",
+    "main",
+    "migrate",
+    "migrations",
+    "model_registry",
+    "module_registry",
+    "modules",
+    "probes",
+    "probes_router",
+    "scheduler",
+    "worker",
+}
 
 
 def test_core_imports_nothing_from_the_application_layer():

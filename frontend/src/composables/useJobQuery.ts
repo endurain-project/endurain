@@ -1,5 +1,5 @@
-import { computed, onScopeDispose, toValue, type MaybeRefOrGetter } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
+import { computed, onScopeDispose, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import { isJobHintFor, jobPollInterval, useRealtime } from '@/composables/useRealtime'
 import { isProblem } from '@/services/problems'
@@ -18,7 +18,9 @@ import { queryKeys } from '@/services/queryKeys'
  * open the server announces each change of the job, which re-reads it at once, and the poll only
  * backs that up; without the channel it polls at `intervalMs`. It keeps polling in a background
  * tab, because the user may be waiting on another app (an MFA code). Seed the cache from the 202
- * body with `seedJob` so the first render needs no read.
+ * body with `seedJob` so the first render needs no read. When the server no longer knows the job,
+ * the newest job of each kind is looked up again, so a screen that found this one there lets go of
+ * its last known state.
  *
  * @param id - The job id, or `null` while there is none to follow.
  * @param options - `intervalMs`: the poll interval when no hint can arrive.
@@ -42,6 +44,12 @@ export function useJobQuery<K extends JobKind = JobKind>(
       return job && isTerminalJobState(job.status) ? false : jobPollInterval(options.intervalMs)
     },
     refetchIntervalInBackground: true,
+  })
+  const client = useQueryClient()
+  watch(query.error, (error) => {
+    if (isProblem(error, 'not-found')) {
+      void client.invalidateQueries({ queryKey: queryKeys.jobs.latestOfAnyKind() })
+    }
   })
   const stopListening = useRealtime().on('JOB_STATUS_CHANGED', (event) => {
     const jobId = toValue(id)

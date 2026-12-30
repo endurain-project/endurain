@@ -18,6 +18,9 @@ const mediaDto: ActivityMediaDto = {
   activity_id: activityUuid(5),
   media_type: 'photo',
   url: `/api/v1/activities/${activityUuid(5)}/media/${activityUuid(3)}/file?t=signed-token`,
+  latitude: 38.7,
+  longitude: -9.1,
+  taken_at: '2024-05-01T07:10:00Z',
 }
 
 beforeEach(() => {
@@ -33,6 +36,14 @@ describe('mapActivityMedia', () => {
     )
   })
 
+  it('carries where and when the photo was taken', () => {
+    expect(mapActivityMedia(mediaDto)).toMatchObject({
+      latitude: 38.7,
+      longitude: -9.1,
+      takenAt: '2024-05-01T07:10:00Z',
+    })
+  })
+
   it('leaves an absolute presigned url untouched', () => {
     const media = mapActivityMedia({ ...mediaDto, url: 'https://cdn.test/activity_media/5_a.jpg' })
     expect(media.url).toBe('https://cdn.test/activity_media/5_a.jpg')
@@ -43,7 +54,7 @@ describe('fetchActivityMedia', () => {
   it('requests the activity media endpoint and maps the list', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ items: [mediaDto], next: null })
 
-    const media = await fetchActivityMedia(activityUuid(5))
+    const media = await fetchActivityMedia(activityUuid(5), { authenticated: true })
 
     expect(apiFetch).toHaveBeenCalledWith(
       `/activities/${activityUuid(5)}/media?num_records=200&page_number=1`,
@@ -58,9 +69,20 @@ describe('fetchActivityMedia', () => {
     )
   })
 
+  it('requests the public endpoint for a viewer who is not signed in', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [mediaDto], next: null })
+
+    await fetchActivityMedia(activityUuid(5), { authenticated: false })
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      `/public/activities/${activityUuid(5)}/media?num_records=200&page_number=1`,
+      { auth: false, signal: undefined },
+    )
+  })
+
   it('maps an empty page to an empty array', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ items: [], next: null })
-    expect(await fetchActivityMedia(activityUuid(5))).toEqual([])
+    expect(await fetchActivityMedia(activityUuid(5), { authenticated: true })).toEqual([])
   })
 })
 

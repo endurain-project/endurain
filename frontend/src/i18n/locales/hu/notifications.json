@@ -8,8 +8,6 @@
   "dismiss": "Értesítés elvetése",
   "dismissError": "Az értesítést nem sikerült elvetni. Próbáld újra.",
   "seeAll": "Összes megtekintése",
-  "loadMore": "Több betöltése",
-  "loading": "Betöltés…",
   "badge": "{count} olvasatlan értesítés | {count} olvasatlan értesítés",
   "empty": {
     "title": "Mindennel naprakész vagy",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Nem sikerült betölteni az értesítéseket",
-    "description": "Valami hiba történt az értesítéseid betöltése közben.",
-    "retry": "Próbáld újra"
+    "description": "Valami hiba történt az értesítéseid betöltése közben."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Új hozzászólás",
       "body": "{name} ({'@'}{username}) hozzászólt a tevékenységedhez."
     },
+    "personalRecord": {
+      "title": "Új egyéni rekord",
+      "body": "Az eddigi legjobbad: {record}",
+      "bodyMore": "Az eddigi legjobbad: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Új követési kérelem",
       "body": "{name} ({'@'}{username}) szeretne követni téged."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "A Garmin Connect figyelmet igényel",
-      "body": "A Garmin Connect munkameneted lejárt. Csatlakoztasd újra a szinkronizálás folytatásához."
+      "body": "A Garmin Connect munkameneted lejárt. Csatlakoztasd újra a szinkronizálás folytatásához.",
+      "bodyApiKey": "A személyes Garmin Connect API-kulcsod lejárt vagy törölve lett. Hozz létre új kulcsot, és kapcsold össze újra."
     },
     "stravaTokenExpired": {
       "title": "A Strava figyelmet igényel",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Jelszó visszaállítva",
-        "body": "A jelszavadat egy visszaállító hivatkozással állítottuk vissza. Ha nem te voltál, állítsd vissza újra a jelszavadat, és ellenőrizd a biztonsági beállításaidat. Any API keys were revoked and any pending email change was cancelled."
+        "body": "A jelszavadat egy visszaállító hivatkozással állítottuk vissza. Ha nem te voltál, állítsd vissza újra a jelszavadat, és ellenőrizd a biztonsági beállításaidat. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "A jelszavadat egy visszaállító hivatkozással állítottuk vissza. Ha nem te voltál, állítsd vissza újra a jelszavadat, és ellenőrizd a biztonsági beállításaidat. Any API keys were revoked and any pending email change was cancelled. A fiókhoz társított bejelentkezési szolgáltatók eltávolításra kerültek. Újra társíthatók itt: Beállítások → Biztonság."
       },
       "passwordSetByAdmin": {
         "title": "A rendszergazda jelszót állított be",
-        "body": "A rendszergazda új jelszót állított be a fiókodhoz. Ha nem számítottál rá, fordulj a rendszergazdához. Any API keys were revoked and any pending email change was cancelled."
+        "body": "A rendszergazda új jelszót állított be a fiókodhoz. Ha nem számítottál rá, fordulj a rendszergazdához. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "A rendszergazda új jelszót állított be a fiókodhoz. Ha nem számítottál rá, fordulj a rendszergazdához. Any API keys were revoked and any pending email change was cancelled. A fiókhoz társított bejelentkezési szolgáltatók eltávolításra kerültek. Újra társíthatók itt: Beállítások → Biztonság."
       },
       "mfaEnabled": {
         "title": "Kétfaktoros hitelesítés bekapcsolva",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Értesítés",
       "body": "Új értesítésed van."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Tevékenységek lekérve",
+        "body": "A(z) {provider} tevékenységei {start} és {end} között lekérve."
+      },
+      "activitiesFailed": {
+        "title": "A tevékenységeket nem sikerült lekérni",
+        "body": "A(z) {provider} tevékenységeit {start} és {end} között nem sikerült lekérni."
+      },
+      "healthSucceeded": {
+        "title": "Egészségügyi adatok lekérve",
+        "body": "A(z) {provider} egészségügyi adatai {start} és {end} között lekérve."
+      },
+      "healthFailed": {
+        "title": "Az egészségügyi adatokat nem sikerült lekérni",
+        "body": "A(z) {provider} egészségügyi adatait {start} és {end} között nem sikerült lekérni."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Az importálás befejeződött",
+        "body": "Importált fájlok: {imported}. Már megvolt: {skipped}. Sikertelen: {failed}."
+      },
+      "failed": {
+        "title": "Az importálás sikertelen"
+      }
     }
   }
 }

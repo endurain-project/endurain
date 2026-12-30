@@ -108,6 +108,7 @@ class ImportFailure(StrEnum):
     TIMED_OUT = "timed_out"
     WRONG_ACCOUNT = "wrong_account"
     OLDER_VERSION = "older_version"
+    NEWER_VERSION = "newer_version"
     FILES_INCOMPLETE = "files_incomplete"
     PROCESSING_FAILED = "processing_failed"
 
@@ -126,6 +127,10 @@ class ExportFailure(StrEnum):
     TIMED_OUT = "timed_out"
     PROCESSING_FAILED = "processing_failed"
 
+
+#: The archive entry naming the release that wrote the archive, as ``[{"release": "<year>.<month>"}]``. An import
+#: reads only an archive of its own release.
+ARCHIVE_RELEASE_PATH = "data/archive.json"
 
 #: Transfers run at once on the in-process pool: one, because an archive is held in memory.
 TRANSFER_POOL_WORKERS = 1

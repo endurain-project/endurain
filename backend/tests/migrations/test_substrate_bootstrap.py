@@ -1,7 +1,7 @@
 """The substrate schema bootstrap against a real PostgreSQL database.
 
-Endurain's own Alembic history creates the JASIL tables in the shape of JASIL's first revision, with no version
-table. The startup bootstrap has to adopt that schema where it stands and let JASIL's own revisions bring it to head.
+JASIL's own revisions create the substrate tables on a fresh database and bring a versioned one to head. A schema
+JASIL did not version is refused, not adopted: every v0.22.x install already holds JASIL's version table.
 """
 
 import jasil.migrations as jasil_migrations
@@ -23,58 +23,28 @@ def _drop_jasil_tables(engine) -> None:
 
 @pytest.fixture
 def engine(committed_sessions):
-    """The worker database's engine, with JASIL's tables and version table removed again on teardown."""
+    """The worker database's engine, with JASIL's tables and version table removed before and after the test."""
     bound = core_database.engine
-    # The metadata does not declare this PostgreSQL-only index; JASIL's own revisions create it, and adoption
-    # checks for it.
-    with bound.begin() as connection:
-        connection.execute(
-            text(
-                "CREATE INDEX IF NOT EXISTS idx_jasil_event_log_metadata_gin "
-                "ON jasil_event_log USING gin (event_metadata jsonb_path_ops)"
-            )
-        )
+    _drop_jasil_tables(bound)
     yield bound
     _drop_jasil_tables(bound)
 
 
-def _reset_to_legacy_baseline(engine) -> None:
-    """Leave the unprefixed baseline tables Endurain's history created, with no version table."""
-    _drop_jasil_tables(engine)
-    jasil_migrations.upgrade(engine, "rev0001")
+def _unversioned(engine, revision: str | None = None) -> None:
+    """Leave JASIL's tables at ``revision`` (its head when ``None``) with no version table."""
+    jasil_migrations.upgrade(engine, revision or "head")
     with engine.begin() as connection:
         connection.execute(text(f"DROP TABLE {jasil_migrations.VERSION_TABLE}"))
 
 
-def test_a_legacy_schema_is_adopted_and_renamed_to_the_jasil_names(engine):
-    _reset_to_legacy_baseline(engine)
-    assert jasil_migrations.db_revision(engine) is None
-
+def test_a_fresh_database_gets_the_substrate_tables_at_head(engine):
     migrations_startup.bootstrap_substrate_schema(engine)
 
     assert jasil_migrations.db_revision(engine) == jasil_migrations.head_revision()
-    inspector = inspect(engine)
-    present = set(inspector.get_table_names())
-    assert jasil_orm.jasil_table_names() <= present
-    assert not jasil_orm.legacy_table_names() & present
-    assert "queue" in {column["name"] for column in inspector.get_columns("jasil_processing_jobs")}
-
-
-def test_a_schema_already_at_head_is_adopted_unchanged(engine):
-    # Built by JASIL's own revisions, not ``create_all``: on PostgreSQL the head schema includes the audit
-    # log's partitions, triggers and functions, which adoption checks for.
-    _drop_jasil_tables(engine)
-    jasil_migrations.upgrade(engine)
-    with engine.begin() as connection:
-        connection.execute(text(f"DROP TABLE {jasil_migrations.VERSION_TABLE}"))
-
-    migrations_startup.bootstrap_substrate_schema(engine)
-
-    assert jasil_migrations.db_revision(engine) == jasil_migrations.head_revision()
+    assert jasil_orm.jasil_table_names() <= set(inspect(engine).get_table_names())
 
 
 def test_the_bootstrap_is_idempotent_across_restarts(engine):
-    _reset_to_legacy_baseline(engine)
     migrations_startup.bootstrap_substrate_schema(engine)
     recorded = jasil_migrations.db_revision(engine)
 
@@ -83,11 +53,11 @@ def test_the_bootstrap_is_idempotent_across_restarts(engine):
     assert jasil_migrations.db_revision(engine) == recorded
 
 
-def test_an_incompatible_schema_is_refused_not_adopted(engine):
-    _reset_to_legacy_baseline(engine)
-    with engine.begin() as connection:
-        connection.execute(text("ALTER TABLE processing_jobs DROP COLUMN attempts"))
+@pytest.mark.parametrize("revision", ["rev0001", None], ids=["unprefixed legacy tables", "tables at head"])
+def test_an_unversioned_schema_is_refused_not_adopted(engine, revision):
+    _unversioned(engine, revision)
 
     with pytest.raises(jasil_migrations.SchemaCompatibilityError):
         migrations_startup.bootstrap_substrate_schema(engine)
+
     assert jasil_migrations.db_revision(engine) is None

@@ -6,9 +6,8 @@ import {
   activityTypeIsCycling,
   activityTypeIsDistanceBased,
   activityTypeIsJumpRope,
+  activityTypeIsOnWater,
   activityTypeIsRunning,
-  activityTypeIsSailing,
-  activityTypeIsWindsurf,
   activityTypeUsesPace,
 } from './activityType'
 import {
@@ -16,10 +15,12 @@ import {
   formatElevation,
   formatHmsDuration,
   formatPace,
+  formatPoolLength,
   formatSpeed,
   type FormattedMetric,
   type Units,
 } from './format'
+import { averageSwolf } from './swim'
 import { formatNumber } from '@/utils/formatNumber'
 
 /** Which privacy-gated metrics the current viewer is allowed to see. */
@@ -46,6 +47,8 @@ export interface MetricTile {
   accent: NonNullable<MetricPillVariants['accent']>
   /** i18n key of a short note under the value, e.g. how an estimate was made. */
   hintKey?: string
+  /** The length the note names, as its `length` placeholder. */
+  hintLength?: FormattedMetric
 }
 
 /** The note naming how each kind of calorie estimate was made. */
@@ -110,11 +113,15 @@ export function distinctElapsedTime(activity: ActivitySummary): number | null {
   return elapsed
 }
 
+/** The most tiles a summary holds, two full rows of three. */
+const MAX_SUMMARY_TILES = 6
+
 /**
  * Builds the curated summary metric tiles for an activity: at most
- * six type-specific stats for distance-based activities, and just calories/time/
- * avg-HR for non-distance sessions (gym/strength/racquet). Privacy-hidden stats
- * are omitted for the current viewer.
+ * six type-specific stats for distance-based activities, where heart rate takes
+ * the room the others leave, and just calories/time/avg-HR for non-distance
+ * sessions (gym/strength/racquet). Privacy-hidden stats are omitted for the
+ * current viewer.
  *
  * @param activity - The activity domain model.
  * @param units - The user's unit system.
@@ -217,6 +224,24 @@ export function buildActivityMetrics(
       })
     }
   }
+  // A SWOLF compares only between pools of the same length, so its tile names the pool's. It gives
+  // away the time and the strokes it adds up, so it needs both to be visible.
+  const pushSwolf = (): void => {
+    const swolf = averageSwolf(activity)
+    if (visibility.pace && visibility.speed && visibility.cadence && swolf !== null) {
+      tiles.push({
+        key: 'swolf',
+        labelKey: 'activities.metrics.swolf',
+        value: formatNumber(swolf),
+        unit: null,
+        accent: 'goal',
+        ...(has(activity.poolLength) && {
+          hintKey: 'activities.metrics.poolLength',
+          hintLength: formatPoolLength(activity.poolLength, activity.poolLengthUnit),
+        }),
+      })
+    }
+  }
   const pushAvgHr = (): void => {
     if (visibility.hr && has(activity.averageHr)) {
       tiles.push({
@@ -237,6 +262,15 @@ export function buildActivityMetrics(
         unit: 'bpm',
         accent: 'hr',
       })
+    }
+  }
+  // Average, then maximum heart rate, as far as there is room beside the calories.
+  const pushHrWithinLimit = (): void => {
+    const limit = has(activity.calories) ? MAX_SUMMARY_TILES - 1 : MAX_SUMMARY_TILES
+    for (const pushHr of [pushAvgHr, pushMaxHr]) {
+      if (tiles.length < limit) {
+        pushHr()
+      }
     }
   }
   // Jump rope: total_cycles is the total jump count and the headline metric
@@ -276,28 +310,32 @@ export function buildActivityMetrics(
   pushTime()
 
   if (activityTypeIsCycling(type)) {
-    // distance, time, elevation gain, avg power, avg speed, calories
+    // distance, time, elevation gain, avg power, avg speed, HR if there is room, calories
     pushElevationGain()
     pushAvgPower()
     pushAvgSpeed()
+    pushHrWithinLimit()
     pushCalories()
   } else if (activityTypeIsRunning(type)) {
-    // distance, time, pace, avg power, elevation gain, calories
+    // distance, time, pace, avg power, elevation gain, HR if there is room, calories
     pushPace()
     pushAvgPower()
     pushElevationGain()
-    pushCalories()
-  } else if (activityTypeIsWindsurf(type) || activityTypeIsSailing(type)) {
-    // distance, time, avg speed, avg HR, max HR, calories
-    pushAvgSpeed()
-    pushAvgHr()
-    pushMaxHr()
+    pushHrWithinLimit()
     pushCalories()
   } else {
-    // swimming/walking/hiking/rowing/…: distance, time, pace, avg HR, max HR, calories
-    pushPace()
-    pushAvgHr()
-    pushMaxHr()
+    // walking/swimming/skiing/sailing/…: distance, time, pace or speed (as in the
+    // activity list), SWOLF of a pool swim, elevation gain unless on water, HR if there is room, calories
+    if (activityTypeUsesPace(type)) {
+      pushPace()
+    } else {
+      pushAvgSpeed()
+    }
+    if (!activityTypeIsOnWater(type)) {
+      pushElevationGain()
+    }
+    pushSwolf()
+    pushHrWithinLimit()
     pushCalories()
   }
 

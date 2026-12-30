@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_social.events as activity_social_events
 import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.auth.account_security.events as account_security_events
@@ -24,6 +26,7 @@ import modules.auth.mfa_backup_codes.events as backup_codes_events
 import modules.auth.password_reset_tokens.events as password_reset_events
 import modules.auth.sign_up_tokens.events as sign_up_events
 import modules.followers.events as followers_events
+import modules.followers.integration_service as followers_integration
 import modules.notifications.constants as notifications_constants
 import modules.notifications.integration_service as notifications_integration
 import modules.notifications.schema as notifications_schema
@@ -34,6 +37,7 @@ import modules.websocket.integration_service as websocket_integration
 logger = core_logger.get_logger(__name__)
 
 ACTIVITY_NOTIFICATION_SUBSCRIBER_ID = "activity.notify_created"
+PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID = "activity_best_efforts.notify_personal_record"
 FOLLOWER_REQUESTED_NOTIFICATION_SUBSCRIBER_ID = "followers.notify_requested"
 FOLLOWER_ACCEPTED_NOTIFICATION_SUBSCRIBER_ID = "followers.notify_accepted"
 FOLLOWER_REQUEST_REMOVED_NOTIFICATION_SUBSCRIBER_ID = "followers.clear_request_notification"
@@ -51,6 +55,8 @@ REFRESH_REUSE_NOTIFICATION_SUBSCRIBER_ID = "auth.notify_refresh_reuse"
 ADMIN_USER_PROMOTED_NOTIFICATION_SUBSCRIBER_ID = "users.notify_admin_user_promoted"
 ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_like_created"
 ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_comment_created"
+RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID = "activity_ingestion.notify_range_refresh_finished"
+BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID = "activity_ingestion.notify_bulk_import_finished"
 
 
 def _notify_and_push(
@@ -99,9 +105,13 @@ def _notify_and_push(
 
 
 def notify_activity_created_for_event(event: Event) -> None:
-    """Create the notification for a newly stored activity; a leg of a multisport activity has none, its parent does."""
+    """Create the notification for a newly stored activity.
+
+    A leg of a multisport activity has none, its parent does. A bulk-imported activity has none: the import's
+    completion is announced once, so a large import does not create a notification per activity.
+    """
     payload = platform_event_versioning.parse_payload(activity_events.ActivityCreatedPayload, event)
-    if payload.parent_activity_id is not None:
+    if payload.parent_activity_id is not None or payload.channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT:
         return
     created = _notify_and_push(
         event,
@@ -120,19 +130,45 @@ def notify_activity_created_for_event(event: Event) -> None:
         )
 
 
-def notify_follower_requested_for_event(event: Event) -> None:
-    """Notify the target user of a new follow request."""
-    payload = platform_event_versioning.parse_payload(followers_events.FollowerRequestedPayload, event)
+def notify_personal_record_for_event(event: Event) -> None:
+    """Notify the owner of a newly stored activity that it beat one of their records.
+
+    A leg of a multisport activity is told with its parent, and a bulk import, which stores a history, tells of none.
+    """
+    payload = platform_event_versioning.parse_payload(activity_events.ActivityCreatedPayload, event)
+    if payload.parent_activity_id is not None or payload.channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT:
+        return
     created = _notify_and_push(
         event,
-        payload.target_user_id,
-        lambda db: notifications_service.create_follow_request_notification(
-            payload.requester_user_id,
-            payload.target_user_id,
-            event.event_id,
-            db,
+        payload.user_id,
+        lambda db: notifications_service.create_personal_record_notification(
+            payload.user_id, payload.activity_id, event.event_id, db
         ),
     )
+    if created:
+        logger.debug(
+            "Created personal-record notification",
+            extra=core_logger.context(activity_id=payload.activity_id, user_id=payload.user_id),
+        )
+
+
+def notify_follower_requested_for_event(event: Event) -> None:
+    """Notify the target user of a new follow request.
+
+    The request is read and locked in the handler's own session, so one that was withdrawn, declined or removed by a
+    block before delivery notifies nobody. One accepted by then still does, as an accept keeps the notification. The
+    lock lasts to the commit, so a removal that comes after waits and then finds the notification to take back.
+    """
+    payload = platform_event_versioning.parse_payload(followers_events.FollowerRequestedPayload, event)
+
+    def create(db: Session) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
+        if not followers_integration.lock_follow(payload.requester_user_id, payload.target_user_id, db):
+            return None
+        return notifications_service.create_follow_request_notification(
+            payload.requester_user_id, payload.target_user_id, event.event_id, db
+        )
+
+    created = _notify_and_push(event, payload.target_user_id, create)
     if created:
         logger.debug(
             "Created follow-request notification",
@@ -196,6 +232,7 @@ def notify_account_security_changed_for_event(event: Event) -> None:
             event.event_id,
             db,
             access_type=payload.access_type,
+            identity_links_removed=payload.identity_links_removed,
         ),
     )
     if created:
@@ -213,7 +250,12 @@ def notify_password_reset_completed_for_event(event: Event) -> None:
         event,
         payload.user_id,
         lambda db: notifications_service.create_account_security_changed_notification(
-            payload.user_id, change, None, event.event_id, db
+            payload.user_id,
+            change,
+            None,
+            event.event_id,
+            db,
+            identity_links_removed=payload.identity_links_removed,
         ),
     )
     if created:
@@ -428,6 +470,60 @@ def notify_activity_comment_created_for_event(event: Event) -> None:
         )
 
 
+def notify_range_refresh_finished_for_event(event: Event) -> None:
+    """Notify the user that a date-range sync of a provider's activities ended."""
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.RangeRefreshFinishedPayload, event)
+    options = notifications_schema.ProviderSyncFinishedNotificationOptions.model_validate(
+        {
+            "provider": payload.provider,
+            "data": "activities",
+            "start_date": payload.start_date,
+            "end_date": payload.end_date,
+            "outcome": payload.outcome,
+            "error_code": payload.error_code,
+        }
+    )
+    created = _notify_and_push(
+        event,
+        payload.user_id,
+        lambda db: notifications_service.create_provider_sync_finished_notification(
+            payload.user_id, options, event.event_id, db
+        ),
+    )
+    if created:
+        logger.debug(
+            "Created sync-finished notification",
+            extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+        )
+
+
+def notify_bulk_import_finished_for_event(event: Event) -> None:
+    """Notify the user that their bulk import ended, whatever its outcome."""
+    payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportFinishedPayload, event)
+    options = notifications_schema.BulkImportFinishedNotificationOptions.model_validate(
+        {
+            "import_source": payload.import_source,
+            "outcome": payload.outcome,
+            "error_code": payload.error_code,
+            "files_imported": payload.files_imported,
+            "files_skipped": payload.files_skipped,
+            "files_failed": payload.files_failed,
+        }
+    )
+    created = _notify_and_push(
+        event,
+        payload.user_id,
+        lambda db: notifications_service.create_bulk_import_finished_notification(
+            payload.user_id, options, event.event_id, db
+        ),
+    )
+    if created:
+        logger.debug(
+            "Created import-finished notification",
+            extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+        )
+
+
 def clear_follower_request_notification_for_event(event: Event) -> None:
     """Take back the follow-request notification once the request is gone unaccepted.
 
@@ -453,6 +549,7 @@ def clear_follower_request_notification_for_event(event: Event) -> None:
 
 
 on_activity_created_notify = best_effort(notify_activity_created_for_event)
+on_activity_created_notify_personal_record = best_effort(notify_personal_record_for_event)
 on_follower_requested_notify = best_effort(notify_follower_requested_for_event)
 on_follower_accepted_notify = best_effort(notify_follower_accepted_for_event)
 on_follower_request_removed_clear = best_effort(clear_follower_request_notification_for_event)
@@ -470,11 +567,14 @@ on_refresh_reuse_notify = best_effort(notify_refresh_reuse_for_event)
 on_admin_user_promoted_notify = best_effort(notify_admin_user_promoted_for_event)
 on_activity_like_created_notify = best_effort(notify_activity_like_created_for_event)
 on_activity_comment_created_notify = best_effort(notify_activity_comment_created_for_event)
+on_range_refresh_finished_notify = best_effort(notify_range_refresh_finished_for_event)
+on_bulk_import_finished_notify = best_effort(notify_bulk_import_finished_for_event)
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
     """Register every notification event consumer on the running bus."""
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_notify)
+    events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_notify_personal_record)
     events.subscribe(followers_events.FOLLOWER_REQUESTED, on_follower_requested_notify)
     events.subscribe(followers_events.FOLLOWER_ACCEPTED, on_follower_accepted_notify)
     events.subscribe(followers_events.FOLLOWER_REQUEST_REMOVED, on_follower_request_removed_clear)
@@ -492,6 +592,8 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(users_events.USERS_ADMIN_PROMOTED, on_admin_user_promoted_notify)
     events.subscribe(activity_social_events.ACTIVITY_LIKE_CREATED, on_activity_like_created_notify)
     events.subscribe(activity_social_events.ACTIVITY_COMMENT_CREATED, on_activity_comment_created_notify)
+    events.subscribe(activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED, on_range_refresh_finished_notify)
+    events.subscribe(activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED, on_bulk_import_finished_notify)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -500,6 +602,11 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_events.ACTIVITY_CREATED,
         ACTIVITY_NOTIFICATION_SUBSCRIBER_ID,
         notify_activity_created_for_event,
+    )
+    registry.register(
+        activity_events.ACTIVITY_CREATED,
+        PERSONAL_RECORD_NOTIFICATION_SUBSCRIBER_ID,
+        notify_personal_record_for_event,
     )
     registry.register(
         followers_events.FOLLOWER_REQUESTED,
@@ -585,4 +692,14 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_social_events.ACTIVITY_COMMENT_CREATED,
         ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
         notify_activity_comment_created_for_event,
+    )
+    registry.register(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        notify_range_refresh_finished_for_event,
+    )
+    registry.register(
+        activity_ingestion_events.ACTIVITY_BULK_IMPORT_FINISHED,
+        BULK_IMPORT_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        notify_bulk_import_finished_for_event,
     )

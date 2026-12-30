@@ -10,8 +10,10 @@ import ApiKeyDetails from '@/features/security/components/ApiKeyDetails.vue'
 import ApiKeyCreateDialog from '@/features/security/components/ApiKeyCreateDialog.vue'
 import ApiKeyRevealDialog from '@/features/security/components/ApiKeyRevealDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { HttpError } from '@/services/http'
 import { isProblem } from '@/services/problems'
@@ -183,17 +185,16 @@ function confirmDelete(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('settings.security.apiKeys.title') }}</h2>
-        <p class="text-hint">{{ t('settings.security.apiKeys.subtitle') }}</p>
-      </div>
+  <SectionCard
+    :title="t('settings.security.apiKeys.title')"
+    :description="t('settings.security.apiKeys.subtitle')"
+  >
+    <template #actions>
       <Button variant="outline" size="sm" @click="isCreateOpen = true">
         <Plus class="size-4" aria-hidden="true" />
         {{ t('settings.security.apiKeys.create') }}
       </Button>
-    </div>
+    </template>
 
     <!-- Loading -->
     <div v-if="isPending" class="flex flex-col gap-2" aria-busy="true">
@@ -201,17 +202,19 @@ function confirmDelete(): void {
     </div>
 
     <!-- Error -->
-    <div v-else-if="isError" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.security.apiKeys.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => refetch()">
-        {{ t('settings.security.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="isError"
+      :title="t('settings.security.apiKeys.error')"
+      :retry-label="t('app.error.retry')"
+      @retry="refetch()"
+    />
 
     <!-- Empty -->
-    <p v-else-if="apiKeys.length === 0" class="text-hint">
-      {{ t('settings.security.apiKeys.empty') }}
-    </p>
+    <EmptyState
+      v-else-if="apiKeys.length === 0"
+      variant="filtered"
+      :title="t('settings.security.apiKeys.empty')"
+    />
 
     <!-- List -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
@@ -260,8 +263,8 @@ function confirmDelete(): void {
       :title="t('settings.security.apiKeys.revokeTitle')"
       :description="t('settings.security.apiKeys.revokeBody', { name: keyToRevoke?.name ?? '' })"
       :confirm-label="t('settings.security.apiKeys.revoke')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="revokeMutation.isPending.value"
       confirm-variant="default"
       @confirm="confirmRevoke"
@@ -272,10 +275,10 @@ function confirmDelete(): void {
       :title="t('settings.security.apiKeys.deleteTitle')"
       :description="t('settings.security.apiKeys.deleteBody', { name: keyToDelete?.name ?? '' })"
       :confirm-label="t('settings.security.apiKeys.delete')"
-      :cancel-label="t('settings.security.cancel')"
-      :close-label="t('settings.security.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />
-  </Card>
+  </SectionCard>
 </template>

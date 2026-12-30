@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Se não fez esta alteração, use o botão acima nos {days} dias seguintes ao pedido. Este repõe o seu endereço anterior se ainda estiver livre, termina a sessão da sua conta em todo o lado e revoga as respetivas chaves de API. Depois reponha a sua palavra-passe, pois outra pessoa pode conhecê-la.",
   "security_change.greeting": "Olá {name},",
   "security_change.recovery_effects": "Todas as chaves de API da conta foram revogadas, por isso crie novas em Definições → Segurança, e qualquer alteração de email pendente foi cancelada.",
+  "security_change.identity_links_removed": "Os fornecedores de início de sessão associados à conta foram removidos. Podem ser associados novamente em Definições → Segurança.",
   "security_change.security_label": "Aviso de segurança:",
   "security_change.security_notice": "Se não fez esta alteração, reponha imediatamente a sua palavra-passe e reveja as definições de segurança da sua conta, pois outra pessoa pode ter acesso à sua conta.",
   "security_change.security_notice_admin": "Se não estava à espera desta alteração, contacte imediatamente o administrador do seu Endurain, pois outra pessoa pode ter acesso à sua conta.",

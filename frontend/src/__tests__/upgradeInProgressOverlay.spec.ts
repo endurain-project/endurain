@@ -31,12 +31,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** Mounts the overlay with a fresh query client, its locale and theme controls stubbed. */
+/** Mounts the overlay with a fresh query client, its theme control stubbed. */
 async function mountOverlay() {
   const wrapper = mount(UpgradeInProgressOverlay, {
     global: {
       plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
-      stubs: { LocaleSwitcher: true, ThemeToggle: true },
+      stubs: { ThemeToggle: true },
     },
   })
   await flushPromises()
@@ -61,13 +61,13 @@ describe('UpgradeInProgressOverlay', () => {
 
   it('asks again until the upgrade is done, then reloads the page', async () => {
     vi.mocked(fetchUpgradeStatus)
-      .mockResolvedValueOnce({ in_progress: true, step: 'activity_merge', remaining: 3 })
+      .mockResolvedValueOnce({ in_progress: true, step: 'activity_reprocess', remaining: 3 })
       .mockResolvedValue({ in_progress: false, step: null, remaining: null })
 
     const wrapper = await mountOverlay()
 
     expect(wrapper.get('[data-testid="upgrade-progress"]').text()).toBe(
-      i18n.global.t('app.upgrade.steps.activityMerge', { remaining: 3 }),
+      i18n.global.t('app.upgrade.steps.activityReprocess', { remaining: 3 }),
     )
     expect(reload).not.toHaveBeenCalled()
 

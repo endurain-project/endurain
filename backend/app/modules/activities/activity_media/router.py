@@ -31,10 +31,12 @@ def list_activity_media(
     db: core_dependencies.DbSession,
     page: core_pagination.ChildPage,
 ) -> activity_media_schema.ActivityMediaPage:
-    """Return one page of the media attached to an activity owned by the user.
+    """Return one page of the media attached to an activity the caller may read.
 
-    The page is empty when the activity has no media or is not accessible to the
-    caller.
+    The page is empty when the activity has no media, hides its photos from the caller or is not
+    accessible to them. For anyone but the owner, where a photo was taken is null while the activity
+    hides its map or location, and when it was taken while the activity hides its start time. Where it was taken is
+    null for everyone while the activity is older than the days its owner's account sees in detail.
     """
     return activity_media_service.list_activity_media(
         activity_id, token_user_id, db, page_number=page.page_number, num_records=page.num_records
@@ -73,6 +75,9 @@ def create_activity_media(
 
     Not found when the activity is not the caller's, rejected when the extension
     is unsupported, and a conflict when a media with the same path already exists.
+
+    A conflict with `urn:endurain:error:quota-exceeded` when the caller's media has reached the quota an administrator
+    set; `GET /profile/limits` tells the quota and the use.
     """
     # The route is synchronous and runs on a worker thread, so the blocking read never touches the event loop.
     return activity_media_service.store_activity_media(

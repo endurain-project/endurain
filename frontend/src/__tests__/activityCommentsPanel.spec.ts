@@ -135,7 +135,7 @@ describe('ActivityCommentsPanel', () => {
     expect(panel.text()).toContain(t('activities.social.comments.loadError'))
 
     vi.mocked(fetchComments).mockResolvedValueOnce(slice({ items: [comment('c1', 'hello')] }))
-    buttonWithText(t('activities.error.retry'))!.click()
+    buttonWithText(t('app.error.retry'))!.click()
     await flushPromises()
 
     expect(panel.text()).toContain('hello')

@@ -4,8 +4,8 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.22.X   | :white_check_mark: |
-| 0.21.X and earlier   | :x: |
+| 2027.1.X   | :white_check_mark: |
+| 0.22.X and earlier   | :x: |
 
 ## Reporting a Vulnerability
 

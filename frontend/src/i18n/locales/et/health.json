@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Sisesta väärtus, mis on suurem kui 0, või jäta väli tühjaks, et eesmärk eemaldada.",
   "chartError": "Diagrammi ei õnnestunud selle ajavahemiku jaoks laadida.",
+  "detailDays": "Terviseandmed on saadaval viimase {count} päeva kohta | Terviseandmed on saadaval viimase {count} päeva kohta",
+  "emptyDetailDays": "Viimase {count} päeva kohta kirjeid pole | Viimase {count} päeva kohta kirjeid pole",
+  "interval": {
+    "label": "Ajavahemik",
+    "last_7_days": "Viimased 7 päeva",
+    "last_30_days": "Viimased 30 päeva",
+    "last_90_days": "Viimased 90 päeva",
+    "last_year": "Viimane aasta",
+    "all_time": "Kogu aeg"
+  },
   "nav": {
     "label": "Tervise jaotised",
-    "soon": "Varsti",
     "dashboard": "Töölaud",
     "sleep": "Uni",
     "rhr": "Puhkeoleku pulss",
+    "hrv": "Südame löögisageduse muutlikkus",
     "steps": "Sammud",
     "weight": "Kaal",
     "fasting": "Paastumine",
     "water": "Veetarbimine",
-    "poop": "Soolekäigud"
+    "poop": "Soolekäigud",
+    "sources": "Allikad"
   },
   "dashboard": {
     "title": "Töölaud",
     "subtitle": "Sinu igapäevane heaolu ühe pilguga",
+    "groups": {
+      "recovery": "Taastumine",
+      "body": "Keha",
+      "daily": "Igapäevased harjumused"
+    },
     "sleep": "Uni",
     "restingHeartRate": "Puhke-pulss",
+    "overnightHrv": "Öine HRV",
     "avgSkinTemperatureDeviation": "Nahatemp. hälve",
     "weight": "Kaal",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Madal",
     "hrvPoor": "Kehv",
     "labelNoData": "Andmed puuduvad",
+    "measured": "Mõõdetud {when}",
     "errorTitle": "Sinu terviseandmeid ei õnnestunud laadida",
-    "errorDescription": "Sinu igapäevase tervisestatistika laadimisel läks midagi valesti. Palun proovi uuesti.",
-    "retry": "Proovi uuesti"
+    "errorDescription": "Sinu igapäevase tervisestatistika laadimisel läks midagi valesti. Palun proovi uuesti."
   },
   "weight": {
     "title": "Kaal",
     "subtitle": "Jälgi oma kaalu ja keha koostist aja jooksul",
     "logButton": "Logi kaal",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "toggleDetails": "Lülita keha koostise üksikasjad",
     "chartTitle": "Kaalu trend",
     "chartWeightSeries": "Kaal",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -101,8 +109,6 @@
       "muscleMass": "Lihasmass",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Kaal logitud.",
       "updateSuccess": "Kaalukirje uuendatud.",
       "saveError": "Sinu kaalukirjet ei õnnestunud salvestada. Palun proovi uuesti."
@@ -113,8 +119,6 @@
       "weight": "Sihtkaal",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Kaalu eesmärk uuendatud.",
       "saveError": "Sinu kaalu eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Sinu kaaluajalugu ei õnnestunud laadida",
-      "description": "Sinu kaalukirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu kaalukirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta kaalukirje",
       "body": "See kaalukirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Kaalukirje kustutatud.",
       "error": "Kaalukirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Jälgi oma igapäevast sammude arvu aja jooksul",
     "logButton": "Logi sammud",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Sammude trend",
     "chartStepsSeries": "Sammud",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Sisesta sammude arv, mis on suurem kui null.",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Sammud logitud.",
       "updateSuccess": "Sammude kirje uuendatud.",
       "saveError": "Sinu sammude kirjet ei õnnestunud salvestada. Palun proovi uuesti."
@@ -181,8 +171,6 @@
       "steps": "Igapäevane sammude eesmärk",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Sammude eesmärk uuendatud.",
       "saveError": "Sinu sammude eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Sinu sammude ajalugu ei õnnestunud laadida",
-      "description": "Sinu sammude kirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu sammude kirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta sammude kirje",
       "body": "See sammude kirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Sammude kirje kustutatud.",
       "error": "Sammude kirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Puhkeoleku pulss",
     "subtitle": "Jälgi oma puhkeoleku pulssi aja jooksul",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Puhkeoleku pulsi trend",
     "chartSeries": "Puhkeoleku pulss",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "empty": {
       "title": "Puhkeoleku pulsi andmeid pole veel",
       "description": "Puhkeoleku pulss salvestatakse koos sinu unega. Sünkrooni seade, mis seda jälgib, et oma trendi siin näha."
     },
     "error": {
       "title": "Sinu puhkeoleku pulsi ajalugu ei õnnestunud laadida",
-      "description": "Sinu puhkeoleku pulsi andmete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu puhkeoleku pulsi andmete laadimisel läks midagi valesti. Palun proovi uuesti."
+    }
+  },
+  "hrv": {
+    "title": "Südame löögisageduse muutlikkus",
+    "subtitle": "Jälgi oma keskmist öist südame löögisageduse muutlikkust (HRV) aja jooksul",
+    "chartTitle": "HRV trend",
+    "chartSeries": "Öine HRV",
+    "empty": {
+      "title": "HRV andmeid pole veel",
+      "description": "HRV salvestatakse koos sinu unega. Sünkrooni seade, mis seda jälgib, et oma trendi siin näha."
+    },
+    "error": {
+      "title": "Sinu HRV ajalugu ei õnnestunud laadida",
+      "description": "Sinu HRV andmete laadimisel läks midagi valesti. Palun proovi uuesti."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Jälgi oma une kestust ja kvaliteeti aja jooksul",
     "logButton": "Logi uni",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "toggleDetails": "Lülita une üksikasjad",
     "chartTitle": "Une trend",
     "chartSleepSeries": "Uni",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Ärkvel",
       "score": "Une skoor",
+      "scoredBy": "Hindas",
       "quality": "Kvaliteet",
       "duration": "Kestus",
       "restingHeartRate": "Puhke-pulss",
+      "overnightHrv": "Öine HRV",
+      "overnightHrvSdnn": "Öine HRV (SDNN)",
       "avgHeartRate": "Keskmine pulss",
       "minHeartRate": "Min pulss",
       "maxHeartRate": "Max pulss",
       "skinTempDeviation": "Nahatemp. hälve",
+      "skinTemp": "Nahatemperatuur",
       "hrv": "HRV olek",
       "spo2": "Keskmine SpO₂",
       "lowestSpo2": "Madalaim SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM-uni",
       "awake": "Ärkvel",
       "metrics": "Näitajad (valikuline)",
-      "sleepScore": "Une skoor (0–100)",
       "restingHeartRate": "Puhkeoleku pulss (bpm)",
       "skinTempDeviation": "Nahatemp. hälve (°C)",
       "spo2": "Keskmine SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Kestus",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Uni logitud.",
       "updateSuccess": "Unekirje uuendatud.",
       "saveError": "Sinu unekirjet ei õnnestunud salvestada. Palun proovi uuesti.",
@@ -375,8 +356,6 @@
       "minutes": "Minutid",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Une eesmärk uuendatud.",
       "saveError": "Sinu une eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Sinu uneajalugu ei õnnestunud laadida",
-      "description": "Sinu unekirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu unekirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta unekirje",
       "body": "See unekirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Unekirje kustutatud.",
       "error": "Unekirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Jälgi oma igapäevast veetarbimist aja jooksul",
     "logButton": "Logi vesi",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "chartTitle": "Veetarbimise trend",
     "chartWaterSeries": "Vesi",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -431,12 +398,9 @@
       "amountInvalid": "Sisesta kogus, mis on suurem kui null.",
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Vesi logitud.",
       "updateSuccess": "Veekirje uuendatud.",
-      "saveError": "Sinu veekirjet ei õnnestunud salvestada. Palun proovi uuesti.",
-      "dayTakenError": "Sellel päeval on veekirje juba olemas. Muuda seda, selle asemel et lisada uut."
+      "saveError": "Sinu veekirjet ei õnnestunud salvestada. Palun proovi uuesti."
     },
     "target": {
       "title": "Sea vee eesmärk",
@@ -444,8 +408,6 @@
       "amount": "Igapäevane eesmärk",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Vee eesmärk uuendatud.",
       "saveError": "Sinu vee eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Sinu vee ajalugu ei õnnestunud laadida",
-      "description": "Sinu veekirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu veekirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta veekirje",
       "body": "See veekirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Veekirje kustutatud.",
       "error": "Veekirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Igapäevane sagedus",
     "chartCountSeries": "Soolekäigud",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -499,6 +450,15 @@
       "dateTime": "Kuupäev ja kellaaeg",
       "dateTimeRequired": "Palun vali kuupäev ja kellaaeg.",
       "bristolType": "Bristoli väljaheite tüüp",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Eraldi kõvad tükid",
+        "type_2": "Bristol 2: Vorstikujuline, tükiline",
+        "type_3": "Bristol 3: Vorstikujuline, pragudega",
+        "type_4": "Bristol 4: Sile, pehme vorst",
+        "type_5": "Bristol 5: Pehmed, selgete servadega tükid",
+        "type_6": "Bristol 6: Pudrune, ebaühtlaste servadega",
+        "type_7": "Bristol 7: Vedel, tahkete tükkideta"
+      },
       "color": "Värv",
       "notes": "Märkmed",
       "none": "Puudub",
@@ -514,8 +474,6 @@
       },
       "create": "Logi",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Soolekäik logitud.",
       "updateSuccess": "Soolekäik uuendatud.",
       "saveError": "Sinu kirjet ei õnnestunud salvestada. Palun proovi uuesti."
@@ -526,8 +484,6 @@
       "count": "Eesmärk päevas",
       "hint": "Jäta tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Soolekäigu eesmärk uuendatud.",
       "saveError": "Sinu eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Sinu ajalugu ei õnnestunud laadida",
-      "description": "Sinu kirjete laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu kirjete laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta kirje",
       "body": "See kirje kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Kirje kustutatud.",
       "error": "Kirjet ei õnnestunud kustutada. Palun proovi uuesti."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Alusta paastu, jälgi oma edenemist ja vaata oma ajalugu",
     "startButton": "Alusta paastu",
     "targetButton": "Sea eesmärk",
-    "sourceGarmin": "Garmin Connectist",
     "active": {
       "title": "Paast käib",
       "started": "Alustatud",
@@ -591,14 +543,6 @@
       "broken": "Katkestatud",
       "cancelled": "Tühistatud"
     },
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda paastu",
       "delete": "Kustuta paast"
@@ -619,8 +563,6 @@
       "notes": "Märkmed",
       "create": "Alusta",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "createSuccess": "Paast alustatud.",
       "updateSuccess": "Paastuseanss uuendatud.",
       "saveError": "Sinu paastuseanssi ei õnnestunud salvestada. Palun proovi uuesti.",
@@ -634,8 +576,6 @@
       "minutes": "Minutid",
       "hint": "Jäta mõlemad tühjaks, et eesmärk eemaldada.",
       "save": "Salvesta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "saveSuccess": "Paastumise eesmärk uuendatud.",
       "saveError": "Sinu paastumise eesmärki ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -654,8 +594,7 @@
         "body": "Paast lõpeb nüüd ja salvestatakse tühistatuna. Seda ei saa tagasi võtta.",
         "confirm": "Tühista paast"
       },
-      "cancel": "Jätka paastumist",
-      "close": "Sulge"
+      "cancel": "Jätka paastumist"
     },
     "empty": {
       "title": "Veel pole ühtegi paastu",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Sinu paastumise ajalugu ei õnnestunud laadida",
-      "description": "Sinu paastuseansside laadimisel läks midagi valesti. Palun proovi uuesti.",
-      "retry": "Proovi uuesti"
+      "description": "Sinu paastuseansside laadimisel läks midagi valesti. Palun proovi uuesti."
     },
     "delete": {
       "title": "Kustuta paastuseanss",
       "body": "See paastuseanss kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta.",
       "confirm": "Kustuta",
-      "cancel": "Tühista",
-      "close": "Sulge",
       "success": "Paastuseanss kustutatud.",
       "error": "Paastuseanssi ei õnnestunud kustutada. Palun proovi uuesti."
+    }
+  },
+  "sources": {
+    "title": "Andmeallikad",
+    "subtitle": "Kust sinu terviseandmed pärinevad ja millist allikat kasutatakse esimesena",
+    "listTitle": "Allikad",
+    "added": "Lisatud {date}",
+    "noKey": "Võti puudub",
+    "count": "{count} allikas | {count} allikat",
+    "save": "Salvesta",
+    "saveError": "Muudatust ei õnnestunud salvestada. Palun proovi uuesti.",
+    "dateTaken": "Sul on selle päeva kohta juba kirje. Muuda selle asemel seda kirjet.",
+    "label": {
+      "manual": "Sisestatud Endurainis",
+      "apiKey": "API-võti {prefix}",
+      "unnamed": "Nimetu allikas"
+    },
+    "rename": {
+      "button": "Nimeta ümber",
+      "title": "Nimeta andmeallikas ümber",
+      "description": "Anna sellele allikale nimi, mille ära tunned.",
+      "name": "Nimi",
+      "hint": "Jäta tühjaks, et näidata selle asemel API-võtit.",
+      "hintApp": "Jäta tühjaks, et näidata selle asemel rakenduse nime.",
+      "success": "Andmeallikas on ümber nimetatud."
+    },
+    "changeKey": {
+      "button": "Muuda võtit",
+      "title": "Muuda API-võtit",
+      "description": "Valitud võtmega kirjutatud kirjed kuuluvad nüüdsest sellele allikale. Võti, mida kasutab teine allikas, liigub siia.",
+      "descriptionOrigin": "Valitud võtmega kirjutatud {origin} kirjed kuuluvad nüüdsest sellele allikale. Võti, mida kasutab mõni teine {origin} allikas, liigub siia.",
+      "key": "API-võti",
+      "success": "API-võti on muudetud."
+    },
+    "priority": {
+      "title": "Allikate järjekord",
+      "explanation": "Kui päeval on andmeid mitmest allikast, kasutatakse esimest andmetega allikat. Järjekorra muutmine muudab ka möödunud päevi.",
+      "moveUp": "Liiguta üles: {source}",
+      "moveDown": "Liiguta alla: {source}",
+      "success": "Allikate järjekord on salvestatud."
+    },
+    "error": {
+      "title": "Sinu andmeallikaid ei õnnestunud laadida",
+      "description": "Andmeallikate laadimisel läks midagi valesti. Palun proovi uuesti."
     }
   }
 }

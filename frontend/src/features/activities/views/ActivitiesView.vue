@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { Activity as ActivityIcon, ArrowDown, ArrowUp, Search, X } from '@lucide/vue'
+import { Activity as ActivityIcon, X } from '@lucide/vue'
 
 import type {
   ActivityListFilters,
@@ -11,12 +11,17 @@ import type {
 } from '@/features/activities/services/activities'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivitySortHeader from '@/features/activities/components/ActivitySortHeader.vue'
+import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
+import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
+import { SearchInput } from '@/components/ui/search-input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
@@ -24,7 +29,6 @@ import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPa
 import { useListPagination } from '@/composables/useListPagination'
 import {
   getScalarQueryString,
-  parseActivityTypeFilterQuery,
   parseIsoDateQuery,
   useRouteQueryReplacement,
 } from '@/composables/useRouteQuery'
@@ -37,12 +41,9 @@ import {
   sortByToExtraColumn,
 } from '@/features/activities/utils/activityListColumns'
 import { ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
-import {
-  presentActivityType,
-  sortActivityTypesByLabel,
-} from '@/features/activities/utils/activityType'
+import { parseActivityTypeFilterQuery } from '@/features/activities/utils/activityType'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { data: currentUser } = useCurrentUser()
 const route = useRoute()
 
@@ -95,7 +96,7 @@ const visibleColumns = computed(() => {
 const { recordsPerPage } = useRecordsPerPage()
 
 // Debounce the name/location search so typing doesn't fire a request per
-// keystroke (mirrors GearsView).
+// keystroke (mirrors GearsSettingsView).
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 watch(searchTerm, (value) => {
   if (searchTimer) {
@@ -145,10 +146,8 @@ function clearFilters(): void {
 }
 
 const typesQuery = useUserActivityTypesQuery()
-/** Distinct activity types the user owns, ordered by label, for the type filter. */
-const typeOptions = computed(() =>
-  sortActivityTypesByLabel(typesQuery.data.value ?? [], t, locale.value),
-)
+/** Distinct activity types the user owns, for the type filter. */
+const typeOptions = computed(() => typesQuery.data.value ?? [])
 
 const listQuery = useUserActivitiesQuery(userId, page, recordsPerPage, filters, sortBy, sortOrder)
 
@@ -167,11 +166,6 @@ const isEmpty = computed(() => !isPending.value && !isError.value && activities.
 
 // Any change to the filters or sort changes the result set, so restart at page 1.
 watch([filters, sortBy, sortOrder], resetPage)
-
-/** Flips the sort direction between ascending and descending. */
-function toggleSortOrder(): void {
-  sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-}
 
 function refetch(): void {
   void listQuery.refetch()
@@ -208,10 +202,7 @@ useRouteQueryReplacement(activitiesQueryState)
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('activities.list.title') }}</h1>
-      <p class="text-body">{{ t('activities.list.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('activities.list.title')" :description="t('activities.list.subtitle')" />
 
     <!--
       Two-column shell on lg+: a filter rail beside the list. Below lg the rail
@@ -222,28 +213,12 @@ useRouteQueryReplacement(activitiesQueryState)
       <!-- Controls rail: name search + type + date range filters. -->
       <aside class="lg:sticky lg:top-6">
         <Card class="flex flex-col gap-3">
-          <div class="relative">
-            <Search
-              class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              v-model="searchTerm"
-              type="search"
-              :placeholder="t('activities.list.searchPlaceholder')"
-              :aria-label="t('activities.list.searchPlaceholder')"
-              class="w-full pl-9 pr-9"
-            />
-            <button
-              v-if="searchTerm"
-              type="button"
-              class="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-              :aria-label="t('activities.list.clearSearch')"
-              @click="clearSearch"
-            >
-              <X class="size-4" aria-hidden="true" />
-            </button>
-          </div>
+          <SearchInput
+            v-model="searchTerm"
+            :placeholder="t('activities.list.searchPlaceholder')"
+            :clear-label="t('activities.list.clearSearch')"
+            @clear="clearSearch"
+          />
 
           <div class="flex flex-col gap-1.5">
             <Label for="activity-type-filter">{{ t('activities.list.filters.type') }}</Label>
@@ -254,13 +229,11 @@ useRouteQueryReplacement(activitiesQueryState)
               :aria-label="t('activities.list.filters.type')"
             >
               <option value="">{{ t('activities.list.filters.allTypes') }}</option>
-              <option v-for="code in typeOptions" :key="code" :value="code">
-                {{ t(presentActivityType(code).labelKey) }}
-              </option>
+              <ActivityTypeOptions :types="typeOptions" />
             </Select>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
             <div class="flex flex-col gap-1.5">
               <Label for="activity-from-date">{{ t('activities.list.filters.fromDate') }}</Label>
               <Input id="activity-from-date" v-model="startDate" type="date" class="w-full" />
@@ -286,47 +259,17 @@ useRouteQueryReplacement(activitiesQueryState)
         :is-empty="isEmpty"
         :error-title="t('activities.list.error.title')"
         :error-description="t('activities.list.error.description')"
-        :retry-label="t('activities.list.error.retry')"
+        :retry-label="t('app.error.retry')"
         paginated
         :total-pages="totalPages"
         @retry="refetch"
       >
         <template #header>
-          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <p class="text-hint">{{ t('activities.list.resultCount', { count: totalCount }) }}</p>
-            <div class="flex items-center gap-2">
-              <Label for="activity-sort" class="sr-only">{{
-                t('activities.list.sort.label')
-              }}</Label>
-              <Select
-                id="activity-sort"
-                v-model="sortBy"
-                class="w-auto"
-                :aria-label="t('activities.list.sort.label')"
-              >
-                <option
-                  v-for="option in ACTIVITY_SORT_OPTIONS"
-                  :key="option.value"
-                  :value="option.value"
-                >
-                  {{ t(option.labelKey) }}
-                </option>
-              </Select>
-              <Button
-                variant="outline"
-                size="icon"
-                :aria-label="
-                  sortOrder === 'desc'
-                    ? t('activities.list.sort.descending')
-                    : t('activities.list.sort.ascending')
-                "
-                @click="toggleSortOrder"
-              >
-                <ArrowDown v-if="sortOrder === 'desc'" class="size-4" aria-hidden="true" />
-                <ArrowUp v-else class="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
+          <ActivitySortHeader
+            v-model:sort-by="sortBy"
+            v-model:sort-order="sortOrder"
+            :total="totalCount"
+          />
         </template>
 
         <template #loading>
@@ -376,12 +319,9 @@ useRouteQueryReplacement(activitiesQueryState)
           </div>
           <ul class="divide-y divide-border">
             <li v-for="activity in activities" :key="activity.id">
-              <ActivityListItem
-                :activity="activity"
-                :current-user-id="userId"
-                :units="units"
-                :columns="visibleColumns"
-              />
+              <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns">
+                <ActivitySocialBar :activity="activity" :current-user-id="userId" />
+              </ActivityListItem>
             </li>
           </ul>
         </div>

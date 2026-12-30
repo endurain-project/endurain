@@ -67,6 +67,42 @@ def delete_blobs(storage: platform_providers.StorageProvider, area: str, keys: S
 _BATCH_SIZE = 500
 
 
+def delete_recorded_blobs(
+    storage: platform_providers.StorageProvider,
+    area: str,
+    list_keys: Callable[[int, Session], list[str]],
+    forget_keys: Callable[[list[str], Session], None],
+) -> int:
+    """Delete the blobs whose keys rows record for deletion, and those rows.
+
+    Works in pages: lists the keys in a short session, deletes their blobs with no session open, then deletes the
+    records of the keys the storage deleted. A key the storage could not delete keeps its record for a later call,
+    and the call stops after the page that had one, so it ends.
+
+    Args:
+        storage: The blob-storage provider.
+        area: The storage area the keys live in.
+        list_keys: Returns up to the given number of recorded keys, given a session.
+        forget_keys: Stages the deletion of the records of the given keys, given a session.
+
+    Returns:
+        How many blobs were deleted.
+    """
+    total = 0
+    while True:
+        with core_database.SessionLocal() as db:
+            keys = list_keys(_BATCH_SIZE, db)
+        if not keys:
+            return total
+        deleted = delete_blobs(storage, area, keys)
+        with core_database.SessionLocal() as db:
+            forget_keys(deleted, db)
+            db.commit()
+        total += len(deleted)
+        if len(deleted) < len(keys):
+            return total
+
+
 def sweep_orphaned_blobs(
     storage: platform_providers.StorageProvider,
     area: str,
@@ -191,5 +227,5 @@ def sweep_aged_blobs(storage: platform_providers.StorageProvider, area: str, old
         The number of blobs deleted.
     """
     cutoff = time() - older_than_seconds
-    stale = [key for key, modified in storage.iter_objects(area) if modified < cutoff]
-    return len(delete_blobs(storage, area, stale))
+    stale = (key for key, modified in storage.iter_objects(area) if modified < cutoff)
+    return sum(len(delete_blobs(storage, area, batch)) for batch in batched(stale, _BATCH_SIZE, strict=False))

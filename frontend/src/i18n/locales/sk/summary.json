@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Súhrn sa nepodarilo načítať",
-    "description": "Pri načítavaní štatistík sa niečo pokazilo. Skontrolujte pripojenie a skúste to znova.",
-    "retry": "Skúsiť znova"
+    "description": "Pri načítavaní štatistík sa niečo pokazilo. Skontrolujte pripojenie a skúste to znova."
   }
 }

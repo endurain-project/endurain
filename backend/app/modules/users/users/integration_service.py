@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
 import modules.server_settings.schema as server_settings_schema
+import modules.users.users.contracts as users_contracts
 import modules.users.users.crud as users_crud
 import modules.users.users.deletion_job_service as users_deletion_job_service
 import modules.users.users.deletion_state_store as users_deletion_state_store
@@ -34,6 +35,19 @@ def get_user(user_id: uuid.UUID, db: Session) -> users_schema.UserRead | None:
         The user record, or ``None``.
     """
     return users_crud.get_user_by_id(user_id, db)
+
+
+def list_users(user_ids: Collection[uuid.UUID], db: Session) -> list[users_schema.UserRead]:
+    """Return several users in one query.
+
+    Args:
+        user_ids: The users to look up.
+        db: Database session.
+
+    Returns:
+        The users that exist, in no particular order.
+    """
+    return users_crud.get_users_by_ids(user_ids, db)
 
 
 def require_user(user_id: uuid.UUID, db: Session) -> users_schema.UserRead:
@@ -66,6 +80,17 @@ def list_public_profiles(user_ids: Collection[uuid.UUID], db: Session) -> dict[u
         The public projection of each visible user, keyed by ID.
     """
     return users_service.list_public_profiles(user_ids, db)
+
+
+def select_publicly_visible_user_ids() -> Select[uuid.UUID]:
+    """Return a query for the ids of the users a signed-in viewer may look up.
+
+    A user who is inactive or awaiting approval is left out, as :func:`list_public_profiles` leaves them out.
+
+    Returns:
+        A select of user ids, for a caller to filter with.
+    """
+    return users_service.select_publicly_visible_user_ids()
 
 
 def get_public_profile(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:
@@ -543,6 +568,49 @@ def stage_unverified_sign_up_purge(
 def shutdown_deletion_pool() -> None:
     """Stop the in-process pool account deletions run on, without waiting for them."""
     users_deletion_job_service.shutdown_deletion_pool()
+
+
+def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.AccountLimits:
+    """Return the limits that apply to an account: its own values, else the server defaults.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        The effective limits.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    return users_service.get_account_limits(user_id, db)
+
+
+def list_account_limits(user_ids: Collection[uuid.UUID], db: Session) -> dict[uuid.UUID, users_contracts.AccountLimits]:
+    """Return the limits that apply to several accounts, in a constant number of queries.
+
+    Args:
+        user_ids: The accounts.
+        db: Database session.
+
+    Returns:
+        The effective limits by account; one that does not exist has no entry.
+    """
+    return users_service.list_account_limits(user_ids, db)
+
+
+def require_bulk_import_allowed(user_id: uuid.UUID, db: Session) -> None:
+    """Refuse an account that may not import history in bulk.
+
+    Args:
+        user_id: The importing account.
+        db: Database session.
+
+    Raises:
+        BulkImportNotAllowedError: When the account's limits do not allow it.
+        NotFoundError: If the user does not exist.
+    """
+    users_service.require_bulk_import_allowed(user_id, db)
 
 
 def local_today(user_id: uuid.UUID, db: Session) -> date:

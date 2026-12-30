@@ -17,6 +17,7 @@ from pydantic import (
     Field,
     StrictBool,
     StrictStr,
+    StringConstraints,
     field_validator,
 )
 
@@ -28,6 +29,7 @@ import core.timezone as core_timezone
 import core.types as core_types
 import modules.activities.activity.constants as activity_constants
 import modules.users.users.schema as users_schema
+import modules.users.users_goals.schema as user_goals_schema
 
 #: The activity type of a stored row or an ingestion producer, which hand over the stored integer. A request
 #: field is the plain enum instead, which refuses the integer.
@@ -44,13 +46,24 @@ StoredActivityVisibility = Annotated[
 StoredCaloriesMethod = Annotated[
     activity_constants.CaloriesMethod, BeforeValidator(activity_constants.CaloriesMethod.accept_stored)
 ]
+#: The heart-rate sensors of a stored row or a restored activity, which hand over the stored integer.
+StoredHeartRateSource = Annotated[
+    activity_constants.HeartRateSource, BeforeValidator(activity_constants.HeartRateSource.accept_stored)
+]
+#: The pool's unit and the stroke of a stored row or a restored activity, which hand over the stored integer.
+StoredPoolLengthUnit = Annotated[
+    activity_constants.PoolLengthUnit, BeforeValidator(activity_constants.PoolLengthUnit.accept_stored)
+]
+StoredSwimStroke = Annotated[
+    activity_constants.SwimStroke, BeforeValidator(activity_constants.SwimStroke.accept_stored)
+]
 
 
 def _fits_once_sanitized(text: str) -> str:
     """Refuse text whose sanitized form is longer than storage keeps.
 
-    Sanitizing escapes text (``&`` becomes ``&amp;``), so text within the length limit can outgrow it; storing it
-    would cut the end off without telling the client.
+    Sanitizing can lengthen text (each link gains a ``rel``), so text within the length limit can outgrow it; storing
+    it would cut the end off without telling the client.
 
     Args:
         text: The client-sent text.
@@ -63,8 +76,7 @@ def _fits_once_sanitized(text: str) -> str:
     """
     if len(core_sanitization.clean_markdown(text)) > core_sanitization.MAX_MARKDOWN_LENGTH:
         raise ValueError(
-            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once HTML special characters "
-            "are escaped"
+            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once its HTML is sanitized"
         )
     return text
 
@@ -123,12 +135,12 @@ class ActivityFields(BaseModel):
             calories it hands over are recorded; a restore hands over the method the archive holds.
         visibility: Visibility level of the activity
             (0 - public, 1 - followers, 2 - private).
-        gear_id: Associated gear identifier.
+        gear_ids: The gear the activity was done with, at most one of each gear type, in id order.
         strava_gear_id: Strava gear identifier.
         strava_activity_id: Strava activity identifier.
         garminconnect_activity_id: Garmin Connect activity
             identifier.
-        garminconnect_gear_id: Garmin Connect gear identifier.
+        garminconnect_gear_ids: The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide the start time from others.
         hide_location: Hide location data from others.
@@ -143,9 +155,17 @@ class ActivityFields(BaseModel):
         hide_laps: Hide lap data from others.
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear information from others.
+        hide_photos: Hide photos from others.
         tracker_manufacturer: Device manufacturer name.
         tracker_model: Device model name.
+        heart_rate_source: The heart-rate sensors the file says were in use; ``None`` without an average heart rate or
+            when the file does not say.
         total_cycles: Total number of cycles (e.g., pedal strokes) recorded.
+        pool_length: Length of the pool of a lap swim, in metres.
+        pool_length_unit: The unit the pool is measured in.
+        length_count: Pool lengths swum, rests left out; ``None`` unless the file times each of them, so the active
+            time divided by it is the time of a length.
+        swim_stroke: The stroke of a lap swim, ``mixed`` for several.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -196,11 +216,18 @@ class ActivityFields(BaseModel):
         ),
     )
     visibility: StoredActivityVisibility | None = None
-    gear_id: uuid.UUID | None = None
+    gear_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=activity_constants.MAX_GEARS_PER_ACTIVITY,
+        description="The gear the activity was done with, at most one of each gear type, in id order",
+    )
     strava_gear_id: str | None = Field(default=None, max_length=45)
     strava_activity_id: int | None = None
     garminconnect_activity_id: int | None = None
-    garminconnect_gear_id: str | None = Field(default=None, max_length=45)
+    garminconnect_gear_ids: list[Annotated[str, StringConstraints(max_length=45)]] = Field(
+        default_factory=list,
+        description="The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order",
+    )
     is_hidden: bool = False
     hide_start_time: bool | None = None
     hide_location: bool | None = None
@@ -215,10 +242,37 @@ class ActivityFields(BaseModel):
     hide_laps: bool | None = None
     hide_workout_sets_steps: bool | None = None
     hide_gear: bool | None = None
+    hide_photos: bool | None = None
     tracker_manufacturer: str | None = Field(default=None, max_length=250)
     tracker_model: str | None = Field(default=None, max_length=250)
+    heart_rate_source: StoredHeartRateSource | None = Field(
+        default=None,
+        description=(
+            "The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the "
+            "device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when "
+            "the file does not say"
+        ),
+    )
     total_cycles: int | None = Field(
         default=None, ge=0, description="Number of cycles recorded, such as pedal strokes or strides"
+    )
+    pool_length: float | None = Field(
+        default=None, gt=0, description="Length of the pool of a lap swim, in meters; null when not recorded"
+    )
+    pool_length_unit: StoredPoolLengthUnit | None = Field(
+        default=None,
+        description="The unit the pool is measured in, which `pool_length` is converted from: metres or yards",
+    )
+    length_count: int | None = Field(
+        default=None,
+        ge=1,
+        description=(
+            "Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, "
+            "divided by it. Null when the file does not time every length"
+        ),
+    )
+    swim_stroke: StoredSwimStroke | None = Field(
+        default=None, description="The stroke of a lap swim, mixed for several; null when not recorded"
     )
 
     @field_validator("timezone", mode="after")
@@ -258,7 +312,7 @@ class ActivitySummaryBase(ActivityFields):
     """The fields that describe an activity, less the heavy one the lists leave out.
 
     The list responses (:class:`ActivitySummaryRead`) carry exactly these. :class:`ActivityBase`
-    adds ``private_notes`` for the full read and the write shapes.
+    adds the owner's fields of the full read and the write shapes.
 
     Attributes:
         user_id: ID of the owning user.
@@ -285,21 +339,28 @@ class ActivitySummaryBase(ActivityFields):
 
 
 class ActivityHeavyFields(BaseModel):
-    """The large field no list screen shows.
+    """The owner's fields no list screen shows.
 
     Attributes:
         private_notes: Private notes visible only to owner.
+        excluded_from_thresholds: Whether no training threshold is detected from the activity; ``None`` for anyone but
+            the owner.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     private_notes: str | None = Field(default=None, max_length=2500)
+    excluded_from_thresholds: bool | None = Field(
+        default=None,
+        description="Whether the owner leaves the activity out of the detected training thresholds; null for anyone "
+        "but the owner",
+    )
 
 
 class ActivityBase(ActivitySummaryBase, ActivityHeavyFields):
     """Every field that describes an activity, shared by the read and write shapes.
 
-    :class:`ActivitySummaryBase` plus ``private_notes``; see it for the
+    :class:`ActivitySummaryBase` plus :class:`ActivityHeavyFields`; see the first for the
     attribute documentation and for why the ingestion contract extends this rather than the read model.
     """
 
@@ -315,6 +376,10 @@ class ActivityMediaEmbedded(BaseModel):
         activity_id: The activity the photo belongs to.
         media_type: Media kind.
         url: Signed, servable address of the photo.
+        latitude: Latitude the photo was taken at, in degrees; ``None`` when its file did not say, the activity hides
+            it from the viewer or the activity's detail is locked.
+        longitude: Longitude the photo was taken at, set and withheld with ``latitude``.
+        taken_at: When the photo was taken; ``None`` when its file did not say or the activity hides it.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -323,6 +388,18 @@ class ActivityMediaEmbedded(BaseModel):
     activity_id: uuid.UUID
     media_type: StoredMediaType
     url: str = Field(min_length=1)
+    latitude: float | None = Field(
+        description="Latitude the photo was taken at, in degrees; null when its file did not say, while the activity "
+        "is older than the days its owner's account sees in detail, and for anyone but the owner while the activity "
+        "hides its map or location"
+    )
+    longitude: float | None = Field(
+        description="Longitude the photo was taken at, in degrees; null whenever `latitude` is"
+    )
+    taken_at: datetime | None = Field(
+        description="When the photo was taken; null when its file did not say, and for anyone but the owner while the "
+        "activity hides its start time"
+    )
 
 
 class ActivitySocialSummary(BaseModel):
@@ -347,8 +424,102 @@ class ActivitySocialSummary(BaseModel):
     )
     recent_likers: list[users_schema.UserPublicRead] = Field(
         default_factory=list,
+        max_length=activity_constants.MAX_RECENT_LIKERS,
         description="Up to three of the latest likers, newest like first; empty unless the viewer may list who liked",
     )
+
+
+class RecordEffortFields(BaseModel):
+    """What an effort for a record measured. Only the fields that the record measures are set.
+
+    Attributes:
+        record_type: The record.
+        activity_id: The activity the effort is from.
+        elapsed_seconds: The time over the distance of a fastest-distance record.
+        distance_meters: The distance of a fastest-distance record, or that of the longest-distance one.
+        average_power_watts: The mean power of a power record.
+        duration_seconds: The window of a power record.
+        elevation_gain_meters: The elevation gain of the most-elevation record.
+    """
+
+    record_type: activity_constants.RecordType = Field(..., description="The record")
+    activity_id: uuid.UUID = Field(..., description="The activity the effort is from")
+    elapsed_seconds: float | None = Field(
+        default=None,
+        description="Elapsed time over the distance in seconds, pauses included, for a fastest distance",
+    )
+    distance_meters: float | None = Field(
+        default=None, description="Distance in meters, for a fastest distance and a longest distance"
+    )
+    average_power_watts: float | None = Field(default=None, description="Mean power in watts, for a best power")
+    duration_seconds: int | None = Field(default=None, description="Length of the window in seconds, for a best power")
+    elevation_gain_meters: int | None = Field(default=None, description="Elevation gain in meters, for the most")
+
+
+class ThumbnailPosition(BaseModel):
+    """A point of an activity's map thumbnail.
+
+    Attributes:
+        x: The share of the width from the left edge.
+        y: The share of the height from the top edge.
+    """
+
+    x: float = Field(..., description="Share of the width from the left edge, 0 to 1")
+    y: float = Field(..., description="Share of the height from the top edge, 0 to 1")
+
+
+class ActivityRecordEmbedded(RecordEffortFields):
+    """A place an activity took in a record, as embedded in a signed-in viewer's activity read.
+
+    The best efforts package ranks the efforts; the root package declares the shape it embeds without importing it.
+
+    Attributes:
+        start_offset_seconds: Where in the activity that holds the record the effort starts; ``None`` for a record of
+            the whole activity.
+        end_offset_seconds: Where in that activity it ends.
+        thumbnail_position: Where the effort ends on the map thumbnail of the activity read, for the
+            first record listed, which is the one to show there; ``None`` for the others, without a thumbnail the
+            viewer is served, or for a record of the whole activity.
+        rank_when_set: The place the effort took when it was set.
+    """
+
+    start_offset_seconds: float | None = Field(
+        default=None,
+        description="Where the effort starts, in seconds from the start of `activity_id`; `null` for a record of the "
+        "whole activity",
+    )
+    end_offset_seconds: float | None = Field(
+        default=None, description="Where the effort ends, in seconds from the start of `activity_id`"
+    )
+    thumbnail_position: ThumbnailPosition | None = Field(
+        default=None,
+        description="Where the effort ends on the image at `map_thumbnail_url`. Only the first record "
+        "listed has it, when there is an image and the record is not of the whole activity",
+    )
+    rank_when_set: int = Field(
+        ...,
+        ge=1,
+        le=3,
+        description="The place, 1 to 3, the effort took among the ones you may see from activities that started before",
+    )
+
+
+class ActivityCompletedGoalEmbedded(BaseModel):
+    """A goal of its owner an activity completed, as embedded in a signed-in viewer's activity read.
+
+    It names the goal without its target or the total, which stay with the owner.
+
+    Attributes:
+        interval: The period of the goal.
+        activity_type: The group of activity types the goal counts.
+        goal_type: What the goal adds up.
+    """
+
+    interval: user_goals_schema.Interval = Field(..., description="Period of the goal")
+    activity_type: user_goals_schema.GoalActivityType = Field(
+        ..., description="Group of activity types the goal counts"
+    )
+    goal_type: user_goals_schema.GoalType = Field(..., description="What the goal adds up")
 
 
 class _ActivityServerFields(BaseModel):
@@ -366,10 +537,14 @@ class _ActivityServerFields(BaseModel):
         map_thumbnail_url: The servable, token-gated URL of the thumbnail, set by
             the service layer for a viewer allowed to see the map.
         updated_at: When the activity last changed, including a change the server derives (thumbnail, media).
-        media: The activity's photos with signed URLs, set by the service layer on list
-            responses for the viewer's own activities and empty otherwise.
+        media: The activity's photos with signed URLs, set by the service layer on the feed, the list of a user's
+            activities and the detail, for a viewer they are not hidden from, and empty elsewhere.
         social: The activity's likes and comment counts and the viewer's own like, set by the service layer on the
             feed, the list of a user's activities, the signed-in activity read and detail and an edit; null elsewhere.
+        records: The places the activity and its legs took in the owner's records, best first, set by the service layer
+            where ``social`` is and empty elsewhere.
+        completed_goals: The owner's goals the activity and its legs completed, longest period first, set by the
+            service layer where ``social`` is and empty elsewhere.
     """
 
     id: uuid.UUID
@@ -380,19 +555,36 @@ class _ActivityServerFields(BaseModel):
     updated_at: datetime | None = None
     media: list[ActivityMediaEmbedded] = Field(
         default_factory=list,
-        description="The activity's photos, set on list responses for the viewer's own activities",
+        description="The activity's photos; set on the feed, a user's activities, the legs and the detail, and empty "
+        "elsewhere and while the activity hides them from the viewer",
     )
     social: ActivitySocialSummary | None = Field(
         default=None,
         description="Likes and comment counts and the viewer's own like; set on the feed, a user's activity "
         "list, the activity read and detail and an edit for a signed-in viewer, null elsewhere",
     )
+    records: list[ActivityRecordEmbedded] = Field(
+        default_factory=list,
+        max_length=len(activity_constants.RecordType),
+        description="The places, 1 to 3, the activity took in its owner's records when it was done, best first and "
+        "one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its "
+        "detail is locked",
+    )
+    completed_goals: list[ActivityCompletedGoalEmbedded] = Field(
+        default_factory=list,
+        max_length=len(user_goals_schema.Interval)
+        * len(user_goals_schema.GoalActivityType)
+        * len(user_goals_schema.GoalType),
+        description="The goals of its owner the activity completed, longest period first, the ones its legs completed "
+        "included; set where `social` is and empty elsewhere, and for another user unless the owner shares them",
+    )
 
 
 class ActivitySummaryRead(ActivitySummaryBase, _ActivityServerFields):
-    """A stored activity as the list responses return it: without ``private_notes`` and ``sources``.
+    """A stored activity as the list responses return it.
 
-    Both are on ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
+    It is without ``private_notes``, ``excluded_from_thresholds`` and ``sources``, which are on
+    ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
     """
 
 
@@ -405,6 +597,11 @@ class ActivitySourceRead(BaseModel):
         external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
             ``garmin_sync``; null when it is not known.
+        is_primary: Whether the activity's data comes from this source; true for one of the activity's sources.
+        app_id: Reverse-domain name of the app that sent it, as the app claims it.
+        app_name: The name the app gave itself; without an ``app_id``, the name of the API key.
+        origin_app: Package name or bundle id of the app that recorded it, as the sender claims it.
+        origin_name: Its readable name.
         received_at: When the source reached the activity.
     """
 
@@ -418,6 +615,25 @@ class ActivitySourceRead(BaseModel):
     )
     channel: activity_constants.SourceChannel | None = Field(
         default=None, description="How the source reached the activity; null when it is not known"
+    )
+    is_primary: bool = Field(
+        default=False, description="Whether the activity's data comes from this source; true for exactly one"
+    )
+    app_id: str | None = Field(
+        default=None,
+        description="Reverse-domain name of the app that sent the activity, as the app claims it; null when it is not "
+        "known, and for an API key",
+    )
+    app_name: str | None = Field(
+        default=None,
+        description="Name the app gave itself, unverified; without an `app_id`, the name of the API key that sent it",
+    )
+    origin_app: str | None = Field(
+        default=None,
+        description="Package name or bundle id of the app that recorded the activity, when the sender relayed it",
+    )
+    origin_name: str | None = Field(
+        default=None, description="Readable name of the app that recorded the activity, as the sender gave it"
     )
     received_at: datetime = Field(description="When the source reached the activity, a timezone-aware UTC instant")
 
@@ -472,6 +688,8 @@ class ActivityStatsRead(BaseModel):
         sailing: Stats for sailing activities.
         snow_shoeing: Stats for snowshoeing activities.
         inline_skating: Stats for inline skating activities.
+        climbing: Stats for rock climbing, indoor climbing and bouldering activities.
+        kitesurf: Stats for kitesurfing activities.
         other: Stats for activity types that belong to none of the sports above.
     """
 
@@ -492,6 +710,8 @@ class ActivityStatsRead(BaseModel):
     sailing: ActivitySportStats = Field(default_factory=ActivitySportStats)
     snow_shoeing: ActivitySportStats = Field(default_factory=ActivitySportStats)
     inline_skating: ActivitySportStats = Field(default_factory=ActivitySportStats)
+    climbing: ActivitySportStats = Field(default_factory=ActivitySportStats)
+    kitesurf: ActivitySportStats = Field(default_factory=ActivitySportStats)
     other: ActivitySportStats = Field(default_factory=ActivitySportStats)
 
 
@@ -560,7 +780,9 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         activity_type: The sport type.
         visibility: Who may see the activity.
         is_hidden: Whether the activity is hidden.
-        gear_id: Associated gear identifier.
+        excluded_from_thresholds: Whether no training threshold is detected from the activity. A leg takes it, and its
+            multisport activity does not.
+        gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
         hide_map: Hide map from others.
@@ -574,6 +796,16 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         hide_laps: Hide laps from others.
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear from others.
+        hide_photos: Hide photos from others.
+        distance: Total distance in meters; ``0`` for an activity with none. Only an activity entered by hand takes it.
+        start_time: When the activity started, with an offset. Only an activity entered by hand takes it.
+        duration_seconds: How long the activity lasted, in seconds; at most one week. The server derives the end time
+            from it. Only an activity entered by hand takes it.
+        elevation_gain: Total elevation gain in meters. Only an activity entered by hand takes it.
+        calories: Energy burned in kilocalories; the activity then keeps them instead of an estimate. Only an
+            activity entered by hand takes it.
+        workout_rpe: The athlete's perceived exertion, from 10 to 100; ``null`` clears it. Any activity takes it.
+        workout_feeling: The athlete's feeling, from 0 to 100; ``null`` clears it. Any activity takes it.
     """
 
     not_clearable = (
@@ -581,6 +813,8 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "activity_type",
         "visibility",
         "is_hidden",
+        "excluded_from_thresholds",
+        "gear_ids",
         "hide_start_time",
         "hide_location",
         "hide_map",
@@ -594,6 +828,12 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "hide_laps",
         "hide_workout_sets_steps",
         "hide_gear",
+        "hide_photos",
+        "distance",
+        "start_time",
+        "duration_seconds",
+        "elevation_gain",
+        "calories",
     )
 
     model_config = ConfigDict(extra="forbid")
@@ -604,7 +844,17 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     activity_type: activity_constants.ActivityType | None = None
     visibility: activity_constants.ActivityVisibility | None = None
     is_hidden: StrictBool | None = None
-    gear_id: uuid.UUID | None = None
+    excluded_from_thresholds: StrictBool | None = Field(
+        default=None,
+        description="Whether to leave the activity out of the detected training thresholds; refused for a multisport "
+        "activity, whose legs take it",
+    )
+    gear_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        max_length=activity_constants.MAX_GEARS_PER_ACTIVITY,
+        description="The gear the activity was done with, at most one of each gear type its type may use; replaces "
+        "its gear, and an empty list removes it",
+    )
     hide_start_time: StrictBool | None = None
     hide_location: StrictBool | None = None
     hide_map: StrictBool | None = None
@@ -618,6 +868,35 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     hide_laps: StrictBool | None = None
     hide_workout_sets_steps: StrictBool | None = None
     hide_gear: StrictBool | None = None
+    hide_photos: StrictBool | None = None
+    distance: int | None = Field(
+        default=None,
+        ge=0,
+        le=activity_constants.MAX_WHOLE,
+        description="Total distance in meters; 0 for an activity with none",
+    )
+    start_time: core_types.RecordInstant | None = None
+    duration_seconds: int | None = Field(
+        default=None,
+        ge=1,
+        le=int(activity_constants.EFFORT_LOOKBACK.total_seconds()),
+        description="How long the activity lasted, in seconds; at most one week",
+    )
+    elevation_gain: int | None = Field(
+        default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Total elevation gain in meters"
+    )
+    calories: int | None = Field(
+        default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Energy burned in kilocalories"
+    )
+    workout_rpe: int | None = Field(
+        default=None,
+        ge=10,
+        le=100,
+        description="Rate of perceived exertion score from 10 to 100; null clears it",
+    )
+    workout_feeling: int | None = Field(
+        default=None, ge=0, le=100, description="Subjective feeling score from 0 to 100; null clears it"
+    )
 
     @field_validator("activity_type")
     @classmethod
@@ -638,3 +917,20 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         if value is activity_constants.ActivityType.MULTISPORT:
             raise ValueError("The multisport type is set by the server, never by a client")
         return value
+
+
+class ActivityChildPage[ItemT](core_pagination.Page[ItemT]):
+    """One page of an activity's laps, workout sets or workout steps.
+
+    Attributes:
+        detail_locked: Whether the activity has rows that are left out because it is older than the days its owner's
+            account sees in detail; the page is then empty.
+    """
+
+    detail_locked: bool = Field(
+        default=False,
+        description=(
+            "Whether the activity has rows that are left out because it is older than the days its owner's account "
+            "sees in detail; the page is then empty"
+        ),
+    )

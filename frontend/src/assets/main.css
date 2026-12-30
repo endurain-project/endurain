@@ -85,11 +85,11 @@
   @apply text-[26px] font-medium text-foreground;
 }
 
-@utility text-card-heading {
+@utility text-section-heading {
   @apply text-[22px] font-medium text-foreground;
 }
 
-@utility text-section-heading {
+@utility text-card-heading {
   @apply text-[18px] font-medium text-foreground;
 }
 
@@ -139,6 +139,8 @@
  * added under src/components/ui/ render with the brand colors out of the box.
  */
 :root {
+  /* The browser draws its own controls (date icons, scrollbars, option lists) for this scheme. */
+  color-scheme: light;
   --radius: 0.5rem;
 
   --background: #f1efe8;
@@ -168,6 +170,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #18181b;
   --foreground: #f4f4f5;
   --card: #27272a;
@@ -242,5 +245,21 @@
   input[type='search']::-webkit-search-cancel-button {
     -webkit-appearance: none;
     appearance: none;
+  }
+
+  /*
+   * iOS WebKit draws date and time inputs as native controls that ignore the width and height set
+   * on them, so a full-width field overflows its container. Without the native appearance they size
+   * like every other field; WebKit then centres the value and collapses an empty one, so the value
+   * keeps the field's alignment and one line of height.
+   */
+  input:is([type='date'], [type='datetime-local'], [type='month'], [type='time'], [type='week']) {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
   }
 }

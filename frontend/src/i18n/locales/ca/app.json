@@ -11,10 +11,12 @@
     "retry": "Torna-ho a intentar",
     "toast": "Alguna cosa ha anat malament. Torna-ho a intentar."
   },
+  "loadMore": "Carrega més",
+  "cancel": "Cancel·la",
+  "close": "Tanca",
   "configError": {
     "title": "Error de configuració",
     "message": "L'aplicació no s'ha pogut connectar al backend d'Endurain. Això sol ser causat per una variable d'entorn ENDURAIN_HOST absent o mal configurada, o perquè el backend no s'està executant.",
-    "notSet": "(sense definir)",
     "help": "Comprova que ENDURAIN_HOST apunta a l'URL on la teva instància d'Endurain és accessible (per exemple https://endurain.example.com) i que el backend s'està executant; després, torna a carregar la pàgina.",
     "reload": "Torna a carregar"
   },
@@ -24,8 +26,7 @@
     "title": "S'està actualitzant Endurain",
     "message": "El servidor està actualitzant les teves dades per a aquesta versió. Endurain no estarà disponible fins que acabi, i aleshores aquesta pàgina es tornarà a carregar sola.",
     "steps": {
-      "activityReprocess": "Activitats pendents de recalcular: {remaining}",
-      "activityMerge": "Usuaris pendents de revisar per activitats duplicades: {remaining}"
+      "activityReprocess": "Activitats pendents de recalcular: {remaining}"
     },
     "stepOther": "Pendents en aquest pas: {remaining}"
   },
@@ -78,5 +79,21 @@
   "retryAfter": {
     "tooManyAttempts": "Massa intents. Torna-ho a provar d'aquí a {seconds} segons.",
     "unavailable": "L'autenticació no està disponible temporalment. Torna-ho a provar d'aquí a {seconds} segons."
+  },
+  "photoCrop": {
+    "title": "Retalla la foto",
+    "description": "Arrossega la foto per triar què es veu dins del cercle i fes zoom amb el control lliscant.",
+    "descriptionSquare": "Arrossega la foto per triar què es veu i fes zoom amb el control lliscant.",
+    "area": "Àrea de retall de la foto. Fes servir les fletxes per moure la foto i + o - per fer zoom.",
+    "zoom": "Zoom",
+    "save": "Desa la foto",
+    "loadError": "No s'ha pogut obrir aquesta imatge. Tria una imatge JPEG, PNG o WebP.",
+    "exportError": "No s'ha pogut preparar la foto. Torna-ho a provar.",
+    "tooSmall": "Aquesta foto és massa petita. Tria'n una d'almenys {size} × {size} píxels."
+  },
+  "upload": {
+    "uploading": "Pujant…",
+    "checking": "Comprovant el fitxer…",
+    "keepOpen": "Mantén aquesta pestanya oberta fins que acabi la pujada."
   }
 }

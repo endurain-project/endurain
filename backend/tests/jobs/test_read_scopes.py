@@ -6,11 +6,11 @@ from fastapi.security import SecurityScopes
 
 import modules.activities.activity.router as activity_router
 import modules.activities.activity_ingestion.router as ingestion_router
-import modules.garmin.router as garmin_router
 import modules.gears.gear.router as gear_router
+import modules.integrations.garmin.router as garmin_router
+import modules.integrations.strava.router as strava_router
 import modules.jobs.schema as jobs_schema
 import modules.jobs.service as jobs_service
-import modules.strava.router as strava_router
 import modules.users.users_profile.router as profile_router
 
 _Kind = jobs_schema.JobKind
@@ -27,10 +27,11 @@ _STARTING_ROUTES = {
         (ingestion_router, "POST", "/bulk-import"),
         (ingestion_router, "POST", "/bulk-import/folder"),
     ],
+    _Kind.ACTIVITY_BULK_IMPORT_UNDO: [(ingestion_router, "POST", "/bulk-import/{job_id}/undo")],
     _Kind.ACTIVITIES_BULK_EDIT: [(activity_router, "PATCH", "")],
-    _Kind.GARMIN_LINK: [(garmin_router, "POST", "/link")],
+    _Kind.GARMIN_LINK: [(garmin_router, "POST", "/link"), (garmin_router, "POST", "/link/api-key")],
     _Kind.GARMIN_SYNC_GEAR: [(garmin_router, "POST", "/gear")],
-    _Kind.GARMIN_SYNC_HEALTH: [(garmin_router, "POST", "/health")],
+    _Kind.HEALTH_SYNC: [(garmin_router, "POST", "/health")],
     _Kind.GARMIN_SYNC_ACTIVITY_FILE: [(garmin_router, "POST", "/activities/{activity_id}/refetch-file")],
     _Kind.STRAVA_LINK: [(strava_router, "POST", "/link")],
     _Kind.STRAVA_GEAR: [(strava_router, "POST", "/gear")],

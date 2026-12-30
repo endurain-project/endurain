@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Gib einen Wert größer als 0 ein oder lasse das Feld leer, um das Ziel zu entfernen.",
   "chartError": "Das Diagramm für diesen Zeitraum konnte nicht geladen werden.",
+  "detailDays": "Gesundheitsdaten sind für den letzten {count} Tag verfügbar | Gesundheitsdaten sind für die letzten {count} Tage verfügbar",
+  "emptyDetailDays": "Keine Einträge für den letzten {count} Tag | Keine Einträge für die letzten {count} Tage",
+  "interval": {
+    "label": "Zeitraum",
+    "last_7_days": "Letzte 7 Tage",
+    "last_30_days": "Letzte 30 Tage",
+    "last_90_days": "Letzte 90 Tage",
+    "last_year": "Letztes Jahr",
+    "all_time": "Gesamte Zeit"
+  },
   "nav": {
     "label": "Gesundheitsbereiche",
-    "soon": "Bald",
     "dashboard": "Dashboard",
     "sleep": "Schlaf",
     "rhr": "Ruheherzfrequenz",
+    "hrv": "Herzfrequenzvariabilität",
     "steps": "Schritte",
     "weight": "Gewicht",
     "fasting": "Fasten",
     "water": "Wasseraufnahme",
-    "poop": "Stuhlgang"
+    "poop": "Stuhlgang",
+    "sources": "Quellen"
   },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Dein tägliches Wohlbefinden auf einen Blick",
+    "groups": {
+      "recovery": "Erholung",
+      "body": "Körper",
+      "daily": "Tägliche Gewohnheiten"
+    },
     "sleep": "Schlaf",
     "restingHeartRate": "Ruhe-HF",
+    "overnightHrv": "Nächtliche HRV",
     "avgSkinTemperatureDeviation": "Hauttemp.-Abw.",
     "weight": "Gewicht",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Niedrig",
     "hrvPoor": "Schlecht",
     "labelNoData": "Keine Daten",
+    "measured": "Gemessen {when}",
     "errorTitle": "Deine Gesundheitsdaten konnten nicht geladen werden",
-    "errorDescription": "Beim Laden deiner täglichen Gesundheitsstatistiken ist etwas schiefgelaufen. Bitte versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "errorDescription": "Beim Laden deiner täglichen Gesundheitsstatistiken ist etwas schiefgelaufen. Bitte versuche es erneut."
   },
   "weight": {
     "title": "Gewicht",
     "subtitle": "Verfolge dein Gewicht und deine Körperzusammensetzung im Zeitverlauf",
     "logButton": "Gewicht eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "toggleDetails": "Details zur Körperzusammensetzung ein-/ausblenden",
     "chartTitle": "Gewichtstrend",
     "chartWeightSeries": "Gewicht",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -101,8 +109,6 @@
       "muscleMass": "Muskelmasse",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Gewicht eingetragen.",
       "updateSuccess": "Gewichtseintrag aktualisiert.",
       "saveError": "Dein Gewichtseintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -113,8 +119,6 @@
       "weight": "Zielgewicht",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Gewichtsziel aktualisiert.",
       "saveError": "Dein Gewichtsziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Deine Gewichtshistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Gewichtseinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Gewichtseinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Gewichtseintrag löschen",
       "body": "Dieser Gewichtseintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Gewichtseintrag gelöscht.",
       "error": "Der Gewichtseintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Verfolge deine tägliche Schrittzahl im Zeitverlauf",
     "logButton": "Schritte eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "chartTitle": "Schritttrend",
     "chartStepsSeries": "Schritte",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Gib eine Schrittzahl größer als null ein.",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Schritte eingetragen.",
       "updateSuccess": "Schritteintrag aktualisiert.",
       "saveError": "Dein Schritteintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -181,8 +171,6 @@
       "steps": "Tägliches Schrittziel",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Schrittziel aktualisiert.",
       "saveError": "Dein Schrittziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Deine Schritthistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Schritteinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Schritteinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Schritteintrag löschen",
       "body": "Dieser Schritteintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Schritteintrag gelöscht.",
       "error": "Der Schritteintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Ruheherzfrequenz",
     "subtitle": "Verfolge deine Ruheherzfrequenz im Zeitverlauf",
-    "sourceGarmin": "Von Garmin Connect",
     "chartTitle": "Ruheherzfrequenz-Trend",
     "chartSeries": "Ruheherzfrequenz",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "empty": {
       "title": "Noch keine Ruheherzfrequenzdaten",
       "description": "Die Ruheherzfrequenz wird zusammen mit deinem Schlaf aufgezeichnet. Synchronisiere ein Gerät, das sie verfolgt, um deinen Trend hier zu sehen."
     },
     "error": {
       "title": "Deine Ruheherzfrequenz-Historie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Ruheherzfrequenzdaten ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Ruheherzfrequenzdaten ist etwas schiefgelaufen. Bitte versuche es erneut."
+    }
+  },
+  "hrv": {
+    "title": "Herzfrequenzvariabilität",
+    "subtitle": "Verfolge deine durchschnittliche nächtliche Herzfrequenzvariabilität (HRV) im Zeitverlauf",
+    "chartTitle": "HRV-Trend",
+    "chartSeries": "Nächtliche HRV",
+    "empty": {
+      "title": "Noch keine HRV-Daten",
+      "description": "Die HRV wird zusammen mit deinem Schlaf aufgezeichnet. Synchronisiere ein Gerät, das sie verfolgt, um deinen Trend hier zu sehen."
+    },
+    "error": {
+      "title": "Deine HRV-Historie konnte nicht geladen werden",
+      "description": "Beim Laden deiner HRV-Daten ist etwas schiefgelaufen. Bitte versuche es erneut."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Verfolge Schlafdauer und -qualität im Zeitverlauf",
     "logButton": "Schlaf eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "toggleDetails": "Schlafdetails ein-/ausblenden",
     "chartTitle": "Schlaftrend",
     "chartSleepSeries": "Schlaf",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Wach",
       "score": "Schlafwert",
+      "scoredBy": "Bewertet von",
       "quality": "Qualität",
       "duration": "Dauer",
       "restingHeartRate": "Ruhe-HF",
+      "overnightHrv": "Nächtliche HRV",
+      "overnightHrvSdnn": "Nächtliche HRV (SDNN)",
       "avgHeartRate": "Ø HF",
       "minHeartRate": "Min. HF",
       "maxHeartRate": "Max. HF",
       "skinTempDeviation": "Hauttemp.-Abw.",
+      "skinTemp": "Hauttemperatur",
       "hrv": "HRV-Status",
       "spo2": "Ø SpO₂",
       "lowestSpo2": "Niedrigster SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM-Schlaf",
       "awake": "Wach",
       "metrics": "Kennzahlen (optional)",
-      "sleepScore": "Schlafwert (0–100)",
       "restingHeartRate": "Ruheherzfrequenz (bpm)",
       "skinTempDeviation": "Hauttemp.-Abweichung (°C)",
       "spo2": "Ø SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Dauer",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Schlaf eingetragen.",
       "updateSuccess": "Schlafeintrag aktualisiert.",
       "saveError": "Dein Schlafeintrag konnte nicht gespeichert werden. Bitte versuche es erneut.",
@@ -375,8 +356,6 @@
       "minutes": "Minuten",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Schlafziel aktualisiert.",
       "saveError": "Dein Schlafziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Deine Schlafhistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Schlafeinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Schlafeinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Schlafeintrag löschen",
       "body": "Dieser Schlafeintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Schlafeintrag gelöscht.",
       "error": "Der Schlafeintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Verfolge deine tägliche Wasseraufnahme im Zeitverlauf",
     "logButton": "Wasser eintragen",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "chartTitle": "Wasseraufnahme-Trend",
     "chartWaterSeries": "Wasser",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -431,12 +398,9 @@
       "amountInvalid": "Gib eine Menge größer als null ein.",
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Wasser eingetragen.",
       "updateSuccess": "Wassereintrag aktualisiert.",
-      "saveError": "Dein Wassereintrag konnte nicht gespeichert werden. Bitte versuche es erneut.",
-      "dayTakenError": "Für diesen Tag gibt es bereits einen Wassereintrag. Bearbeite ihn, statt einen weiteren hinzuzufügen."
+      "saveError": "Dein Wassereintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
     "target": {
       "title": "Wasserziel setzen",
@@ -444,8 +408,6 @@
       "amount": "Tägliches Ziel",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Wasserziel aktualisiert.",
       "saveError": "Dein Wasserziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Deine Wasserhistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Wassereinträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Wassereinträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Wassereintrag löschen",
       "body": "Dieser Wassereintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Wassereintrag gelöscht.",
       "error": "Der Wassereintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Tägliche Häufigkeit",
     "chartCountSeries": "Stuhlgang",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -499,6 +450,15 @@
       "dateTime": "Datum & Uhrzeit",
       "dateTimeRequired": "Bitte wähle Datum und Uhrzeit.",
       "bristolType": "Bristol-Stuhltyp",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Einzelne, feste Klümpchen",
+        "type_2": "Bristol 2: Wurstförmig, klumpig",
+        "type_3": "Bristol 3: Wurstförmig mit Rissen",
+        "type_4": "Bristol 4: Glatte, weiche Wurst",
+        "type_5": "Bristol 5: Weiche Klümpchen mit klaren Rändern",
+        "type_6": "Bristol 6: Breiig mit ausgefransten Rändern",
+        "type_7": "Bristol 7: Flüssig, ohne feste Bestandteile"
+      },
       "color": "Farbe",
       "notes": "Notizen",
       "none": "Keine",
@@ -514,8 +474,6 @@
       },
       "create": "Eintragen",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Stuhlgang eingetragen.",
       "updateSuccess": "Stuhlgang aktualisiert.",
       "saveError": "Dein Eintrag konnte nicht gespeichert werden. Bitte versuche es erneut."
@@ -526,8 +484,6 @@
       "count": "Ziel pro Tag",
       "hint": "Leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Stuhlgangziel aktualisiert.",
       "saveError": "Dein Ziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Deine Historie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Einträge ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Einträge ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Eintrag löschen",
       "body": "Dieser Eintrag wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Eintrag gelöscht.",
       "error": "Der Eintrag konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Starte ein Fasten, verfolge deinen Fortschritt und überprüfe deine Geschichte",
     "startButton": "Fasten starten",
     "targetButton": "Ziel setzen",
-    "sourceGarmin": "Von Garmin Connect",
     "active": {
       "title": "Fasten läuft",
       "started": "Gestartet",
@@ -591,14 +543,6 @@
       "broken": "Unterbrochen",
       "cancelled": "Abgebrochen"
     },
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Fasten bearbeiten",
       "delete": "Fasten löschen"
@@ -619,8 +563,6 @@
       "notes": "Notizen",
       "create": "Starten",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "createSuccess": "Fasten gestartet.",
       "updateSuccess": "Fastensitzung aktualisiert.",
       "saveError": "Deine Fastensitzung konnte nicht gespeichert werden. Bitte versuche es erneut.",
@@ -634,8 +576,6 @@
       "minutes": "Minuten",
       "hint": "Beide Felder leer lassen, um dein Ziel zu entfernen.",
       "save": "Speichern",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "saveSuccess": "Fastenziel aktualisiert.",
       "saveError": "Dein Fastenziel konnte nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -654,8 +594,7 @@
         "body": "Das Fasten endet jetzt und wird als verworfen gespeichert. Das kann nicht rückgängig gemacht werden.",
         "confirm": "Fasten verwerfen"
       },
-      "cancel": "Weiter fasten",
-      "close": "Schließen"
+      "cancel": "Weiter fasten"
     },
     "empty": {
       "title": "Noch keine Fasten",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Deine Fastenhistorie konnte nicht geladen werden",
-      "description": "Beim Laden deiner Fastensitzungen ist etwas schiefgelaufen. Bitte versuche es erneut.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden deiner Fastensitzungen ist etwas schiefgelaufen. Bitte versuche es erneut."
     },
     "delete": {
       "title": "Fastensitzung löschen",
       "body": "Diese Fastensitzung wird dauerhaft gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
       "confirm": "Löschen",
-      "cancel": "Abbrechen",
-      "close": "Schließen",
       "success": "Fastensitzung gelöscht.",
       "error": "Die Fastensitzung konnte nicht gelöscht werden. Bitte versuche es erneut."
+    }
+  },
+  "sources": {
+    "title": "Datenquellen",
+    "subtitle": "Woher deine Gesundheitsdaten kommen und welche Quelle zuerst verwendet wird",
+    "listTitle": "Quellen",
+    "added": "Hinzugefügt am {date}",
+    "noKey": "Kein Schlüssel",
+    "count": "{count} Quelle | {count} Quellen",
+    "save": "Speichern",
+    "saveError": "Deine Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "dateTaken": "Du hast für diesen Tag bereits einen Eintrag. Bearbeite stattdessen diesen Eintrag.",
+    "label": {
+      "manual": "In Endurain eingetragen",
+      "apiKey": "API-Schlüssel {prefix}",
+      "unnamed": "Unbenannte Quelle"
+    },
+    "rename": {
+      "button": "Umbenennen",
+      "title": "Datenquelle umbenennen",
+      "description": "Gib dieser Quelle einen Namen, den du wiedererkennst.",
+      "name": "Name",
+      "hint": "Leer lassen, um stattdessen den API-Schlüssel anzuzeigen.",
+      "hintApp": "Leer lassen, um stattdessen den Namen der App anzuzeigen.",
+      "success": "Datenquelle umbenannt."
+    },
+    "changeKey": {
+      "button": "Schlüssel ändern",
+      "title": "API-Schlüssel ändern",
+      "description": "Einträge, die mit dem gewählten Schlüssel geschrieben werden, gehören ab jetzt zu dieser Quelle. Ein Schlüssel, den eine andere Quelle verwendet, wechselt zu dieser.",
+      "descriptionOrigin": "Einträge von {origin}, die mit dem gewählten Schlüssel geschrieben werden, gehören ab jetzt zu dieser Quelle. Ein Schlüssel, den eine andere Quelle für {origin} verwendet, wechselt zu dieser.",
+      "key": "API-Schlüssel",
+      "success": "API-Schlüssel geändert."
+    },
+    "priority": {
+      "title": "Reihenfolge der Quellen",
+      "explanation": "Wenn ein Tag Daten aus mehreren Quellen hat, wird die erste Quelle mit Daten verwendet. Eine Änderung der Reihenfolge ändert auch vergangene Tage.",
+      "moveUp": "{source} nach oben verschieben",
+      "moveDown": "{source} nach unten verschieben",
+      "success": "Reihenfolge der Quellen gespeichert."
+    },
+    "error": {
+      "title": "Deine Datenquellen konnten nicht geladen werden",
+      "description": "Beim Laden deiner Datenquellen ist etwas schiefgelaufen. Bitte versuche es erneut."
     }
   }
 }

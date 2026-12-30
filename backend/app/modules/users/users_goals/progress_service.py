@@ -10,32 +10,10 @@ import core.pagination as core_pagination
 import core.timezone as core_timezone
 import modules.activities.activity.integration_service as activity_integration
 import modules.users.users.integration_service as users_integration
+import modules.users.users_goals.constants as user_goals_constants
 import modules.users.users_goals.crud as user_goals_crud
 import modules.users.users_goals.schema as user_goals_schema
 import modules.users.users_goals.utils as user_goals_utils
-from modules.activities.activity.constants import ACTIVITY_TYPES_BY_SPORT
-
-# Which activity types each goal counts. The sport groupings are owned by the
-# activities module; a goal states which sports it spans, so a new running or
-# cycling type starts counting towards goals the day it is added rather than
-# whenever someone remembers this list exists.
-_ACTIVITY_TYPE_MAP: dict[str, list[int]] = {
-    user_goals_schema.GoalActivityType.RUN.value: [*ACTIVITY_TYPES_BY_SPORT["run"]],
-    user_goals_schema.GoalActivityType.BIKE.value: [*ACTIVITY_TYPES_BY_SPORT["bike"]],
-    user_goals_schema.GoalActivityType.SWIM.value: [*ACTIVITY_TYPES_BY_SPORT["swim"]],
-    # Deliberately wider than the walk sport: a walking goal also counts hiking
-    # and snowshoeing, which the stats view reports as their own sports.
-    user_goals_schema.GoalActivityType.WALK.value: [
-        *ACTIVITY_TYPES_BY_SPORT["walk"],
-        *ACTIVITY_TYPES_BY_SPORT["hike"],
-        *ACTIVITY_TYPES_BY_SPORT["snow_shoeing"],
-    ],
-    # Crossfit, cardio training, HIIT and jump rope have no sport grouping of
-    # their own: they are goal-only, so the ids are stated here.
-    user_goals_schema.GoalActivityType.CARDIO.value: [20, 41, 46, 47],
-}
-
-_DEFAULT_ACTIVITY_TYPES: list[int] = [10, 19]
 
 
 def calculate_user_goals(
@@ -112,13 +90,10 @@ def calculate_goal_progress_by_activity_type(
         first_day_of_week,
     )
 
-    # Get activity types based on goal.activity_type
-    activity_types = _ACTIVITY_TYPE_MAP.get(goal.activity_type, _DEFAULT_ACTIVITY_TYPES)
-
     # Summed by the database in a single query; an activity its owner hid does not count
     totals = activity_integration.total_user_activities_in_timeframe_by_types(
         goal.user_id,
-        activity_types,
+        [*user_goals_constants.ACTIVITY_TYPES_BY_GOAL[goal.activity_type]],
         start_date,
         end_date,
         db,
@@ -166,7 +141,8 @@ def calculate_goal_progress_by_activity_type(
         goal_type=goal.goal_type,
         start_date=start_date.date(),
         end_date=end_date.date(),
-        percentage_completed=round(percentage_completed),
+        # Rounded down, so that 100 always means the target is reached.
+        percentage_completed=int(percentage_completed),
         total_calories=total_calories,
         total_activities_number=total_activities_number,
         total_distance=round(total_distance),

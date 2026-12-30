@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { clearAuthTokens, getAccessToken, setAuthTokens } from '@/services/authTokens'
+import { clearAuthTokens, getAccessToken, getSessionId, setAuthTokens } from '@/services/authTokens'
 import { apiFetch, HttpError } from '@/services/http'
 import { onMfaEnrolmentRequired } from '@/services/mfaEnrolment'
 import { onSessionExpired } from '@/services/sessionExpiry'
+import { onSessionReplaced } from '@/services/sessionReplaced'
 import { onUpgradeInProgress } from '@/services/upgradeInProgress'
 
 vi.mock('@/services/runtime', () => ({
@@ -15,6 +16,7 @@ vi.mock('@/services/runtime', () => ({
 vi.mock('@/services/authTokens', async (importActual) => ({
   ...(await importActual<typeof import('@/services/authTokens')>()),
   getAccessToken: vi.fn<typeof getAccessToken>(() => 'access-old'),
+  getSessionId: vi.fn<typeof getSessionId>(() => null),
   setAuthTokens: vi.fn<typeof setAuthTokens>(),
   clearAuthTokens: vi.fn<typeof clearAuthTokens>(),
 }))
@@ -53,11 +55,13 @@ beforeEach(() => {
   vi.mocked(setAuthTokens).mockClear()
   vi.mocked(clearAuthTokens).mockClear()
   vi.mocked(getAccessToken).mockReturnValue('access-old')
+  vi.mocked(getSessionId).mockReturnValue(refreshTokenResponse.session_id)
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
   onSessionExpired(null)
+  onSessionReplaced(null)
   onMfaEnrolmentRequired(null)
   onUpgradeInProgress(null)
 })
@@ -126,7 +130,7 @@ describe('apiFetch', () => {
 
     expect(data).toEqual({ ok: true })
     expect(refreshCount).toBe(1)
-    expect(setAuthTokens).toHaveBeenCalledWith('access-new')
+    expect(setAuthTokens).toHaveBeenCalledWith('access-new', refreshTokenResponse.session_id)
   })
 
   describe('idempotent calls', () => {
@@ -273,6 +277,66 @@ describe('apiFetch', () => {
 
     await expect(apiFetch('/data')).rejects.toBeInstanceOf(HttpError)
     expect(onExpired).toHaveBeenCalledTimes(1)
+  })
+
+  describe('when the refresh cookie belongs to another session', () => {
+    const OTHER_SESSION = '00000000-0000-4000-8000-0000000000f2'
+
+    /**
+     * Makes every `/data` request answer an expired-token 401 and the refresh answer tokens of another session.
+     *
+     * @returns The URLs requested, in order.
+     */
+    function answerWithAnotherSession(): string[] {
+      const calls: string[] = []
+      fetchMock.mockImplementation((url: string) => {
+        calls.push(url)
+        return Promise.resolve(
+          url === '/auth/refresh'
+            ? jsonResponse({ ...refreshTokenResponse, session_id: OTHER_SESSION })
+            : jsonResponse({ type: INVALID_TOKEN }, 401),
+        )
+      })
+      return calls
+    }
+
+    it('does not replay the request, keeps the tokens and signals the replaced session', async () => {
+      const onReplaced = vi.fn<() => void>()
+      const onExpired = vi.fn<() => void>()
+      onSessionReplaced(onReplaced)
+      onSessionExpired(onExpired)
+      const calls = answerWithAnotherSession()
+
+      await expect(apiFetch('/data', { method: 'POST' })).rejects.toBeInstanceOf(Error)
+
+      expect(calls).toEqual(['/data', '/auth/refresh'])
+      expect(setAuthTokens).not.toHaveBeenCalled()
+      expect(clearAuthTokens).not.toHaveBeenCalled()
+      expect(onReplaced).toHaveBeenCalledTimes(1)
+      expect(onExpired).not.toHaveBeenCalled()
+    })
+
+    it('refuses a later request too, for as long as the page stays open', async () => {
+      const calls = answerWithAnotherSession()
+
+      await expect(apiFetch('/data', { method: 'POST' })).rejects.toBeInstanceOf(Error)
+      await expect(apiFetch('/data', { method: 'POST' })).rejects.toBeInstanceOf(Error)
+
+      expect(calls).toEqual(['/data', '/auth/refresh', '/data', '/auth/refresh'])
+      expect(setAuthTokens).not.toHaveBeenCalled()
+    })
+
+    it('accepts the session when the page holds none, as when it is loaded', async () => {
+      vi.mocked(getSessionId).mockReturnValue(null)
+      const onReplaced = vi.fn<() => void>()
+      onSessionReplaced(onReplaced)
+      answerWithAnotherSession()
+
+      await expect(apiFetch('/data')).rejects.toBeInstanceOf(HttpError)
+
+      expect(setAuthTokens).toHaveBeenCalledWith('access-new', OTHER_SESSION)
+      expect(onReplaced).not.toHaveBeenCalled()
+    })
   })
 
   describe('when the refresh fails for a reason other than a rejected session', () => {
@@ -521,6 +585,25 @@ describe('RFC 9457 problem documents', () => {
     })
   })
 
+  it('carries the activity a same-effort 409 names as activityId, and null when it names none', async () => {
+    const refusal = (body: object) =>
+      new Response(JSON.stringify({ type: 'urn:endurain:error:same-effort-exists', ...body }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }) as Response
+    vi.mocked(fetch).mockResolvedValueOnce(
+      refusal({ activity_id: '00000000-0000-4000-8000-0000000000b1' }),
+    )
+    await expect(apiFetch('/activities', { method: 'POST' })).rejects.toMatchObject({
+      activityId: '00000000-0000-4000-8000-0000000000b1',
+    })
+
+    vi.mocked(fetch).mockResolvedValueOnce(refusal({}))
+    await expect(apiFetch('/activities', { method: 'POST' })).rejects.toMatchObject({
+      activityId: null,
+    })
+  })
+
   it('tolerates a non-conforming error body', async () => {
     // A gateway or proxy error page must not become an unhandled parse failure.
     vi.mocked(fetch).mockResolvedValueOnce(
@@ -594,5 +677,168 @@ describe('apiFetch while the server upgrades its stored data', () => {
 
     await expect(apiFetch('/data')).rejects.toMatchObject({ status: 503 })
     expect(onUpgrade).not.toHaveBeenCalled()
+  })
+})
+
+describe('apiFetch with onUploadProgress', () => {
+  /** A stand-in for the browser's XMLHttpRequest, which jsdom would send to the network. */
+  class FakeXhr {
+    static sent: FakeXhr[] = []
+    upload: { onprogress?: (event: Partial<ProgressEvent>) => void } = {}
+    onload?: () => void
+    onerror?: () => void
+    onabort?: () => void
+    withCredentials = false
+    responseType = ''
+    status = 0
+    statusText = ''
+    response: Uint8Array | null = null
+    body: unknown
+    method = ''
+    url = ''
+    headers = new Headers()
+    responseHeaders = ''
+
+    open(method: string, url: string): void {
+      this.method = method
+      this.url = url
+    }
+    setRequestHeader(name: string, value: string): void {
+      this.headers.set(name, value)
+    }
+    getAllResponseHeaders(): string {
+      return this.responseHeaders
+    }
+    send(body: unknown): void {
+      this.body = body
+      FakeXhr.sent.push(this)
+    }
+    abort(): void {
+      this.onabort?.()
+    }
+    answer(status: number, body?: unknown, headers = ''): void {
+      this.status = status
+      this.response = new TextEncoder().encode(body === undefined ? '' : JSON.stringify(body))
+      this.responseHeaders = headers
+      this.onload?.()
+    }
+  }
+
+  const onUploadProgress = vi.fn<(percent: number) => void>()
+
+  /** Waits for the nth request to be sent. */
+  async function sentRequest(index = 0): Promise<FakeXhr> {
+    await vi.waitFor(() => expect(FakeXhr.sent.length).toBeGreaterThan(index))
+    return FakeXhr.sent[index]!
+  }
+
+  function upload(options: Parameters<typeof apiFetch>[1] = {}) {
+    const body = new FormData()
+    body.append('file', new File(['zip'], 'a.zip'))
+    return apiFetch<{ id: string }>('/upload', {
+      method: 'POST',
+      body,
+      timeoutMs: 0,
+      onUploadProgress,
+      ...options,
+    })
+  }
+
+  beforeEach(() => {
+    FakeXhr.sent = []
+    onUploadProgress.mockReset()
+    vi.stubGlobal('XMLHttpRequest', FakeXhr)
+  })
+
+  it('reports the percentage sent and resolves with the answer', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 3 })
+    request.upload.onprogress?.({ lengthComputable: false, loaded: 2, total: 0 })
+    request.upload.onprogress?.({ lengthComputable: true, loaded: 3, total: 3 })
+    request.answer(202, { id: 'job' })
+
+    await expect(result).resolves.toEqual({ id: 'job' })
+    expect(onUploadProgress.mock.calls).toEqual([[33], [100]])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sends what a request without progress sends', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.answer(202, { id: 'job' })
+    await result
+
+    expect([request.method, request.url, request.withCredentials]).toEqual([
+      'POST',
+      '/upload',
+      true,
+    ])
+    expect(request.body).toBeInstanceOf(FormData)
+    expect(request.headers.get('Authorization')).toBe('Bearer access-old')
+    expect(request.headers.get('X-Client-Type')).toBe('web')
+    // The browser adds it with the multipart boundary.
+    expect(request.headers.has('Content-Type')).toBe(false)
+  })
+
+  it('throws the same HttpError for a refusal', async () => {
+    const result = upload().catch((caught: unknown) => caught)
+    const request = await sentRequest()
+    request.answer(
+      503,
+      { type: 'urn:endurain:error:service-unavailable', detail: 'Busy' },
+      'content-type: application/problem+json\r\nretry-after: 7\r\n',
+    )
+
+    const error = (await result) as HttpError
+    expect(error).toBeInstanceOf(HttpError)
+    expect([error.status, error.detail, error.type, error.retryAfterSeconds]).toEqual([
+      503,
+      'Busy',
+      'urn:endurain:error:service-unavailable',
+      7,
+    ])
+  })
+
+  it('refreshes an expired token once and sends the file again with the same idempotency key', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(refreshTokenResponse))
+    const result = upload({ idempotent: true })
+    const first = await sentRequest()
+    first.answer(401, { type: INVALID_TOKEN })
+    const second = await sentRequest(1)
+    second.answer(202, { id: 'job' })
+
+    await expect(result).resolves.toEqual({ id: 'job' })
+    expect(second.headers.get('Idempotency-Key')).toBe(first.headers.get('Idempotency-Key'))
+    expect(second.headers.get('Idempotency-Key')).toBeTruthy()
+  })
+
+  it('answers with nothing for a 204', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.answer(204)
+
+    await expect(result).resolves.toBeUndefined()
+  })
+
+  it('rejects when the connection is lost', async () => {
+    const result = upload()
+    const request = await sentRequest()
+    request.onerror?.()
+
+    await expect(result).rejects.toBeInstanceOf(TypeError)
+  })
+
+  it('stops when the caller aborts, before or while it sends', async () => {
+    const controller = new AbortController()
+    const result = upload({ signal: controller.signal })
+    await sentRequest()
+    controller.abort()
+
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(upload({ signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+    expect(FakeXhr.sent).toHaveLength(1)
   })
 })

@@ -94,6 +94,19 @@ def _filtered[*Ts](
     return stmt
 
 
+def select_user_ids(*, active: bool, pending_approval: bool) -> Select[uuid.UUID]:
+    """Return a query for the ids of the users with the given account state.
+
+    Args:
+        active: Keeps only users whose active flag equals it.
+        pending_approval: Keeps only users whose pending-approval flag equals it.
+
+    Returns:
+        A select of user ids, for a caller to use in an ``IN``.
+    """
+    return _filtered(select(users_models.Users.id), active=active, pending_approval=pending_approval)
+
+
 def get_users_number(
     db: Session,
     *,

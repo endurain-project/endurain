@@ -12,7 +12,7 @@ class TestHealthPoopCreateSchema:
         assert not hasattr(data, "source")
 
     def test_an_imported_record_without_a_source_is_manual(self):
-        from modules.health.health_poop.schema import HealthPoopImport
+        from modules.health.health_poop.contracts import HealthPoopImport
 
         data = HealthPoopImport(date_time=datetime(2024, 1, 15, 10, 0, 0))
         assert data.source == "manual"

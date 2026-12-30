@@ -236,3 +236,52 @@ _GEAR_RANK = 2 * [source.sync_type for source in sync_service._TYPES].index(sync
 def test_a_current_cursor_with_a_malformed_id_or_rank_is_invalid(db, user, raw):
     with pytest.raises(core_exceptions.InvalidInputError):
         _sync(db, user, _encrypted(**raw))
+
+
+def test_a_cursor_does_not_carry_over_to_a_type_it_did_not_cover(db, user):
+    # Regression: the weight is older than the cursor's position, so it was never reported and nothing said so.
+    _weight(db, user, 1, T1)
+    _steps(db, user, 1, T2)
+    cursor = _sync(db, user, types={sync_schema.SyncType.HEALTH_STEPS}).next_cursor
+
+    with pytest.raises(core_exceptions.SyncExpiredError):
+        _sync(db, user, cursor)
+    with pytest.raises(core_exceptions.SyncExpiredError):
+        _sync(db, user, cursor, types={sync_schema.SyncType.HEALTH_WEIGHT})
+
+
+def test_a_cursor_does_not_carry_over_to_a_scope_gained_later(db, user):
+    make_activity(db, user)
+    cursor = _sync(db, user).next_cursor
+
+    with pytest.raises(core_exceptions.SyncExpiredError):
+        _sync(db, user, cursor, scopes=HEALTH | {"activities:read"})
+
+
+def test_a_cursor_continues_for_fewer_types_and_then_covers_only_those(db, user):
+    cursor = _sync(db, user).next_cursor
+    steps = _steps(db, user, 1, T1)
+
+    page = _sync(db, user, cursor, types={sync_schema.SyncType.HEALTH_STEPS})
+
+    assert _keys(page) == [("health_steps", steps, False)]
+    with pytest.raises(core_exceptions.SyncExpiredError):
+        _sync(db, user, page.next_cursor)
+
+
+def test_a_paused_walk_keeps_the_age_of_the_cursor_it_started_from(db, user):
+    # Regression: each page dated its cursor anew, so a paused walk outlived the deletions it had yet to report.
+    _weight(db, user, 1, T1)
+    _weight(db, user, 2, T2)
+    _weight(db, user, 3, T3)
+    paused = _sync(db, user, num_records=1).next_cursor
+    day_80 = NOW + timedelta(days=80)
+
+    resumed = _sync(db, user, paused, num_records=1, now=day_80)
+    assert resumed.has_more
+    with pytest.raises(core_exceptions.SyncExpiredError):
+        _sync(db, user, resumed.next_cursor, now=NOW + timedelta(days=91))
+
+    finished = _sync(db, user, resumed.next_cursor, now=day_80)
+    assert not finished.has_more
+    assert _sync(db, user, finished.next_cursor, now=NOW + timedelta(days=91)).changes == []

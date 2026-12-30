@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Adj meg 0-nál nagyobb értéket, vagy hagyd üresen a mezőt a cél eltávolításához.",
   "chartError": "Nem sikerült betölteni a diagramot ehhez az időtartományhoz.",
+  "detailDays": "Az egészségügyi adatok az utolsó {count} napra érhetők el | Az egészségügyi adatok az utolsó {count} napra érhetők el",
+  "emptyDetailDays": "Nincs bejegyzés az utolsó {count} napból | Nincs bejegyzés az utolsó {count} napból",
+  "interval": {
+    "label": "Időtartomány",
+    "last_7_days": "Utolsó 7 nap",
+    "last_30_days": "Utolsó 30 nap",
+    "last_90_days": "Utolsó 90 nap",
+    "last_year": "Utolsó év",
+    "all_time": "Teljes időszak"
+  },
   "nav": {
     "label": "Egészségügyi szakaszok",
-    "soon": "Hamarosan",
     "dashboard": "Irányítópult",
     "sleep": "Alvás",
     "rhr": "Nyugalmi pulzusszám",
+    "hrv": "Pulzusvariabilitás",
     "steps": "Lépések",
     "weight": "Testsúly",
     "fasting": "Böjt",
     "water": "Folyadékbevitel",
-    "poop": "Székletürítés"
+    "poop": "Székletürítés",
+    "sources": "Források"
   },
   "dashboard": {
     "title": "Irányítópult",
     "subtitle": "A napi közérzeted egy pillantásra",
+    "groups": {
+      "recovery": "Regeneráció",
+      "body": "Test",
+      "daily": "Napi szokások"
+    },
     "sleep": "Alvás",
     "restingHeartRate": "Nyugalmi pulzus",
+    "overnightHrv": "Éjszakai HRV",
     "avgSkinTemperatureDeviation": "Bőrhőm.-eltérés",
     "weight": "Testsúly",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Alacsony",
     "hrvPoor": "Gyenge",
     "labelNoData": "Nincs adat",
+    "measured": "Mérve: {when}",
     "errorTitle": "Nem sikerült betölteni az egészségügyi adataidat",
-    "errorDescription": "Valami hiba történt a napi egészségügyi statisztikáid betöltése közben. Kérjük, próbáld újra.",
-    "retry": "Próbáld újra"
+    "errorDescription": "Valami hiba történt a napi egészségügyi statisztikáid betöltése közben. Kérjük, próbáld újra."
   },
   "weight": {
     "title": "Testsúly",
     "subtitle": "Kövesd nyomon a testsúlyodat és testösszetételedet az idő múlásával",
     "logButton": "Testsúly rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "toggleDetails": "Testösszetétel részleteinek ki-/bekapcsolása",
     "chartTitle": "Testsúly trendje",
     "chartWeightSeries": "Testsúly",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -101,8 +109,6 @@
       "muscleMass": "Izomtömeg",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Testsúly rögzítve.",
       "updateSuccess": "Testsúlybejegyzés frissítve.",
       "saveError": "Nem sikerült menteni a testsúlybejegyzést. Kérjük, próbáld újra."
@@ -113,8 +119,6 @@
       "weight": "Célsúly",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Testsúlycél frissítve.",
       "saveError": "Nem sikerült frissíteni a testsúlycélodat. Kérjük, próbáld újra."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a testsúlyelőzményeidet",
-      "description": "Valami hiba történt a testsúlybejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a testsúlybejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Testsúlybejegyzés törlése",
       "body": "Ez a testsúlybejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Testsúlybejegyzés törölve.",
       "error": "Nem sikerült törölni a testsúlybejegyzést. Kérjük, próbáld újra."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Kövesd nyomon a napi lépésszámodat az idő múlásával",
     "logButton": "Lépések rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Lépések trendje",
     "chartStepsSeries": "Lépések",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Adj meg nullánál nagyobb lépésszámot.",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Lépések rögzítve.",
       "updateSuccess": "Lépésbejegyzés frissítve.",
       "saveError": "Nem sikerült menteni a lépésbejegyzést. Kérjük, próbáld újra."
@@ -181,8 +171,6 @@
       "steps": "Napi céllépésszám",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Lépéscél frissítve.",
       "saveError": "Nem sikerült frissíteni a lépéscélodat. Kérjük, próbáld újra."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a lépéselőzményeidet",
-      "description": "Valami hiba történt a lépésbejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a lépésbejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Lépésbejegyzés törlése",
       "body": "Ez a lépésbejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Lépésbejegyzés törölve.",
       "error": "Nem sikerült törölni a lépésbejegyzést. Kérjük, próbáld újra."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Nyugalmi pulzusszám",
     "subtitle": "Kövesd nyomon a nyugalmi pulzusszámodat az idő múlásával",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Nyugalmi pulzusszám trendje",
     "chartSeries": "Nyugalmi pulzusszám",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "empty": {
       "title": "Még nincs nyugalmi pulzusszámadat",
       "description": "A nyugalmi pulzusszám az alvásoddal együtt kerül rögzítésre. Szinkronizálj egy eszközt, amely nyomon követi, hogy itt lásd a trendedet."
     },
     "error": {
       "title": "Nem sikerült betölteni a nyugalmi pulzusszám előzményeidet",
-      "description": "Valami hiba történt a nyugalmi pulzusszámadataid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a nyugalmi pulzusszámadataid betöltése közben. Kérjük, próbáld újra."
+    }
+  },
+  "hrv": {
+    "title": "Pulzusvariabilitás",
+    "subtitle": "Kövesd nyomon az átlagos éjszakai pulzusvariabilitásodat (HRV) az idő múlásával",
+    "chartTitle": "HRV trendje",
+    "chartSeries": "Éjszakai HRV",
+    "empty": {
+      "title": "Még nincs HRV-adat",
+      "description": "A HRV az alvásoddal együtt kerül rögzítésre. Szinkronizálj egy eszközt, amely nyomon követi, hogy itt lásd a trendedet."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni a HRV-előzményeidet",
+      "description": "Valami hiba történt a HRV-adataid betöltése közben. Kérjük, próbáld újra."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Kövesd nyomon az alvásod időtartamát és minőségét az idő múlásával",
     "logButton": "Alvás rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "toggleDetails": "Alvás részleteinek ki-/bekapcsolása",
     "chartTitle": "Alvás trendje",
     "chartSleepSeries": "Alvás",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Ébren",
       "score": "Alváspontszám",
+      "scoredBy": "Pontozta",
       "quality": "Minőség",
       "duration": "Időtartam",
       "restingHeartRate": "Nyugalmi pulzus",
+      "overnightHrv": "Éjszakai HRV",
+      "overnightHrvSdnn": "Éjszakai HRV (SDNN)",
       "avgHeartRate": "Átl. pulzus",
       "minHeartRate": "Min. pulzus",
       "maxHeartRate": "Max. pulzus",
       "skinTempDeviation": "Bőrhőm.-eltérés",
+      "skinTemp": "Bőrhőmérséklet",
       "hrv": "HRV-állapot",
       "spo2": "Átl. SpO₂",
       "lowestSpo2": "Legalacsonyabb SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM-alvás",
       "awake": "Ébren",
       "metrics": "Mutatók (opcionális)",
-      "sleepScore": "Alváspontszám (0–100)",
       "restingHeartRate": "Nyugalmi pulzusszám (bpm)",
       "skinTempDeviation": "Bőrhőm.-eltérés (°C)",
       "spo2": "Átl. SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Időtartam",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Alvás rögzítve.",
       "updateSuccess": "Alvásbejegyzés frissítve.",
       "saveError": "Nem sikerült menteni az alvásbejegyzést. Kérjük, próbáld újra.",
@@ -375,8 +356,6 @@
       "minutes": "Perc",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Alváscél frissítve.",
       "saveError": "Nem sikerült frissíteni az alváscélodat. Kérjük, próbáld újra."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni az alváselőzményeidet",
-      "description": "Valami hiba történt az alvásbejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt az alvásbejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Alvásbejegyzés törlése",
       "body": "Ez az alvásbejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Alvásbejegyzés törölve.",
       "error": "Nem sikerült törölni az alvásbejegyzést. Kérjük, próbáld újra."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Kövesd nyomon a napi folyadékbeviteledet az idő múlásával",
     "logButton": "Folyadék rögzítése",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "chartTitle": "Folyadékbevitel trendje",
     "chartWaterSeries": "Folyadék",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -431,12 +398,9 @@
       "amountInvalid": "Adj meg nullánál nagyobb mennyiséget.",
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Folyadék rögzítve.",
       "updateSuccess": "Folyadékbejegyzés frissítve.",
-      "saveError": "Nem sikerült menteni a folyadékbejegyzést. Kérjük, próbáld újra.",
-      "dayTakenError": "Erre a napra már van vízbevitel-bejegyzés. Szerkeszd azt új hozzáadása helyett."
+      "saveError": "Nem sikerült menteni a folyadékbejegyzést. Kérjük, próbáld újra."
     },
     "target": {
       "title": "Folyadékcél beállítása",
@@ -444,8 +408,6 @@
       "amount": "Napi cél",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Folyadékcél frissítve.",
       "saveError": "Nem sikerült frissíteni a folyadékcélodat. Kérjük, próbáld újra."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a folyadékelőzményeidet",
-      "description": "Valami hiba történt a folyadékbejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a folyadékbejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Folyadékbejegyzés törlése",
       "body": "Ez a folyadékbejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Folyadékbejegyzés törölve.",
       "error": "Nem sikerült törölni a folyadékbejegyzést. Kérjük, próbáld újra."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Napi gyakoriság",
     "chartCountSeries": "Székletürítés",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -499,6 +450,15 @@
       "dateTime": "Dátum és idő",
       "dateTimeRequired": "Kérjük, válassz dátumot és időt.",
       "bristolType": "Bristol-féle széklettípus",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Különálló kemény rögök",
+        "type_2": "Bristol 2: Kolbász alakú, rögös",
+        "type_3": "Bristol 3: Kolbász alakú, repedezett",
+        "type_4": "Bristol 4: Sima, puha kolbász",
+        "type_5": "Bristol 5: Puha, határozott szélű darabkák",
+        "type_6": "Bristol 6: Pépes, szabálytalan szélekkel",
+        "type_7": "Bristol 7: Folyékony, szilárd darabok nélkül"
+      },
       "color": "Szín",
       "notes": "Jegyzetek",
       "none": "Nincs",
@@ -514,8 +474,6 @@
       },
       "create": "Rögzítés",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Székletürítés rögzítve.",
       "updateSuccess": "Székletürítés frissítve.",
       "saveError": "Nem sikerült menteni a bejegyzést. Kérjük, próbáld újra."
@@ -526,8 +484,6 @@
       "count": "Napi cél",
       "hint": "Hagyd üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Székletürítési cél frissítve.",
       "saveError": "Nem sikerült frissíteni a célodat. Kérjük, próbáld újra."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Nem sikerült betölteni az előzményeidet",
-      "description": "Valami hiba történt a bejegyzéseid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a bejegyzéseid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Bejegyzés törlése",
       "body": "Ez a bejegyzés véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Bejegyzés törölve.",
       "error": "Nem sikerült törölni a bejegyzést. Kérjük, próbáld újra."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Indíts böjtöt, kövesd nyomon a haladásodat, és tekintsd át az előzményeidet",
     "startButton": "Böjt indítása",
     "targetButton": "Cél beállítása",
-    "sourceGarmin": "A Garmin Connectből",
     "active": {
       "title": "Folyamatban lévő böjt",
       "started": "Elkezdődött",
@@ -591,14 +543,6 @@
       "broken": "Megszakítva",
       "cancelled": "Megszakítva"
     },
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Böjt szerkesztése",
       "delete": "Böjt törlése"
@@ -619,8 +563,6 @@
       "notes": "Jegyzetek",
       "create": "Indítás",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "createSuccess": "Böjt elindítva.",
       "updateSuccess": "Böjtidőszak frissítve.",
       "saveError": "Nem sikerült menteni a böjtidőszakot. Kérjük, próbáld újra.",
@@ -634,8 +576,6 @@
       "minutes": "Perc",
       "hint": "Hagyd mindkettőt üresen a cél eltávolításához.",
       "save": "Mentés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "saveSuccess": "Böjtcél frissítve.",
       "saveError": "Nem sikerült frissíteni a böjtcélodat. Kérjük, próbáld újra."
     },
@@ -654,8 +594,7 @@
         "body": "A böjt most véget ér, és elvetettként kerül mentésre. Ezt nem lehet visszavonni.",
         "confirm": "Böjt elvetése"
       },
-      "cancel": "Böjtölés folytatása",
-      "close": "Bezárás"
+      "cancel": "Böjtölés folytatása"
     },
     "empty": {
       "title": "Még nincsenek böjtök",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Nem sikerült betölteni a böjtelőzményeidet",
-      "description": "Valami hiba történt a böjtidőszakaid betöltése közben. Kérjük, próbáld újra.",
-      "retry": "Próbáld újra"
+      "description": "Valami hiba történt a böjtidőszakaid betöltése közben. Kérjük, próbáld újra."
     },
     "delete": {
       "title": "Böjtidőszak törlése",
       "body": "Ez a böjtidőszak véglegesen törlődik. Ezt a műveletet nem lehet visszavonni.",
       "confirm": "Törlés",
-      "cancel": "Mégse",
-      "close": "Bezárás",
       "success": "Böjtidőszak törölve.",
       "error": "Nem sikerült törölni a böjtidőszakot. Kérjük, próbáld újra."
+    }
+  },
+  "sources": {
+    "title": "Adatforrások",
+    "subtitle": "Honnan származnak az egészségügyi adataid, és melyik forrás az első",
+    "listTitle": "Források",
+    "added": "Hozzáadva: {date}",
+    "noKey": "Nincs kulcs",
+    "count": "{count} forrás | {count} forrás",
+    "save": "Mentés",
+    "saveError": "Nem sikerült menteni a módosítást. Kérjük, próbáld újra.",
+    "dateTaken": "Erre a napra már van bejegyzésed. Inkább azt a bejegyzést szerkeszd.",
+    "label": {
+      "manual": "Az Endurainben rögzítve",
+      "apiKey": "API-kulcs: {prefix}",
+      "unnamed": "Névtelen forrás"
+    },
+    "rename": {
+      "button": "Átnevezés",
+      "title": "Adatforrás átnevezése",
+      "description": "Adj a forrásnak egy nevet, amelyet felismersz.",
+      "name": "Név",
+      "hint": "Hagyd üresen, ha inkább az API-kulcsot szeretnéd látni.",
+      "hintApp": "Hagyd üresen, ha inkább az alkalmazás nevét szeretnéd látni.",
+      "success": "Adatforrás átnevezve."
+    },
+    "changeKey": {
+      "button": "Kulcs módosítása",
+      "title": "API-kulcs módosítása",
+      "description": "A kiválasztott kulccsal írt bejegyzések mostantól ehhez a forráshoz tartoznak. A más forrás által használt kulcs átkerül ide.",
+      "descriptionOrigin": "A választott kulccsal írt, {origin} alkalmazásból származó bejegyzések mostantól ehhez a forráshoz tartoznak. Ha a kulcsot egy másik {origin}-forrás használja, átkerül ehhez.",
+      "key": "API-kulcs",
+      "success": "API-kulcs módosítva."
+    },
+    "priority": {
+      "title": "Források sorrendje",
+      "explanation": "Ha egy naphoz több forrásból is van adat, az első adatot tartalmazó forrás számít. A sorrend módosítása a korábbi napokat is megváltoztatja.",
+      "moveUp": "Mozgatás felfelé: {source}",
+      "moveDown": "Mozgatás lefelé: {source}",
+      "success": "Források sorrendje mentve."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni az adatforrásaidat",
+      "description": "Hiba történt az adatforrásaid betöltése közben. Kérjük, próbáld újra."
     }
   }
 }

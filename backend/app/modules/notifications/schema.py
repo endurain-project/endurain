@@ -17,6 +17,7 @@ from pydantic import (
 
 import core.pagination as core_pagination
 import core.timezone as core_timezone
+import modules.activities.activity.constants as activity_constants
 import modules.notifications.constants as notifications_constants
 
 #: The most notifications one request may mark as read.
@@ -119,6 +120,24 @@ class ActivityInteractionNotificationOptions(NotificationOptions):
     activity_id: uuid.UUID = Field(..., description="ID of the activity the interaction is on")
 
 
+class PersonalRecordNotificationOptions(NotificationOptions):
+    """Options of the notification that a new activity beat a personal record.
+
+    The effort itself is not kept: it can change when the activity is edited, and goes when the activity is deleted.
+
+    Attributes:
+        activity_id: The new activity.
+        record_type: The record it beat, the one that says the most when it beat several.
+        record_count: How many records it beat.
+    """
+
+    activity_id: uuid.UUID = Field(..., description="ID of the activity that beat the record")
+    record_type: activity_constants.RecordType = Field(
+        ..., description="The record it beat, the one that says the most when it beat several"
+    )
+    record_count: StrictInt = Field(..., ge=1, description="Number of records the activity beat")
+
+
 class StravaTokenExpiredNotificationOptions(NotificationOptions):
     """Options of the notification that a Strava account was unlinked.
 
@@ -128,6 +147,64 @@ class StravaTokenExpiredNotificationOptions(NotificationOptions):
     """
 
     delete_on: date | None = Field(default=None, description="Day the user's Strava data is deleted")
+
+
+class GarminTokenExpiredNotificationOptions(NotificationOptions):
+    """Options of the notification that a Garmin Connect account was unlinked.
+
+    Attributes:
+        method: How the account was linked; absent on a notification stored before the method was kept.
+    """
+
+    method: Literal["password", "personal_api_key"] | None = Field(
+        default=None, description="How Garmin Connect was linked; null when not recorded"
+    )
+
+
+class ProviderSyncFinishedNotificationOptions(NotificationOptions):
+    """Options of the notification that a date-range sync of a provider ended.
+
+    Attributes:
+        provider: The provider that was synced, named as its jobs name it.
+        data: What the sync pulled, activities or health data.
+        start_date: First day of the range the user asked for.
+        end_date: Last day of that range, inclusive.
+        outcome: Whether the sync succeeded or failed.
+        error_code: Why it failed, when the sync records a reason.
+    """
+
+    provider: StrictStr = Field(
+        ..., max_length=32, description="Provider that was synced, such as `garmin`, named as its jobs name it"
+    )
+    data: Literal["activities", "health"] = Field(..., description="What the sync pulled")
+    start_date: date = Field(..., description="First day of the range")
+    end_date: date = Field(..., description="Last day of the range, inclusive")
+    outcome: Literal["succeeded", "failed"] = Field(..., description="Whether the sync succeeded or failed")
+    error_code: StrictStr | None = Field(default=None, description="Why the sync failed, when it records a reason")
+
+
+class BulkImportFinishedNotificationOptions(NotificationOptions):
+    """Options of the notification that a bulk import ended.
+
+    Attributes:
+        import_source: How the imported files were laid out: plain activity files or a provider's export.
+        outcome: Whether the import ran to its end or failed as a whole.
+        error_code: Why it failed as a whole.
+        files_imported: Files that added something.
+        files_skipped: Files that added nothing, because everything in them was already stored.
+        files_failed: Files that could not be imported.
+    """
+
+    import_source: Literal["generic", "strava", "garmin"] = Field(
+        ..., description="How the imported files were laid out: plain activity files or a provider's export"
+    )
+    outcome: Literal["succeeded", "failed"] = Field(
+        ..., description="Whether the import ran to its end, even with files that failed, or failed as a whole"
+    )
+    error_code: StrictStr | None = Field(default=None, description="Why the import failed as a whole")
+    files_imported: StrictInt = Field(..., ge=0, description="Files that added something")
+    files_skipped: StrictInt = Field(..., ge=0, description="Files whose activities were all already stored")
+    files_failed: StrictInt = Field(..., ge=0, description="Files that could not be imported")
 
 
 class IdpLinkedNotificationOptions(NotificationOptions):
@@ -151,6 +228,7 @@ class AccountSecurityChangedNotificationOptions(NotificationOptions):
         idp_name: Its name, or None when it was deleted since.
         access_type: The access type the account now has, for a role change.
         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+        identity_links_removed: Whether a reset or an administrator's password removed sign-in provider links.
     """
 
     change: StrictStr = Field(..., description="Kind of security change")
@@ -158,6 +236,9 @@ class AccountSecurityChangedNotificationOptions(NotificationOptions):
     idp_name: StrictStr | None = Field(default=None, description="Name of the provider, when it still exists")
     access_type: StrictStr | None = Field(default=None, description="Access type the account now has")
     backup_codes_remaining: StrictInt | None = Field(default=None, description="Unused backup codes left")
+    identity_links_removed: StrictBool | None = Field(
+        default=None, description="Whether the new password also removed the account's sign-in provider links"
+    )
 
 
 class NewDeviceSignInNotificationOptions(NotificationOptions):
@@ -243,13 +324,39 @@ class ActivityInteractionNotificationRead(_NotificationReadBase):
     options: ActivityInteractionNotificationOptions
 
 
-class AccountNoticeNotificationRead(_NotificationReadBase):
-    """A Garmin-unlinked or Strava-data-deleted notification, which carries no options."""
+class PersonalRecordNotificationRead(_NotificationReadBase):
+    """A personal-record notification."""
 
-    type: Literal[_Type.GARMIN_TOKEN_EXPIRED, _Type.STRAVA_DATA_DELETED] = Field(
-        ..., description="Type of the notification"
-    )
+    type: Literal[_Type.PERSONAL_RECORD] = Field(..., description="Type of the notification")
+    options: PersonalRecordNotificationOptions
+
+
+class AccountNoticeNotificationRead(_NotificationReadBase):
+    """A Strava-data-deleted notification, which carries no options."""
+
+    type: Literal[_Type.STRAVA_DATA_DELETED] = Field(..., description="Type of the notification")
     options: NoNotificationOptions
+
+
+class GarminTokenExpiredNotificationRead(_NotificationReadBase):
+    """A Garmin-unlinked notification."""
+
+    type: Literal[_Type.GARMIN_TOKEN_EXPIRED] = Field(..., description="Type of the notification")
+    options: GarminTokenExpiredNotificationOptions
+
+
+class ProviderSyncFinishedNotificationRead(_NotificationReadBase):
+    """A date-range-sync-finished notification."""
+
+    type: Literal[_Type.PROVIDER_SYNC_FINISHED] = Field(..., description="Type of the notification")
+    options: ProviderSyncFinishedNotificationOptions
+
+
+class BulkImportFinishedNotificationRead(_NotificationReadBase):
+    """A bulk-import-finished notification."""
+
+    type: Literal[_Type.BULK_IMPORT_FINISHED] = Field(..., description="Type of the notification")
+    options: BulkImportFinishedNotificationOptions
 
 
 class StravaTokenExpiredNotificationRead(_NotificationReadBase):
@@ -285,7 +392,11 @@ NotificationRead = Annotated[
     ActivityNotificationRead
     | UserReferenceNotificationRead
     | ActivityInteractionNotificationRead
+    | PersonalRecordNotificationRead
     | AccountNoticeNotificationRead
+    | GarminTokenExpiredNotificationRead
+    | ProviderSyncFinishedNotificationRead
+    | BulkImportFinishedNotificationRead
     | StravaTokenExpiredNotificationRead
     | IdpLinkedNotificationRead
     | AccountSecurityChangedNotificationRead

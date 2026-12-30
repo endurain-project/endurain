@@ -27,9 +27,9 @@ _ROWS = 250
 _LARGE_TABLES = frozenset(
     {
         "activities",
-        "activities_streams",
         "activity_laps",
         "activity_sets",
+        "activity_climbs",
         "activity_workout_steps",
         "activity_media",
         "activity_deletions",
@@ -133,6 +133,7 @@ _CASES: dict[str, tuple[Arrange, int, tuple[str, ...]]] = {
             f"{_ROOT}/activities/{{activity_id}}/detail",
             f"{_ROOT}/activities/{{activity_id}}/laps?num_records=50",
             f"{_ROOT}/activities/{{activity_id}}/sets?num_records=50",
+            f"{_ROOT}/activities/{{activity_id}}/climbs?num_records=50",
             f"{_ROOT}/activities/{{activity_id}}/workout-steps?num_records=50",
             f"{_ROOT}/activities/{{activity_id}}/media?num_records=50",
             f"{_ROOT}/activities/{{activity_id}}/streams",

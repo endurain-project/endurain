@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { UnitKey } from '@/i18n'
-import type { ChartRenderOptions } from '@/composables/useChartProvider'
+import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { Schemas } from '@/types'
 import type { HealthChartSeries } from '@/features/health/types'
 
@@ -12,8 +12,9 @@ import { themeColor } from '@/lib/themeColor'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
 import { mlToFlOz } from '@/utils/units'
 import HealthChartCard from '@/features/health/components/HealthChartCard.vue'
-import { useHealthMetricChart } from '@/features/health/composables/useHealthMetricChart'
+import { useMetricChart } from '@/composables/useMetricChart'
 import { formatHealthChartLabel } from '@/features/health/utils/healthFormat'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** The metric aggregated over the selected interval, oldest bucket first. */
@@ -22,9 +23,12 @@ const props = defineProps<{
   targetMl: number | null
   /** The viewer's measurement system, controlling the displayed unit. */
   units: Schemas['Units']
+  /** The part of the interval that is not served, if any. */
+  locked?: ChartLockedDays
 }>()
 
 const { t, locale } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const { unitLabel } = useUnitFormat()
 
 const WATER_COLOR = themeColor('--color-brand-mid')
@@ -49,7 +53,7 @@ const unitKey = computed<UnitKey>(() => (isImperial.value ? 'flOz' : 'ml'))
 /** Render options for the chart provider: a water line plus an optional target line. */
 const chartRender = computed<ChartRenderOptions>(() => {
   const labels = props.series.points.map((point) =>
-    formatHealthChartLabel(point.date, props.series.bucket, locale.value),
+    formatHealthChartLabel(point.date, props.series.bucket, locale.value, formatDate),
   )
   const data = props.series.points.map((point) => roundDisplay(toDisplay(point.value)))
   const series: ChartRenderOptions['series'] = [
@@ -68,20 +72,17 @@ const chartRender = computed<ChartRenderOptions>(() => {
     kind: 'bar',
     series,
     labels,
+    locked: props.locked,
     valueFormat: (value) =>
       `${isImperial.value ? formatFixed(value, 1) : formatNumber(value)} ${unitLabel(unitKey.value)}`,
   }
 })
 
-useHealthMetricChart(chartRender)
+useMetricChart(chartRender)
 </script>
 
 <template>
-  <HealthChartCard
-    :title="t('health.water.chartTitle')"
-    :accent-color="WATER_COLOR"
-    :bucket="series.bucket"
-  >
+  <HealthChartCard :title="t('health.water.chartTitle')" :bucket="series.bucket">
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />
   </HealthChartCard>

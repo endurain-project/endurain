@@ -14,7 +14,7 @@ import type { FastingSnapshot, HealthChartBucket } from '@/features/health/types
 
 import { secondsToHoursMinutes, todayIsoDate } from '@/utils/datetime'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
-import { kgToLbs, mlToFlOz } from '@/utils/units'
+import { celsiusToFahrenheit, kgToLbs, mlToFlOz } from '@/utils/units'
 
 type Units = Schemas['Units']
 
@@ -65,6 +65,17 @@ export function formatRestingHeartRate(bpm: number, unitLabel: UnitLabel): strin
 }
 
 /**
+ * Formats a heart rate variability in milliseconds, with the decimal its source gives, if any.
+ *
+ * @param ms - The heart rate variability in milliseconds.
+ * @param unitLabel - The unit symbol resolver.
+ * @returns The formatted heart rate variability (e.g. `48.5 ms`).
+ */
+export function formatHrv(ms: number, unitLabel: UnitLabel): string {
+  return `${formatNumber(ms, { minimumFractionDigits: 0, maximumFractionDigits: 1 })} ${unitLabel('ms')}`
+}
+
+/**
  * Formats a skin-temperature deviation to one decimal place. A deviation is a
  * temperature difference, so the Fahrenheit value scales by 9/5 with no offset.
  *
@@ -85,6 +96,36 @@ export function formatSkinTempDeviation(
 }
 
 /**
+ * Formats a skin temperature to one decimal place.
+ *
+ * @param celsius - Temperature in degrees Celsius.
+ * @param units - The unit system the user reads temperatures in.
+ * @param unitLabel - The unit symbol resolver.
+ * @returns The formatted temperature (`34.2 °C` or `93.6 °F`).
+ */
+export function formatSkinTemp(celsius: number, units: Units, unitLabel: UnitLabel): string {
+  return units === 'imperial'
+    ? `${formatFixed(celsiusToFahrenheit(celsius), 1)} ${unitLabel('fahrenheit')}`
+    : `${formatFixed(celsius, 1)} ${unitLabel('celsius')}`
+}
+
+/**
+ * Formats a weight as a value and its unit, converting to pounds when the user weighs in imperial.
+ *
+ * @param weightKg - Weight in kilograms.
+ * @param weightUnits - The unit system the user weighs in.
+ * @returns The value to one decimal place, and `kg` or `lb`.
+ */
+export function splitWeight(
+  weightKg: number,
+  weightUnits: Units,
+): { value: string; unit: UnitKey } {
+  return weightUnits === 'imperial'
+    ? { value: formatFixed(kgToLbs(weightKg), 1), unit: 'lb' }
+    : { value: formatFixed(weightKg, 1), unit: 'kg' }
+}
+
+/**
  * Formats a weight, converting to pounds when the user weighs in imperial.
  *
  * @param weightKg - Weight in kilograms.
@@ -93,10 +134,8 @@ export function formatSkinTempDeviation(
  * @returns The formatted weight (`72.0 kg` or `158.7 lb`).
  */
 export function formatWeight(weightKg: number, weightUnits: Units, unitLabel: UnitLabel): string {
-  if (weightUnits === 'imperial') {
-    return `${formatFixed(kgToLbs(weightKg), 1)} ${unitLabel('lb')}`
-  }
-  return `${formatFixed(weightKg, 1)} ${unitLabel('kg')}`
+  const { value, unit } = splitWeight(weightKg, weightUnits)
+  return `${value} ${unitLabel(unit)}`
 }
 
 /**
@@ -116,40 +155,22 @@ export function formatBodyMass(massKg: number, weightUnits: Units, unitLabel: Un
 }
 
 /**
- * Formats a `yyyy-mm-dd` health-entry date as a localized medium-style date
- * (e.g. `Jun 25, 2026`). The date is parsed from its parts as a *local* date so
- * the displayed day never drifts by a timezone offset (which a bare
- * `new Date('2026-06-25')` UTC parse would cause west of GMT).
- *
- * @param date - The measurement date as `yyyy-mm-dd`, or `null`.
- * @param locale - BCP-47 locale tag controlling the output language.
- * @returns The localized date, or an empty string when `date` is missing or unparseable.
- */
-export function formatHealthEntryDate(date: string | null, locale = 'en'): string {
-  if (!date) return ''
-  const [year, month, day] = date.split('-').map(Number)
-  if (!year || !month || !day) return ''
-  const parsed = new Date(year, month - 1, day)
-  return Number.isNaN(parsed.getTime())
-    ? ''
-    : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(parsed)
-}
-
-/**
  * Formats the first day of a chart bucket for an axis label: the month and year for a monthly
- * bucket (e.g. `Jun 2026`), the medium date otherwise (a week is labelled by its Monday).
+ * bucket (e.g. `Jun 2026`), the full date otherwise (a week is labelled by its Monday).
  *
  * @param date - The bucket's first day as `yyyy-mm-dd`.
  * @param bucket - The span the bucket aggregates.
  * @param locale - BCP-47 locale tag controlling the output language.
- * @returns The localized label, or an empty string when `date` is unparseable.
+ * @param formatDate - Writes a full date in the user's format, given its time zone.
+ * @returns The label, or an empty string when `date` is unparseable.
  */
 export function formatHealthChartLabel(
   date: string,
   bucket: HealthChartBucket,
-  locale = 'en',
+  locale: string,
+  formatDate: (date: string, timeZone: string) => string,
 ): string {
-  if (bucket !== 'month') return formatHealthEntryDate(date, locale)
+  if (bucket !== 'month') return formatDate(date, 'UTC')
   const [year, month] = date.split('-').map(Number)
   if (!year || !month) return ''
   return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' }).format(
@@ -178,6 +199,19 @@ export function formatSteps(steps: number): string {
 }
 
 /**
+ * Formats a water volume as a value and its unit, converting to US fluid ounces for imperial users.
+ *
+ * @param amountMl - Volume in millilitres.
+ * @param units - The user's unit system.
+ * @returns The value, and `ml` or `flOz`.
+ */
+export function splitWater(amountMl: number, units: Units): { value: string; unit: UnitKey } {
+  return units === 'imperial'
+    ? { value: formatFixed(mlToFlOz(amountMl), 1), unit: 'flOz' }
+    : { value: formatNumber(amountMl), unit: 'ml' }
+}
+
+/**
  * Formats a water volume, converting to US fluid ounces for imperial users.
  *
  * @param amountMl - Volume in millilitres.
@@ -186,10 +220,8 @@ export function formatSteps(steps: number): string {
  * @returns The formatted volume (`1500 ml` or `50.7 fl oz`).
  */
 export function formatWater(amountMl: number, units: Units, unitLabel: UnitLabel): string {
-  if (units === 'imperial') {
-    return `${formatFixed(mlToFlOz(amountMl), 1)} ${unitLabel('flOz')}`
-  }
-  return `${formatNumber(amountMl)} ${unitLabel('ml')}`
+  const { value, unit } = splitWater(amountMl, units)
+  return `${value} ${unitLabel(unit)}`
 }
 
 /**

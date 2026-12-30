@@ -5,14 +5,15 @@
     "label": "Innstillingsseksjoner",
     "account": "Konto",
     "administration": "Administrasjon",
-    "profile": "Min profil",
-    "goals": "Mine mål",
+    "profile": "Profil",
+    "goals": "Mål og rekke",
     "security": "Sikkerhet",
     "integrations": "Integrasjoner",
     "import": "Importer",
     "users": "Brukere",
     "idp": "Identitetsleverandører",
-    "server": "Serverinnstillinger"
+    "server": "Serverinnstillinger",
+    "adminConsole": "Administrasjonskonsoll"
   },
   "users": {
     "title": "Brukere",
@@ -43,8 +44,7 @@
     },
     "error": {
       "title": "Kunne ikke laste brukere",
-      "description": "Noe gikk galt under lasting av brukerne. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av brukerne. Du kan prøve igjen."
     },
     "empty": {
       "title": "Ingen brukere ennå",
@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Pund (lb)",
       "height": "Høyde",
       "heightInvalid": "Høyden må være mellom 50 og 272 cm",
-      "maxHeartRateInvalid": "Makspuls må være mellom 30 og 250 slag/min",
       "feetInvalid": "Fot må være mellom 0 og 10",
       "inchesInvalid": "Tommer må være mellom 0 og 11",
-      "maxHeartRate": "Maks puls",
       "currency": "Valuta",
       "currencies": {
         "euro": "Euro",
@@ -140,6 +138,9 @@
         "pound": "Pund"
       },
       "firstDayOfWeek": "Første dag i uken",
+      "dateFormat": "Datoformat",
+      "timeFormat": "Tidsformat",
+      "formatAutomatic": "Følg språk",
       "timezone": "Tidssone",
       "timezoneNotSet": "Ikke angitt",
       "timezoneUseBrowser": "Bruk nettleserens tidssone ({timezone})",
@@ -163,8 +164,6 @@
       "requiredField": "Obligatorisk felt",
       "create": "Legg til bruker",
       "save": "Lagre endringer",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Bruker lagt til",
       "updateSuccess": "Bruker oppdatert",
       "conflict": "Det brukernavnet eller den e-posten er allerede i bruk",
@@ -180,8 +179,6 @@
       "title": "Slett bruker",
       "body": "Er du sikker på at du vil slette «{name}»? Dette kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Bruker slettet",
       "error": "Kunne ikke slette brukeren. Vennligst prøv igjen.",
       "failed": "Sletting av brukeren mislyktes. Kontoen forblir deaktivert; slett den på nytt for å prøve igjen."
@@ -193,10 +190,10 @@
       "notFoundDescription": "Denne kontoen kan ha blitt slettet",
       "securityTitle": "Sikkerhet",
       "securitySubtitle": "Administrer innloggingen til denne kontoen",
+      "ownSecurityManagedIn": "Passordet ditt og tofaktorautentiseringen endres i sikkerhetsinnstillingene.",
       "error": {
         "title": "Kunne ikke laste bruker",
-        "description": "Noe gikk galt under lasting av denne brukeren. Du kan prøve igjen.",
-        "retry": "Prøv igjen"
+        "description": "Noe gikk galt under lasting av denne brukeren. Du kan prøve igjen."
       }
     },
     "password": {
@@ -207,8 +204,6 @@
       "confirmLabel": "Bekreft nytt passord",
       "required": "Passord er obligatorisk",
       "submit": "Tilbakestill passord",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Passord oppdatert",
       "error": "Kunne ikke oppdatere passordet. Vennligst prøv igjen."
     },
@@ -235,9 +230,9 @@
       "subtitle": "Enheter som er innlogget på denne kontoen nå",
       "empty": "Ingen aktive økter",
       "error": "Kunne ikke laste økter",
-      "retry": "Prøv igjen",
       "lastActive": "Sist aktiv {date}",
       "viaApp": "Logget inn via appen: {address}",
+      "unknownApp": "Ukjent app",
       "current": "Nåværende økt",
       "revokeOthers": "Tilbakekall andre økter",
       "revokeOthersTitle": "Tilbakekall andre økter",
@@ -257,8 +252,6 @@
       "subtitle": "Kommentarer denne brukeren har lagt igjen på aktiviteter",
       "empty": "Denne brukeren har ingen kommentarer",
       "error": "Kunne ikke laste kommentarene",
-      "retry": "Prøv igjen",
-      "loadMore": "Last inn flere",
       "viewActivity": "Se aktivitet",
       "delete": "Slett kommentar",
       "deleteTitle": "Slett kommentar",
@@ -271,7 +264,6 @@
       "title": "API-nøkler",
       "subtitle": "API-nøkler denne brukeren har opprettet for skript og tredjepartsverktøy",
       "error": "Kunne ikke laste API-nøklene",
-      "retry": "Prøv igjen",
       "empty": "Denne brukeren har ingen API-nøkler",
       "revoke": "Tilbakekall",
       "revokeTitle": "Tilbakekalle denne API-nøkkelen?",
@@ -293,8 +285,6 @@
       "removeTitle": "Fjern bilde",
       "removeBody": "Fjerne profilbildet for {username}? Dette kan ikke angres.",
       "removeConfirm": "Fjern bilde",
-      "removeCancel": "Avbryt",
-      "removeClose": "Lukk",
       "invalid": "Velg et bilde under 10 MB",
       "uploadSuccess": "Bilde oppdatert",
       "uploadError": "Kunne ikke laste opp bildet. Vennligst prøv igjen.",
@@ -313,24 +303,19 @@
       "rejectError": "Kunne ikke avvise registreringen. Vennligst prøv igjen.",
       "rejectTitle": "Avvis registrering",
       "rejectBody": "Avvise og slette den ventende kontoen for {username}? Dette kan ikke angres.",
-      "rejectConfirm": "Avvis registrering",
-      "rejectCancel": "Avbryt",
-      "rejectClose": "Lukk"
+      "rejectConfirm": "Avvis registrering"
     },
     "identityProviders": {
       "title": "Identitetsleverandører",
       "subtitle": "Kontoer for enkel pålogging som er koblet til denne brukeren",
       "empty": "Ingen koblede identitetsleverandører",
       "error": "Kunne ikke laste identitetsleverandører",
-      "retry": "Prøv igjen",
       "linkedAt": "Koblet {date}",
       "unknownProvider": "Identitetsleverandør",
       "unlink": "Koble fra leverandør",
       "unlinkTitle": "Koble fra leverandør",
       "unlinkBody": "Koble {provider} fra denne kontoen? De vil ikke lenger kunne logge inn med den.",
       "unlinkConfirm": "Koble fra",
-      "unlinkCancel": "Avbryt",
-      "unlinkClose": "Lukk",
       "unlinkSuccess": "Identitetsleverandør koblet fra",
       "unlinkError": "Kunne ikke koble fra leverandøren. Vennligst prøv igjen.",
       "unlinkLastError": "Dette er brukerens eneste innloggingsmetode. Sett et passord først, og koble deretter fra."
@@ -366,13 +351,11 @@
       "title": "Forlate uten å lagre?",
       "description": "Du har ulagrede endringer. Hvis du forlater siden, går de tapt.",
       "confirm": "Forlat uten å lagre",
-      "stay": "Bli på siden",
-      "close": "Lukk"
+      "stay": "Bli på siden"
     },
     "loadError": {
       "title": "Kunne ikke laste serverinnstillinger",
-      "description": "Noe gikk galt under lasting av serverinnstillingene. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av serverinnstillingene. Du kan prøve igjen."
     },
     "general": {
       "title": "Generelt",
@@ -437,6 +420,19 @@
         "none": "Ingen originalfiler beholdes. Filene som allerede er lagret, slettes ved neste daglige kjøring, og slettingen kan ikke angres."
       }
     },
+    "bulkImport": {
+      "folderScan": "Importer nye filer fra brukernes importmapper hver time",
+      "folderScanHint": "Aktivitetsfiler som brukerne legger i sin egen masseimportmappe på serveren, importeres automatisk og fjernes deretter fra mappen."
+    },
+    "activityPhotos": {
+      "title": "Aktivitetsbilder",
+      "webp": "Lagre aktivitetsbilder som WebP",
+      "webpHint": "WebP-bilder tar mindre plass. Nye bilder lagres som WebP, og bildene som allerede er lagret, konverteres i bakgrunnen med et lite kvalitetstap, og originalfilene slettes. Dette kan ikke angres.",
+      "webpEnabledHint": "Aktivitetsbilder lagres som WebP. Dette kan ikke slås av, fordi originalfilene slettes når bildene er konvertert.",
+      "webpConfirmTitle": "Lagre aktivitetsbilder som WebP?",
+      "webpConfirmDescription": "Når du lagrer innstillingene, konverteres alle aktivitetsbildene til alle brukere til WebP, og originalfilene slettes. Det er ingen vei tilbake: dette kan ikke slås av igjen, og originalfilene kan ikke gjenopprettes.",
+      "webpConfirm": "Slå på"
+    },
     "signup": {
       "title": "Registrering",
       "enabled": "Tillat nye brukerregistreringer",
@@ -460,6 +456,10 @@
       "userInfo": "Vis brukerinformasjon på offentlige lenker",
       "userInfoWarning": "Offentlige lenker vil avsløre aktivitetseierens navn og profilbilde"
     },
+    "privacyDefaults": {
+      "title": "Standardinnstillinger for personvern for nye kontoer",
+      "subtitle": "Personverninnstillingene hver ny konto starter med. Eksisterende kontoer beholder sine, og alle brukere kan endre sine egne."
+    },
     "maps": {
       "title": "Kart",
       "template": "Forhåndsinnstilling for flisserver",
@@ -467,9 +467,9 @@
       "apiKeyBackendWarning": "Denne forhåndsinnstillingen trenger en API-nøkkel konfigurert på backenden",
       "apiKeyFrontendWarning": "Denne forhåndsinnstillingen trenger en API-nøkkel konfigurert på frontenden",
       "url": "URL til flisserver",
-      "urlHint": "Må bruke https og inkludere z-, x- og y-flisplassholderne",
+      "urlHint": "Må bruke https og enten inkludere z-, x- og y-flisplassholderne eller angi en MapLibre-stil (.json)",
       "urlRequired": "URL til flisserver er obligatorisk",
-      "urlInvalid": "URL må inkludere z-, x- og y-flisplassholderne",
+      "urlInvalid": "URL må inkludere z-, x- og y-flisplassholderne eller angi en MapLibre-stil (.json)",
       "attribution": "Attribusjon",
       "apiKey": "API-nøkkel for flisserver",
       "apiKeyWarning": "API-nøkkelen lagres kryptert. La stå tom hvis flisserveren din ikke trenger en.",
@@ -487,6 +487,9 @@
       "serviceGeocode": "geocode.maps.co",
       "host": "Vert",
       "hostHint": "Vertsnavn med valgfri port, uten skjema. En vert på et privat nettverk må være oppført i SSRF_ALLOWED_HOSTS.",
+      "path": "Sti",
+      "pathHint": "Det som står før /reverse, for eksempel /v1/photon. La feltet stå tomt hvis det ikke er noen.",
+      "pathInvalid": "Bruk bokstaver, sifre og - . _ ~ mellom skråstreker.",
       "useHttps": "Koble til via HTTPS",
       "rateLimit": "Forespørsler per sekund",
       "rateLimitHint": "0 slår av begrensning. Behold 1 for de offentlige tjenestene Nominatim og Photon.",
@@ -494,7 +497,13 @@
       "apiKey": "API-nøkkel",
       "apiKeyStored": "En nøkkel er lagret. La feltet stå tomt for å beholde den.",
       "apiKeyRemove": "Fjern den lagrede API-nøkkelen",
-      "apiKeyRequired": "geocode.maps.co trenger en API-nøkkel."
+      "apiKeyRequired": "geocode.maps.co trenger en API-nøkkel.",
+      "apiKeyReenter": "Den lagrede nøkkelen ble ikke skrevet inn for disse innstillingene. Skriv inn API-nøkkelen på nytt, eller fjern den.",
+      "apiKeyNeedsHttps": "En API-nøkkel kan bare sendes over HTTPS.",
+      "apiKeyHeader": "Header for API-nøkkel",
+      "apiKeyHeaderHint": "Headeren tjenesten leser nøkkelen fra, for eksempel X-Api-Key.",
+      "apiKeyHeaderInvalid": "Skriv inn et gyldig headernavn.",
+      "apiKeyHeaderRequired": "Skriv inn headeren nøkkelen sendes i."
     },
     "photo": {
       "title": "Innloggingsbilde",
@@ -503,15 +512,13 @@
       "add": "Last opp innloggingsbilde",
       "replace": "Erstatt innloggingsbilde",
       "delete": "Fjern innloggingsbilde",
-      "invalidType": "Vennligst velg et PNG-bilde.",
+      "invalidType": "Vennligst velg en bildefil.",
       "uploadSuccess": "Innloggingsbilde oppdatert",
       "uploadError": "Kunne ikke laste opp innloggingsbildet. Vennligst prøv igjen.",
       "deleteTitle": "Fjern innloggingsbilde",
       "deleteConfirm": "Fjerne det egendefinerte innloggingsbildet? Standardbildet vil bli brukt.",
       "deleteSuccess": "Innloggingsbilde fjernet",
-      "deleteError": "Kunne ikke fjerne innloggingsbildet. Vennligst prøv igjen.",
-      "cancel": "Avbryt",
-      "close": "Lukk"
+      "deleteError": "Kunne ikke fjerne innloggingsbildet. Vennligst prøv igjen."
     },
     "logs": {
       "title": "Serverlogger",
@@ -541,7 +548,6 @@
       "configured": "E-post er konfigurert.",
       "notConfigured": "E-post er ikke konfigurert:",
       "send": "Send test-e-post",
-      "sending": "Sender…",
       "sendHint": "Test-e-posten sendes til din egen adresse.",
       "sent": "Test-e-post sendt",
       "failed": "Test-e-posten kunne ikke sendes",
@@ -590,8 +596,7 @@
     },
     "error": {
       "title": "Kunne ikke laste identitetsleverandører",
-      "description": "Noe gikk galt under lasting av leverandørene. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av leverandørene. Du kan prøve igjen."
     },
     "empty": {
       "title": "Ingen identitetsleverandører ennå",
@@ -610,8 +615,6 @@
       "description": "Konfigurer en ekstern leverandør for enkel pålogging",
       "create": "Legg til leverandør",
       "save": "Lagre endringer",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "template": "Start fra en forhåndsinnstilling",
       "templateCustom": "Egendefinert (ingen forhåndsinnstilling)",
       "name": "Navn",
@@ -675,10 +678,9 @@
     }
   },
   "goals": {
-    "title": "Mine mål",
-    "subtitle": "Sett mål for aktivitetene dine og følg fremgangen din",
+    "title": "Mål og rekke",
+    "subtitle": "Sett mål for aktivitetene dine, følg fremgangen din og velg hva som holder den ukentlige rekken din i gang",
     "buttonAdd": "Legg til mål",
-    "count": "Det er totalt {count} mål: | Det er totalt {count} mål:",
     "filters": "Filtre",
     "filter": {
       "all": "Alle",
@@ -713,13 +715,14 @@
       "duration": "Varighet"
     },
     "list": {
+      "title": "Mål",
+      "subtitle": "Daglige, ukentlige, månedlige eller årlige mål for aktivitetene dine",
       "edit": "Rediger {name}-mål",
       "delete": "Slett {name}-mål"
     },
     "error": {
       "title": "Kunne ikke laste mål",
-      "description": "Noe gikk galt under lasting av målene dine. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av målene dine. Du kan prøve igjen."
     },
     "empty": {
       "title": "Ingen mål ennå",
@@ -729,8 +732,6 @@
       "title": "Slett mål",
       "body": "Er du sikker på at du vil slette dette målet? Dette kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Mål slettet",
       "error": "Kunne ikke slette målet. Vennligst prøv igjen."
     },
@@ -741,8 +742,6 @@
       "description": "Sett et mål for en aktivitet over en gjentakende periode",
       "create": "Legg til mål",
       "save": "Lagre endringer",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "interval": "Intervall",
       "activityType": "Aktivitetstype",
       "metric": "Måltype",
@@ -751,14 +750,35 @@
       "createSuccess": "Mål lagt til",
       "updateSuccess": "Mål oppdatert",
       "saveError": "Kunne ikke lagre målet. Vennligst prøv igjen."
+    },
+    "streak": {
+      "title": "Ukentlig rekke",
+      "subtitle": "Behold rekken ved å nå det ukentlige målet ditt. Uker begynner på den første ukedagen i profilen din.",
+      "enabled": "Følg den ukentlige rekken min",
+      "targetUnit": "Hva som teller",
+      "days": {
+        "label": "Aktive dager",
+        "perWeek": "Aktive dager per uke",
+        "hint": "Dager med minst én aktivitet. To aktiviteter samme dag teller som én dag."
+      },
+      "activities": {
+        "label": "Aktiviteter",
+        "perWeek": "Aktiviteter per uke",
+        "hint": "Hver aktivitet teller, også flere på samme dag. En multisportaktivitet teller som én."
+      },
+      "targetInvalid": "Skriv inn et heltall mellom 1 og {max}.",
+      "allTypes": "Tell alle aktivitetstyper",
+      "typesLegend": "Aktivitetstyper som teller ({count} valgt)",
+      "typesRequired": "Velg minst én aktivitetstype, eller tell alle typer.",
+      "save": "Lagre innstillinger for rekken",
+      "saveSuccess": "Innstillingene for rekken er lagret",
+      "saveError": "Kunne ikke lagre innstillingene for rekken. Vennligst prøv igjen.",
+      "loadError": "Kunne ikke laste innstillingene for rekken"
     }
   },
   "security": {
     "title": "Sikkerhet",
     "subtitle": "Administrer passordet ditt, tofaktorautentisering og aktive økter",
-    "retry": "Prøv igjen",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "showPassword": "Vis passord",
     "hidePassword": "Skjul passord",
     "mfaCode": "Autentiseringskode",
@@ -836,6 +856,7 @@
       "current": "Denne enheten",
       "lastActive": "Sist aktiv {date}",
       "viaApp": "Logget inn via appen: {address}",
+      "unknownApp": "Ukjent app",
       "revoke": "Logg ut denne økten",
       "revokeTitle": "Logge ut denne økten?",
       "revokeBody": "Den enheten vil bli logget ut og må logge inn på nytt.",
@@ -955,6 +976,7 @@
       "empty": "Du har ingen API-nøkler ennå.",
       "name": "Navn",
       "namePlaceholder": "f.eks. Garmin-opplastingsskript",
+      "nameHint": "Vises på aktivitetene og helsedataene som sendes med denne nøkkelen.",
       "scopes": "Tillatelser",
       "scopesHint": "Velg hva denne nøkkelen har lov til å gjøre. Minst én er påkrevd.",
       "scopeGroups": {
@@ -964,6 +986,7 @@
         "gears": "Utstyr",
         "health": "Helse",
         "healthTargets": "Helsemål",
+        "training": "Trening",
         "notifications": "Varsler",
         "users": "Brukere"
       },
@@ -981,6 +1004,8 @@
         "healthWrite": "Skrive helsedata",
         "healthTargetsRead": "Lese helsemål",
         "healthTargetsWrite": "Endre helsemål",
+        "trainingRead": "Lese treningsterskler",
+        "trainingWrite": "Endre treningsterskler",
         "notificationsRead": "Lese varsler",
         "notificationsWrite": "Administrere varsler",
         "usersRead": "Slå opp andre brukeres offentlige profiler"
@@ -1045,9 +1070,6 @@
   "integrations": {
     "title": "Integrasjoner",
     "subtitle": "Koble til Strava og Garmin Connect for å importere aktivitetene og utstyret ditt",
-    "retry": "Prøv igjen",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "connect": "Koble til",
     "connected": "Tilkoblet",
     "options": "Alternativer",
@@ -1067,7 +1089,7 @@
       "days": "Antall dager",
       "startDate": "Startdato",
       "endDate": "Sluttdato",
-      "rangeTooLong": "Velg en periode på opptil {count} dag. | Velg en periode på opptil {count} dager."
+      "startBeforeFloor": "Velg en startdato fra og med {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1083,6 +1105,7 @@
       "scopeError": "Strava fikk ikke alle tillatelsene Endurain trenger. Koble til på nytt, og la alle tillatelser være avkrysset.",
       "completing": "Fullfører Strava-tilkoblingen…",
       "linkSuccess": "Strava tilkoblet",
+      "linkBusy": "Strava kobler fortsatt til eller fra. Koble til igjen når det er ferdig.",
       "retrieveActivitiesTitle": "Hent Strava-aktiviteter",
       "retrievingActivities": "Henter Strava-aktivitetene dine i bakgrunnen…",
       "retrieveActivitiesError": "Kunne ikke starte henting av Strava-aktiviteter. Vennligst prøv igjen.",
@@ -1092,6 +1115,8 @@
       "unlinkBody": "Endurain slutter å importere fra Strava og sletter aktivitetene og utstyret som er synkronisert fra Strava. Aktiviteter fra andre kilder, også opplastede Strava-eksportfiler, beholdes.",
       "unlinkSuccess": "Strava frakoblet",
       "unlinkError": "Kunne ikke koble fra Strava. Vennligst prøv igjen.",
+      "unlinkRateLimited": "Strava begrenser forespørsler akkurat nå. Frakoblingen fortsetter av seg selv {time}.",
+      "unlinkAlreadyRunning": "Frakobling av Strava pågår allerede og fullføres av seg selv.",
       "revokedNotice": "Tilgangen til Strava opphørte {revokedAt}. Aktiviteter og utstyr som er synkronisert med Strava, slettes {deletionAt} med mindre du kobler til igjen."
     },
     "garmin": {
@@ -1110,6 +1135,22 @@
       "invalidCredentials": "Garmin Connect-brukernavnet eller -passordet ditt er feil.",
       "linkError": "Kunne ikke koble til Garmin Connect. Vennligst prøv igjen.",
       "mfaError": "Kunne ikke sende inn koden. Vennligst prøv igjen.",
+      "methodApiKey": "Personlig API-nøkkel (anbefalt)",
+      "methodPassword": "Brukernavn og passord",
+      "apiKey": "Personlig API-nøkkel",
+      "apiKeyStepOpen": "Åpne siden Personal API Token i Garmin Connect",
+      "apiKeyStepOpenCn": "Åpne den samme Personal API Token-siden på connect.garmin.cn",
+      "apiKeyStepCreate": "Opprett en nøkkel, godta vilkårene og velg hvor lenge den skal gjelde.",
+      "apiKeyStepCopy": "Kopier nøkkelen (Garmin viser den bare én gang) og lim den inn nedenfor.",
+      "apiKeyNoteStored": "Nøkkelen din lagres kryptert.",
+      "apiKeyNoteExpiry": "Når nøkkelen utløper, kobler Endurain fra Garmin Connect og varsler deg. Koble til på nytt med en ny nøkkel.",
+      "apiKeyNoteUnavailable": "Utstyr, søvnstadier og hudtemperatur synkroniseres ikke med en personlig API-nøkkel.",
+      "invalidApiKey": "Garmin Connect avviste denne personlige API-nøkkelen. Kontroller at du har kopiert hele nøkkelen og at den ikke er utløpt.",
+      "apiKeyInvalidCharacters": "Nøkkelen kan bare inneholde synlige ASCII-tegn, uten mellomrom. Sjekk at du har kopiert den riktig.",
+      "tooManyRequests": "Garmin Connect begrenser forespørsler akkurat nå. Prøv igjen om noen minutter.",
+      "linkedWithApiKey": "Koblet til med en personlig API-nøkkel",
+      "linkedWithPassword": "Koblet til med brukernavn og passord",
+      "unavailableWithKey": "Utstyr, søvnstadier og hudtemperatur er ikke tilgjengelig med en personlig API-nøkkel.",
       "retrieveActivitiesTitle": "Hent Garmin Connect-aktiviteter",
       "retrievingActivities": "Henter Garmin Connect-aktivitetene dine i bakgrunnen…",
       "retrieveActivitiesError": "Kunne ikke starte henting av Garmin Connect-aktiviteter. Vennligst prøv igjen.",
@@ -1126,57 +1167,148 @@
     },
     "retrieveFinished": "Hentingen av dataene dine fra {provider} er fullført.",
     "retrieveFailed": "Hentingen av dataene dine fra {provider} mislyktes. Vennligst prøv igjen.",
-    "retrieveAlreadyRunning": "En henting fra {provider} pågår allerede. Du får beskjed når den er ferdig."
+    "retrieveAlreadyRunning": "En henting fra {provider} pågår allerede. Du får beskjed når den er ferdig.",
+    "retrieveRateLimited": "{provider} begrenser forespørsler akkurat nå. Hentingen fortsetter av seg selv {time}.",
+    "rangeSyncActivities": "Henter aktiviteter fra {start} til {end}…",
+    "rangeSyncHealth": "Henter helsedata fra {start} til {end}…",
+    "rangeSyncRateLimited": "Venter på forespørselsgrensen til {provider}; fortsetter {time}"
   },
   "import": {
     "title": "Importer",
     "subtitle": "Importer aktiviteter og utstyr fra filer, en Strava-masseeksport eller en Garmin-dataeksport",
-    "beta": "Beta",
+    "menu": "Importer",
+    "activitiesUpload": "Importer aktiviteter (last opp ZIP)",
+    "activitiesFolder": "Importer aktiviteter (servermappe)",
     "bulk": {
       "title": "Masseimport",
       "subtitle": "Importer aktivitetsfiler som er plassert i serverens mappe for masseimport",
-      "uploadButton": "Last opp ZIP",
-      "folderButton": "Importer fra mappe",
       "started": "Importerer aktiviteter i bakgrunnen…",
       "alreadyRunning": "En masseimport kjører allerede. Vent til den er ferdig.",
-      "error": "Kunne ikke starte importen. Vennligst prøv igjen."
+      "error": "Kunne ikke starte importen. Vennligst prøv igjen.",
+      "startError": {
+        "tooLarge": "ZIP-filen er for stor til å lastes opp. Legg eksporten i mappen din på serveren og importer fra mappen i stedet.",
+        "refusedArchive": "ZIP-filen ble avvist: den kan være skadet eller utrygg. Sjekk den og prøv igjen.",
+        "noImportableFiles": "Det finnes ingen aktivitetsfiler å importere.",
+        "missingManifest": "Dette er ikke en komplett Strava-eksport: activities.csv mangler.",
+        "exportInFolder": "Eksporten ligger i en mappe i ZIP-filen. Zip innholdet i eksporten (activities.csv og mappen activities), ikke mappen som inneholder det."
+      }
     },
     "strava": {
       "title": "Strava-import",
-      "subtitle": "Importer fra en Strava-masseeksport som er plassert i serverens strava-import-mappe",
-      "import": "Importer",
+      "subtitle": "Importer aktiviteter, bilder og utstyr fra en Strava-masseeksport fra ZIP-filen eller servermappen din",
       "activities": "Importer aktiviteter",
+      "everythingUpload": "Importer alt (last opp ZIP)",
+      "everythingFolder": "Importer alt (servermappe)",
       "bikes": "Importer sykler",
       "shoes": "Importer sko",
-      "activitiesQueued": "Strava-aktiviteter satt i kø for import; se loggene for status…",
-      "activitiesError": "Kunne ikke sette Strava-aktivitetsimporten i kø. Vennligst prøv igjen.",
-      "bikesSuccess": "Strava-sykler importert",
+      "components": "Importer komponenter",
+      "activitiesQueued": "Strava-eksporten er satt i kø for import. Du kan forlate denne siden; importen fortsetter i bakgrunnen.",
+      "activitiesError": "Kunne ikke sette importen av Strava-eksporten i kø. Prøv igjen.",
+      "bikesSuccess": "Strava-sykler importert: {imported} opprettet, {skipped} hoppet over",
       "bikesError": "Kunne ikke importere Strava-sykler. Vennligst prøv igjen.",
-      "shoesSuccess": "Strava-sko importert",
+      "shoesSuccess": "Strava-sko importert: {imported} opprettet, {skipped} hoppet over",
       "shoesError": "Kunne ikke importere Strava-sko. Vennligst prøv igjen.",
-      "activitiesUpload": "Importer aktiviteter (last opp ZIP)",
-      "activitiesFolder": "Importer aktiviteter (servermappe)"
+      "componentsSuccess": "Strava-komponenter importert: {imported} opprettet, {skipped} hoppet over",
+      "componentsError": "Kunne ikke importere Strava-komponenter. Vennligst prøv igjen.",
+      "privacyNotice": "Strava-personvernsoner og synlighet for enkeltaktiviteter importeres ikke. Importerte aktiviteter bruker dine standard personverninnstillinger i Endurain.",
+      "privacyNoticeLink": "Gå gjennom personverninnstillingene dine"
     },
     "garmin": {
       "title": "Garmin-import",
-      "subtitle": "Importer en Garmin-dataeksport med navnene fra Garmin Connect: pakk ut UploadedFiles-ZIP-filene i den, og last deretter opp en ZIP eller bruk mappen din på serveren"
+      "subtitle": "Importer aktiviteter, utstyr og helsehistorikk fra en Garmin-dataeksport fra ZIP-filen eller mappen din på serveren",
+      "upload": "Importer aktiviteter, utstyr og helsehistorikk (last opp ZIP)",
+      "folder": "Importer aktiviteter, utstyr og helsehistorikk (servermappe)",
+      "startError": {
+        "missingManifest": "Dette er ikke en Garmin-dataeksport: den har verken summarizedActivities.json eller helsefiler."
+      },
+      "failure": {
+        "missing_manifest": "Importen mislyktes: eksporten har verken summarizedActivities.json eller helsefiler.",
+        "invalid_gear_file": "Importen mislyktes: eksportens gear.json kunne ikke leses, så ingenting ble importert."
+      }
     },
     "job": {
       "preparing": "Forbereder importen…",
       "progress": "Importert {done} av {total} fil ({failed} mislyktes)… | Importert {done} av {total} filer ({failed} mislyktes)…",
       "finished": "Importen er ferdig: {done} av {total} fil importert, {failed} mislyktes. | Importen er ferdig: {done} av {total} filer importert, {failed} mislyktes.",
+      "finishedWithoutActivities": "Importen er ferdig. Den inneholdt ingen aktiviteter.",
+      "alreadyPresent": "Fantes allerede: {skipped}.",
+      "leftOut": "Filer uten en aktivitet, for eksempel overvåkingsdata, som ble utelatt: {count}.",
+      "rowsUnmatched": "Rader som ikke kunne knyttes til en etappe i en multisportaktivitet: {count}.",
+      "gear": "Utstyr: {created} opprettet, {skipped} hoppet over.",
+      "components": "Komponenter: {created} opprettet, {skipped} hoppet over.",
+      "health": "{kind} – dager lagt til: {created}, utfylt: {updated}, finnes allerede: {unchanged}, hoppet over: {skipped}.",
+      "healthFilesFailed": "Helsefiler som ikke kunne leses: {count}.",
+      "failedFiles": "Filer som mislyktes:",
+      "failedReason": {
+        "unsupported_format": "Denne filtypen støttes ikke",
+        "invalid_file": "Skadet eller med ugyldige verdier",
+        "no_activities_found": "Ingen registrert aktivitet i filen",
+        "processing_failed": "Noe gikk galt under importen"
+      },
+      "failedFilesMore": "…og {count} til",
       "failed": "Importen kunne ikke fullføres.",
       "failure": {
         "unsupported_format": "Importen mislyktes: filene har et format som ikke støttes.",
         "invalid_file": "Importen mislyktes: filen er ugyldig.",
+        "missing_manifest": "Importen mislyktes: eksporten har ingen activities.csv.",
+        "unknown_export_layout": "Importen mislyktes: Endurain kjenner ikke igjen kolonnene i eksportens activities.csv.",
+        "invalid_gear_file": "Importen mislyktes: eksportens bikes.csv, shoes.csv eller components.csv kunne ikke leses, så ingenting ble importert.",
         "no_activities_found": "Importen mislyktes: ingen aktiviteter ble funnet.",
         "processing_failed": "Importen mislyktes under behandlingen av filene.",
         "provider_unavailable": "Importen mislyktes: leverandøren er utilgjengelig. Prøv igjen senere."
       }
+    },
+    "history": {
+      "title": "Tidligere importer",
+      "subtitle": "Se hva hver import la til, og angre den.",
+      "empty": "Ingen importer ennå",
+      "error": "Kunne ikke laste inn importene dine.",
+      "running": "Pågår",
+      "failed": "Mislyktes",
+      "filesFailed": "{count} mislyktes",
+      "source": {
+        "generic": "Aktivitetsfiler",
+        "strava": "Strava-eksport",
+        "garmin": "Garmin-eksport"
+      },
+      "kind": {
+        "activity": "Aktivitet",
+        "gear": "Utstyr",
+        "component": "Komponent",
+        "steps": "Skritt",
+        "weight": "Vekt",
+        "sleep": "Søvn"
+      },
+      "none": "Det er ingenting igjen fra denne importen. Endurain har heller ingen liste for importer gjort før versjon 2027.1.",
+      "changed": "Endret siden importen",
+      "reason": {
+        "not_created": "Beholdes: den fantes før denne importen",
+        "multisport_leg": "Beholdes: den er nå en del av en multisportaktivitet",
+        "later_import": "Beholdes: en senere import la til data i den",
+        "other_source": "Beholdes: den kom også fra en annen kilde",
+        "gear_in_use": "Beholdes: en annen aktivitet bruker det",
+        "gear_has_other_components": "Beholdes: det har andre komponenter",
+        "gear_kept": "Beholdes: utstyret dens beholdes"
+      }
+    },
+    "undo": {
+      "button": "Angre import",
+      "until": "Kan angres til {date}.",
+      "nothing": "Ingenting å angre: alt som er igjen, beholdes.",
+      "title": "Angre denne importen?",
+      "deletes": "Slettes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
+      "changed": "Aktiviteter blant dem som er endret siden importen: {changed}.",
+      "keeps": "Beholdes – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
+      "final": "Dette kan ikke reverseres.",
+      "confirm": "Slett",
+      "progress": "Angrer importen… Slettede aktiviteter: {activities}.",
+      "done": "Importen er angret. Slettet – aktiviteter: {activities}, utstyr: {gear}, komponenter: {components}, helseoppføringer: {health_records}.",
+      "failed": "Angringen stoppet før den var ferdig. Du kan prøve igjen.",
+      "error": "Kunne ikke angre importen. Vennligst prøv igjen."
     }
   },
   "profile": {
-    "title": "Min profil",
+    "title": "Profil",
     "subtitle": "Administrer kontodetaljene og personvernet ditt",
     "notSet": "Ikke satt",
     "emailManagedIn": "E-posten din endres i sikkerhetsinnstillingene.",
@@ -1184,8 +1316,7 @@
     "usernameManagedIn": "Brukernavnet ditt endres i sikkerhetsinnstillingene.",
     "error": {
       "title": "Kunne ikke laste profilen din",
-      "description": "Noe gikk galt under lasting av profilen din. Du kan prøve igjen.",
-      "retry": "Prøv igjen"
+      "description": "Noe gikk galt under lasting av profilen din. Du kan prøve igjen."
     },
     "edit": {
       "button": "Rediger profil",
@@ -1204,9 +1335,7 @@
       "deleteTitle": "Fjern bilde",
       "deleteConfirm": "Fjerne profilbildet ditt? Standardavataren vil bli brukt.",
       "deleteSuccess": "Bilde fjernet",
-      "deleteError": "Kunne ikke fjerne bildet. Vennligst prøv igjen.",
-      "cancel": "Avbryt",
-      "close": "Lukk"
+      "deleteError": "Kunne ikke fjerne bildet. Vennligst prøv igjen."
     },
     "privacy": {
       "title": "Personvern",
@@ -1222,8 +1351,6 @@
       "bulkVisibilityConfirmTitle": "Endre synligheten for eksisterende aktiviteter?",
       "bulkVisibilityConfirmBody": "Dette oppdaterer alle eksisterende aktiviteter på kontoen din til den valgte synligheten.",
       "bulkVisibilityConfirm": "Endre synlighet",
-      "bulkVisibilityCancel": "Avbryt",
-      "bulkVisibilityClose": "Lukk",
       "bulkVisibilitySuccess": "Synlighet for eksisterende aktiviteter oppdatert",
       "bulkVisibilityError": "Kunne ikke oppdatere synligheten for eksisterende aktiviteter. Vennligst prøv igjen.",
       "hideTitle": "Skjul fra delte aktiviteter",
@@ -1237,13 +1364,17 @@
       "hideSpeed": "Fart",
       "hidePace": "Tempo",
       "hideLaps": "Runder",
-      "hideWorkoutSetsSteps": "Treningssett og -trinn",
+      "hideWorkoutSetsSteps": "Treningssett, -trinn og klatringer",
       "hideGear": "Utstyr",
+      "hidePhotos": "Bilder",
       "hideCalories": "Kalorier",
       "discoverable": "La andre finne meg i søk",
       "discoverableHint": "Andre brukere kan finne deg på brukernavn når de søker. Profilen din er fortsatt tilgjengelig via en direkte lenke.",
+      "goalCompletionsShared": "Vis andre når jeg når et mål",
+      "goalCompletionsSharedHint": "De som kan se en aktivitet, ser også hvilket mål den fullførte. Målverdien og fremgangen forblir private.",
+      "streakShared": "Vis andre den ukentlige rekken min",
+      "streakSharedHint": "De som åpner profilen din, ser en rekke beregnet ut fra aktivitetene de kan se.",
       "save": "Lagre personvern",
-      "saving": "Lagrer…",
       "saveSuccess": "Personverninnstillinger oppdatert",
       "saveError": "Kunne ikke oppdatere personverninnstillinger. Vennligst prøv igjen."
     },
@@ -1253,34 +1384,18 @@
       "notDefined": "Ikke definert",
       "unavailable": "Standardutstyr er ikke tilgjengelig for kontoen din ennå.",
       "save": "Lagre standardutstyr",
-      "saving": "Lagrer…",
       "saveSuccess": "Standardutstyr oppdatert",
       "saveError": "Kunne ikke oppdatere standardutstyr. Vennligst prøv igjen.",
       "error": {
         "title": "Kunne ikke laste standardutstyr",
-        "description": "Noe gikk galt under lasting av utstyret ditt. Du kan prøve igjen.",
-        "retry": "Prøv igjen"
+        "description": "Noe gikk galt under lasting av utstyret ditt. Du kan prøve igjen."
       },
       "shoeActivities": "Skoaktiviteter",
       "bikeActivities": "Sykkelaktiviteter",
       "waterActivities": "Vannaktiviteter",
       "racquetActivities": "Racketaktiviteter",
       "snowActivities": "Snøaktiviteter",
-      "run": "Løp",
-      "trailRun": "Terrengløp",
-      "virtualRun": "Virtuelt løp",
-      "walk": "Tur",
-      "hike": "Fottur",
-      "ride": "Sykkeltur",
-      "mtbRide": "Terrengsykkeltur",
-      "gravelRide": "Grustur",
-      "virtualRide": "Virtuell sykkeltur",
-      "ows": "Svømming i åpent vann",
-      "windsurf": "Brettseiling",
-      "tennis": "Tennis",
-      "alpineSki": "Alpint",
-      "nordicSki": "Langrenn",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Dataene dine",
@@ -1326,7 +1441,8 @@
         "files_incomplete": "dataene dine ble importert, men noen filer mangler. Ikke importer på nytt, da det ville duplisere dataene dine.",
         "processing_failed": "noe gikk galt. Ingenting ble importert, så du kan prøve igjen.",
         "wrong_account": "arkivet ble eksportert fra en annen konto. Ingenting ble importert.",
-        "older_version": "arkivet ble eksportert av en eldre Endurain-versjon. Ingenting ble importert."
+        "older_version": "arkivet ble eksportert av en eldre Endurain-versjon. Ingenting ble importert.",
+        "newer_version": "arkivet ble eksportert av en nyere Endurain-versjon. Ingenting ble importert; oppdater denne serveren først."
       }
     },
     "blockedUsers": {
@@ -1335,8 +1451,7 @@
       "empty": "Du har ikke blokkert noen.",
       "unblock": "Opphev blokkering",
       "unblockError": "Kunne ikke oppheve blokkeringen av denne brukeren. Prøv igjen.",
-      "loadError": "Kunne ikke laste inn de blokkerte brukerne dine.",
-      "retry": "Prøv igjen"
+      "loadError": "Kunne ikke laste inn de blokkerte brukerne dine."
     },
     "tabs": {
       "label": "Profilseksjoner",

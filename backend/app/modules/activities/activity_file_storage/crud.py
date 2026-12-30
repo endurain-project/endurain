@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import datetime
 
+from sqlalchemy import and_ as sa_and
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, select, text, tuple_
 from sqlalchemy import update as sa_update
@@ -19,6 +20,7 @@ import modules.activities.activity_file_storage.models as activity_file_storage_
 import modules.activities.activity_file_storage.serializers as activity_file_storage_serializers
 
 _Model = activity_file_storage_models.ActivityFile
+_ReplacedModel = activity_file_storage_models.ActivityFileReplacedBlob
 _State = activity_file_storage_constants.ActivityFileState
 
 
@@ -28,8 +30,6 @@ def take_live_file(
     extension: str,
     size_bytes: int,
     db: Session,
-    *,
-    storage_key: str | None = None,
 ) -> tuple[activity_file_storage_contracts.ActivityFileRef, str, bool]:
     """Stage a ``pending`` row for the user's bytes, or take the live row the same bytes already have.
 
@@ -42,8 +42,6 @@ def take_live_file(
         extension: The file's extension.
         size_bytes: The file's size.
         db: Database session.
-        storage_key: The key of a blob that already exists, for a file stored before rows; ``None`` for a blob
-            this row's upload is about to write under ``files/{id}``.
 
     Returns:
         The row's reference, its state before this call took it, and whether this call created it.
@@ -55,7 +53,7 @@ def take_live_file(
             id=file_id,
             user_id=user_id,
             sha256=sha256,
-            storage_key=storage_key or activity_file_storage_files.file_key(file_id, extension),
+            storage_key=activity_file_storage_files.file_key(file_id, extension),
             extension=activity_file_storage_files.normalize_extension(extension),
             size_bytes=size_bytes,
             state=_State.PENDING,
@@ -306,18 +304,163 @@ def list_user_files(
     return [activity_file_storage_serializers.to_ref(row) for row in rows]
 
 
-def delete_files(file_ids: Sequence[uuid.UUID], db: Session, *, state: str | None = None) -> None:
-    """Stage the removal of rows, in any state or only in ``state``.
+def _uncompressed_attached(after_id: uuid.UUID | None) -> ColumnElement[bool]:
+    """Return the condition of an ``attached`` row whose blob is not compressed, after a position in id order.
+
+    Args:
+        after_id: The last id of the previous page, or ``None`` for the first.
+
+    Returns:
+        The condition.
+    """
+    condition = sa_and(
+        _Model.state == _State.ATTACHED,
+        ~_Model.storage_key.endswith(activity_file_storage_files.COMPRESSED_SUFFIX, autoescape=True),
+    )
+    return condition if after_id is None else sa_and(condition, _Model.id > after_id)
+
+
+def list_uncompressed_attached(
+    after_id: uuid.UUID | None, limit: int, db: Session
+) -> list[activity_file_storage_contracts.ActivityFileRef]:
+    """Return the ``attached`` rows whose blob is not compressed, in id order.
+
+    Args:
+        after_id: The last id of the previous page, or ``None`` for the first.
+        limit: The most rows to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` references.
+    """
+    rows = db.scalars(select(_Model).where(_uncompressed_attached(after_id)).order_by(_Model.id).limit(limit)).all()
+    return [activity_file_storage_serializers.to_ref(row) for row in rows]
+
+
+def count_uncompressed_attached(after_id: uuid.UUID | None, db: Session) -> int:
+    """Count the ``attached`` rows whose blob is not compressed, after a position in id order.
+
+    Args:
+        after_id: The last id of the previous page, or ``None`` to count from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return db.scalar(select(func.count()).select_from(_Model).where(_uncompressed_attached(after_id))) or 0
+
+
+def repoint_attached(file_id: uuid.UUID, old_key: str, new_key: str, db: Session) -> bool:
+    """Stage the move of an ``attached`` row from one storage key to another, only while it still names ``old_key``.
+
+    ``updated_at`` is left alone: it changes when a row changes state or an upload takes it, and
+    :func:`mark_untaken_deleting` reads it.
+
+    Args:
+        file_id: The file row.
+        old_key: The key the row must name to move.
+        new_key: The key it names afterwards.
+        db: Database session.
+
+    Returns:
+        ``True`` when the row was ``attached`` with ``old_key`` and moved.
+    """
+    matched = core_database.rowcount(
+        db,
+        sa_update(_Model)
+        .where(_Model.id == file_id, _Model.state == _State.ATTACHED, _Model.storage_key == old_key)
+        .values(storage_key=new_key),
+    )
+    db.flush()
+    return matched == 1
+
+
+def delete_files_at_keys(refs: Sequence[activity_file_storage_contracts.ActivityFileRef], db: Session) -> None:
+    """Stage the removal of rows, each only while it still names the key of its reference.
+
+    A row whose key changed since the reference was read stays.
+
+    Args:
+        refs: The references of the rows.
+        db: Database session.
+    """
+    if not refs:
+        return
+    db.execute(
+        sa_delete(_Model).where(
+            tuple_(_Model.id, _Model.storage_key).in_([(ref.file_id, ref.storage_key) for ref in refs])
+        )
+    )
+    db.flush()
+
+
+def delete_files(file_ids: Sequence[uuid.UUID], db: Session, *, state: str) -> None:
+    """Stage the removal of rows that are in ``state``.
 
     Args:
         file_ids: The file rows.
         db: Database session.
-        state: When given, only rows in this state are removed.
+        state: Only rows in this state are removed.
     """
     if not file_ids:
         return
-    stmt = sa_delete(_Model).where(_Model.id.in_(file_ids))
-    if state is not None:
-        stmt = stmt.where(_Model.state == state)
-    db.execute(stmt)
+    db.execute(sa_delete(_Model).where(_Model.id.in_(file_ids), _Model.state == state))
+    db.flush()
+
+
+def add_replaced_blob(storage_key: str, replaced_at: datetime, db: Session) -> None:
+    """Stage the record of an old blob that a compressed copy replaced.
+
+    Args:
+        storage_key: The old blob's key.
+        replaced_at: When the compressed copy replaced it.
+        db: Database session.
+    """
+    db.add(_ReplacedModel(storage_key=storage_key, replaced_at=replaced_at))
+    db.flush()
+
+
+def list_replaced_before(before: datetime, limit: int, db: Session) -> list[str]:
+    """Return the keys of the blobs replaced at or before a time, oldest first.
+
+    Args:
+        before: The latest ``replaced_at`` to list.
+        limit: The most keys to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` keys, ordered by ``replaced_at`` and then key.
+    """
+    return list(
+        db.scalars(
+            select(_ReplacedModel.storage_key)
+            .where(_ReplacedModel.replaced_at <= before)
+            .order_by(_ReplacedModel.replaced_at, _ReplacedModel.storage_key)
+            .limit(limit)
+        )
+    )
+
+
+def has_replaced_blobs(db: Session) -> bool:
+    """Return whether any replaced blob is recorded.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        ``True`` when at least one is.
+    """
+    return db.scalar(select(select(_ReplacedModel.storage_key).limit(1).exists())) or False
+
+
+def delete_replaced_blobs(keys: Sequence[str], db: Session) -> None:
+    """Stage the removal of the records of replaced blobs.
+
+    Args:
+        keys: The blobs' keys.
+        db: Database session.
+    """
+    if not keys:
+        return
+    db.execute(sa_delete(_ReplacedModel).where(_ReplacedModel.storage_key.in_(keys)))
     db.flush()

@@ -4,12 +4,15 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { Activity as ActivityIcon, Settings, UserX } from '@lucide/vue'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
+import UserRecords from '@/features/activities/components/UserRecords.vue'
 import UserProfileHeader from '@/features/users/components/UserProfileHeader.vue'
 import BlockUserButton from '@/features/followers/components/BlockUserButton.vue'
 import FollowButton from '@/features/followers/components/FollowButton.vue'
 import FollowerListItem from '@/features/followers/components/FollowerListItem.vue'
 import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
 import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
+import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -29,7 +32,7 @@ import {
 } from '@/features/home/composables/useHome'
 import { useFollowersQuery, useFollowingQuery } from '@/features/followers/composables/useFollowers'
 
-type TabKey = 'activities' | 'following' | 'followers'
+type TabKey = 'activities' | 'records' | 'following' | 'followers'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -66,7 +69,9 @@ const goalResults = useGoalResultsQuery(() => isSelf.value)
 
 // --- Tabs ---
 const initialTab: TabKey =
-  route.query.tab === 'followers' || route.query.tab === 'following'
+  route.query.tab === 'records' ||
+  route.query.tab === 'followers' ||
+  route.query.tab === 'following'
     ? route.query.tab
     : 'activities'
 // reka-ui's Tabs model is a plain string, so keep the ref widened to `string`.
@@ -89,7 +94,13 @@ const weekActivitiesQuery = useUserWeekActivitiesQuery(
   firstDayOfWeek,
   () => activeTab.value === 'activities',
 )
-const activities = computed(() => weekActivitiesQuery.data.value ?? [])
+const activities = computed(
+  () => weekActivitiesQuery.data.value?.pages.flatMap((page) => page.items) ?? [],
+)
+/** Whether the period itself could not be read; a further page that fails keeps the list and its button. */
+const activitiesFailed = computed(
+  () => weekActivitiesQuery.isError.value && !weekActivitiesQuery.isFetchNextPageError.value,
+)
 const activitiesEmpty = computed(
   () =>
     !weekActivitiesQuery.isPending.value &&
@@ -158,27 +169,26 @@ function refetchFollowers(): void {
   </div>
 
   <!-- Error -->
-  <ErrorState
-    v-else-if="userQuery.isError.value"
-    :title="t('userProfile.error.title')"
-    :description="t('userProfile.error.description')"
-    @retry="refetchUser"
-  >
-    <template #action="{ retry }">
-      <Button variant="outline" @click="retry">{{ t('userProfile.error.retry') }}</Button>
-    </template>
-  </ErrorState>
+  <Card v-else-if="userQuery.isError.value" padding="none">
+    <ErrorState
+      :title="t('userProfile.error.title')"
+      :description="t('userProfile.error.description')"
+      :retry-label="t('app.error.retry')"
+      @retry="refetchUser"
+    />
+  </Card>
 
   <!-- Not found -->
-  <EmptyState
-    v-else-if="!user"
-    :title="t('userProfile.notFound.title')"
-    :description="t('userProfile.notFound.description')"
-  >
-    <template #icon>
-      <UserX class="size-8" aria-hidden="true" />
-    </template>
-  </EmptyState>
+  <Card v-else-if="!user" padding="none">
+    <EmptyState
+      :title="t('userProfile.notFound.title')"
+      :description="t('userProfile.notFound.description')"
+    >
+      <template #icon>
+        <UserX class="size-8" aria-hidden="true" />
+      </template>
+    </EmptyState>
+  </Card>
 
   <!-- Profile -->
   <div v-else class="grid grid-cols-1 gap-3 lg:grid-cols-12">
@@ -224,19 +234,28 @@ function refetchFollowers(): void {
         :is-loading="userQuery.isLoading.value"
       />
 
+      <WeeklyStreakCard
+        v-if="overview?.streak"
+        :streak="overview.streak"
+        :is-other-user="!isSelf"
+      />
+
       <UserGoalResults
         v-if="isSelf"
         :goals="goalResults.data.value ?? []"
         :units="units"
         :is-loading="goalResults.isLoading.value"
+        :is-error="goalResults.isError.value"
+        @retry="goalResults.refetch()"
       />
     </aside>
 
     <!-- Content -->
     <section class="lg:col-span-9">
       <Tabs v-model="activeTab" class="flex flex-col">
-        <TabsList class="grid grid-cols-3">
+        <TabsList class="grid grid-cols-2 sm:grid-cols-4">
           <TabsTrigger value="activities">{{ t('userProfile.tabs.activities') }}</TabsTrigger>
+          <TabsTrigger value="records">{{ t('userProfile.tabs.records') }}</TabsTrigger>
           <TabsTrigger value="following">{{ t('userProfile.tabs.following') }}</TabsTrigger>
           <TabsTrigger value="followers">{{ t('userProfile.tabs.followers') }}</TabsTrigger>
         </TabsList>
@@ -290,32 +309,29 @@ function refetchFollowers(): void {
             </Card>
           </div>
 
-          <ErrorState
-            v-else-if="weekActivitiesQuery.isError.value"
-            :title="t('userProfile.activitiesError.title')"
-            :description="t('userProfile.activitiesError.description')"
-            @retry="refetchActivities"
-          >
-            <template #action="{ retry }">
-              <Button variant="outline" @click="retry">
-                {{ t('userProfile.activitiesError.retry') }}
-              </Button>
-            </template>
-          </ErrorState>
+          <Card v-else-if="activitiesFailed" padding="none">
+            <ErrorState
+              :title="t('userProfile.activitiesError.title')"
+              :description="t('userProfile.activitiesError.description')"
+              :retry-label="t('app.error.retry')"
+              @retry="refetchActivities"
+            />
+          </Card>
 
-          <EmptyState
-            v-else-if="activitiesEmpty"
-            :title="
-              isSelf
-                ? t('userProfile.empty.activities.ownTitle')
-                : t('userProfile.empty.activities.otherTitle')
-            "
-            :description="isSelf ? t('userProfile.empty.activities.ownDescription') : undefined"
-          >
-            <template #icon>
-              <ActivityIcon class="size-8" aria-hidden="true" />
-            </template>
-          </EmptyState>
+          <Card v-else-if="activitiesEmpty" padding="none">
+            <EmptyState
+              :title="
+                isSelf
+                  ? t('userProfile.empty.activities.ownTitle')
+                  : t('userProfile.empty.activities.otherTitle')
+              "
+              :description="isSelf ? t('userProfile.empty.activities.ownDescription') : undefined"
+            >
+              <template #icon>
+                <ActivityIcon class="size-8" aria-hidden="true" />
+              </template>
+            </EmptyState>
+          </Card>
 
           <template v-else>
             <HomeActivityCard
@@ -325,7 +341,17 @@ function refetchFollowers(): void {
               :units="units"
               :current-user-id="currentUserId"
             />
+            <LoadMoreButton
+              v-if="weekActivitiesQuery.hasNextPage.value"
+              :pending="weekActivitiesQuery.isFetchingNextPage.value"
+              @load="weekActivitiesQuery.fetchNextPage()"
+            />
           </template>
+        </TabsContent>
+
+        <!-- Records: mounted, and so read, only while the tab is open. -->
+        <TabsContent value="records">
+          <UserRecords :key="user.id" :user-id="user.id" :own="isSelf" :units="units" />
         </TabsContent>
 
         <!-- Following -->
@@ -345,14 +371,9 @@ function refetchFollowers(): void {
               v-else-if="followingQuery.isError.value"
               :title="t('userProfile.listError.title')"
               :description="t('userProfile.listError.description')"
+              :retry-label="t('app.error.retry')"
               @retry="refetchFollowing"
-            >
-              <template #action="{ retry }">
-                <Button variant="outline" @click="retry">
-                  {{ t('userProfile.listError.retry') }}
-                </Button>
-              </template>
-            </ErrorState>
+            />
 
             <EmptyState
               v-else-if="followingEdges.length === 0"
@@ -394,14 +415,9 @@ function refetchFollowers(): void {
               v-else-if="followersQuery.isError.value"
               :title="t('userProfile.listError.title')"
               :description="t('userProfile.listError.description')"
+              :retry-label="t('app.error.retry')"
               @retry="refetchFollowers"
-            >
-              <template #action="{ retry }">
-                <Button variant="outline" @click="retry">
-                  {{ t('userProfile.listError.retry') }}
-                </Button>
-              </template>
-            </ErrorState>
+            />
 
             <EmptyState
               v-else-if="followerEdges.length === 0"

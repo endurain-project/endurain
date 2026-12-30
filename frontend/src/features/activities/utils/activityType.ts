@@ -3,6 +3,7 @@ import {
   Bike,
   Dumbbell,
   Footprints,
+  Mountain,
   MountainSnow,
   Route,
   Sailboat,
@@ -12,6 +13,7 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 
+import { getScalarQueryString } from '@/composables/useRouteQuery'
 import type { GearType } from '@/features/gears/types'
 import { GEAR_TYPE } from '@/features/gears/utils/gearType'
 
@@ -72,6 +74,11 @@ export const ACTIVITY_TYPE_LABEL_KEYS: Record<ActivityType, string> = {
   hiit: 'activities.types.hiit',
   jump_rope: 'activities.types.jumpRope',
   multisport: 'activities.types.multisport',
+  rock_climbing: 'activities.types.rockClimbing',
+  indoor_climbing: 'activities.types.indoorClimbing',
+  bouldering: 'activities.types.bouldering',
+  mountaineering: 'activities.types.mountaineering',
+  kitesurf: 'activities.types.kitesurf',
 }
 
 /**
@@ -82,6 +89,17 @@ export const ACTIVITY_TYPE_LABEL_KEYS: Record<ActivityType, string> = {
  */
 export function isActivityType(value: string): value is ActivityType {
   return Object.prototype.hasOwnProperty.call(ACTIVITY_TYPE_LABEL_KEYS, value)
+}
+
+/**
+ * Parses an activity type filter query param, where the empty string represents all types.
+ *
+ * @param value - Raw route query value.
+ * @returns The activity type, or the empty string when absent or unknown.
+ */
+export function parseActivityTypeFilterQuery(value: unknown): ActivityType | '' {
+  const raw = getScalarQueryString(value)
+  return isActivityType(raw) ? raw : ''
 }
 
 const RUNNING_TYPES = new Set<ActivityType>([
@@ -104,7 +122,14 @@ const CYCLING_TYPES = new Set<ActivityType>([
 ])
 const SWIMMING_TYPES = new Set<ActivityType>(['lap_swimming', 'open_water_swimming'])
 // 44 (snowshoeing) is intentionally in both walking and snow groups: it is paced like walking but uses snow gear.
-const WALKING_TYPES = new Set<ActivityType>(['walk', 'hike', 'indoor_walk', 'snow_shoeing'])
+const WALKING_TYPES = new Set<ActivityType>([
+  'walk',
+  'hike',
+  'indoor_walk',
+  'snow_shoeing',
+  'mountaineering',
+])
+const CLIMBING_TYPES = new Set<ActivityType>(['rock_climbing', 'indoor_climbing', 'bouldering'])
 const RACQUET_TYPES = new Set<ActivityType>([
   'tennis',
   'table_tennis',
@@ -127,11 +152,13 @@ const FITNESS_TYPES = new Set<ActivityType>([
 ])
 
 const MULTISPORT_TYPE: ActivityType = 'multisport'
+const MOUNTAINEERING_TYPE: ActivityType = 'mountaineering'
 const SNOWBOARD_TYPE: ActivityType = 'snowboard'
 const WINDSURF_TYPE: ActivityType = 'windsurf'
 const SAILING_TYPE: ActivityType = 'sailing'
 const STAND_UP_PADDLING_TYPE: ActivityType = 'stand_up_paddling'
 const SURF_TYPE: ActivityType = 'surf'
+const KITESURF_TYPE: ActivityType = 'kitesurf'
 const SKATING_TYPE: ActivityType = 'inline_skating'
 const ICE_SKATING_TYPE: ActivityType = 'ice_skate'
 const JUMP_ROPE_TYPE: ActivityType = 'jump_rope'
@@ -155,6 +182,16 @@ export function activityTypeIsSwimming(type: ActivityType): boolean {
 /** @returns Whether the type is a walking/hiking discipline. */
 export function activityTypeIsWalking(type: ActivityType): boolean {
   return WALKING_TYPES.has(type)
+}
+
+/** @returns Whether the type is rock climbing, indoor climbing or bouldering. */
+export function activityTypeIsClimbing(type: ActivityType): boolean {
+  return CLIMBING_TYPES.has(type)
+}
+
+/** @returns Whether the type is mountaineering. */
+export function activityTypeIsMountaineering(type: ActivityType): boolean {
+  return type === MOUNTAINEERING_TYPE
 }
 
 /** @returns Whether the type is a racquet sport. */
@@ -195,6 +232,11 @@ export function activityTypeIsWindsurf(type: ActivityType): boolean {
 /** @returns Whether the type is surfing. */
 export function activityTypeIsSurf(type: ActivityType): boolean {
   return type === SURF_TYPE
+}
+
+/** @returns Whether the type is kitesurfing. */
+export function activityTypeIsKitesurf(type: ActivityType): boolean {
+  return type === KITESURF_TYPE
 }
 
 /** @returns Whether the type is snow skiing or snowshoeing. */
@@ -253,40 +295,55 @@ export function lapCyclesLabelKey(type: ActivityType): string {
 }
 
 /**
- * Maps an activity type to the gear type whose gears may be associated with it. Returns `null` for
- * activity families that have no associated gear (e.g. strength, cardio, HIIT).
- * Running/walking is checked before snow sports so snowshoeing (type 44, which
- * is in both groups) resolves to shoes.
+ * The gear types each activity type takes, in display order. An activity carries at most one gear of each; a type
+ * that is not listed takes no gear. Mirrors the backend's `GEAR_TYPES_BY_ACTIVITY_TYPE`, which refuses anything else.
+ */
+const GEAR_TYPES_BY_ACTIVITY_TYPE: Partial<Record<ActivityType, readonly GearType[]>> = {
+  run: [GEAR_TYPE.SHOES],
+  trail_run: [GEAR_TYPE.SHOES],
+  track_run: [GEAR_TYPE.SHOES],
+  walk: [GEAR_TYPE.SHOES],
+  hike: [GEAR_TYPE.SHOES],
+  mountaineering: [GEAR_TYPE.SHOES],
+  snow_shoeing: [GEAR_TYPE.SHOES],
+  virtual_run: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
+  treadmill_run: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
+  indoor_walk: [GEAR_TYPE.SHOES, GEAR_TYPE.TREADMILL],
+  ride: [GEAR_TYPE.BICYCLE],
+  gravel_ride: [GEAR_TYPE.BICYCLE],
+  mtb_ride: [GEAR_TYPE.BICYCLE],
+  commuting_ride: [GEAR_TYPE.BICYCLE],
+  mixed_surface_ride: [GEAR_TYPE.BICYCLE],
+  ebike_ride: [GEAR_TYPE.BICYCLE],
+  ebike_mountain_ride: [GEAR_TYPE.BICYCLE],
+  virtual_ride: [GEAR_TYPE.BICYCLE, GEAR_TYPE.BIKE_TRAINER],
+  indoor_ride: [GEAR_TYPE.BICYCLE, GEAR_TYPE.BIKE_TRAINER],
+  lap_swimming: [GEAR_TYPE.WETSUIT],
+  open_water_swimming: [GEAR_TYPE.WETSUIT],
+  tennis: [GEAR_TYPE.RACQUET],
+  table_tennis: [GEAR_TYPE.RACQUET],
+  badminton: [GEAR_TYPE.RACQUET],
+  squash: [GEAR_TYPE.RACQUET],
+  racquetball: [GEAR_TYPE.RACQUET],
+  pickleball: [GEAR_TYPE.RACQUET],
+  padel: [GEAR_TYPE.RACQUET],
+  alpine_ski: [GEAR_TYPE.SKIS],
+  nordic_ski: [GEAR_TYPE.SKIS],
+  snowboard: [GEAR_TYPE.SNOWBOARD],
+  windsurf: [GEAR_TYPE.WINDSURF],
+  stand_up_paddling: [GEAR_TYPE.WATER_SPORTS_BOARD],
+  surf: [GEAR_TYPE.WATER_SPORTS_BOARD],
+  kitesurf: [GEAR_TYPE.WATER_SPORTS_BOARD],
+}
+
+/**
+ * Lists the gear types an activity type takes, one gear of each at most.
  *
  * @param type - The activity type.
- * @returns The gear type, or `null` when no gear applies.
+ * @returns The gear types, in display order; empty when the activity type takes no gear.
  */
-export function activityTypeToGearType(type: ActivityType): GearType | null {
-  if (activityTypeIsCycling(type)) {
-    return GEAR_TYPE.BICYCLE
-  }
-  if (activityTypeIsRunning(type) || activityTypeIsWalking(type)) {
-    return GEAR_TYPE.SHOES
-  }
-  if (activityTypeIsSwimming(type)) {
-    return GEAR_TYPE.WETSUIT
-  }
-  if (activityTypeIsRacquet(type)) {
-    return GEAR_TYPE.RACQUET
-  }
-  if (activityTypeIsSnowSkiing(type)) {
-    return GEAR_TYPE.SKIS
-  }
-  if (activityTypeIsSnowboarding(type)) {
-    return GEAR_TYPE.SNOWBOARD
-  }
-  if (activityTypeIsWindsurf(type)) {
-    return GEAR_TYPE.WINDSURF
-  }
-  if (activityTypeIsStandUpPaddling(type) || activityTypeIsSurf(type)) {
-    return GEAR_TYPE.WATER_SPORTS_BOARD
-  }
-  return null
+export function activityTypeGearTypes(type: ActivityType): readonly GearType[] {
+  return GEAR_TYPES_BY_ACTIVITY_TYPE[type] ?? []
 }
 
 /** @returns Whether the type is a virtual run/ride (shows a "virtual" badge). */
@@ -302,7 +359,25 @@ export function activityTypeIsVirtual(type: ActivityType): boolean {
  * @returns Whether knots apply.
  */
 export function activityTypeUsesKnots(type: ActivityType): boolean {
-  return activityTypeIsSailing(type) || activityTypeIsWindsurf(type)
+  return activityTypeIsSailing(type) || activityTypeIsWindsurf(type) || activityTypeIsKitesurf(type)
+}
+
+/**
+ * Whether the sport takes place on water, where elevation is only sensor noise.
+ *
+ * @param type - The activity type.
+ * @returns Whether the type is a water sport.
+ */
+export function activityTypeIsOnWater(type: ActivityType): boolean {
+  return (
+    activityTypeIsSwimming(type) ||
+    activityTypeIsRowing(type) ||
+    activityTypeIsStandUpPaddling(type) ||
+    activityTypeIsSurf(type) ||
+    activityTypeIsSailing(type) ||
+    activityTypeIsWindsurf(type) ||
+    activityTypeIsKitesurf(type)
+  )
 }
 
 /**
@@ -324,7 +399,7 @@ export function activityTypeUsesPace(type: ActivityType): boolean {
 
 /**
  * Activity types with no meaningful distance (gym/structured/indoor sessions):
- * workout, yoga, transition, strength, crossfit, cardio, HIIT, jump rope.
+ * workout, yoga, transition, strength, crossfit, cardio, HIIT, jump rope, indoor climbing, bouldering.
  * Racquet sports are also non-distance (handled via {@link activityTypeIsRacquet}).
  */
 const NON_DISTANCE_TYPES = new Set<ActivityType>([
@@ -336,6 +411,8 @@ const NON_DISTANCE_TYPES = new Set<ActivityType>([
   'cardio_training',
   'hiit',
   'jump_rope',
+  'indoor_climbing',
+  'bouldering',
 ])
 
 /**
@@ -386,6 +463,9 @@ export function activityTypeIcon(type: ActivityType): LucideIcon {
   if (activityTypeIsMultisport(type)) {
     return Route
   }
+  if (activityTypeIsClimbing(type) || activityTypeIsMountaineering(type)) {
+    return Mountain
+  }
   if (activityTypeIsRunning(type) || activityTypeIsWalking(type)) {
     return Footprints
   }
@@ -403,7 +483,7 @@ export function activityTypeIcon(type: ActivityType): LucideIcon {
   if (activityTypeIsSailing(type)) {
     return Sailboat
   }
-  if (activityTypeIsWindsurf(type)) {
+  if (activityTypeIsWindsurf(type) || activityTypeIsKitesurf(type)) {
     return Wind
   }
   if (activityTypeIsSnowSkiing(type)) {

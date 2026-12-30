@@ -13,14 +13,15 @@ import type {
 } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
-import ProviderLogo from '@/features/identityProviders/components/ProviderLogo.vue'
+import ProviderLogo from '@/components/ProviderLogo.vue'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
-import { formatMediumDate } from '@/utils/datetime'
 import { queryKeys } from '@/services/queryKeys'
 import { HttpError } from '@/services/http'
 import { isProblem } from '@/services/problems'
@@ -36,6 +37,7 @@ import {
   useLinkedProvidersQuery,
   useUnlinkProviderMutation,
 } from '@/features/security/composables/useLinkedAccounts'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
   /** Whether the account has a local password (gates the step-up password field). */
@@ -46,7 +48,8 @@ const props = defineProps<{
   resume: IdpStepUpResume | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate } = useDateTimeFormat()
 const handleIdpChallenge = useIdpReauthChallenge()
 const toasts = useToasts()
 const route = useRoute()
@@ -236,24 +239,22 @@ onMounted(() => {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.security.linked.title') }}</h2>
-      <p class="text-hint">{{ t('settings.security.linked.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.security.linked.title')"
+    :description="t('settings.security.linked.subtitle')"
+  >
     <!-- Loading -->
     <div v-if="linkedQuery.isPending.value" class="flex flex-col gap-2" aria-busy="true">
       <Skeleton v-for="n in 2" :key="n" class="h-14 w-full rounded-input" />
     </div>
 
     <!-- Error -->
-    <div v-else-if="linkedQuery.isError.value" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.security.linked.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => linkedQuery.refetch()">
-        {{ t('settings.security.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="linkedQuery.isError.value"
+      :title="t('settings.security.linked.error')"
+      :retry-label="t('app.error.retry')"
+      @retry="linkedQuery.refetch()"
+    />
 
     <template v-else>
       <!-- Linked providers -->
@@ -279,7 +280,7 @@ onMounted(() => {
               <p class="text-hint">
                 {{
                   t('settings.security.linked.linkedOn', {
-                    date: formatMediumDate(item.linkedAt, locale),
+                    date: formatDate(item.linkedAt),
                   })
                 }}
               </p>
@@ -296,7 +297,7 @@ onMounted(() => {
           </Button>
         </li>
       </ul>
-      <p v-else class="text-hint">{{ t('settings.security.linked.empty') }}</p>
+      <EmptyState v-else variant="filtered" :title="t('settings.security.linked.empty')" />
 
       <!-- Available providers to link -->
       <div v-if="available.length > 0" class="flex flex-col gap-2">
@@ -338,5 +339,5 @@ onMounted(() => {
         {{ t('settings.security.password.revokeOthers') }}
       </Switch>
     </StepUpDialog>
-  </Card>
+  </SectionCard>
 </template>

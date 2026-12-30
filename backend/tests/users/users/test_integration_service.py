@@ -153,7 +153,7 @@ class TestPhotos:
 
         assert users_integration.upload_user_photo(user.id, "me.png", lambda: png, storage, db) is False
         assert users_integration.upload_user_photo(user.id, "me.png", lambda: png, storage, db) is True
-        assert users_integration.store_user_photo(user.id, ".png", png, storage, db) == f"{user.id}.png"
+        assert users_integration.store_user_photo(user.id, ".png", png, storage, db) == f"{user.id}.webp"
         users_integration.delete_user_photo(user.id, storage, db)
 
         assert _stored(db, user.id).photo_path is None

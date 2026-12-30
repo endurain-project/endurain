@@ -58,7 +58,7 @@ function onTabChange(value: string | number): void {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent :class="contentClass" :close-label="t('activities.social.dialog.close')">
+    <DialogContent :class="contentClass" :close-label="t('app.close')">
       <DialogHeader class="shrink-0">
         <div class="flex min-w-0 items-center gap-3">
           <UserAvatar

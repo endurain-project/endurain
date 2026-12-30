@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LoaderCircle, UserPen } from '@lucide/vue'
 
 import type { IdpReauth } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
 import IdpStepUpSection from '@/features/security/components/IdpStepUpSection.vue'
 import PasswordInput from '@/features/security/components/PasswordInput.vue'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SectionCard } from '@/components/ui/section-card'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
 import { applyServerFieldErrors } from '@/services/fieldErrors'
@@ -68,7 +68,12 @@ onMounted(() => {
 // The server stores usernames in lower case, so a change of case alone is not a change.
 const trimmedUsername = computed(() => newUsername.value.trim())
 const isUsernameValid = computed(() => USERNAME_PATTERN.test(trimmedUsername.value))
-const showInvalid = computed(() => trimmedUsername.value.length > 0 && !isUsernameValid.value)
+/** What is wrong with the typed value: its form first, then the server's refusal. */
+const usernameError = computed(() =>
+  trimmedUsername.value.length > 0 && !isUsernameValid.value
+    ? t('settings.users.form.usernameInvalid')
+    : (usernameServerError.value ?? undefined),
+)
 const isCurrentUsername = computed(
   () => trimmedUsername.value.toLowerCase() === props.username.toLowerCase(),
 )
@@ -146,16 +151,18 @@ function submit(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" as="form" novalidate @submit.prevent="submit">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.security.username.title') }}</h2>
-      <p class="text-hint">{{ t('settings.security.username.subtitle') }}</p>
-    </div>
-
-    <div class="flex flex-col gap-1.5">
-      <Label for="security-current-username">{{ t('settings.security.username.current') }}</Label>
-      <Input id="security-current-username" :model-value="props.username" disabled readonly />
-    </div>
+  <SectionCard
+    as="form"
+    novalidate
+    :title="t('settings.security.username.title')"
+    :description="t('settings.security.username.subtitle')"
+    @submit.prevent="submit"
+  >
+    <FormField narrow :label="t('settings.security.username.current')">
+      <template #default="{ fieldId }">
+        <Input :id="fieldId" :model-value="props.username" disabled readonly />
+      </template>
+    </FormField>
 
     <IdpStepUpSection
       v-if="!hasLocalPassword"
@@ -165,37 +172,36 @@ function submit(): void {
       :disabled="changeMutation.isPending.value"
     />
 
-    <div v-if="hasLocalPassword || idpReauth" class="flex flex-col gap-1.5">
-      <Label for="security-new-username">{{ t('settings.security.username.new') }}</Label>
-      <Input
-        id="security-new-username"
-        v-model="newUsername"
-        maxlength="250"
-        autocomplete="username"
-        :aria-invalid="showInvalid || usernameServerError !== null"
-        :disabled="changeMutation.isPending.value"
-        class="w-full"
-      />
-      <p v-if="showInvalid" class="text-hint text-destructive">
-        {{ t('settings.users.form.usernameInvalid') }}
-      </p>
-      <p v-else-if="usernameServerError" class="text-hint text-destructive">
-        {{ usernameServerError }}
-      </p>
-      <p v-else-if="isCurrentUsername" class="text-hint">
-        {{ t('settings.security.username.sameAsCurrent') }}
-      </p>
-    </div>
+    <FormField
+      v-if="hasLocalPassword || idpReauth"
+      narrow
+      :label="t('settings.security.username.new')"
+      :error="usernameError"
+      :hint="isCurrentUsername ? t('settings.security.username.sameAsCurrent') : undefined"
+    >
+      <template #default="{ fieldId, describedBy, invalid }">
+        <Input
+          :id="fieldId"
+          v-model="newUsername"
+          maxlength="250"
+          autocomplete="username"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          :disabled="changeMutation.isPending.value"
+        />
+      </template>
+    </FormField>
 
-    <div v-if="hasLocalPassword" class="flex flex-col gap-1.5">
-      <Label for="security-username-password">{{ t('settings.security.password.current') }}</Label>
-      <PasswordInput
-        id="security-username-password"
-        v-model="currentPassword"
-        autocomplete="current-password"
-        :disabled="changeMutation.isPending.value"
-      />
-    </div>
+    <FormField v-if="hasLocalPassword" narrow :label="t('settings.security.password.current')">
+      <template #default="{ fieldId }">
+        <PasswordInput
+          :id="fieldId"
+          v-model="currentPassword"
+          autocomplete="current-password"
+          :disabled="changeMutation.isPending.value"
+        />
+      </template>
+    </FormField>
 
     <Switch v-model="revokeOtherSessions" :disabled="changeMutation.isPending.value">
       {{ t('settings.security.password.revokeOthers') }}
@@ -210,16 +216,8 @@ function submit(): void {
       />
     </div>
 
-    <div class="flex justify-begin">
-      <Button type="submit" class="w-full sm:w-auto" :disabled="!canSubmit">
-        <LoaderCircle
-          v-if="changeMutation.isPending.value"
-          class="size-4 animate-spin"
-          aria-hidden="true"
-        />
-        <UserPen v-else class="size-4" aria-hidden="true" />
-        <span>{{ t('settings.security.username.action') }}</span>
-      </Button>
-    </div>
-  </Card>
+    <SubmitButton :pending="changeMutation.isPending.value" :disabled="!canSubmit">
+      {{ t('settings.security.username.action') }}
+    </SubmitButton>
+  </SectionCard>
 </template>

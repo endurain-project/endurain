@@ -1,0 +1,18 @@
+{
+  "title": "Koledar",
+  "subtitle": "Vaše aktivnosti, trening in zdravje dan za dnem",
+  "today": "Danes",
+  "week": "Teden",
+  "shown": "Prikazano za vsak dan ({count} od {max})",
+  "metric": "Prikazano za vsak dan",
+  "dayLabel": "{day}: {activities}",
+  "more": "še {count}",
+  "noActivities": "Na ta dan ni aktivnosti",
+  "locked": "Ni na voljo za ta dan",
+  "average": "{metric} (povp.)",
+  "metricsError": "Ni bilo mogoče naložiti: {metrics}",
+  "error": {
+    "title": "Koledarja ni bilo mogoče naložiti",
+    "description": "Pri nalaganju vaših aktivnosti je šlo nekaj narobe. Lahko poskusite znova."
+  }
+}

@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Nie udało się wczytać podsumowania",
-    "description": "Coś poszło nie tak podczas wczytywania statystyk. Sprawdź połączenie i spróbuj ponownie.",
-    "retry": "Spróbuj ponownie"
+    "description": "Coś poszło nie tak podczas wczytywania statystyk. Sprawdź połączenie i spróbuj ponownie."
   }
 }

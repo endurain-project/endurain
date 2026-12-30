@@ -83,7 +83,7 @@ def normalise_subject(value: object) -> str | None:
     return None
 
 
-def validate_redirect_url(redirect: str | None, allowed_uris: set[str]) -> None:
+def validate_redirect_url(redirect: str | None, allowed_uris: set[str]) -> str | None:
     """Validate the redirect URL to prevent open redirect vulnerabilities.
 
     Allows only relative paths (starting with '/') and addresses that equal one of ALLOWED_REDIRECT_URIS (the scheme
@@ -96,16 +96,18 @@ def validate_redirect_url(redirect: str | None, allowed_uris: set[str]) -> None:
         redirect: The redirect URL string to validate, or None.
         allowed_uris: Exact addresses a native app may use as a redirect.
 
+    Returns:
+        The redirect to use and store, without the spaces around it; ``None`` for a blank one.
+
     Raises:
         InvalidInputError: If the redirect URL is invalid, carries a scheme but is not an allowed address, is an
             HTTP URL, or contains control characters or path traversal sequences.
     """
     if not redirect or not redirect.strip():
-        return
+        return None
 
-    # Checked on the raw value, before stripping: the caller stores what it passed
-    # in, and a browser's URL parser drops tab, CR and LF anywhere in a URL, so
-    # "/<tab>/host" would be read as the protocol-relative "//host".
+    # Checked before stripping, which would drop some of them: a browser's URL parser drops tab, CR and LF anywhere in
+    # a URL, so "/<tab>/host" would be read as the protocol-relative "//host".
     if any(ord(char) < 0x20 or ord(char) == 0x7F for char in redirect):
         raise core_exceptions.InvalidInputError("Redirect contains control characters.")
 
@@ -128,7 +130,7 @@ def validate_redirect_url(redirect: str | None, allowed_uris: set[str]) -> None:
                 "Redirect address is not allowed. Configure ALLOWED_REDIRECT_URIS to permit it."
             )
         # The address is listed — no further checks needed
-        return
+        return value
 
     # Relative paths must start with '/'
     if not value.startswith("/"):
@@ -139,6 +141,7 @@ def validate_redirect_url(redirect: str | None, allowed_uris: set[str]) -> None:
     # Reject path traversal sequences
     if ".." in value or "\\" in value or value.startswith("//"):
         raise core_exceptions.InvalidInputError("Redirect path contains disallowed sequences.")
+    return value
 
 
 def is_native_redirect(redirect: str | None) -> TypeGuard[str]:
@@ -259,19 +262,22 @@ def build_login_error_url(host: str, redirect_path: str | None, error: str) -> s
 
 
 def build_step_up_result_url(host: str, redirect_path: str | None, result: dict[str, str]) -> str:
-    """Build the redirect that hands a step-up's outcome back to the page that started it.
+    """Build the redirect that hands a step-up's outcome back to the page or native app that started it.
 
-    The outcome travels in the fragment: a browser never sends it to a server, so a ticket stays out of access
-    logs, proxies and ``Referer`` headers.
+    A page gets the outcome in the fragment: a browser never sends it to a server, so a ticket stays out of access
+    logs, proxies and ``Referer`` headers. A native app gets it in the query of its address, as it does the result
+    of a sign-in or a link.
 
     Args:
         host: The configured frontend host.
-        redirect_path: The validated relative return path, or None.
+        redirect_path: The validated return path or native-app address, or None.
         result: The outcome, ``step_up_ticket`` on success or ``step_up_error`` on failure.
 
     Returns:
-        The absolute URL to redirect the browser to.
+        The absolute URL (or native-app address) to redirect the browser to.
     """
+    if redirect_path and is_native_redirect(redirect_path):
+        return append_query_params(redirect_path, result)
     parts = urlsplit(redirect_path or "/settings/security")
     return f"{host}{urlunsplit(('', '', parts.path, parts.query, urlencode(result)))}"
 

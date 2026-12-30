@@ -151,6 +151,8 @@ async function submitForm(values: GearFormValues): Promise<void> {
       emit('error', t('app.staleError'))
     } else if (isProblem(error, 'components-outside-gear-type')) {
       emit('error', t('gears.form.componentsOutsideType'))
+    } else if (isProblem(error, 'gear-type-in-use')) {
+      emit('error', t('gears.form.gearTypeInUse'))
     } else if (isProblem(error, 'conflict')) {
       emit('error', t('gears.form.nicknameTaken'))
     } else {
@@ -242,8 +244,8 @@ watch(open, (isOpen) => {
     :title="dialogTitle"
     :description="t('gears.form.description')"
     :submit-label="isEditing ? t('gears.form.save') : t('gears.form.create')"
-    :cancel-label="t('gears.form.cancel')"
-    :close-label="t('gears.form.close')"
+    :cancel-label="t('app.cancel')"
+    :close-label="t('app.close')"
     :submitting="isSubmitting"
     :can-submit="isValid"
     @submit="handleSubmit"

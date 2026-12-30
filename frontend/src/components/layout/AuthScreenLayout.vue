@@ -38,7 +38,7 @@ const { t } = useI18n()
         <div
           class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/75"
         ></div>
-        <div class="absolute inset-x-0 bottom-0 p-6 text-card-heading leading-snug text-white">
+        <div class="absolute inset-x-0 bottom-0 p-6 text-section-heading leading-snug text-white">
           <p>{{ t('login.tagline1') }}</p>
           <p>{{ t('login.tagline2') }}</p>
         </div>

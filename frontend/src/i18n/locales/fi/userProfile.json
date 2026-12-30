@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Profiilia ei voitu ladata",
-    "description": "Tämän profiilin lataamisessa tapahtui virhe.",
-    "retry": "Yritä uudelleen"
+    "description": "Tämän profiilin lataamisessa tapahtui virhe."
   },
   "editProfile": "Muokkaa profiilia",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktiviteetit",
+    "records": "Ennätykset",
     "following": "Seuratut",
     "followers": "Seuraajat"
   },
   "activitiesError": {
     "title": "Aktiviteetteja ei voitu ladata",
-    "description": "Aktiviteettien lataamisessa tapahtui virhe.",
-    "retry": "Yritä uudelleen"
+    "description": "Aktiviteettien lataamisessa tapahtui virhe."
   },
   "listError": {
     "title": "Listaa ei voitu ladata",
-    "description": "Jokin meni pieleen. Yritä uudelleen.",
-    "retry": "Yritä uudelleen"
+    "description": "Jokin meni pieleen. Yritä uudelleen."
   },
   "follow": {
     "follow": "Seuraa",
@@ -40,8 +38,6 @@
     "following": "Seuraat",
     "withdraw": "Peruuta pyyntö",
     "unfollow": "Lopeta seuraaminen",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "followError": "Seurauspyyntöä ei voitu lähettää.",
     "unfollowError": "Seurauspyyntöä ei voitu päivittää.",
     "confirmCancelTitle": "Peruuta pyyntö",
@@ -54,8 +50,6 @@
     "decline": "Hylkää",
     "remove": "Poista",
     "unfollow": "Lopeta seuraaminen",
-    "cancel": "Peruuta",
-    "close": "Sulje",
     "accepted": "Hyväksytty",
     "pending": "Odottaa",
     "acceptError": "Pyyntöä ei voitu hyväksyä.",

@@ -1,6 +1,7 @@
 """CRUD operations for user goals."""
 
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy import Select, func, select
@@ -112,6 +113,22 @@ def get_user_goals_by_user_id(
     """
     stmt = _filtered_goals(select(user_goals_models.UsersGoal), user_id, interval, activity_type, goal_type)
     return [user_goals_serializers.to_read_schema(goal) for goal in db.execute(stmt).scalars().all()]
+
+
+def get_goals_of_users(
+    user_ids: Collection[uuid.UUID], db: Session
+) -> list[tuple[user_goals_schema.UserGoalRead, datetime]]:
+    """Retrieve every goal of several users, with when each was made.
+
+    Args:
+        user_ids: The users.
+        db: Database session.
+
+    Returns:
+        The goals and their creation times, in no particular order.
+    """
+    stmt = select(user_goals_models.UsersGoal).where(user_goals_models.UsersGoal.user_id.in_(user_ids))
+    return [(user_goals_serializers.to_read_schema(goal), goal.created_at) for goal in db.execute(stmt).scalars()]
 
 
 def get_user_goals_page(

@@ -1,8 +1,8 @@
 # Stage 0: Pin uv version
-FROM ghcr.io/astral-sh/uv:0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09 AS uv-dist
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv-dist
 
 # Stage 1: Build Vue.js app
-FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS frontend-build
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS frontend-build
 
 # Set the working directory to /tmp/frontend
 WORKDIR /tmp/frontend
@@ -14,15 +14,39 @@ RUN npm ci --prefer-offline --ignore-scripts
 # Copy the frontend directory
 COPY frontend ./
 
-# Build the app
-RUN npm run build
+# Build the app; type-checking runs in CI (`npm run check`), not in the image build
+RUN npm run build-only
+
+# The built web app alone, for the release tarball: `docker build --target frontend-dist --output <directory>`
+FROM scratch AS frontend-dist
+
+COPY --from=frontend-build /tmp/frontend/dist /
+
+# The web app as a static site (the endurain-web image): `docker build --target web`
+FROM nginxinc/nginx-unprivileged:alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7 AS web
+
+# The base image is rebuilt less often than Alpine publishes security fixes.
+USER root
+RUN apk upgrade --no-cache
+USER 101
+
+# Only the variables docker/web/15-endurain-headers.envsh exports are filled into the template.
+ENV NGINX_ENVSUBST_FILTER=^ENDURAIN_
+
+COPY docker/web/default.conf.template /etc/nginx/templates/default.conf.template
+COPY --chmod=755 docker/web/15-endurain-headers.envsh /docker-entrypoint.d/15-endurain-headers.envsh
+COPY --from=frontend-dist / /srv/endurain/
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
 
 # Stage 2: Install requirements
-FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS requirements-stage
+FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23 AS requirements-stage
 
 # Optional project extras baked into the image. Empty by default so the image
-# stays lean for `local` deployments. Build with
-# `--build-arg PYTHON_EXTRAS=distributed` to add the Redis / S3 dependencies
+# stays lean for `local` deployments. The endurain-distributed image is built with
+# `--build-arg PYTHON_EXTRAS=distributed`, which adds the Redis / S3 dependencies
 # required by REDIS_URL / STATE_URI / EVENTS_URI=redis://... and STORAGE_URI=s3://...
 ARG PYTHON_EXTRAS=""
 
@@ -39,7 +63,7 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv export --no-emit-project --no-dev ${PYTHON_EXTRAS:+--extra "$PYTHON_EXTRAS"} -o requirements.txt
 
 # Stage 3: Build the Python packages, compiling those without a wheel for this platform
-FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS python-build
+FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23 AS python-build
 
 RUN apk add --no-cache \
     build-base \
@@ -57,7 +81,7 @@ COPY --from=requirements-stage /tmp/backend/requirements.txt /tmp/requirements.t
 RUN pip install --no-cache-dir --prefix=/install --require-hashes -r /tmp/requirements.txt
 
 # Stage 4: Build FastAPI app
-FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732
+FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23
 
 ARG UID=1000
 ARG GID=1000
@@ -117,10 +141,19 @@ RUN sed -i 's/\r$//' /docker-entrypoint.d/start.sh \
 # Make port 8080 available to the world outside this container
 EXPOSE 8080
 
-# Add a healthcheck on the address start.sh makes uvicorn listen on. A URL needs an IPv6 address in brackets, and a
-# connection to a wildcard address (0.0.0.0 or ::) reaches the container itself. The request never goes through a proxy
-# set for outbound calls (http_proxy).
-HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 CMD host="${UVICORN_HOST:-localhost}"; case "$host" in *:*) host="[$host]" ;; esac; curl -f --noproxy '*' "http://$host:8080/api/v1/about" || exit 1
+# Add a healthcheck: the liveness probe of the role the container runs. The migration step listens on nothing. The API is
+# asked on the address start.sh makes uvicorn listen on: a URL needs an IPv6 address in brackets, and a connection to a
+# wildcard address (0.0.0.0 or ::) reaches the container itself. The request never goes through a proxy set for outbound
+# calls (http_proxy).
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 CMD \
+    host=localhost; \
+    case "${APP_ROLE:-api}" in \
+        migrate) exit 0 ;; \
+        worker|scheduler) port="${HEALTH_PORT:-8081}" ;; \
+        *) port=8080; host="${UVICORN_HOST:-localhost}" ;; \
+    esac; \
+    case "$host" in *:*) host="[$host]" ;; esac; \
+    curl -fsS --noproxy '*' "http://$host:$port/api/v1/health/live" || exit 1
 
 # Switch to non-root user - all privileged RUN commands above
 USER ${APP_USER}

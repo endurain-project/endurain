@@ -1,5 +1,9 @@
 {
   "addActivity": "Dodaj aktivnost",
+  "addActivityMenu": {
+    "upload": "Otpremi datoteku",
+    "manual": "Ručni unos"
+  },
   "upload": {
     "uploading": "Otpremanje…",
     "success": "Aktivnost je uspešno otpremljena",
@@ -24,12 +28,9 @@
     "scopeLabel": "Opseg prikaza",
     "myActivities": "Moje aktivnosti",
     "following": "Pratim",
-    "loadMore": "Učitaj još",
-    "loading": "Učitavanje…",
     "error": {
       "title": "Učitavanje aktivnosti nije uspelo",
-      "description": "Nešto je pošlo naopako prilikom učitavanja prikaza.",
-      "retry": "Pokušaj ponovo"
+      "description": "Nešto je pošlo naopako prilikom učitavanja prikaza."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Jedrenje",
     "snow_shoeing": "Hodanje na krpljama",
     "inline_skating": "Rolanje",
+    "climbing": "Penjanje",
+    "kitesurf": "Kajtsurfing",
     "other": "Ostalo"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Nema postavljenih ciljeva",
       "description": "Postavite ciljeve u podešavanjima da biste ovde pratili napredak."
+    }
+  },
+  "streak": {
+    "title": "Nedeljni niz",
+    "current": "Trenutni niz",
+    "weeks": "{count} nedelja | {count} nedelje | {count} nedelja",
+    "personalBest": "Lični rekord",
+    "loadError": "Nije moguće učitati vaš niz",
+    "day": {
+      "none": "{day}: nema aktivnosti",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivnost, poslednja: {type} | {day}: {count} aktivnosti, poslednja: {type} | {day}: {count} aktivnosti, poslednja: {type}"
+    },
+    "days": {
+      "met": "Ispunjeno za ovu nedelju: {count} aktivan dan | Ispunjeno za ovu nedelju: {count} aktivna dana | Ispunjeno za ovu nedelju: {count} aktivnih dana",
+      "progress": "{done} od {target} dana ove nedelje | {done} od {target} dana ove nedelje | {done} od {target} dana ove nedelje",
+      "atRisk": "Da biste održali niz, ove nedelje još treba: {remaining} aktivan dan | Da biste održali niz, ove nedelje još treba: {remaining} aktivna dana | Da biste održali niz, ove nedelje još treba: {remaining} aktivnih dana",
+      "weekMet": "Nedelja od {date}: {count} aktivan dan, cilj je ostvaren | Nedelja od {date}: {count} aktivna dana, cilj je ostvaren | Nedelja od {date}: {count} aktivnih dana, cilj je ostvaren",
+      "weekMissed": "Nedelja od {date}: {count} aktivan dan | Nedelja od {date}: {count} aktivna dana | Nedelja od {date}: {count} aktivnih dana"
+    },
+    "activities": {
+      "met": "Ispunjeno za ovu nedelju: {count} aktivnost | Ispunjeno za ovu nedelju: {count} aktivnosti | Ispunjeno za ovu nedelju: {count} aktivnosti",
+      "progress": "{done} od {target} aktivnosti ove nedelje | {done} od {target} aktivnosti ove nedelje | {done} od {target} aktivnosti ove nedelje",
+      "atRisk": "Da biste održali niz, ove nedelje još treba: {remaining} aktivnost | Da biste održali niz, ove nedelje još treba: {remaining} aktivnosti | Da biste održali niz, ove nedelje još treba: {remaining} aktivnosti",
+      "weekMet": "Nedelja od {date}: {count} aktivnost, cilj je ostvaren | Nedelja od {date}: {count} aktivnosti, cilj je ostvaren | Nedelja od {date}: {count} aktivnosti, cilj je ostvaren",
+      "weekMissed": "Nedelja od {date}: {count} aktivnost | Nedelja od {date}: {count} aktivnosti | Nedelja od {date}: {count} aktivnosti"
+    },
+    "longest": {
+      "none": "Još nema niza. Zabeležite aktivnost i započnite ga!",
+      "range": "Najduži niz: {weeks} (nedelje od {start} do {end})"
+    },
+    "history": {
+      "label": "Nedavne nedelje",
+      "weeksAgo": "pre {count} nedelja"
     }
   }
 }

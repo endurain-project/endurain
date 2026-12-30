@@ -97,6 +97,22 @@ describe('health target dialogs', () => {
     })
   })
 
+  describe.each([...single, ...pairs.map(([name, component]) => [name, component, {}] as const)])(
+    '%s target refetched while the dialog is open',
+    (_name, component, extraProps) => {
+      it('saves against the targets the form was filled from', async () => {
+        const wrapper = await openDialog(component, extraProps)
+        await wrapper.setProps({ targets: { ...targets, version: targets.version + 1 } })
+        await wrapper.get('input').setValue('5')
+        await wrapper.find('form').trigger('submit')
+        await flushPromises()
+
+        const [, init] = vi.mocked(apiFetch).mock.calls[0]!
+        expect(new Headers(init?.headers).get('If-Match')).toBe(`"${targets.version}"`)
+      })
+    },
+  )
+
   describe.each([
     ['water', HealthWaterTargetDialog, { units: 'imperial' }],
     ['weight', HealthWeightTargetDialog, { weightUnits: 'imperial' }],

@@ -51,6 +51,14 @@ function resolve(key: string): unknown {
   return node
 }
 
+/** Every key under a node of the English messages with the given text. */
+function keysWithText(text: string, node: unknown = messages, path: string[] = []): string[] {
+  if (typeof node !== 'object' || node === null) {
+    return node === text ? [path.join('.')] : []
+  }
+  return Object.entries(node).flatMap(([name, child]) => keysWithText(text, child, [...path, name]))
+}
+
 function isLeafKey(key: string): boolean {
   return typeof resolve(key) === 'string'
 }
@@ -112,6 +120,18 @@ function collectUsages(): Usage[] {
   }
   return usages
 }
+
+describe('texts shared by every feature', () => {
+  it.each([
+    // Cancelling a fast is an action on the fast, so its button has a text of its own.
+    ['Cancel', ['app.cancel', 'health.fasting.active.cancel']],
+    ['Close', ['app.close']],
+    ['Load more', ['app.loadMore']],
+    ['Try again', ['app.error.retry']],
+  ])('has one key for "%s"', (text, keys) => {
+    expect(keysWithText(text)).toEqual(keys)
+  })
+})
 
 describe('i18n keys used in source', () => {
   const usages = collectUsages()

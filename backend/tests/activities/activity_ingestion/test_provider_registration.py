@@ -7,11 +7,12 @@ wiring is asserted rather than assumed.
 
 import pytest
 
+import core.sync_range as core_sync_range
 import modules.activities.activity_ingestion.provider_registry as provider_registry
-import modules.garmin.constants as garmin_constants
-import modules.garmin.integration_service as garmin_provider_registry
-import modules.strava.constants as strava_constants
-import modules.strava.integration_service as strava_integration
+import modules.integrations.garmin.constants as garmin_constants
+import modules.integrations.garmin.integration_service as garmin_provider_registry
+import modules.integrations.strava.constants as strava_constants
+import modules.integrations.strava.integration_service as strava_integration
 
 
 @pytest.fixture(autouse=True)
@@ -44,3 +45,12 @@ class TestProviderRegistration:
         strava_integration.register_activity_provider()
 
         assert len(provider_registry.registered()) == 1
+
+    def test_both_providers_walk_activities_in_checkpoint_sized_chunks(self):
+        strava_integration.register_activity_provider()
+        garmin_provider_registry.register_activity_provider()
+
+        assert {p.name: p.window for p in provider_registry.registered()} == {
+            strava_constants.PROVIDER_NAME: core_sync_range.WindowLimit(None),
+            garmin_constants.PROVIDER_NAME: core_sync_range.WindowLimit(None),
+        }

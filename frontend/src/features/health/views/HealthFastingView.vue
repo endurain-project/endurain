@@ -5,16 +5,20 @@ import { Play, Target, Utensils } from '@lucide/vue'
 
 import type { FastingEntry, FastingStatus, HealthInterval } from '@/features/health/types'
 
+import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
+import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
 import HealthFastingActiveCard from '@/features/health/components/HealthFastingActiveCard.vue'
 import HealthFastingFormDialog from '@/features/health/components/HealthFastingFormDialog.vue'
 import HealthFastingListItem from '@/features/health/components/HealthFastingListItem.vue'
 import HealthFastingStats from '@/features/health/components/HealthFastingStats.vue'
 import HealthFastingTargetDialog from '@/features/health/components/HealthFastingTargetDialog.vue'
+import HealthIntervalSelect from '@/features/health/components/HealthIntervalSelect.vue'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { ListPanel } from '@/components/ui/list-panel'
-import { Select } from '@/components/ui/select'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useListPagination } from '@/composables/useListPagination'
 import { useToasts } from '@/composables/useToasts'
@@ -28,18 +32,10 @@ import {
   useFastingStatsQuery,
   useHealthTargetsQuery,
 } from '@/features/health/composables/useHealth'
+import { useHealthDetailWindow } from '@/features/health/composables/useHealthDetailWindow'
 
 const { t } = useI18n()
 const toasts = useToasts()
-
-/** Selectable time windows for the fasting history, in display order. */
-const INTERVAL_OPTIONS: HealthInterval[] = [
-  'last_7_days',
-  'last_30_days',
-  'last_90_days',
-  'last_year',
-  'all_time',
-]
 
 const interval = ref<HealthInterval>('last_30_days')
 const page = ref(1)
@@ -70,6 +66,8 @@ const { totalPages, reset: resetPage } = useListPagination(page, totalCount, rec
 const isPending = computed(() => listQuery.isPending.value)
 const isError = computed(() => listQuery.isError.value)
 const isEmpty = computed(() => !isPending.value && !isError.value && entries.value.length === 0)
+
+const { detailDays } = useHealthDetailWindow(interval)
 
 // Changing the interval changes the result set, so restart at the first page.
 watch(interval, resetPage)
@@ -175,44 +173,40 @@ function confirmDelete(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('health.fasting.title') }}</h1>
-      <p class="text-body">{{ t('health.fasting.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('health.fasting.title')" :description="t('health.fasting.subtitle')">
+      <template v-if="!activeFast" #actions>
+        <Button variant="outline" :disabled="!targets" @click="openTarget">
+          <Target class="size-4" aria-hidden="true" />
+          {{ t('health.fasting.targetButton') }}
+        </Button>
+        <Button @click="openAdd">
+          <Play class="size-4" aria-hidden="true" />
+          {{ t('health.fasting.startButton') }}
+        </Button>
+      </template>
+    </PageHeader>
 
-    <!-- Active fast replaces the start/target actions while a fast is running. -->
+    <!-- A running fast replaces the actions in the page header. -->
     <HealthFastingActiveCard
       v-if="activeFast"
       :entry="activeFast"
       :completing="completing"
       @complete="onComplete"
     />
-    <div v-else class="flex flex-wrap items-center gap-2">
-      <Button @click="openAdd">
-        <Play class="size-4" aria-hidden="true" />
-        {{ t('health.fasting.startButton') }}
-      </Button>
-      <Button variant="outline" :disabled="!targets" @click="openTarget">
-        <Target class="size-4" aria-hidden="true" />
-        {{ t('health.fasting.targetButton') }}
-      </Button>
-    </div>
 
     <HealthFastingStats v-if="stats" :stats="stats" />
     <div v-else-if="statsQuery.isPending.value" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
       <Skeleton v-for="n in 6" :key="n" class="h-16" />
     </div>
+    <Card v-else-if="statsQuery.isError.value" padding="none">
+      <ErrorState
+        :title="t('app.error.title')"
+        :retry-label="t('app.error.retry')"
+        @retry="statsQuery.refetch()"
+      />
+    </Card>
 
-    <!-- History action bar: interval filter. -->
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="ms-auto w-full sm:w-36">
-        <Select v-model="interval" :aria-label="t('health.fasting.interval.label')">
-          <option v-for="option in INTERVAL_OPTIONS" :key="option" :value="option">
-            {{ t(`health.fasting.interval.${option}`) }}
-          </option>
-        </Select>
-      </div>
-    </div>
+    <HealthIntervalSelect v-model="interval" />
 
     <ListPanel
       v-model:page="page"
@@ -222,25 +216,16 @@ function confirmDelete(): void {
       :show-header="false"
       :error-title="t('health.fasting.error.title')"
       :error-description="t('health.fasting.error.description')"
-      :retry-label="t('health.fasting.error.retry')"
+      :retry-label="t('app.error.retry')"
       paginated
       :total-pages="totalPages"
       @retry="listQuery.refetch()"
     >
-      <template #loading>
-        <div class="divide-y divide-border" aria-busy="true">
-          <div v-for="n in 6" :key="n" class="px-4 py-3">
-            <Skeleton class="h-4 w-1/3" />
-            <Skeleton class="mt-2 h-3 w-1/2" />
-          </div>
-        </div>
-      </template>
-
       <template #empty>
-        <EmptyState
+        <HealthEmptyState
           :title="t('health.fasting.empty.title')"
           :description="t('health.fasting.empty.description')"
-          variant="first-time"
+          :detail-days="detailDays"
         >
           <template #icon>
             <Utensils class="size-8" aria-hidden="true" />
@@ -251,7 +236,7 @@ function confirmDelete(): void {
               {{ t('health.fasting.startButton') }}
             </Button>
           </template>
-        </EmptyState>
+        </HealthEmptyState>
       </template>
 
       <ul class="divide-y divide-border">
@@ -259,6 +244,7 @@ function confirmDelete(): void {
           <HealthFastingListItem :entry="entry" @edit="openEdit" @delete="openDelete" />
         </li>
       </ul>
+      <HealthDetailNote v-if="page === totalPages" :detail-days="detailDays" class="px-4 py-3" />
     </ListPanel>
 
     <HealthFastingFormDialog
@@ -280,7 +266,7 @@ function confirmDelete(): void {
       :description="t(`health.fasting.endConfirm.${endStatus}.body`)"
       :confirm-label="t(`health.fasting.endConfirm.${endStatus}.confirm`)"
       :cancel-label="t('health.fasting.endConfirm.cancel')"
-      :close-label="t('health.fasting.endConfirm.close')"
+      :close-label="t('app.close')"
       :pending="completing"
       @confirm="endFast(endStatus)"
     />
@@ -289,8 +275,8 @@ function confirmDelete(): void {
       :title="t('health.fasting.delete.title')"
       :description="t('health.fasting.delete.body')"
       :confirm-label="t('health.fasting.delete.confirm')"
-      :cancel-label="t('health.fasting.delete.cancel')"
-      :close-label="t('health.fasting.delete.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />

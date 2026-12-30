@@ -60,6 +60,7 @@
   "email_changed.security_notice_revertible": "Si no hiciste este cambio, usa el botón de arriba en un plazo de {days} días desde la solicitud. Restaura tu dirección anterior si sigue libre, cierra la sesión de tu cuenta en todas partes y revoca sus claves API. Después restablece tu contraseña, ya que otra persona podría conocerla.",
   "security_change.greeting": "Hola {name},",
   "security_change.recovery_effects": "Se revocaron todas las claves API de la cuenta, así que crea otras nuevas en Ajustes → Seguridad, y se canceló cualquier cambio de correo pendiente.",
+  "security_change.identity_links_removed": "Se desvincularon los proveedores de inicio de sesión de la cuenta. Se pueden volver a vincular en Ajustes → Seguridad.",
   "security_change.security_label": "Aviso de seguridad:",
   "security_change.security_notice": "Si no hiciste este cambio, restablece tu contraseña de inmediato y revisa los ajustes de seguridad de tu cuenta, ya que otra persona podría tener acceso a ella.",
   "security_change.security_notice_admin": "Si no esperabas este cambio, contacta de inmediato con el administrador de Endurain, ya que otra persona podría tener acceso a tu cuenta.",

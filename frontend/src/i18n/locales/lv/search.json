@@ -18,6 +18,7 @@
     "cycling": "Riteņbraukšana",
     "swimming": "Peldēšana",
     "walking": "Pastaigas un pārgājieni",
+    "climbing": "Kāpšana un alpīnisms",
     "racquet": "Raķešu sports",
     "rowing": "Airēšana un irkļošana",
     "winterSports": "Ziemas sports",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Meklēšana neizdevās",
-    "description": "Mēs nevarējām veikt jūsu meklēšanu. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Mēs nevarējām veikt jūsu meklēšanu. Pārbaudiet savienojumu un mēģiniet vēlreiz."
   }
 }

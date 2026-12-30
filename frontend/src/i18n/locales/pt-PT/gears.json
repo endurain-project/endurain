@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Prancha de windsurf",
     "waterSportsBoard": "Prancha de desportos aquáticos",
+    "treadmill": "Passadeira",
+    "bikeTrainer": "Rolo de treino",
     "unknown": "Equipamento"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "A alcunha deve ter 250 caracteres ou menos",
     "nicknameTaken": "Já tens equipamento com essa alcunha",
     "componentsOutsideType": "Remova primeiro os componentes que não se adequam ao novo tipo de equipamento.",
+    "gearTypeInUse": "Há atividades ou equipamento predefinido com este equipamento que não aceitam o novo tipo, ou que já têm equipamento desse tipo.",
     "gearType": "Tipo",
     "brand": "Marca",
     "brandTooLong": "A marca deve ter 250 caracteres ou menos",
@@ -47,8 +50,6 @@
     "totalCost": "Custo total",
     "create": "Adicionar equipamento",
     "save": "Guardar alterações",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "createSuccess": "Equipamento adicionado",
     "updateSuccess": "Equipamento atualizado",
     "saveError": "Não foi possível guardar o equipamento. Tenta novamente."
@@ -59,8 +60,6 @@
     "activities": "{count} atividade usa este equipamento; será mantida e ficará sem atribuição. | {count} atividades usam este equipamento; serão mantidas e ficarão sem atribuição.",
     "components": "O seu componente ({count}) será eliminado. | Os seus {count} componentes serão eliminados.",
     "confirm": "Eliminar",
-    "cancel": "Cancelar",
-    "close": "Fechar",
     "success": "Equipamento eliminado",
     "deleting": "A eliminar…",
     "inProgress": "Este equipamento já está a ser eliminado.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Não foi possível carregar o equipamento",
-    "description": "Ocorreu um erro ao carregar o teu equipamento.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro ao carregar o teu equipamento."
   },
   "empty": {
     "title": "Ainda sem equipamento",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "A data de retirada deve ser posterior à data de compra.",
       "create": "Adicionar componente",
       "save": "Guardar alterações",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Componente adicionado",
       "updateSuccess": "Componente atualizado",
       "saveError": "Não foi possível guardar o componente. Tenta novamente."
@@ -133,8 +129,6 @@
       "title": "Eliminar componente",
       "body": "Tens a certeza que queres eliminar \"{name}\"? Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Componente eliminado",
       "error": "Não foi possível eliminar o componente. Tenta novamente."
     },

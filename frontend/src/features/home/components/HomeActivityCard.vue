@@ -19,12 +19,14 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
+import ActivityRecordBanner from '@/features/activities/components/ActivityRecordBanner.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
+import ActivityGoalBanner from '@/features/goals/components/ActivityGoalBanner.vue'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useActivityOwnerQuery } from '@/features/activities/composables/useActivityDetail'
 import { isAwaitingThumbnail } from '@/features/upload/composables/usePendingThumbnails'
-import { formatZonedDateTime } from '@/utils/datetime'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import {
   activityTypeIsVirtual,
   presentActivityType,
@@ -46,7 +48,8 @@ const props = defineProps<{
   currentUserId: string | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDate, formatDateTime } = useDateTimeFormat()
 
 const { data: currentUser } = useCurrentUser()
 const ownerQuery = useActivityOwnerQuery(() => props.activity)
@@ -87,13 +90,10 @@ const canSeeLocation = computed(() =>
   canViewField(props.activity, 'hideLocation', props.currentUserId),
 )
 
-const dateTimeLabel = computed(
-  () =>
-    formatZonedDateTime(props.activity.startTime, props.activity.timezone, locale.value, {
-      dateStyle: 'medium',
-      timeStyle: canSeeStartTime.value ? 'short' : undefined,
-    }) || null,
-)
+const dateTimeLabel = computed(() => {
+  const format = canSeeStartTime.value ? formatDateTime : formatDate
+  return format(props.activity.startTime, props.activity.timezone) || null
+})
 
 const locationLabel = computed(() => {
   if (!canSeeLocation.value) {
@@ -233,10 +233,16 @@ const ownerRoute = computed(() =>
     <!-- Metrics -->
     <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
 
+    <!-- Personal records -->
+    <ActivityRecordBanner :records="activity.personalRecords" :units="units" />
+
+    <!-- Completed goals -->
+    <ActivityGoalBanner :goals="activity.completedGoals" />
+
     <!-- Media gallery: the static map thumbnail leads, then the photos. -->
     <ActivityGallery
-      :points="[]"
       :thumbnail-url="thumbnailUrl"
+      :thumbnail-record="activity.personalRecords[0]"
       :thumbnail-to="activityRoute"
       :thumbnail-pending="thumbnailPending"
       :activity-id="activity.id"

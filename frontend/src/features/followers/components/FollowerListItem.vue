@@ -119,7 +119,7 @@ const confirmLabel = computed(() => {
           <p class="truncate text-item-title">
             <bdi>{{ user.name }}</bdi>
           </p>
-          <p class="truncate text-caption">@{{ user.username }}</p>
+          <p class="truncate text-hint">@{{ user.username }}</p>
         </div>
       </RouterLink>
 
@@ -155,8 +155,8 @@ const confirmLabel = computed(() => {
       :title="confirmTitle"
       :description="confirmBody"
       :confirm-label="confirmLabel"
-      :cancel-label="t('userProfile.list.cancel')"
-      :close-label="t('userProfile.list.close')"
+      :cancel-label="t('app.cancel')"
+      :close-label="t('app.close')"
       :pending="isDestructiveBusy"
       @confirm="confirmDestructive"
     />

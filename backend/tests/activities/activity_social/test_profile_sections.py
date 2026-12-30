@@ -11,7 +11,7 @@ import modules.activities.activity_social.integration_service as activity_social
 import modules.activities.activity_social.models as activity_social_models
 import modules.users.users_profile.import_service as import_service
 from tests._factories.activities import make_activity, make_comment, make_like
-from tests._factories.profile import archive_of, export_archive, profile_archive
+from tests._factories.profile import RELEASE_ENTRY, archive_of, export_archive, profile_archive
 
 
 @pytest.fixture
@@ -107,7 +107,7 @@ class TestArchive:
         with committed_sessions() as db:
             counts = import_service.ImportService(
                 people.stranger.id, storage, db, import_service.ImportPerformanceConfig(max_memory_mb=1_000_000)
-            ).import_from_zip_data(archive_of(entries))
+            ).import_from_zip_data(archive_of({**RELEASE_ENTRY, **entries}))
             db.commit()
 
         with committed_sessions() as db:

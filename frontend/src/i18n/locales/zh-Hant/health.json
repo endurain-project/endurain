@@ -7,23 +7,40 @@
   },
   "targetInvalid": "請輸入大於 0 的值，或留空以移除目標。",
   "chartError": "無法載入此時間範圍的圖表。",
+  "detailDays": "僅提供最近 {count} 天的健康數據",
+  "emptyDetailDays": "最近 {count} 天沒有記錄",
+  "interval": {
+    "label": "時間範圍",
+    "last_7_days": "最近 7 天",
+    "last_30_days": "最近 30 天",
+    "last_90_days": "最近 90 天",
+    "last_year": "最近一年",
+    "all_time": "全部時間"
+  },
   "nav": {
     "label": "健康區段",
-    "soon": "即將推出",
     "dashboard": "總覽",
     "sleep": "睡眠",
     "rhr": "靜止心率",
+    "hrv": "心率變異性",
     "steps": "步數",
     "weight": "體重",
     "fasting": "斷食",
     "water": "飲水量",
-    "poop": "排便"
+    "poop": "排便",
+    "sources": "來源"
   },
   "dashboard": {
     "title": "總覽",
     "subtitle": "一眼掌握您的每日健康狀況",
+    "groups": {
+      "recovery": "恢復",
+      "body": "身體",
+      "daily": "日常習慣"
+    },
     "sleep": "睡眠",
     "restingHeartRate": "靜止心率",
+    "overnightHrv": "夜間 HRV",
     "avgSkinTemperatureDeviation": "皮膚溫度偏差",
     "weight": "體重",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "偏低",
     "hrvPoor": "差",
     "labelNoData": "無數據",
+    "measured": "測量於{when}",
     "errorTitle": "無法載入您的健康數據",
-    "errorDescription": "載入每日健康統計時發生錯誤。請再試一次。",
-    "retry": "再試一次"
+    "errorDescription": "載入每日健康統計時發生錯誤。請再試一次。"
   },
   "weight": {
     "title": "體重",
     "subtitle": "追蹤您的體重與身體組成變化",
     "logButton": "記錄體重",
     "targetButton": "設定目標",
-    "sourceGarmin": "來自 Garmin Connect",
     "toggleDetails": "切換身體組成詳情",
     "chartTitle": "體重趨勢",
     "chartWeightSeries": "體重",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -101,8 +109,6 @@
       "muscleMass": "肌肉量",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "已記錄體重。",
       "updateSuccess": "體重記錄已更新。",
       "saveError": "無法儲存您的體重記錄。請再試一次。"
@@ -113,8 +119,6 @@
       "weight": "目標體重",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "體重目標已更新。",
       "saveError": "無法更新您的體重目標。請再試一次。"
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "無法載入您的體重記錄",
-      "description": "載入體重記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入體重記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除體重記錄",
       "body": "此體重記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "體重記錄已刪除。",
       "error": "無法刪除體重記錄。請再試一次。"
     }
@@ -142,18 +143,9 @@
     "subtitle": "追蹤您的每日步數變化",
     "logButton": "記錄步數",
     "targetButton": "設定目標",
-    "sourceGarmin": "來自 Garmin Connect",
     "chartTitle": "步數趨勢",
     "chartStepsSeries": "步數",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -169,8 +161,6 @@
       "stepsInvalid": "請輸入大於零的步數。",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "步數已記錄。",
       "updateSuccess": "步數記錄已更新。",
       "saveError": "無法儲存您的步數記錄。請再試一次。"
@@ -181,8 +171,6 @@
       "steps": "每日目標步數",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "步數目標已更新。",
       "saveError": "無法更新您的步數目標。請再試一次。"
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "無法載入您的步數記錄",
-      "description": "載入步數記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入步數記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除步數記錄",
       "body": "此步數記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "步數記錄已刪除。",
       "error": "無法刪除步數記錄。請再試一次。"
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "靜止心率",
     "subtitle": "追蹤您的靜止心率變化",
-    "sourceGarmin": "來自 Garmin Connect",
     "chartTitle": "靜止心率趨勢",
     "chartSeries": "靜止心率",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "empty": {
       "title": "尚無靜止心率數據",
       "description": "靜止心率會與睡眠數據一起記錄。請同步能追蹤此數據的裝置，以查看您的趨勢。"
     },
     "error": {
       "title": "無法載入您的靜止心率記錄",
-      "description": "載入靜止心率數據時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入靜止心率數據時發生錯誤。請再試一次。"
+    }
+  },
+  "hrv": {
+    "title": "心率變異性",
+    "subtitle": "追蹤您的夜間平均心率變異性 (HRV) 變化",
+    "chartTitle": "HRV 趨勢",
+    "chartSeries": "夜間 HRV",
+    "empty": {
+      "title": "尚無 HRV 數據",
+      "description": "HRV 會與睡眠數據一起記錄。請同步能追蹤此數據的裝置，以查看您的趨勢。"
+    },
+    "error": {
+      "title": "無法載入您的 HRV 記錄",
+      "description": "載入 HRV 數據時發生錯誤。請再試一次。"
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "追蹤您的睡眠時長與品質變化",
     "logButton": "記錄睡眠",
     "targetButton": "設定目標",
-    "sourceGarmin": "來自 Garmin Connect",
     "toggleDetails": "切換睡眠詳情",
     "chartTitle": "睡眠趨勢",
     "chartSleepSeries": "睡眠",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "清醒",
       "score": "睡眠分數",
+      "scoredBy": "評分來源",
       "quality": "品質",
       "duration": "時長",
       "restingHeartRate": "靜止心率",
+      "overnightHrv": "夜間 HRV",
+      "overnightHrvSdnn": "夜間 HRV（SDNN）",
       "avgHeartRate": "平均心率",
       "minHeartRate": "最低心率",
       "maxHeartRate": "最高心率",
       "skinTempDeviation": "皮膚溫度偏差",
+      "skinTemp": "皮膚溫度",
       "hrv": "HRV 狀態",
       "spo2": "平均 SpO₂",
       "lowestSpo2": "最低 SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM 睡眠",
       "awake": "清醒",
       "metrics": "指標（選填）",
-      "sleepScore": "睡眠分數（0–100）",
       "restingHeartRate": "靜止心率（bpm）",
       "skinTempDeviation": "皮膚溫度偏差（°C）",
       "spo2": "平均 SpO₂（%）",
@@ -358,8 +341,6 @@
       "stageDuration": "時長",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "睡眠已記錄。",
       "updateSuccess": "睡眠記錄已更新。",
       "saveError": "無法儲存您的睡眠記錄。請再試一次。",
@@ -375,8 +356,6 @@
       "minutes": "分鐘",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "睡眠目標已更新。",
       "saveError": "無法更新您的睡眠目標。請再試一次。"
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "無法載入您的睡眠記錄",
-      "description": "載入睡眠記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入睡眠記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除睡眠記錄",
       "body": "此睡眠記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "睡眠記錄已刪除。",
       "error": "無法刪除睡眠記錄。請再試一次。"
     }
@@ -404,18 +380,9 @@
     "subtitle": "追蹤您的每日飲水量變化",
     "logButton": "記錄飲水",
     "targetButton": "設定目標",
-    "sourceGarmin": "來自 Garmin Connect",
     "chartTitle": "飲水量趨勢",
     "chartWaterSeries": "飲水量",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -431,12 +398,9 @@
       "amountInvalid": "請輸入大於零的飲水量。",
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "飲水已記錄。",
       "updateSuccess": "飲水記錄已更新。",
-      "saveError": "無法儲存您的飲水記錄。請再試一次。",
-      "dayTakenError": "該日期已有飲水記錄。請編輯該記錄，而不是再新增一筆。"
+      "saveError": "無法儲存您的飲水記錄。請再試一次。"
     },
     "target": {
       "title": "設定飲水目標",
@@ -444,8 +408,6 @@
       "amount": "每日目標",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "飲水目標已更新。",
       "saveError": "無法更新您的飲水目標。請再試一次。"
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "無法載入您的飲水記錄",
-      "description": "載入飲水記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入飲水記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除飲水記錄",
       "body": "此飲水記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "飲水記錄已刪除。",
       "error": "無法刪除飲水記錄。請再試一次。"
     }
@@ -476,14 +435,6 @@
     "chartTitle": "每日頻率",
     "chartCountSeries": "排便次數",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -499,6 +450,15 @@
       "dateTime": "日期與時間",
       "dateTimeRequired": "請選擇日期與時間。",
       "bristolType": "布里斯托大便分類",
+      "bristolTypes": {
+        "type_1": "布里斯托 1 型：分散的硬塊",
+        "type_2": "布里斯托 2 型：香腸狀，有團塊",
+        "type_3": "布里斯托 3 型：香腸狀，表面有裂痕",
+        "type_4": "布里斯托 4 型：光滑柔軟的香腸狀",
+        "type_5": "布里斯托 5 型：邊緣清晰的軟塊",
+        "type_6": "布里斯托 6 型：糊狀，邊緣不規則",
+        "type_7": "布里斯托 7 型：水狀，無固體塊"
+      },
       "color": "顏色",
       "notes": "備註",
       "none": "無",
@@ -514,8 +474,6 @@
       },
       "create": "記錄",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "排便已記錄。",
       "updateSuccess": "排便記錄已更新。",
       "saveError": "無法儲存您的記錄。請再試一次。"
@@ -526,8 +484,6 @@
       "count": "每日目標次數",
       "hint": "留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "排便目標已更新。",
       "saveError": "無法更新您的目標。請再試一次。"
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "無法載入您的排便記錄",
-      "description": "載入排便記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入排便記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除排便記錄",
       "body": "此記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "記錄已刪除。",
       "error": "無法刪除此記錄。請再試一次。"
     }
@@ -555,7 +508,6 @@
     "subtitle": "開始斷食、追蹤進度並回顧記錄",
     "startButton": "開始斷食",
     "targetButton": "設定目標",
-    "sourceGarmin": "來自 Garmin Connect",
     "active": {
       "title": "斷食進行中",
       "started": "開始時間",
@@ -591,14 +543,6 @@
       "broken": "已中斷",
       "cancelled": "已取消"
     },
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯斷食記錄",
       "delete": "刪除斷食記錄"
@@ -619,8 +563,6 @@
       "notes": "備註",
       "create": "開始",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "createSuccess": "斷食已開始。",
       "updateSuccess": "斷食記錄已更新。",
       "saveError": "無法儲存您的斷食記錄。請再試一次。",
@@ -634,8 +576,6 @@
       "minutes": "分鐘",
       "hint": "兩個欄位均留空以移除目標。",
       "save": "儲存",
-      "cancel": "取消",
-      "close": "關閉",
       "saveSuccess": "斷食目標已更新。",
       "saveError": "無法更新您的斷食目標。請再試一次。"
     },
@@ -654,8 +594,7 @@
         "body": "斷食將立即結束，並儲存為已取消，此操作無法復原。",
         "confirm": "取消斷食"
       },
-      "cancel": "繼續斷食",
-      "close": "關閉"
+      "cancel": "繼續斷食"
     },
     "empty": {
       "title": "尚無斷食記錄",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "無法載入您的斷食記錄",
-      "description": "載入斷食記錄時發生錯誤。請再試一次。",
-      "retry": "再試一次"
+      "description": "載入斷食記錄時發生錯誤。請再試一次。"
     },
     "delete": {
       "title": "刪除斷食記錄",
       "body": "此斷食記錄將永久刪除，此操作無法復原。",
       "confirm": "刪除",
-      "cancel": "取消",
-      "close": "關閉",
       "success": "斷食記錄已刪除。",
       "error": "無法刪除斷食記錄。請再試一次。"
+    }
+  },
+  "sources": {
+    "title": "資料來源",
+    "subtitle": "您的健康資料來自哪裡，以及優先使用哪個來源",
+    "listTitle": "來源",
+    "added": "新增於 {date}",
+    "noKey": "無金鑰",
+    "count": "{count} 個來源",
+    "save": "儲存",
+    "saveError": "無法儲存您的變更。請再試一次。",
+    "dateTaken": "您當天已有記錄。請改為編輯該記錄。",
+    "label": {
+      "manual": "在 Endurain 中輸入",
+      "apiKey": "API 金鑰 {prefix}",
+      "unnamed": "未命名來源"
+    },
+    "rename": {
+      "button": "重新命名",
+      "title": "重新命名資料來源",
+      "description": "為此來源取一個您能辨識的名稱。",
+      "name": "名稱",
+      "hint": "留空則顯示 API 金鑰。",
+      "hintApp": "留空則顯示應用程式名稱。",
+      "success": "資料來源已重新命名。"
+    },
+    "changeKey": {
+      "button": "更換金鑰",
+      "title": "更換 API 金鑰",
+      "description": "使用所選金鑰寫入的記錄從現在起屬於此來源。其他來源正在使用的金鑰會移至此來源。",
+      "descriptionOrigin": "使用所選金鑰寫入的 {origin} 記錄今後將屬於此來源。其他 {origin} 來源正在使用的金鑰會移至此來源。",
+      "key": "API 金鑰",
+      "success": "API 金鑰已更換。"
+    },
+    "priority": {
+      "title": "來源順序",
+      "explanation": "當某天有多個來源的資料時，會使用第一個有資料的來源。變更順序也會改變過去的日期。",
+      "moveUp": "上移 {source}",
+      "moveDown": "下移 {source}",
+      "success": "來源順序已儲存。"
+    },
+    "error": {
+      "title": "無法載入您的資料來源",
+      "description": "載入資料來源時發生錯誤。請再試一次。"
     }
   }
 }

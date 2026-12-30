@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Zadejte hodnotu větší než 0 nebo pole nechte prázdné, aby se cíl odebral.",
   "chartError": "Graf pro toto časové období se nepodařilo načíst.",
+  "detailDays": "Zdravotní data jsou dostupná za poslední {count} den | Zdravotní data jsou dostupná za poslední {count} dny | Zdravotní data jsou dostupná za posledních {count} dní",
+  "emptyDetailDays": "Žádné záznamy za poslední {count} den | Žádné záznamy za poslední {count} dny | Žádné záznamy za posledních {count} dní",
+  "interval": {
+    "label": "Časové období",
+    "last_7_days": "Posledních 7 dní",
+    "last_30_days": "Posledních 30 dní",
+    "last_90_days": "Posledních 90 dní",
+    "last_year": "Poslední rok",
+    "all_time": "Celá doba"
+  },
   "nav": {
     "label": "Sekce zdraví",
-    "soon": "Brzy",
     "dashboard": "Přehled",
     "sleep": "Spánek",
     "rhr": "Klidová tepová frekvence",
+    "hrv": "Variabilita tepové frekvence",
     "steps": "Kroky",
     "weight": "Hmotnost",
     "fasting": "Půst",
     "water": "Příjem vody",
-    "poop": "Stolice"
+    "poop": "Stolice",
+    "sources": "Zdroje"
   },
   "dashboard": {
     "title": "Přehled",
     "subtitle": "Vaše každodenní pohoda na první pohled",
+    "groups": {
+      "recovery": "Regenerace",
+      "body": "Tělo",
+      "daily": "Denní návyky"
+    },
     "sleep": "Spánek",
     "restingHeartRate": "Klidová TF",
+    "overnightHrv": "Noční HRV",
     "avgSkinTemperatureDeviation": "Odchylka tepl. kůže",
     "weight": "Hmotnost",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Nízká",
     "hrvPoor": "Špatná",
     "labelNoData": "Žádná data",
+    "measured": "Změřeno {when}",
     "errorTitle": "Nepodařilo se načíst vaše zdravotní data",
-    "errorDescription": "Při načítání vašich denních zdravotních statistik se něco pokazilo. Zkuste to prosím znovu.",
-    "retry": "Zkusit znovu"
+    "errorDescription": "Při načítání vašich denních zdravotních statistik se něco pokazilo. Zkuste to prosím znovu."
   },
   "weight": {
     "title": "Hmotnost",
     "subtitle": "Sledujte svou hmotnost a složení těla v čase",
     "logButton": "Zaznamenat hmotnost",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Přepnout podrobnosti o složení těla",
     "chartTitle": "Trend hmotnosti",
     "chartWeightSeries": "Hmotnost",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -101,8 +109,6 @@
       "muscleMass": "Svalová hmota",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Hmotnost zaznamenána.",
       "updateSuccess": "Záznam hmotnosti aktualizován.",
       "saveError": "Nepodařilo se uložit záznam hmotnosti. Zkuste to prosím znovu."
@@ -113,8 +119,6 @@
       "weight": "Cílová hmotnost",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl hmotnosti aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl hmotnosti. Zkuste to prosím znovu."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vaší hmotnosti",
-      "description": "Při načítání vašich záznamů hmotnosti se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů hmotnosti se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam hmotnosti",
       "body": "Tento záznam hmotnosti bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam hmotnosti smazán.",
       "error": "Nepodařilo se smazat záznam hmotnosti. Zkuste to prosím znovu."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Sledujte svůj denní počet kroků v čase",
     "logButton": "Zaznamenat kroky",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend kroků",
     "chartStepsSeries": "Kroky",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Zadejte počet kroků větší než nula.",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Kroky zaznamenány.",
       "updateSuccess": "Záznam kroků aktualizován.",
       "saveError": "Nepodařilo se uložit záznam kroků. Zkuste to prosím znovu."
@@ -181,8 +171,6 @@
       "steps": "Cílový denní počet kroků",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl kroků aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl kroků. Zkuste to prosím znovu."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašich kroků",
-      "description": "Při načítání vašich záznamů kroků se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů kroků se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam kroků",
       "body": "Tento záznam kroků bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam kroků smazán.",
       "error": "Nepodařilo se smazat záznam kroků. Zkuste to prosím znovu."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Klidová tepová frekvence",
     "subtitle": "Sledujte svou klidovou tepovou frekvenci v čase",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend klidové tepové frekvence",
     "chartSeries": "Klidová tepová frekvence",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "empty": {
       "title": "Zatím žádná data o klidové tepové frekvenci",
       "description": "Klidová tepová frekvence se zaznamenává spolu s vaším spánkem. Synchronizujte zařízení, které ji sleduje, abyste zde viděli svůj trend."
     },
     "error": {
       "title": "Nepodařilo se načíst historii vaší klidové tepové frekvence",
-      "description": "Při načítání dat o vaší klidové tepové frekvenci se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání dat o vaší klidové tepové frekvenci se něco pokazilo. Zkuste to prosím znovu."
+    }
+  },
+  "hrv": {
+    "title": "Variabilita tepové frekvence",
+    "subtitle": "Sledujte svou průměrnou noční variabilitu tepové frekvence (HRV) v čase",
+    "chartTitle": "Trend HRV",
+    "chartSeries": "Noční HRV",
+    "empty": {
+      "title": "Zatím žádná data o HRV",
+      "description": "HRV se zaznamenává spolu s vaším spánkem. Synchronizujte zařízení, které ji sleduje, abyste zde viděli svůj trend."
+    },
+    "error": {
+      "title": "Nepodařilo se načíst historii vaší HRV",
+      "description": "Při načítání dat o vaší HRV se něco pokazilo. Zkuste to prosím znovu."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Sledujte délku a kvalitu svého spánku v čase",
     "logButton": "Zaznamenat spánek",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "toggleDetails": "Přepnout podrobnosti o spánku",
     "chartTitle": "Trend spánku",
     "chartSleepSeries": "Spánek",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Bdění",
       "score": "Skóre spánku",
+      "scoredBy": "Hodnotil",
       "quality": "Kvalita",
       "duration": "Doba trvání",
       "restingHeartRate": "Klidová TF",
+      "overnightHrv": "Noční HRV",
+      "overnightHrvSdnn": "Noční HRV (SDNN)",
       "avgHeartRate": "Průměrná TF",
       "minHeartRate": "Min. TF",
       "maxHeartRate": "Max. TF",
       "skinTempDeviation": "Odchylka tepl. kůže",
+      "skinTemp": "Teplota kůže",
       "hrv": "Stav HRV",
       "spo2": "Průměrné SpO₂",
       "lowestSpo2": "Nejnižší SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM spánek",
       "awake": "Bdění",
       "metrics": "Metriky (volitelné)",
-      "sleepScore": "Skóre spánku (0–100)",
       "restingHeartRate": "Klidová tepová frekvence (bpm)",
       "skinTempDeviation": "Odchylka teploty kůže (°C)",
       "spo2": "Průměrné SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Doba trvání",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Spánek zaznamenán.",
       "updateSuccess": "Záznam spánku aktualizován.",
       "saveError": "Nepodařilo se uložit záznam spánku. Zkuste to prosím znovu.",
@@ -375,8 +356,6 @@
       "minutes": "Minuty",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl spánku aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl spánku. Zkuste to prosím znovu."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašeho spánku",
-      "description": "Při načítání vašich záznamů spánku se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů spánku se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam spánku",
       "body": "Tento záznam spánku bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam spánku smazán.",
       "error": "Nepodařilo se smazat záznam spánku. Zkuste to prosím znovu."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Sledujte svůj denní příjem vody v čase",
     "logButton": "Zaznamenat vodu",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "chartTitle": "Trend příjmu vody",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -431,12 +398,9 @@
       "amountInvalid": "Zadejte množství větší než nula.",
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Voda zaznamenána.",
       "updateSuccess": "Záznam vody aktualizován.",
-      "saveError": "Nepodařilo se uložit záznam vody. Zkuste to prosím znovu.",
-      "dayTakenError": "Záznam o vodě pro tento den již existuje. Upravte jej místo přidání dalšího."
+      "saveError": "Nepodařilo se uložit záznam vody. Zkuste to prosím znovu."
     },
     "target": {
       "title": "Nastavit cíl vody",
@@ -444,8 +408,6 @@
       "amount": "Denní cíl",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl vody aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl vody. Zkuste to prosím znovu."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašeho příjmu vody",
-      "description": "Při načítání vašich záznamů vody se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů vody se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam vody",
       "body": "Tento záznam vody bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam vody smazán.",
       "error": "Nepodařilo se smazat záznam vody. Zkuste to prosím znovu."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Denní četnost",
     "chartCountSeries": "Stolice",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -499,6 +450,15 @@
       "dateTime": "Datum a čas",
       "dateTimeRequired": "Vyberte prosím datum a čas.",
       "bristolType": "Bristolský typ stolice",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Oddělené tvrdé hrudky",
+        "type_2": "Bristol 2: Ve tvaru klobásy, hrudkovitá",
+        "type_3": "Bristol 3: Ve tvaru klobásy, s prasklinami",
+        "type_4": "Bristol 4: Hladká, měkká klobása",
+        "type_5": "Bristol 5: Měkké kousky s jasnými okraji",
+        "type_6": "Bristol 6: Kašovitá, s nerovnými okraji",
+        "type_7": "Bristol 7: Tekutá, bez pevných kousků"
+      },
       "color": "Barva",
       "notes": "Poznámky",
       "none": "Žádná",
@@ -514,8 +474,6 @@
       },
       "create": "Zaznamenat",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Stolice zaznamenána.",
       "updateSuccess": "Stolice aktualizována.",
       "saveError": "Nepodařilo se uložit váš záznam. Zkuste to prosím znovu."
@@ -526,8 +484,6 @@
       "count": "Cíl za den",
       "hint": "Ponechte prázdné pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl stolice aktualizován.",
       "saveError": "Nepodařilo se aktualizovat váš cíl. Zkuste to prosím znovu."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Nepodařilo se načíst vaši historii",
-      "description": "Při načítání vašich záznamů se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich záznamů se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat záznam",
       "body": "Tento záznam bude trvale smazán. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Záznam smazán.",
       "error": "Nepodařilo se smazat záznam. Zkuste to prosím znovu."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Začněte půst, sledujte svůj pokrok a prohlížejte svou historii",
     "startButton": "Začít půst",
     "targetButton": "Nastavit cíl",
-    "sourceGarmin": "Z Garmin Connect",
     "active": {
       "title": "Probíhá půst",
       "started": "Začátek",
@@ -591,14 +543,6 @@
       "broken": "Přerušeno",
       "cancelled": "Zrušeno"
     },
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit půst",
       "delete": "Smazat půst"
@@ -619,8 +563,6 @@
       "notes": "Poznámky",
       "create": "Začít",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "createSuccess": "Půst zahájen.",
       "updateSuccess": "Relace půstu aktualizována.",
       "saveError": "Nepodařilo se uložit relaci půstu. Zkuste to prosím znovu.",
@@ -634,8 +576,6 @@
       "minutes": "Minuty",
       "hint": "Ponechte obě pole prázdná pro odstranění cíle.",
       "save": "Uložit",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "saveSuccess": "Cíl půstu aktualizován.",
       "saveError": "Nepodařilo se aktualizovat cíl půstu. Zkuste to prosím znovu."
     },
@@ -654,8 +594,7 @@
         "body": "Půst nyní skončí a uloží se jako zrušený. Tuto akci nelze vrátit zpět.",
         "confirm": "Zrušit půst"
       },
-      "cancel": "Pokračovat v půstu",
-      "close": "Zavřít"
+      "cancel": "Pokračovat v půstu"
     },
     "empty": {
       "title": "Zatím žádné půsty",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Nepodařilo se načíst historii vašich půstů",
-      "description": "Při načítání vašich relací půstu se něco pokazilo. Zkuste to prosím znovu.",
-      "retry": "Zkusit znovu"
+      "description": "Při načítání vašich relací půstu se něco pokazilo. Zkuste to prosím znovu."
     },
     "delete": {
       "title": "Smazat relaci půstu",
       "body": "Tato relace půstu bude trvale smazána. Tuto akci nelze vrátit zpět.",
       "confirm": "Smazat",
-      "cancel": "Zrušit",
-      "close": "Zavřít",
       "success": "Relace půstu smazána.",
       "error": "Nepodařilo se smazat relaci půstu. Zkuste to prosím znovu."
+    }
+  },
+  "sources": {
+    "title": "Zdroje dat",
+    "subtitle": "Odkud pocházejí vaše zdravotní data a který zdroj se použije jako první",
+    "listTitle": "Zdroje",
+    "added": "Přidáno {date}",
+    "noKey": "Bez klíče",
+    "count": "{count} zdroj | {count} zdroje | {count} zdrojů",
+    "save": "Uložit",
+    "saveError": "Změnu se nepodařilo uložit. Zkuste to prosím znovu.",
+    "dateTaken": "Pro tento den už záznam máte. Upravte místo toho daný záznam.",
+    "label": {
+      "manual": "Zadáno v Endurain",
+      "apiKey": "API klíč {prefix}",
+      "unnamed": "Nepojmenovaný zdroj"
+    },
+    "rename": {
+      "button": "Přejmenovat",
+      "title": "Přejmenovat zdroj dat",
+      "description": "Dejte tomuto zdroji název, který poznáte.",
+      "name": "Název",
+      "hint": "Ponechte prázdné, aby se místo názvu zobrazil API klíč.",
+      "hintApp": "Nechte prázdné, aby se zobrazil název aplikace.",
+      "success": "Zdroj dat přejmenován."
+    },
+    "changeKey": {
+      "button": "Změnit klíč",
+      "title": "Změnit API klíč",
+      "description": "Záznamy zapsané vybraným klíčem budou od této chvíle patřit tomuto zdroji. Klíč, který používá jiný zdroj, se přesune k tomuto.",
+      "descriptionOrigin": "Záznamy z {origin} zapsané zvoleným klíčem budou od nynějška patřit tomuto zdroji. Klíč, který používá jiný zdroj {origin}, se přesune k tomuto.",
+      "key": "API klíč",
+      "success": "API klíč změněn."
+    },
+    "priority": {
+      "title": "Pořadí zdrojů",
+      "explanation": "Když má den data z více než jednoho zdroje, použije se první zdroj s daty. Změna pořadí změní i minulé dny.",
+      "moveUp": "Posunout {source} nahoru",
+      "moveDown": "Posunout {source} dolů",
+      "success": "Pořadí zdrojů uloženo."
+    },
+    "error": {
+      "title": "Nepodařilo se načíst vaše zdroje dat",
+      "description": "Při načítání vašich zdrojů dat se něco pokazilo. Zkuste to prosím znovu."
     }
   }
 }

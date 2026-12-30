@@ -219,6 +219,13 @@ class TestStartScheduler:
 
 
 class TestPlatformJobs:
+    def test_holds_only_work_any_process_can_do_for_the_others(self):
+        """The trusted proxy addresses live in the memory of the process that serves requests, so it refreshes them."""
+        assert {job.func for job in core_scheduler.platform_jobs()} == {
+            platform_retention.prune_expired_records,
+            jasil_audit.run_audit_maintenance,
+        }
+
     def test_maintains_the_audit_trail_every_five_minutes(self):
         jobs = {job.func: job for job in core_scheduler.platform_jobs()}
 
@@ -254,6 +261,26 @@ class TestAddSchedulerJob:
 
         assert [r for r in app_log.records if r.name.endswith("core.scheduler")] == []
         assert paused.get_jobs() == []
+
+    async def test_a_run_that_starts_late_still_runs_once(self, paused):
+        # A job waits for a free thread when many are due at once, which must not drop its run.
+        ran = asyncio.Event()
+        runs: list[None] = []
+
+        def job():
+            runs.append(None)
+            loop.call_soon_threadsafe(ran.set)
+
+        loop = asyncio.get_running_loop()
+        first_run = datetime.datetime.now(datetime.UTC) - datetime.timedelta(seconds=90)
+        core_scheduler.add_scheduler_job(job, "interval", 1, [], "late job", first_run=first_run)
+        (registered,) = paused.get_jobs()
+        registered.modify(next_run_time=first_run)
+
+        paused.resume()
+        await asyncio.wait_for(ran.wait(), timeout=10)
+
+        assert len(runs) == 1
 
 
 class TestStopScheduler:

@@ -25,6 +25,7 @@ import modules.auth.authentication.integration_service as authentication_integra
 import modules.auth.authentication.schema as authentication_schema
 import modules.auth.constants as auth_constants
 import modules.auth.credentials.integration_service as credentials_integration
+import modules.auth.identity_provider_links.integration_service as identity_provider_links_integration
 import modules.auth.identity_providers.integration_service as identity_providers_integration
 import modules.auth.lockout.contracts as lockout_contracts
 import modules.auth.lockout.integration_service as lockout_integration
@@ -395,8 +396,10 @@ def change_managed_user_password(
 ) -> None:
     """Stage a change of a managed user's password and the revocation of their auth state; the caller commits.
 
-    The user's sessions and unused password-reset tokens are revoked with the change, and the user must choose a new
-    password at the next sign-in.
+    The user's sessions, API keys and unused password-reset tokens are revoked with the change, and the user must
+    choose a new password at the next sign-in. Their identity-provider links are removed too, as someone else may have
+    linked a provider account of their own; they stay when the user may not sign in with a password, since a link can
+    then be the only way in.
 
     Args:
         user_id: ID of the user whose password is changed.
@@ -426,17 +429,31 @@ def change_managed_user_password(
     credentials_integration.set_local_password_hash(user_id, hashed_password, db, change_required=True)
     password_reset_tokens_integration.revoke_unused_tokens(user_id, db)
     revoked = sessions_integration.delete_sessions_by_user(user_id, db)
+    links_removed = (
+        identity_provider_links_integration.delete_all_user_identity_providers(user_id, db)
+        if credentials_integration.allows_password_sign_in(server_settings, access_type)
+        else 0
+    )
     # The administrator ends every credential of the account that the old password could have created.
     api_keys_integration.revoke_user_api_keys(user_id, db)
     authentication_integration.clear_account_login_lockout(user_id)
     lockout_integration.clear_step_up_account_lockout(user_id)
     mfa_integration.clear_mfa_account_lockout(user_id)
-    _stage_credential_changed(
-        account_security_audit_actions.PASSWORD_SET,
-        account_security_events.AccountSecurityChange.PASSWORD_SET_BY_ADMIN,
-        user_id,
-        revoked,
+    jasil_audit.stage(
         db,
+        account_security_audit_actions.PASSWORD_SET,
+        target_type="user",
+        target_id=str(user_id),
+        target_owner_id=str(user_id),
+        details=account_security_audit_actions.PasswordSetDetails(
+            sessions_revoked=revoked, identity_links_removed=links_removed
+        ),
+    )
+    account_security_event_publishers.publish_account_security_changed(
+        user_id,
+        account_security_events.AccountSecurityChange.PASSWORD_SET_BY_ADMIN,
+        db,
+        identity_links_removed=links_removed > 0,
     )
     logger.info(
         "Changed a managed user's password and revoked sessions",
@@ -565,7 +582,7 @@ def complete_password_change(
     The pending change is looked up first and claimed only after the new password passed the account's policy, so a
     rejected password leaves the challenge usable. The new password, its audit row and event, and the session are one
     transaction. The sign-in then continues as the verified sign-in that started the change did: the recorded client
-    type, PKCE values and MFA outcome decide the answer.
+    type, PKCE values, app and MFA outcome decide the answer.
 
     Args:
         ip_address: Client address, recorded on the session.
@@ -648,6 +665,7 @@ def complete_password_change(
         # Read after the password change bumped the generation, under the lock the redeem holds, so the sign-in's
         # proof matches the generation the change produced.
         security_generation=security_generation_integration.current_generation(user.id, db),
+        client_app=pending.client_app,
     )
 
 
@@ -660,6 +678,7 @@ def prepare_security_change_email(
     *,
     access_type: str | None = None,
     backup_codes_remaining: int | None = None,
+    identity_links_removed: bool = False,
 ) -> tuple[str, str, str, str] | None:
     """Return the notice of an account-security change for delivery after the database session closes.
 
@@ -674,6 +693,7 @@ def prepare_security_change_email(
         db: Database session.
         access_type: The access type the account now has, for a role change.
         backup_codes_remaining: How many unused backup codes are left, for a backup code that was used.
+        identity_links_removed: Whether a reset or an administrator's password removed identity-provider links.
 
     Returns:
         The recipient, subject, HTML and text, or None when the user is missing or cannot be told.
@@ -697,6 +717,7 @@ def prepare_security_change_email(
             locale,
             access_type=access_type,
             backup_codes_remaining=backup_codes_remaining,
+            identity_links_removed=identity_links_removed,
         ),
     )
 

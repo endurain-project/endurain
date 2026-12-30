@@ -1,7 +1,7 @@
 """Audit actions written by the password-reset package.
 
-Ids are stable forever: rows outlive the code. A reset row's ``details`` carry one flag; the row's target names
-the user, and a reset token or the address it was requested for never reaches the trail.
+Ids are stable forever: rows outlive the code. A reset row's ``details`` carry a flag and a count; the row's
+target names the user, and a reset token or the address it was requested for never reaches the trail.
 """
 
 from typing import ClassVar
@@ -16,7 +16,8 @@ class PasswordResetDetails(VersionedPayload):
 
     Attributes:
         unverified_account_cleaned: Whether the account's email had never been verified, so the reset removed its
-            identity-provider links and second factors and marked the email verified.
+            second factors and marked the email verified.
+        identity_links_removed: How many identity-provider links the reset removed.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -24,6 +25,7 @@ class PasswordResetDetails(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
     unverified_account_cleaned: bool = False
+    identity_links_removed: int = 0
 
 
 PASSWORD_RESET = jasil_audit.AuditAction(

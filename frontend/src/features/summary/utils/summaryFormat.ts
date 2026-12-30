@@ -1,15 +1,14 @@
 /**
  * Formatters for aggregate summary metrics. Unlike the activities formatters
  * (which are pace/sport-aware), summary totals are plain rollups, so distance is
- * always shown in km/mi and duration as a compact `Hh Mm` clock. Each returns a
+ * always shown in km/mi (`formatTotalDistance`) and duration as a compact `Hh Mm` clock. Each returns a
  * `{ value, unit }` split so callers can render the unit in a muted style.
  */
 
 import type { Units } from '@/features/activities/utils/format'
 import type { UnitKey } from '@/i18n'
 
-import { formatFixed, formatNumber } from '@/utils/formatNumber'
-import { kmToMiles } from '@/utils/units'
+import { formatNumber } from '@/utils/formatNumber'
 
 /** A formatted summary metric split into its value and unit. */
 export interface SummaryMetric {
@@ -19,24 +18,8 @@ export interface SummaryMetric {
   unit: UnitKey | null
 }
 
-/** Metres in one kilometre. */
-const METERS_PER_KM = 1000
 /** Metres to feet, for imperial elevation. */
 const METERS_TO_FEET = 3.28084
-
-/**
- * Formats an aggregate distance in kilometres (metric) or miles (imperial),
- * with two decimal places.
- *
- * @param meters - Total distance in metres.
- * @param units - The user's unit system.
- * @returns The formatted distance and its unit.
- */
-export function formatSummaryDistance(meters: number, units: Units): SummaryMetric {
-  const km = meters / METERS_PER_KM
-  const value = units === 'imperial' ? kmToMiles(km) : km
-  return { value: formatFixed(value, 2), unit: units === 'imperial' ? 'mi' : 'km' }
-}
 
 /**
  * Formats an aggregate elevation gain in metres (metric) or feet (imperial),

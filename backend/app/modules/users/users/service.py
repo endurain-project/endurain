@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from datetime import date as datetime_date
 
 import jasil.audit as jasil_audit
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
 import core.etag as core_etag
@@ -36,11 +37,11 @@ import modules.server_settings.schema as server_settings_schema
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.users.audit_actions as users_audit_actions
 import modules.users.users.constants as users_constants
+import modules.users.users.contracts as users_contracts
 import modules.users.users.crud as users_crud
 import modules.users.users.event_publishers as users_event_publishers
 import modules.users.users.schema as users_schema
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 
 logger = core_logger.get_logger(__name__)
@@ -109,6 +110,17 @@ def _is_publicly_visible(user: users_schema.UserRead) -> bool:
         False for an inactive account or one still awaiting approval.
     """
     return user.active and not user.pending_admin_approval
+
+
+def select_publicly_visible_user_ids() -> Select[uuid.UUID]:
+    """Return a query for the ids of the users a signed-in viewer may look up.
+
+    Applies the same visibility rule as :func:`get_public_profile`.
+
+    Returns:
+        A select of user ids, for a caller to use in an ``IN``.
+    """
+    return users_crud.select_user_ids(active=True, pending_approval=False)
 
 
 def get_public_profile(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:
@@ -331,9 +343,9 @@ def _stage_default_data(user_id: uuid.UUID, db: Session) -> None:
         user_id: ID of the new user.
         db: Database session.
     """
-    user_integrations_integration.create_integrations(user_id, db)
     users_privacy_settings_integration.create_privacy_settings(user_id, db)
-    users_contributor_registry.lifecycle_hooks().stage_new_user(user_id, db)
+    for stage_new_user in users_contributor_registry.lifecycle_hooks().new_user_stagers:
+        stage_new_user(user_id, db)
     users_default_gear_integration.create_default_gear(user_id, db)
 
 
@@ -1356,6 +1368,77 @@ def resolve_user_timezone(user_id: uuid.UUID, db: Session) -> str:
     """
     user = users_crud.get_user_by_id(user_id, db)
     return timezone_or_default(user.timezone if user is not None else None)
+
+
+def get_account_limits(user_id: uuid.UUID, db: Session) -> users_contracts.AccountLimits:
+    """Return the limits that apply to an account: its own values, else the server defaults.
+
+    Args:
+        user_id: The account.
+        db: Database session.
+
+    Returns:
+        The effective limits.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    return _effective_limits(require_user(user_id, db), server_settings_integration.get_server_settings(db))
+
+
+def list_account_limits(user_ids: Collection[uuid.UUID], db: Session) -> dict[uuid.UUID, users_contracts.AccountLimits]:
+    """Return the limits that apply to several accounts, in a constant number of queries.
+
+    Args:
+        user_ids: The accounts.
+        db: Database session.
+
+    Returns:
+        The effective limits by account; one that does not exist has no entry.
+    """
+    defaults = server_settings_integration.get_server_settings(db)
+    return {user.id: _effective_limits(user, defaults) for user in users_crud.get_users_by_ids(user_ids, db)}
+
+
+def _effective_limits(
+    user: users_schema.UserRead, defaults: server_settings_schema.ServerSettingsRead
+) -> users_contracts.AccountLimits:
+    """Return an account's own limits, with the server default for each it has none of.
+
+    Args:
+        user: The account.
+        defaults: The server settings.
+
+    Returns:
+        The effective limits.
+    """
+    detail_days = defaults.activity_detail_days if user.activity_detail_days is None else user.activity_detail_days
+    health_days = defaults.health_detail_days if user.health_detail_days is None else user.health_detail_days
+    media_quota = defaults.media_quota_bytes if user.media_quota_bytes is None else user.media_quota_bytes
+    bulk_import = defaults.bulk_import_allowed if user.bulk_import_allowed is None else user.bulk_import_allowed
+    # 0 is stored for "no limit", which a caller must not have to know.
+    return users_contracts.AccountLimits(
+        activity_detail_days=detail_days or None,
+        health_detail_days=health_days or None,
+        media_quota_bytes=media_quota or None,
+        bulk_import_allowed=bulk_import,
+    )
+
+
+def require_bulk_import_allowed(user_id: uuid.UUID, db: Session) -> None:
+    """Refuse an account that may not import history in bulk.
+
+    Args:
+        user_id: The importing account.
+        db: Database session.
+
+    Raises:
+        BulkImportNotAllowedError: When the account's limits do not allow it.
+        NotFoundError: If the user does not exist.
+    """
+    if not get_account_limits(user_id, db).bulk_import_allowed:
+        logger.warning("Refused a bulk import the account may not make", extra=core_logger.context(user_id=user_id))
+        raise core_exceptions.BulkImportNotAllowedError
 
 
 def user_local_today(user_id: uuid.UUID, db: Session) -> datetime_date:

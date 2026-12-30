@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Não foi possível carregar o resumo",
-    "description": "Ocorreu um erro ao carregar as tuas estatísticas. Verifica a tua ligação e tenta novamente.",
-    "retry": "Tentar novamente"
+    "description": "Ocorreu um erro ao carregar as tuas estatísticas. Verifica a tua ligação e tenta novamente."
   }
 }

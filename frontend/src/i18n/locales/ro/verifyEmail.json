@@ -16,7 +16,6 @@
   "errorVerificationDisabled": "Verificarea e-mailului nu este activată pe acest server.",
   "errorNotFound": "Nu am putut găsi un cont pentru acest link.",
   "errorGeneral": "Nu am putut verifica adresa ta de e-mail. Te rugăm să încerci din nou.",
-  "retry": "Încearcă din nou",
   "backToLogin": "Înapoi la autentificare",
   "resendTitle": "Ai nevoie de un link nou?",
   "resendBody": "Introdu adresa cu care te-ai înregistrat și îți vom trimite un nou e-mail de verificare dacă mai este în așteptare.",

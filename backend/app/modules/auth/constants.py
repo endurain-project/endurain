@@ -96,6 +96,10 @@ HEALTH_SCOPE: Final[tuple[str, ...]] = (
     "health-targets:read",
     "health-targets:write",
 )
+TRAINING_SCOPE: Final[tuple[str, ...]] = (
+    "training:read",
+    "training:write",
+)
 NOTIFICATIONS_REGULAR_SCOPE: Final[tuple[str, ...]] = (
     "notifications:read",
     "notifications:write",
@@ -136,6 +140,8 @@ SCOPE_DICT: Final[dict[str, str]] = {
     "health:write": "Write privileges over health data",
     "health-targets:read": "Read privileges over health targets data",
     "health-targets:write": "Write privileges over health targets data",
+    "training:read": "Read privileges over training thresholds, zones and training load",
+    "training:write": "Write privileges over training thresholds and zones",
     "notifications:read": "Read privileges over notifications",
     "notifications:write": "Write privileges over notifications",
     "server-settings:read": "Read privileges over server settings",
@@ -153,6 +159,7 @@ REGULAR_ACCESS_SCOPE: Final[tuple[str, ...]] = (
     + FOLLOWERS_SCOPE
     + GEARS_SCOPE
     + HEALTH_SCOPE
+    + TRAINING_SCOPE
     + NOTIFICATIONS_REGULAR_SCOPE
     + SERVER_SETTINGS_REGULAR_SCOPE
 )

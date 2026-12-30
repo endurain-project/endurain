@@ -8,8 +8,6 @@
   "dismiss": "Descarta la notificació",
   "dismissError": "No s'ha pogut descartar la notificació. Torna-ho a provar.",
   "seeAll": "Veure totes",
-  "loadMore": "Carrega més",
-  "loading": "Carregant…",
   "badge": "{count} notificació no llegida | {count} notificacions no llegides",
   "empty": {
     "title": "Estàs al dia",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "No s'han pogut carregar les notificacions",
-    "description": "S'ha produït un error en carregar les teves notificacions.",
-    "retry": "Torna-ho a intentar"
+    "description": "S'ha produït un error en carregar les teves notificacions."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Nou comentari",
       "body": "{name} ({'@'}{username}) ha comentat la teva activitat."
     },
+    "personalRecord": {
+      "title": "Nou rècord personal",
+      "body": "El teu millor fins ara: {record}",
+      "bodyMore": "El teu millor fins ara: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nova sol·licitud de seguidor",
       "body": "{name} ({'@'}{username}) vol seguir-te."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect necessita atenció",
-      "body": "La teva sessió de Garmin Connect ha caducat. Reconnecta-la per continuar sincronitzant."
+      "body": "La teva sessió de Garmin Connect ha caducat. Reconnecta-la per continuar sincronitzant.",
+      "bodyApiKey": "La teva clau d'API personal de Garmin Connect ha caducat o s'ha eliminat. Crea una clau nova i torna a vincular."
     },
     "stravaTokenExpired": {
       "title": "Strava necessita atenció",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Contrasenya restablerta",
-        "body": "S'ha restablert la teva contrasenya amb un enllaç de restabliment. Si no has estat tu, torna a restablir la contrasenya i revisa la configuració de seguretat. Any API keys were revoked and any pending email change was cancelled."
+        "body": "S'ha restablert la teva contrasenya amb un enllaç de restabliment. Si no has estat tu, torna a restablir la contrasenya i revisa la configuració de seguretat. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "S'ha restablert la teva contrasenya amb un enllaç de restabliment. Si no has estat tu, torna a restablir la contrasenya i revisa la configuració de seguretat. Any API keys were revoked and any pending email change was cancelled. S'han desvinculat els proveïdors d'inici de sessió del compte. Es poden tornar a vincular a Configuració → Seguretat."
       },
       "passwordSetByAdmin": {
         "title": "Contrasenya establerta per un administrador",
-        "body": "Un administrador ha establert una contrasenya nova per al teu compte. Si no ho esperaves, contacta amb l'administrador. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Un administrador ha establert una contrasenya nova per al teu compte. Si no ho esperaves, contacta amb l'administrador. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Un administrador ha establert una contrasenya nova per al teu compte. Si no ho esperaves, contacta amb l'administrador. Any API keys were revoked and any pending email change was cancelled. S'han desvinculat els proveïdors d'inici de sessió del compte. Es poden tornar a vincular a Configuració → Seguretat."
       },
       "mfaEnabled": {
         "title": "Autenticació de dos factors activada",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Notificació",
       "body": "Tens una nova notificació."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activitats obtingudes",
+        "body": "S'han obtingut les activitats de {provider} del {start} al {end}."
+      },
+      "activitiesFailed": {
+        "title": "No s'han pogut obtenir les activitats",
+        "body": "No s'han pogut obtenir les activitats de {provider} del {start} al {end}."
+      },
+      "healthSucceeded": {
+        "title": "Dades de salut obtingudes",
+        "body": "S'han obtingut les dades de salut de {provider} del {start} al {end}."
+      },
+      "healthFailed": {
+        "title": "No s'han pogut obtenir les dades de salut",
+        "body": "No s'han pogut obtenir les dades de salut de {provider} del {start} al {end}."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Importació finalitzada",
+        "body": "Fitxers importats: {imported}. Ja presents: {skipped}. Fallits: {failed}."
+      },
+      "failed": {
+        "title": "La importació ha fallat"
+      }
     }
   }
 }

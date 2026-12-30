@@ -42,7 +42,7 @@ vi.mock('@/features/activities/services/activityMedia', async (importOriginal) =
   fetchActivityMedia: vi.fn<(activityId: string) => Promise<ActivityMedia[]>>(),
 }))
 
-vi.mock('@/features/upload/composables/usePinnedActivities', () => ({
+vi.mock('@/features/activities/composables/usePinnedActivities', () => ({
   floatPinnedActivities: <T>(data: T) => data,
   refreshPinnedActivities: vi.fn<() => Promise<void>>(),
 }))
@@ -182,6 +182,9 @@ describe('embedded activity media', () => {
     id: activityUuid(5),
     activityId: activityUuid(1),
     url: `/media/${activityUuid(1)}/${activityUuid(5)}?t=abc`,
+    latitude: null,
+    longitude: null,
+    takenAt: null,
   }
 
   it('seeds the media of each activity on the home feed, so no card requests /media', async () => {

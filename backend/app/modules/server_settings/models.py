@@ -1,6 +1,6 @@
 """ORM model for the singleton server settings row."""
 
-from sqlalchemy import CheckConstraint, Float, String, text
+from sqlalchemy import BigInteger, CheckConstraint, Float, String, false, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 import modules.server_settings.constants as server_settings_constants
@@ -42,9 +42,11 @@ class ServerSettings(Base):
         require_mfa: Which accounts must have MFA (off, administrators, everyone).
         geocoding_service: Reverse-geocoding service.
         geocoding_host: Geocoding service host (NULL - default host).
+        geocoding_path: Path of the geocoding service before /reverse (NULL - none).
         geocoding_use_https: Address the geocoding host over HTTPS.
         geocoding_rate_limit: Geocoding requests per second.
         geocoding_api_key: API key for the geocoding service (encrypted).
+        geocoding_api_key_header: Header a Nominatim or Photon service reads the key from (NULL - no key is sent).
         session_idle_timeout_enabled: Enforce the session idle timeout; the absolute timeout always applies.
         session_idle_timeout_hours: Hours of inactivity that end a session.
         session_absolute_timeout_hours: Hours after which a session ends.
@@ -54,6 +56,37 @@ class ServerSettings(Base):
         read_notification_retention_days: Days after which read notifications are purged (0 - never).
         activity_file_retention: How long original activity files are kept (forever, days, none).
         activity_file_retention_days: Days after which an original activity file is removed, when retention is days.
+        audit_retention_days: Days after which the audit trail is pruned (0 - never).
+        audit_legal_hold: Suspend all pruning of the audit trail.
+        event_log_retention_days: Days after which event log records are pruned (0 - never).
+        jobs_retention_days: Days after which finished job records, ingestion job records included, and failed
+            bulk-import files are deleted (0 - never).
+        bulk_import_folder_scan_enabled: Import the files users put in their bulk-import folders without being asked.
+        activity_photos_webp_enabled: Store activity photos as WebP; never switched off again.
+        activity_detail_days: Days back an account's activity detail is served, unless the account has its own
+            (0 - no limit).
+        health_detail_days: Days back an account's health data is served, unless the account has its own
+            (0 - no limit).
+        media_quota_bytes: Bytes an account's activity media may take, unless the account has its own (0 - no limit).
+        bulk_import_allowed: Whether an account may import history in bulk, unless the account has its own.
+        default_activity_visibility: Default activity visibility a new account starts with.
+        default_hide_activity_start_time: New accounts hide the start time from others.
+        default_hide_activity_location: New accounts hide the location from others.
+        default_hide_activity_map: New accounts hide the map from others.
+        default_hide_activity_hr: New accounts hide heart rate from others.
+        default_hide_activity_calories: New accounts hide calories from others.
+        default_hide_activity_power: New accounts hide power from others.
+        default_hide_activity_cadence: New accounts hide cadence from others.
+        default_hide_activity_elevation: New accounts hide elevation from others.
+        default_hide_activity_speed: New accounts hide speed from others.
+        default_hide_activity_pace: New accounts hide pace from others.
+        default_hide_activity_laps: New accounts hide laps from others.
+        default_hide_activity_workout_sets_steps: New accounts hide workout sets, steps and climbs from others.
+        default_hide_activity_gear: New accounts hide gear from others.
+        default_hide_activity_photos: New accounts hide photos from others.
+        default_discoverable: Whether a new account starts in other users' username search.
+        default_goal_completions_shared: Whether a new account shows others which activities completed a goal.
+        default_streak_shared: Whether a new account shows others its weekly streak.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -197,6 +230,12 @@ class ServerSettings(Base):
         nullable=True,
         comment="Host of the geocoding service (NULL - the service's default host)",
     )
+    geocoding_path: Mapped[str | None] = mapped_column(
+        String(255),
+        default=None,
+        nullable=True,
+        comment="Path of the geocoding service before /reverse (NULL - none)",
+    )
     geocoding_use_https: Mapped[bool] = mapped_column(
         default=True,
         server_default=text("true"),
@@ -215,6 +254,12 @@ class ServerSettings(Base):
         default=None,
         nullable=True,
         comment="API key encrypted for the geocoding service",
+    )
+    geocoding_api_key_header: Mapped[str | None] = mapped_column(
+        String(100),
+        default=None,
+        nullable=True,
+        comment="Header a Nominatim or Photon service reads the API key from (NULL - no key is sent)",
     )
 
     session_idle_timeout_enabled: Mapped[bool] = mapped_column(
@@ -273,6 +318,176 @@ class ServerSettings(Base):
         nullable=False,
         comment="Days after which an original activity file is removed when retention is days",
     )
+    audit_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_AUDIT_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which the audit trail is pruned (0 - never)",
+    )
+    audit_legal_hold: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Suspend all pruning of the audit trail (true - yes, false - no)",
+    )
+    event_log_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which event log records are pruned (0 - never)",
+    )
+    bulk_import_folder_scan_enabled: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Import the files in the users' bulk-import folders on a schedule (true - yes, false - no)",
+    )
+    activity_photos_webp_enabled: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Store activity photos as WebP; never switched off again (true - yes, false - no)",
+    )
+    activity_detail_days: Mapped[int] = mapped_column(
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+        comment="Days back an account's activity detail is served, unless the account has its own (0 - no limit)",
+    )
+    health_detail_days: Mapped[int] = mapped_column(
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+        comment="Days back an account's health data is served, unless the account has its own (0 - no limit)",
+    )
+    media_quota_bytes: Mapped[int] = mapped_column(
+        BigInteger,
+        default=0,
+        server_default=text("0"),
+        nullable=False,
+        comment="Bytes an account's activity media may take, unless the account has its own (0 - no limit)",
+    )
+    bulk_import_allowed: Mapped[bool] = mapped_column(
+        default=True,
+        server_default=true(),
+        nullable=False,
+        comment="Whether an account may import in bulk, unless the account has its own (true - yes, false - no)",
+    )
+    default_activity_visibility: Mapped[str] = mapped_column(
+        String(20),
+        default="private",
+        server_default="private",
+        nullable=False,
+        comment="Default activity visibility a new account starts with (public, followers, private)",
+    )
+    default_hide_activity_start_time: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides the start time from others (true - yes, false - no)",
+    )
+    default_hide_activity_location: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides the location from others (true - yes, false - no)",
+    )
+    default_hide_activity_map: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides the map from others (true - yes, false - no)",
+    )
+    default_hide_activity_hr: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides heart rate from others (true - yes, false - no)",
+    )
+    default_hide_activity_calories: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides calories from others (true - yes, false - no)",
+    )
+    default_hide_activity_power: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides power from others (true - yes, false - no)",
+    )
+    default_hide_activity_cadence: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides cadence from others (true - yes, false - no)",
+    )
+    default_hide_activity_elevation: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides elevation from others (true - yes, false - no)",
+    )
+    default_hide_activity_speed: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides speed from others (true - yes, false - no)",
+    )
+    default_hide_activity_pace: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides pace from others (true - yes, false - no)",
+    )
+    default_hide_activity_laps: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides laps from others (true - yes, false - no)",
+    )
+    default_hide_activity_workout_sets_steps: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides workout sets, steps and climbs from others (true - yes, false - no)",
+    )
+    default_hide_activity_gear: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides gear from others (true - yes, false - no)",
+    )
+    default_hide_activity_photos: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account hides photos from others (true - yes, false - no)",
+    )
+    default_discoverable: Mapped[bool] = mapped_column(
+        default=True,
+        server_default=true(),
+        nullable=False,
+        comment="Whether a new account starts in other users' username search (true - yes, false - no)",
+    )
+    default_goal_completions_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account shows others which activities completed a goal (true - yes, false - no)",
+    )
+    default_streak_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account shows others its weekly streak (true - yes, false - no)",
+    )
+    jobs_retention_days: Mapped[int] = mapped_column(
+        default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,
+        server_default=text(str(server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS)),
+        nullable=False,
+        comment="Days after which finished job records and failed bulk-import files are deleted (0 - never)",
+    )
 
     version: Mapped[int] = mapped_column(
         nullable=False,
@@ -304,7 +519,19 @@ class ServerSettings(Base):
         CheckConstraint("geocoding_service IN ('nominatim', 'photon', 'geocode')", name="geocoding_service_check"),
         CheckConstraint("activity_file_retention IN ('forever', 'days', 'none')", name="activity_file_retention_check"),
         CheckConstraint("activity_file_retention_days BETWEEN 1 AND 3650", name="activity_file_retention_days_check"),
+        CheckConstraint(
+            "audit_retention_days = 0 OR audit_retention_days BETWEEN 30 AND 3650", name="audit_retention_days_check"
+        ),
+        CheckConstraint("event_log_retention_days BETWEEN 0 AND 36500", name="event_log_retention_days_check"),
+        CheckConstraint("activity_detail_days BETWEEN 0 AND 36500", name="activity_detail_days_check"),
+        CheckConstraint("health_detail_days BETWEEN 0 AND 36500", name="health_detail_days_check"),
+        CheckConstraint("media_quota_bytes >= 0", name="media_quota_bytes_check"),
+        CheckConstraint("jobs_retention_days BETWEEN 0 AND 36500", name="jobs_retention_days_check"),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),
+        CheckConstraint(
+            "default_activity_visibility IN ('public', 'followers', 'private')",
+            name="default_activity_visibility_check",
+        ),
     )
 
 

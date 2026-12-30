@@ -85,7 +85,8 @@ def put_profile_image(
 ) -> users_schema.UserPhotoRead:
     """Set the authenticated user's profile image, with security validation.
 
-    Answers 201 when the user had no photo and 200 when it replaced one.
+    Answers 201 when the user had no photo and 200 when it replaced one. The image is cropped to its centred
+    square, reduced to at most 512 by 512 pixels and stored as WebP.
     """
     photo, replaced = profile_photo_service.set_photo(
         token_user_id,
@@ -97,6 +98,21 @@ def put_profile_image(
     if replaced:
         response.status_code = status.HTTP_200_OK
     return photo
+
+
+@router.get(
+    "/limits",
+    response_model=profile_schema.AccountLimitsRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["account"])],
+)
+def read_limits(
+    token_user_id: auth_dependencies.CurrentUserId, db: core_dependencies.DbSession
+) -> profile_schema.AccountLimitsRead:
+    """Return the limits that apply to the authenticated user.
+
+    A value an administrator set for the user wins over the server's default. `null` means no limit.
+    """
+    return profile_service.get_limits(token_user_id, db)
 
 
 @router.patch(
@@ -461,6 +477,9 @@ def import_profile_data(
 
     The archive is validated and staged, and a worker imports it; poll ``GET /jobs/{job_id}`` for
     the outcome. The database part is all-or-nothing, so a failed import leaves nothing behind.
+
+    An account an administrator does not allow to import in bulk is answered `403` with
+    `urn:endurain:error:bulk-import-not-allowed`; `GET /profile/limits` says so beforehand.
     """
     queued = profile_import_job_service.request_import(
         token_user_id,

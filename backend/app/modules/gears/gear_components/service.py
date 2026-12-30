@@ -5,6 +5,8 @@ lives in :mod:`modules.gears.gear_components.integration_service`.
 """
 
 import uuid
+from collections import Counter
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -24,6 +26,7 @@ import modules.gears.gear.schema as gears_schema
 import modules.gears.gear_components.constants as gear_components_constants
 import modules.gears.gear_components.crud as gear_components_crud
 import modules.gears.gear_components.schema as gear_components_schema
+import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
 logger = core_logger.get_logger(__name__)
@@ -172,7 +175,7 @@ def create_gear_component(
     user_id: uuid.UUID,
     db: Session,
 ) -> gear_components_schema.GearComponentRead:
-    """Create a component on one of the user's gears.
+    """Create a component on one of the user's gears. One without a purchase date was bought today, where its owner is.
 
     Args:
         gear_component: Component payload to create.
@@ -187,6 +190,9 @@ def create_gear_component(
         InvalidInputError: If the component type does not fit the gear type, or the retired
             date is not after the purchase date.
     """
+    if gear_component.purchase_date is None:
+        today = users_integration.local_today(user_id, db)
+        gear_component = gear_component.model_copy(update={"purchase_date": today})
     _require_retired_after_purchase(gear_component.purchase_date, gear_component.retired_date)
     # Locked before the type is read, so a gear type change cannot commit between the check and the insert.
     gears_integration.lock_gear(gear_component.gear_id, user_id, db)
@@ -202,13 +208,66 @@ def create_gear_component(
     return created
 
 
+def stage_imported_components(
+    components: Sequence[gear_components_schema.GearComponentCreate], user_id: uuid.UUID, db: Session
+) -> list[uuid.UUID]:
+    """Stage components imported from a file, leaving out the ones a gear already has; the caller commits.
+
+    A component the gear already has, or an earlier one of the batch, is one of the same gear, type, brand and
+    model, whatever the case, so uploading a file again adds only what is new. Every type is checked before any
+    component is staged.
+
+    Args:
+        components: The components to create, each on one of the user's gears.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        The ids of the components staged, in the order given.
+
+    Raises:
+        NotFoundError: If a gear is not the user's.
+        InvalidInputError: If a component type does not fit its gear's type.
+    """
+    gears: dict[uuid.UUID, gears_schema.GearRead] = {}
+    # Locked in one order, so two imports of the same gears cannot wait on each other, and before the existing
+    # components are read, so a concurrent import has committed its own by then.
+    for gear_id in sorted({component.gear_id for component in components}, key=str):
+        gears_integration.lock_gear(gear_id, user_id, db)
+        gear = gears_integration.get_gear_user_by_id(user_id, gear_id, db)
+        if gear is None:
+            raise core_exceptions.NotFoundError("Gear not found")
+        gears[gear_id] = gear
+    for component in components:
+        _require_type_for_gear(gears[component.gear_id], component.type)
+
+    def same_component(component: gear_components_schema.GearComponentCreate) -> tuple[uuid.UUID, str, str, str]:
+        return component.gear_id, component.type, component.brand.strip().casefold(), component.model.strip().casefold()
+
+    known = {same_component(existing) for existing in gear_components_crud.get_gear_components_user(user_id, db)}
+    staged: list[uuid.UUID] = []
+    imported_at = datetime.now(UTC)
+    for component in components:
+        if same_component(component) in known:
+            continue
+        known.add(same_component(component))
+        # Rising timestamps keep the file's order, as every component would otherwise share the transaction time.
+        created = gear_components_crud.create_gear_component(
+            component, user_id, db, created_at=imported_at + timedelta(microseconds=len(staged))
+        )
+        staged.append(created.id)
+    logger.debug("Staged imported gear components", extra=core_logger.context(user_id=user_id, count=len(staged)))
+    return staged
+
+
 def restore_profile_gear_components(
     records: list[dict[str, Any]], user_id: uuid.UUID, ids: users_profile_contracts.ProfileIdMaps, db: Session
 ) -> int:
-    """Stage the gear components of a profile archive; the caller commits.
+    """Stage the gear components of a profile archive that their gear does not have yet; the caller commits.
 
     Each component moves onto the stored gear its archived gear id was restored as; one whose gear is not
-    in ``ids["gears"]`` is skipped.
+    in ``ids["gears"]`` is skipped. A component the gear already has, by type, brand, model and purchase date, is
+    skipped too. Each stored component accounts for one archived one, so a gear with two identical tyres gets both.
 
     Args:
         records: The archived components.
@@ -220,6 +279,11 @@ def restore_profile_gear_components(
         How many components were staged.
     """
     gears_id_mapping = ids.get(gears_constants.PROFILE_ARCHIVE_KEY, {})
+
+    def identity(component: gear_components_schema.GearComponentCreate) -> tuple[uuid.UUID, str, str, str, date | None]:
+        return component.gear_id, component.type, component.brand, component.model, component.purchase_date
+
+    unmatched = Counter(map(identity, gear_components_crud.get_gear_components_user(user_id, db)))
     restored = 0
     imported_at = datetime.now(UTC)
     for record in records:
@@ -243,6 +307,9 @@ def restore_profile_gear_components(
             gear_component.purchase_date, gear_component.retired_date
         ):
             logger.warning("Skipped a gear component retired on or before its purchase date")
+            continue
+        if unmatched[identity(gear_component)] > 0:
+            unmatched[identity(gear_component)] -= 1
             continue
         # Rising timestamps keep the archive order, as every component would otherwise share the transaction time.
         gear_components_crud.create_gear_component(

@@ -18,6 +18,7 @@
     "cycling": "Sykling",
     "swimming": "Svømming",
     "walking": "Gåing og fotturer",
+    "climbing": "Klatring og tindebestigning",
     "racquet": "Racketsport",
     "rowing": "Roing og padling",
     "winterSports": "Vintersport",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Søket mislyktes",
-    "description": "Vi kunne ikke kjøre søket ditt. Sjekk tilkoblingen din og prøv igjen.",
-    "retry": "Prøv igjen"
+    "description": "Vi kunne ikke kjøre søket ditt. Sjekk tilkoblingen din og prøv igjen."
   }
 }

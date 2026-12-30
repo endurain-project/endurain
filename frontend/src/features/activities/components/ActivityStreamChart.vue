@@ -2,7 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { ChartInstance, ChartRenderOptions } from '@/composables/useChartProvider'
+import type {
+  ChartInstance,
+  ChartRenderOptions,
+  ChartSection,
+} from '@/composables/useChartProvider'
 import type { StreamStat } from '@/features/activities/utils/streams'
 
 import { Card } from '@/components/ui/card'
@@ -18,8 +22,10 @@ const props = withDefaults(
     render: ChartRenderOptions
     /** Summary stats shown beneath the chart. */
     stats?: StreamStat[]
+    /** The section of the x-axis to shade; none for `null`. */
+    section?: ChartSection | null
   }>(),
-  { stats: () => [] },
+  { stats: () => [], section: null },
 )
 
 const { t } = useI18n()
@@ -33,20 +39,21 @@ let instance: ChartInstance | null = null
 const swatchColor = computed(() => props.render.series[0]?.color ?? 'var(--color-brand)')
 
 /**
- * Render options with series labels and the axis title resolved through i18n. `buildStreamChart`
+ * Render options with series labels and the axis titles resolved through i18n. `buildStreamChart`
  * stores each metric's i18n *key* as the series label, so the tooltip would
  * otherwise read e.g. `activities.streams.heartRate`. Translating here keeps the
  * stream util pure; `t()` returns non-key strings unchanged, so an
  * already-localized label passes through.
  */
 const chartRender = computed<ChartRenderOptions>(() => {
-  const { xTitle, xUnit } = props.render
+  const { xTitle, xUnit, yTitle } = props.render
   const title = xTitle ? t(xTitle) : undefined
   return {
     ...props.render,
     series: props.render.series.map((series) => ({ ...series, label: t(series.label) })),
     // The axis ticks are unitless, so the title carries the unit: `Distance (km)`.
     xTitle: title && xUnit ? `${title} (${xUnit})` : title,
+    yTitle: yTitle ? t(yTitle) : undefined,
   }
 })
 
@@ -57,6 +64,9 @@ function mountChart(): void {
   }
   const { provider } = useChartProvider()
   instance = provider.mount(container.value, chartRender.value)
+  if (props.section) {
+    instance.highlight(props.section)
+  }
 }
 
 onMounted(mountChart)
@@ -68,6 +78,10 @@ watch(chartRender, (render) => {
   }
   instance.update(render)
 })
+watch(
+  () => props.section,
+  (section) => instance?.highlight(section),
+)
 
 onBeforeUnmount(() => {
   instance?.destroy()
@@ -97,6 +111,7 @@ onBeforeUnmount(() => {
             unitLabel(stat.unit)
           }}</span>
         </dd>
+        <dd v-if="stat.hintKey" class="mt-0.5 max-w-xs text-hint">{{ t(stat.hintKey) }}</dd>
       </div>
     </dl>
   </Card>

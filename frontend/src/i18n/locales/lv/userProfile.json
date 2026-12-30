@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Neizdevās ielādēt profilu",
-    "description": "Ielādējot šo profilu, kaut kas nogāja greizi.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot šo profilu, kaut kas nogāja greizi."
   },
   "editProfile": "Rediģēt profilu",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Aktivitātes",
+    "records": "Rekordi",
     "following": "Sekoju",
     "followers": "Sekotāji"
   },
   "activitiesError": {
     "title": "Neizdevās ielādēt aktivitātes",
-    "description": "Ielādējot aktivitātes, kaut kas nogāja greizi.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Ielādējot aktivitātes, kaut kas nogāja greizi."
   },
   "listError": {
     "title": "Neizdevās ielādēt sarakstu",
-    "description": "Kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-    "retry": "Mēģināt vēlreiz"
+    "description": "Kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
   },
   "follow": {
     "follow": "Sekot",
@@ -40,8 +38,6 @@
     "following": "Sekoju",
     "withdraw": "Atsaukt pieprasījumu",
     "unfollow": "Pārtraukt sekot",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "followError": "Neizdevās nosūtīt sekošanas pieprasījumu.",
     "unfollowError": "Neizdevās atjaunināt sekošanas pieprasījumu.",
     "confirmCancelTitle": "Atsaukt pieprasījumu",
@@ -54,8 +50,6 @@
     "decline": "Noraidīt",
     "remove": "Noņemt",
     "unfollow": "Pārtraukt sekot",
-    "cancel": "Atcelt",
-    "close": "Aizvērt",
     "accepted": "Pieņemts",
     "pending": "Gaida",
     "acceptError": "Neizdevās pieņemt pieprasījumu.",

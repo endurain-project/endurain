@@ -1,5 +1,9 @@
 {
   "addActivity": "Aktivität hinzufügen",
+  "addActivityMenu": {
+    "upload": "Datei hochladen",
+    "manual": "Manueller Eintrag"
+  },
   "upload": {
     "uploading": "Wird hochgeladen…",
     "success": "Aktivität erfolgreich hochgeladen",
@@ -24,12 +28,9 @@
     "scopeLabel": "Feed-Bereich",
     "myActivities": "Meine Aktivitäten",
     "following": "Gefolgte",
-    "loadMore": "Mehr laden",
-    "loading": "Lädt…",
     "error": {
       "title": "Aktivitäten konnten nicht geladen werden",
-      "description": "Beim Laden des Feeds ist etwas schiefgelaufen.",
-      "retry": "Erneut versuchen"
+      "description": "Beim Laden des Feeds ist etwas schiefgelaufen."
     },
     "empty": {
       "mine": {
@@ -70,6 +71,8 @@
     "sailing": "Segeln",
     "snow_shoeing": "Schneeschuhwandern",
     "inline_skating": "Inlineskaten",
+    "climbing": "Klettern",
+    "kitesurf": "Kitesurfen",
     "other": "Sonstige"
   },
   "goals": {
@@ -77,6 +80,40 @@
     "empty": {
       "title": "Keine Ziele gesetzt",
       "description": "Setze Ziele in den Einstellungen, um deinen Fortschritt hier zu verfolgen."
+    }
+  },
+  "streak": {
+    "title": "Wochen-Serie",
+    "current": "Aktuelle Serie",
+    "weeks": "{count} Woche | {count} Wochen",
+    "personalBest": "Persönlicher Rekord",
+    "loadError": "Deine Serie konnte nicht geladen werden",
+    "day": {
+      "none": "{day}: keine Aktivität",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} Aktivität, letzte: {type} | {day}: {count} Aktivitäten, letzte: {type}"
+    },
+    "days": {
+      "met": "Diese Woche geschafft: {count} aktiver Tag | Diese Woche geschafft: {count} aktive Tage",
+      "progress": "{done} von {target} Tag diese Woche | {done} von {target} Tagen diese Woche",
+      "atRisk": "Noch {remaining} aktiver Tag diese Woche, um deine Serie zu halten | Noch {remaining} aktive Tage diese Woche, um deine Serie zu halten",
+      "weekMet": "Woche ab {date}: {count} aktiver Tag, Ziel erreicht | Woche ab {date}: {count} aktive Tage, Ziel erreicht",
+      "weekMissed": "Woche ab {date}: {count} aktiver Tag | Woche ab {date}: {count} aktive Tage"
+    },
+    "activities": {
+      "met": "Diese Woche geschafft: {count} Aktivität | Diese Woche geschafft: {count} Aktivitäten",
+      "progress": "{done} von {target} Aktivität diese Woche | {done} von {target} Aktivitäten diese Woche",
+      "atRisk": "Noch {remaining} Aktivität diese Woche, um deine Serie zu halten | Noch {remaining} Aktivitäten diese Woche, um deine Serie zu halten",
+      "weekMet": "Woche ab {date}: {count} Aktivität, Ziel erreicht | Woche ab {date}: {count} Aktivitäten, Ziel erreicht",
+      "weekMissed": "Woche ab {date}: {count} Aktivität | Woche ab {date}: {count} Aktivitäten"
+    },
+    "longest": {
+      "none": "Noch keine Serie. Erfasse eine Aktivität, um eine zu starten!",
+      "range": "Längste Serie: {weeks} (Wochen ab {start} bis {end})"
+    },
+    "history": {
+      "label": "Letzte Wochen",
+      "weeksAgo": "vor {count} Wochen"
     }
   }
 }

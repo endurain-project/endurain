@@ -362,8 +362,20 @@ class TestBlocks:
         make_block(db, alice.id, carol.id, created_at=_NOW + timedelta(hours=1))
         make_block(db, bob.id, alice.id, created_at=_NOW + timedelta(hours=2))
 
-        assert followers_crud.list_blocked_user_ids(alice.id, db) == [carol.id, bob.id]
-        assert followers_crud.list_blocked_user_ids(carol.id, db) == []
+        everyone = select(users_models.Users.id)
+
+        assert followers_crud.list_blocked_user_ids(alice.id, everyone, db, limit=10, offset=0) == [carol.id, bob.id]
+        assert followers_crud.list_blocked_user_ids(alice.id, everyone, db, limit=1, offset=1) == [bob.id]
+        assert followers_crud.list_blocked_user_ids(carol.id, everyone, db, limit=10, offset=0) == []
+        assert followers_crud.count_blocked_users(alice.id, everyone, db) == 2
+
+    def test_only_the_blocked_users_a_viewer_may_look_up_are_listed_and_counted(self, db, alice, bob, carol):
+        make_block(db, alice.id, bob.id)
+        make_block(db, alice.id, carol.id)
+        visible = select(users_models.Users.id).where(users_models.Users.id == bob.id)
+
+        assert followers_crud.list_blocked_user_ids(alice.id, visible, db, limit=10, offset=0) == [bob.id]
+        assert followers_crud.count_blocked_users(alice.id, visible, db) == 1
 
 
 class TestTheDatabaseGuaranteesTheRules:

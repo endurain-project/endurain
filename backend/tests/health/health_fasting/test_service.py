@@ -12,6 +12,7 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.types as core_types
 import modules.health.constants as health_constants
+import modules.health.health_fasting.contracts as health_fasting_contracts
 import modules.health.health_fasting.crud as health_fasting_crud
 import modules.health.health_fasting.models as health_fasting_models
 import modules.health.health_fasting.schema as health_fasting_schema
@@ -68,7 +69,7 @@ def _complete(db, user, record, end, **fields):
 def _import(db, user, start, end, status="completed", **fields):
     return health_fasting_service.stage_import_health_fasting(
         user.id,
-        health_fasting_schema.HealthFastingImport(fast_start_time=start, fast_end_time=end, status=status, **fields),
+        health_fasting_contracts.HealthFastingImport(fast_start_time=start, fast_end_time=end, status=status, **fields),
         db,
     )
 

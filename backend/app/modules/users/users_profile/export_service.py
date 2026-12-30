@@ -24,14 +24,14 @@ import jasil.providers as platform_providers
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+import core.config as core_config
 import core.logger as core_logger
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
 import modules.users.users_default_gear.schema as user_default_gear_schema
 import modules.users.users_goals.integration_service as users_goals_integration
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
+import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
 import modules.users.users_profile.export_media_service as export_media_service
 import modules.users.users_profile.utils as users_profile_utils
@@ -254,27 +254,6 @@ class ExportService:
             except Exception as err:
                 raise DataCollectionError(f"Failed to collect user goals: {err}") from err
 
-            # Collect and write user integrations
-            try:
-                user_integrations = user_integrations_integration.get_user_integrations(self.user_id, self.db)
-                if user_integrations:
-                    integrations_dict = [
-                        {
-                            field: getattr(user_integrations, field)
-                            for field in user_integrations_constants.PORTABLE_INTEGRATION_FIELDS
-                        }
-                    ]
-                    users_profile_utils.write_json_to_zip(
-                        zipf,
-                        "data/user_integrations.json",
-                        integrations_dict,
-                        self.counts,
-                    )
-                else:
-                    users_profile_utils.write_json_to_zip(zipf, "data/user_integrations.json", [], self.counts)
-            except Exception as err:
-                raise DataCollectionError(f"Failed to collect user integrations: {err}") from err
-
             # Collect and write user privacy settings
             try:
                 user_privacy_settings = users_privacy_settings_integration.get_privacy_settings(self.user_id, self.db)
@@ -358,6 +337,13 @@ class ExportService:
 
                 def check_export_timeout() -> None:
                     users_profile_utils.check_timeout(timeout_seconds, start_time, ExportTimeoutError, "Export")
+
+                users_profile_utils.write_json_to_zip(
+                    zipf,
+                    users_profile_constants.ARCHIVE_RELEASE_PATH,
+                    [{"release": core_config.API_RELEASE}],
+                    self.counts,
+                )
 
                 # Database phase first: the registered sections and settings.
                 writer = users_profile_utils.ZipArchiveWriter(zipf, self.counts)

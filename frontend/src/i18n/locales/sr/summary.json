@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Pregled nije moguće učitati",
-    "description": "Nešto je pošlo naopako prilikom učitavanja statistike. Proverite vezu i pokušajte ponovo.",
-    "retry": "Pokušaj ponovo"
+    "description": "Nešto je pošlo naopako prilikom učitavanja statistike. Proverite vezu i pokušajte ponovo."
   }
 }

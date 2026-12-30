@@ -12,14 +12,14 @@ import modules.auth.security_generation.integration_service as security_generati
 import modules.auth.sessions.integration_service as sessions_integration
 import modules.users.users.models as users_models
 from tests._factories.identity_links import make_identity_link
+from tests._factories.tokens import make_reset_token
 from tests._factories.users import make_user
-from tests.auth.identity_providers.conftest import API
+from tests.auth.identity_providers.conftest import API, NATIVE
 from tests.auth.identity_providers.fake_provider import pkce_challenge
 from tests.auth.identity_providers.sso_helpers import audit, links_of
 
 LINK = "auth.identity_link.link"
 REVOKE = "auth.session.revoke"
-NATIVE = "com.endurain.endurain:/auth/sso/callback"
 APP_VERIFIER = "a" * 43
 
 
@@ -136,14 +136,6 @@ class TestLinking:
         assert missing.status_code == 422
 
 
-def _open_ticket(browser, start):
-    """Open a native link's ticket URL in a browser, as the system browser does, and return what the provider gets."""
-    path = start.response.json()["authorization_url"].removeprefix(core_config.settings.ENDURAIN_HOST)
-    opened = browser.client.get(path, follow_redirects=False)
-    assert opened.status_code == 307, opened.text
-    return browser.started(opened)
-
-
 def _complete(signed_in, idp_id, code, verifier=APP_VERIFIER):
     return signed_in.client.post(
         f"{API}/profile/identity-providers/{idp_id}/link/complete", json={"code": code, "code_verifier": verifier}
@@ -163,7 +155,7 @@ class TestNativeLink:
             start = mine.start_link(idp_id, redirect=NATIVE, code_challenge=pkce_challenge(APP_VERIFIER))
             assert start.response.status_code == 200, start.response.text
             opener = browser or mine
-            finished = opener.finish("acme", _open_ticket(opener, start), email="p@example.com", **claims)
+            finished = opener.finish("acme", opener.open_ticket(start.response), email="p@example.com", **claims)
             return idp_id, mine, finished
 
         return run
@@ -498,6 +490,25 @@ class TestCallbackRefusals:
         assert finished.query["idp_link"] == "error"
         assert links_of(committed_sessions, idp_id) == []
         assert _only(audit(committed_sessions, LINK)).details["reason"] == "security_changed"
+
+    def test_a_link_started_before_a_password_reset_cannot_complete(
+        self, user, link_browser, make_provider, client, committed_sessions
+    ):
+        idp_id = make_provider("acme")
+        mine = link_browser(user)
+        start = mine.start_link(idp_id)
+        with committed_sessions() as db:
+            token = make_reset_token(db, user)
+            db.commit()
+        reset = client.post(
+            f"{API}/public/password-reset/confirm", json={"token": token, "password": "The-Owners-New-Passphrase-41!"}
+        )
+
+        finished = mine.finish("acme", start.started, email="p@example.com", email_verified=True)
+
+        assert reset.status_code == 204
+        assert finished.query["idp_link"] == "error"
+        assert links_of(committed_sessions, idp_id) == []
 
     def test_a_link_whose_session_has_ended_cannot_complete(
         self, user, link_browser, make_provider, committed_sessions

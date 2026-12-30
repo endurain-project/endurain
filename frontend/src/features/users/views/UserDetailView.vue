@@ -1,20 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  ArrowLeft,
-  Check,
-  KeyRound,
-  Pencil,
-  ShieldOff,
-  Trash2,
-  Upload,
-  RotateCcwKey,
-  X,
-} from '@lucide/vue'
+import { Check, KeyRound, Pencil, ShieldOff, Trash2, Upload, RotateCcwKey, X } from '@lucide/vue'
 
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
+import BackLink from '@/components/BackLink.vue'
+import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import UserActivityCommentsList from '@/features/activitySocial/components/UserActivityCommentsList.vue'
 import UserCredentialActionDialog from '@/features/users/components/UserCredentialActionDialog.vue'
@@ -28,20 +20,22 @@ import UserStatusBadges from '@/features/users/components/UserStatusBadges.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePublicServerSettings } from '@/features/config/composables/usePublicServerSettings'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useToasts } from '@/composables/useToasts'
 import { consumeIdpStepUpReturn } from '@/features/security/composables/useIdpStepUp'
 import { isUuid } from '@/utils/validation'
-import { formatMediumDateTime } from '@/utils/datetime'
 import {
   useApproveUserMutation,
   useDeleteUserPhotoMutation,
   useUploadUserPhotoMutation,
   useUserQuery,
 } from '@/features/users/composables/useUsers'
+import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 /**
  * Admin detail page for a single user (`/settings/users/:id`). Renders the
@@ -50,7 +44,8 @@ import {
  */
 const route = useRoute()
 const router = useRouter()
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { formatDateTime } = useDateTimeFormat()
 const toasts = useToasts()
 const { data: currentUser } = useCurrentUser()
 
@@ -110,17 +105,27 @@ function onDeleted(): void {
   void router.push({ name: 'settings-users' })
 }
 
-// Photo management: a hidden file input drives the upload. The backend validates
-// the image authoritatively, so the client check is just fail-fast UX.
+// Photo management: a hidden file input picks the image, the crop dialog chooses its square, and the
+// cropped photo is uploaded. The backend validates the image authoritatively, so the client check is just
+// fail-fast UX.
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploadPhotoMutation = useUploadUserPhotoMutation()
 const deletePhotoMutation = useDeleteUserPhotoMutation()
 const isRemovePhotoOpen = ref(false)
+/** The picked image and the user it is for, whoever the page shows when it is saved. */
+const crop = shallowRef<{ userId: string; file: File } | null>(null)
+const isCropOpen = ref(false)
+
+// The page stays mounted when it moves on to another user, whose photo the picked image is not.
+watch(userId, () => {
+  isCropOpen.value = false
+  crop.value = null
+})
 
 /** Largest image the client will attempt to upload (the backend re-checks). */
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
-/** Validates and uploads the selected image, then clears the input. */
+/** Validates the selected image and opens the crop dialog on it, then clears the input. */
 function onPhotoSelected(event: Event): void {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0] ?? null
@@ -134,10 +139,29 @@ function onPhotoSelected(event: Event): void {
     toasts.error(t('settings.users.photo.invalid'))
     return
   }
+  crop.value = { userId: target.id, file }
+  isCropOpen.value = true
+}
+
+/**
+ * Uploads the cropped photo for the user it was picked for and closes the crop dialog once it is saved.
+ *
+ * @param file - The square photo the crop dialog produced.
+ */
+function uploadCroppedPhoto(file: File): void {
+  const target = crop.value
+  if (!target) {
+    return
+  }
   uploadPhotoMutation.mutate(
-    { userId: target.id, file },
+    { userId: target.userId, file },
     {
-      onSuccess: () => toasts.success(t('settings.users.photo.uploadSuccess')),
+      onSuccess: () => {
+        if (crop.value === target) {
+          isCropOpen.value = false
+        }
+        toasts.success(t('settings.users.photo.uploadSuccess'))
+      },
       onError: () => toasts.error(t('settings.users.photo.uploadError')),
     },
   )
@@ -185,13 +209,7 @@ function approve(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <RouterLink
-      :to="{ name: 'settings-users' }"
-      class="inline-flex items-center gap-1 self-start text-meta text-muted-foreground hover:text-foreground"
-    >
-      <ArrowLeft class="size-4" aria-hidden="true" />
-      {{ t('settings.users.detail.back') }}
-    </RouterLink>
+    <BackLink :to="{ name: 'settings-users' }" :label="t('settings.users.detail.back')" />
 
     <!-- Loading: mirror the identity card, the security card, and the two list
          cards (identity providers + sessions) so the placeholder matches. -->
@@ -245,23 +263,21 @@ function approve(): void {
     </template>
 
     <!-- Error -->
-    <ErrorState
-      v-else-if="isError"
-      :title="t('settings.users.detail.error.title')"
-      :description="t('settings.users.detail.error.description')"
-      @retry="() => refetch()"
-    >
-      <template #action="{ retry }">
-        <Button variant="outline" @click="retry">
-          {{ t('settings.users.detail.error.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+    <Card v-else-if="isError" padding="none">
+      <ErrorState
+        :title="t('settings.users.detail.error.title')"
+        :description="t('settings.users.detail.error.description')"
+        :retry-label="t('app.error.retry')"
+        @retry="refetch()"
+      />
+    </Card>
 
     <!-- Not found (bad id or deleted) -->
-    <Card v-else-if="!user" class="text-center">
-      <p class="text-card-heading">{{ t('settings.users.detail.notFoundTitle') }}</p>
-      <p class="mt-1 text-hint">{{ t('settings.users.detail.notFoundDescription') }}</p>
+    <Card v-else-if="!user" padding="none">
+      <EmptyState
+        :title="t('settings.users.detail.notFoundTitle')"
+        :description="t('settings.users.detail.notFoundDescription')"
+      />
     </Card>
 
     <!-- Loaded -->
@@ -287,7 +303,7 @@ function approve(): void {
               {{
                 t('settings.users.detail.pendingEmail', {
                   email: user.pendingEmail,
-                  date: formatMediumDateTime(user.pendingEmailExpiresAt, locale),
+                  date: formatDateTime(user.pendingEmailExpiresAt),
                 })
               }}
             </p>
@@ -332,11 +348,11 @@ function approve(): void {
       </Card>
 
       <!-- Pending sign-up moderation -->
-      <Card v-if="user.pendingAdminApproval" class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <h2 class="text-card-heading">{{ t('settings.users.approval.title') }}</h2>
-          <p class="text-hint">{{ t('settings.users.approval.subtitle') }}</p>
-        </div>
+      <SectionCard
+        v-if="user.pendingAdminApproval"
+        :title="t('settings.users.approval.title')"
+        :description="t('settings.users.approval.subtitle')"
+      >
         <div class="flex flex-wrap gap-2">
           <Button :disabled="approveMutation.isPending.value || approveBlocked" @click="approve">
             <Check class="size-4" aria-hidden="true" />
@@ -350,32 +366,34 @@ function approve(): void {
         <p v-if="approveBlocked" class="text-hint">
           {{ t('settings.users.approval.emailUnverifiedHint') }}
         </p>
-      </Card>
+      </SectionCard>
 
-      <Card class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <h2 class="text-card-heading">{{ t('settings.users.detail.securityTitle') }}</h2>
-          <p class="text-hint">{{ t('settings.users.detail.securitySubtitle') }}</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
+      <SectionCard
+        :title="t('settings.users.detail.securityTitle')"
+        :description="t('settings.users.detail.securitySubtitle')"
+      >
+        <!-- The server refuses these on the administrator's own account, whose settings verify the current password. -->
+        <p v-if="isSelf" class="text-hint">
+          {{ t('settings.users.detail.ownSecurityManagedIn') }}
+          <RouterLink :to="{ name: 'settings-security' }" class="underline">
+            {{ t('settings.profile.securitySettingsLink') }}
+          </RouterLink>
+        </p>
+        <div v-else class="flex flex-wrap gap-2">
           <Button variant="outline" @click="isPasswordOpen = true">
             <KeyRound class="size-4" aria-hidden="true" />
             {{ t('settings.users.password.button') }}
           </Button>
-          <Button v-if="!isSelf" variant="outline" @click="isRequirePasswordChangeOpen = true">
+          <Button variant="outline" @click="isRequirePasswordChangeOpen = true">
             <RotateCcwKey class="size-4" aria-hidden="true" />
             {{ t('settings.users.requirePasswordChange.button') }}
           </Button>
-          <Button
-            v-if="!isSelf && user.mfaEnabled"
-            variant="outline"
-            @click="isMfaResetOpen = true"
-          >
+          <Button v-if="user.mfaEnabled" variant="outline" @click="isMfaResetOpen = true">
             <ShieldOff class="size-4" aria-hidden="true" />
             {{ t('settings.users.mfaReset.button') }}
           </Button>
         </div>
-      </Card>
+      </SectionCard>
 
       <UserIdentityProvidersList :user-id="user.id" :resume="resume" />
 
@@ -411,13 +429,20 @@ function approve(): void {
         :resume="resume"
       />
 
+      <PhotoCropDialog
+        v-model:open="isCropOpen"
+        :file="crop?.file ?? null"
+        :pending="uploadPhotoMutation.isPending.value"
+        @confirm="uploadCroppedPhoto"
+      />
+
       <ConfirmDialog
         v-model:open="isRemovePhotoOpen"
         :title="t('settings.users.photo.removeTitle')"
         :description="t('settings.users.photo.removeBody', { username: user.username })"
         :confirm-label="t('settings.users.photo.removeConfirm')"
-        :cancel-label="t('settings.users.photo.removeCancel')"
-        :close-label="t('settings.users.photo.removeClose')"
+        :cancel-label="t('app.cancel')"
+        :close-label="t('app.close')"
         :pending="deletePhotoMutation.isPending.value"
         @confirm="removePhoto"
       />

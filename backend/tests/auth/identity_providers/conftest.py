@@ -17,6 +17,8 @@ from tests.auth.identity_providers.fake_provider import FakeProvider, pkce_chall
 
 API = core_config.ROOT_PATH
 VERIFIER = "v" * 43
+#: The native-app address ``ALLOWED_REDIRECT_URIS`` lists by default.
+NATIVE = "com.endurain.endurain:/auth/sso/callback"
 
 
 @pytest.fixture
@@ -91,9 +93,12 @@ class Browser:
         self.client = client
         self.provider = provider
 
-    def start_login(self, slug: str, *, redirect: str | None = None, verifier: str = VERIFIER) -> Started:
-        """Start a login at the application and return what the provider is sent."""
-        params = {"code_challenge": pkce_challenge(verifier), "code_challenge_method": "S256"}
+    def start_login(
+        self, slug: str, *, redirect: str | None = None, verifier: str = VERIFIER, app: dict[str, str] | None = None
+    ) -> Started:
+        """Start a login at the application, naming the app when ``app`` has its fields, and return what the
+        provider is sent."""
+        params = {"code_challenge": pkce_challenge(verifier), "code_challenge_method": "S256", **(app or {})}
         if redirect is not None:
             params["redirect"] = redirect
         response = self.client.get(f"{API}/public/idp/login/{slug}", params=params, follow_redirects=False)
@@ -111,6 +116,14 @@ class Browser:
             response.cookies.get(idp_dependencies.BINDING_COOKIE_NAME),
             verifier,
         )
+
+    def open_ticket(self, start: Response) -> Started:
+        """Open the ticket URL a native app's start answered, as the system browser does, and return what the
+        provider is sent."""
+        path = start.json()["authorization_url"].removeprefix(core_config.settings.ENDURAIN_HOST)
+        opened = self.client.get(path, follow_redirects=False)
+        assert opened.status_code == 307, opened.text
+        return self.started(opened)
 
     def callback(
         self,

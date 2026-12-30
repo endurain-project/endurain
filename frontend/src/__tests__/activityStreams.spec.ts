@@ -7,9 +7,12 @@ import {
   buildStreamChart,
   buildStreamCharts,
   chartBases,
+  chartSection,
   extractTrackPoints,
   isMetricRelevantForType,
   METRIC_PRIVACY_FIELD,
+  sectionEnd,
+  sectionPoints,
 } from '@/features/activities/utils/streams'
 
 import { makeActivity } from './fixtures/activity'
@@ -35,6 +38,9 @@ function samples(channels: Partial<ActivityStreams>): ActivityStreams {
     temperature: null,
     distance: null,
     hrZones: null,
+    powerZones: null,
+    paceZones: null,
+    decouplingPercent: null,
     ...channels,
   }
 }
@@ -62,6 +68,66 @@ describe('buildStreamChart', () => {
       { labelKey: 'activities.metrics.avgHr', value: '150', unit: 'bpm' },
       { labelKey: 'activities.metrics.maxHr', value: '175', unit: 'bpm' },
     ])
+  })
+
+  it('adds the aerobic decoupling, with what it means, to the heart-rate stats', () => {
+    const decoupling = (percent: number | null) =>
+      buildStreamChart(
+        samples({ heartRate: [120, 130], decouplingPercent: percent }),
+        'hr',
+        makeActivity(),
+        'metric',
+        unitLabel,
+        'time',
+      )?.stats.find((stat) => stat.labelKey === 'activities.metrics.decoupling')
+
+    expect(decoupling(4.76)).toEqual({
+      labelKey: 'activities.metrics.decoupling',
+      value: '4.8%',
+      unit: null,
+      hintKey: 'activities.metrics.decouplingHint',
+    })
+    expect(decoupling(-3.2)?.value).toBe('-3.2%')
+    expect(decoupling(-0.01)?.value).toBe('0.0%')
+    expect(decoupling(0)?.value).toBe('0.0%')
+    expect(decoupling(null)).toBeUndefined()
+  })
+
+  it('adds the variability index and the efficiency factor to the power stats', () => {
+    const chart = buildStreamChart(
+      samples({ power: [200, 220] }),
+      'power',
+      makeActivity({ averagePower: 200, maxPower: 400, normalizedPower: 210, averageHr: 140 }),
+      'metric',
+      unitLabel,
+      'time',
+    )
+
+    expect(chart?.stats.slice(3)).toEqual([
+      { labelKey: 'activities.metrics.variabilityIndex', value: '1.05', unit: null },
+      { labelKey: 'activities.metrics.efficiencyFactor', value: '1.50', unit: null },
+    ])
+  })
+
+  it.each([
+    [{ normalizedPower: null, averagePower: 200, averageHr: 140 }, []],
+    [{ normalizedPower: 210, averagePower: null, averageHr: 140 }, ['efficiencyFactor']],
+    [{ normalizedPower: 210, averagePower: 200, averageHr: null }, ['variabilityIndex']],
+    [{ normalizedPower: 0, averagePower: 0, averageHr: 0 }, []],
+  ])('leaves out a power ratio without both of its values: %o', (values, shown) => {
+    const chart = buildStreamChart(
+      samples({ power: [200, 220] }),
+      'power',
+      makeActivity(values),
+      'metric',
+      unitLabel,
+      'time',
+    )
+    const labels = chart?.stats.map((stat) => stat.labelKey.replace('activities.metrics.', ''))
+
+    expect(
+      labels?.filter((label) => ['variabilityIndex', 'efficiencyFactor'].includes(label)),
+    ).toEqual(shown)
   })
 
   it('renders every unit through the supplied resolver', () => {
@@ -364,8 +430,20 @@ describe('isMetricRelevantForType', () => {
     expect(isMetricRelevantForType('velocity', 'ride')).toBe(true)
   })
 
-  it('hides elevation for swimming but allows always-relevant metrics', () => {
-    expect(isMetricRelevantForType('elevation', 'lap_swimming')).toBe(false)
+  it.each([
+    'lap_swimming',
+    'rowing',
+    'kayaking',
+    'stand_up_paddling',
+    'surf',
+    'sailing',
+    'windsurf',
+    'kitesurf',
+  ] as const)('hides elevation for %s', (activityType) => {
+    expect(isMetricRelevantForType('elevation', activityType)).toBe(false)
+  })
+
+  it('shows elevation on land and always-relevant metrics everywhere', () => {
     expect(isMetricRelevantForType('elevation', 'run')).toBe(true)
     expect(isMetricRelevantForType('hr', 'run')).toBe(true)
     expect(isMetricRelevantForType('temperature', 'lap_swimming')).toBe(true)
@@ -458,5 +536,37 @@ describe('METRIC_PRIVACY_FIELD', () => {
     expect(METRIC_PRIVACY_FIELD.hr).toBe('hideHr')
     expect(METRIC_PRIVACY_FIELD.velocity).toBe('hideSpeed')
     expect(METRIC_PRIVACY_FIELD.temperature).toBeNull()
+  })
+})
+
+describe('a section of the samples', () => {
+  /** Six samples, one second apart; the third has no position and no distance. */
+  const streams = samples({
+    latitude: [0, 1, null, 3, 4, 5],
+    longitude: [0, 0, null, 0, 0, 0],
+    distance: [0, 10, null, 30, 40, 50],
+  })
+  const section = (startSeconds: number, endSeconds: number) => ({ startSeconds, endSeconds })
+
+  it('holds the positions between its ends', () => {
+    expect(sectionPoints(streams, section(0.5, 4)).map((point) => point.lat)).toEqual([1, 3, 4])
+    expect(sectionPoints(samples({ heartRate: [1, 2] }), section(0, 1))).toEqual([])
+  })
+
+  it('ends at the sample closest to its end that has a position', () => {
+    expect(sectionEnd(streams, section(1, 4.2))).toEqual({ lat: 4, lng: 0 })
+    // Two seconds has no position, and the samples around it are as close: the earlier is taken.
+    expect(sectionEnd(streams, section(0, 2))).toEqual({ lat: 1, lng: 0 })
+    expect(sectionEnd(samples({ heartRate: [1, 2] }), section(0, 1))).toBeNull()
+  })
+
+  it('lies on the axis the charts are plotted on', () => {
+    const on = (basis: 'distance' | 'time', units: 'metric' | 'imperial' = 'metric') =>
+      chartSection(streams, section(1, 4.2), basis, 'run', units)
+
+    expect(on('time')).toEqual({ from: 1 / 60, to: 4 / 60 })
+    expect(on('distance')).toEqual({ from: 0.01, to: 0.04 })
+    expect(on('distance', 'imperial')?.to).toBeCloseTo(0.0249, 4)
+    expect(chartSection(samples({}), section(0, 1), 'time', 'run', 'metric')).toBeNull()
   })
 })

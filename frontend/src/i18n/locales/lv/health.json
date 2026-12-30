@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Ievadiet vērtību, kas lielāka par 0, vai atstājiet lauku tukšu, lai noņemtu mērķi.",
   "chartError": "Neizdevās ielādēt diagrammu šim laika periodam.",
+  "detailDays": "Veselības dati ir pieejami par pēdējām {count} dienām | Veselības dati ir pieejami par pēdējo {count} dienu | Veselības dati ir pieejami par pēdējām {count} dienām",
+  "emptyDetailDays": "Nav ierakstu par pēdējām {count} dienām | Nav ierakstu par pēdējo {count} dienu | Nav ierakstu par pēdējām {count} dienām",
+  "interval": {
+    "label": "Laika diapazons",
+    "last_7_days": "Pēdējās 7 dienas",
+    "last_30_days": "Pēdējās 30 dienas",
+    "last_90_days": "Pēdējās 90 dienas",
+    "last_year": "Pēdējais gads",
+    "all_time": "Visu laiku"
+  },
   "nav": {
     "label": "Veselības sadaļas",
-    "soon": "Drīzumā",
     "dashboard": "Informācijas panelis",
     "sleep": "Miegs",
     "rhr": "Miera sirdsdarbība",
+    "hrv": "Sirdsdarbības variabilitāte",
     "steps": "Soļi",
     "weight": "Svars",
     "fasting": "Badošanās",
     "water": "Ūdens patēriņš",
-    "poop": "Vēdera izeja"
+    "poop": "Vēdera izeja",
+    "sources": "Avoti"
   },
   "dashboard": {
     "title": "Informācijas panelis",
     "subtitle": "Jūsu ikdienas labsajūta vienā mirklī",
+    "groups": {
+      "recovery": "Atjaunošanās",
+      "body": "Ķermenis",
+      "daily": "Ikdienas paradumi"
+    },
     "sleep": "Miegs",
     "restingHeartRate": "Miera SD",
+    "overnightHrv": "Nakts HRV",
     "avgSkinTemperatureDeviation": "Ādas temp. nov.",
     "weight": "Svars",
     "bmi": "BMI",
@@ -52,28 +69,19 @@
     "hrvLow": "Zems",
     "hrvPoor": "Vājš",
     "labelNoData": "Nav datu",
+    "measured": "Izmērīts {when}",
     "errorTitle": "Neizdevās ielādēt jūsu veselības datus",
-    "errorDescription": "Ielādējot jūsu ikdienas veselības statistiku, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-    "retry": "Mēģināt vēlreiz"
+    "errorDescription": "Ielādējot jūsu ikdienas veselības statistiku, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
   },
   "weight": {
     "title": "Svars",
     "subtitle": "Izsekojiet savu svaru un ķermeņa uzbūvi laika gaitā",
     "logButton": "Reģistrēt svaru",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "toggleDetails": "Pārslēgt ķermeņa uzbūves detaļas",
     "chartTitle": "Svara tendence",
     "chartWeightSeries": "Svars",
     "chartTargetSeries": "Mērķis",
-    "interval": {
-      "label": "Laika diapazons",
-      "last_7_days": "Pēdējās 7 dienas",
-      "last_30_days": "Pēdējās 30 dienas",
-      "last_90_days": "Pēdējās 90 dienas",
-      "last_year": "Pēdējais gads",
-      "all_time": "Visu laiku"
-    },
     "actions": {
       "edit": "Rediģēt ierakstu",
       "delete": "Dzēst ierakstu"
@@ -101,8 +109,6 @@
       "muscleMass": "Muskuļu masa",
       "create": "Reģistrēt",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Svars reģistrēts.",
       "updateSuccess": "Svara ieraksts atjaunināts.",
       "saveError": "Neizdevās saglabāt jūsu svara ierakstu. Lūdzu, mēģiniet vēlreiz."
@@ -113,8 +119,6 @@
       "weight": "Mērķa svars",
       "hint": "Atstājiet tukšu, lai noņemtu savu mērķi.",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "saveSuccess": "Svara mērķis atjaunināts.",
       "saveError": "Neizdevās atjaunināt jūsu svara mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Neizdevās ielādēt jūsu svara vēsturi",
-      "description": "Ielādējot jūsu svara ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu svara ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     },
     "delete": {
       "title": "Dzēst svara ierakstu",
       "body": "Šis svara ieraksts tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Svara ieraksts dzēsts.",
       "error": "Neizdevās dzēst svara ierakstu. Lūdzu, mēģiniet vēlreiz."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Izsekojiet savu ikdienas soļu skaitu laika gaitā",
     "logButton": "Reģistrēt soļus",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Soļu tendence",
     "chartStepsSeries": "Soļi",
     "chartTargetSeries": "Mērķis",
-    "interval": {
-      "label": "Laika diapazons",
-      "last_7_days": "Pēdējās 7 dienas",
-      "last_30_days": "Pēdējās 30 dienas",
-      "last_90_days": "Pēdējās 90 dienas",
-      "last_year": "Pēdējais gads",
-      "all_time": "Visu laiku"
-    },
     "actions": {
       "edit": "Rediģēt ierakstu",
       "delete": "Dzēst ierakstu"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Ievadiet soļu skaitu, kas lielāks par nulli.",
       "create": "Reģistrēt",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Soļi reģistrēti.",
       "updateSuccess": "Soļu ieraksts atjaunināts.",
       "saveError": "Neizdevās saglabāt jūsu soļu ierakstu. Lūdzu, mēģiniet vēlreiz."
@@ -181,8 +171,6 @@
       "steps": "Mērķa ikdienas soļi",
       "hint": "Atstājiet tukšu, lai noņemtu savu mērķi.",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "saveSuccess": "Soļu mērķis atjaunināts.",
       "saveError": "Neizdevās atjaunināt jūsu soļu mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Neizdevās ielādēt jūsu soļu vēsturi",
-      "description": "Ielādējot jūsu soļu ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu soļu ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     },
     "delete": {
       "title": "Dzēst soļu ierakstu",
       "body": "Šis soļu ieraksts tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Soļu ieraksts dzēsts.",
       "error": "Neizdevās dzēst soļu ierakstu. Lūdzu, mēģiniet vēlreiz."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Miera sirdsdarbība",
     "subtitle": "Izsekojiet savu miera sirdsdarbību laika gaitā",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Miera sirdsdarbības tendence",
     "chartSeries": "Miera sirdsdarbība",
-    "interval": {
-      "label": "Laika diapazons",
-      "last_7_days": "Pēdējās 7 dienas",
-      "last_30_days": "Pēdējās 30 dienas",
-      "last_90_days": "Pēdējās 90 dienas",
-      "last_year": "Pēdējais gads",
-      "all_time": "Visu laiku"
-    },
     "empty": {
       "title": "Vēl nav miera sirdsdarbības datu",
       "description": "Miera sirdsdarbība tiek reģistrēta līdz ar jūsu miegu. Sinhronizējiet ierīci, kas to izseko, lai šeit redzētu savu tendenci."
     },
     "error": {
       "title": "Neizdevās ielādēt jūsu miera sirdsdarbības vēsturi",
-      "description": "Ielādējot jūsu miera sirdsdarbības datus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu miera sirdsdarbības datus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
+    }
+  },
+  "hrv": {
+    "title": "Sirdsdarbības variabilitāte",
+    "subtitle": "Izsekojiet savu vidējo nakts sirdsdarbības variabilitāti (HRV) laika gaitā",
+    "chartTitle": "HRV tendence",
+    "chartSeries": "Nakts HRV",
+    "empty": {
+      "title": "Vēl nav HRV datu",
+      "description": "HRV tiek reģistrēta līdz ar jūsu miegu. Sinhronizējiet ierīci, kas to izseko, lai šeit redzētu savu tendenci."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt jūsu HRV vēsturi",
+      "description": "Ielādējot jūsu HRV datus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Izsekojiet sava miega ilgumu un kvalitāti laika gaitā",
     "logButton": "Reģistrēt miegu",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "toggleDetails": "Pārslēgt miega detaļas",
     "chartTitle": "Miega tendence",
     "chartSleepSeries": "Miegs",
     "chartTargetSeries": "Mērķis",
-    "interval": {
-      "label": "Laika diapazons",
-      "last_7_days": "Pēdējās 7 dienas",
-      "last_30_days": "Pēdējās 30 dienas",
-      "last_90_days": "Pēdējās 90 dienas",
-      "last_year": "Pēdējais gads",
-      "all_time": "Visu laiku"
-    },
     "actions": {
       "edit": "Rediģēt ierakstu",
       "delete": "Dzēst ierakstu"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Nomodā",
       "score": "Miega vērtējums",
+      "scoredBy": "Novērtēja",
       "quality": "Kvalitāte",
       "duration": "Ilgums",
       "restingHeartRate": "Miera SD",
+      "overnightHrv": "Nakts HRV",
+      "overnightHrvSdnn": "Nakts HRV (SDNN)",
       "avgHeartRate": "Vid. SD",
       "minHeartRate": "Min. SD",
       "maxHeartRate": "Maks. SD",
       "skinTempDeviation": "Ādas temp. nov.",
+      "skinTemp": "Ādas temperatūra",
       "hrv": "HRV statuss",
       "spo2": "Vid. SpO₂",
       "lowestSpo2": "Zemākais SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM miegs",
       "awake": "Nomodā",
       "metrics": "Rādītāji (neobligāti)",
-      "sleepScore": "Miega vērtējums (0–100)",
       "restingHeartRate": "Miera sirdsdarbība (bpm)",
       "skinTempDeviation": "Ādas temp. novirze (°C)",
       "spo2": "Vid. SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Ilgums",
       "create": "Reģistrēt",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Miegs reģistrēts.",
       "updateSuccess": "Miega ieraksts atjaunināts.",
       "saveError": "Neizdevās saglabāt jūsu miega ierakstu. Lūdzu, mēģiniet vēlreiz.",
@@ -375,8 +356,6 @@
       "minutes": "Minūtes",
       "hint": "Atstājiet tukšu, lai noņemtu savu mērķi.",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "saveSuccess": "Miega mērķis atjaunināts.",
       "saveError": "Neizdevās atjaunināt jūsu miega mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Neizdevās ielādēt jūsu miega vēsturi",
-      "description": "Ielādējot jūsu miega ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu miega ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     },
     "delete": {
       "title": "Dzēst miega ierakstu",
       "body": "Šis miega ieraksts tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Miega ieraksts dzēsts.",
       "error": "Neizdevās dzēst miega ierakstu. Lūdzu, mēģiniet vēlreiz."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Izsekojiet savu ikdienas ūdens patēriņu laika gaitā",
     "logButton": "Reģistrēt ūdeni",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "chartTitle": "Ūdens patēriņa tendence",
     "chartWaterSeries": "Ūdens",
     "chartTargetSeries": "Mērķis",
-    "interval": {
-      "label": "Laika diapazons",
-      "last_7_days": "Pēdējās 7 dienas",
-      "last_30_days": "Pēdējās 30 dienas",
-      "last_90_days": "Pēdējās 90 dienas",
-      "last_year": "Pēdējais gads",
-      "all_time": "Visu laiku"
-    },
     "actions": {
       "edit": "Rediģēt ierakstu",
       "delete": "Dzēst ierakstu"
@@ -431,12 +398,9 @@
       "amountInvalid": "Ievadiet daudzumu, kas lielāks par nulli.",
       "create": "Reģistrēt",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Ūdens reģistrēts.",
       "updateSuccess": "Ūdens ieraksts atjaunināts.",
-      "saveError": "Neizdevās saglabāt jūsu ūdens ierakstu. Lūdzu, mēģiniet vēlreiz.",
-      "dayTakenError": "Šai dienai ūdens ieraksts jau pastāv. Rediģējiet to, nevis pievienojiet jaunu."
+      "saveError": "Neizdevās saglabāt jūsu ūdens ierakstu. Lūdzu, mēģiniet vēlreiz."
     },
     "target": {
       "title": "Iestatīt ūdens mērķi",
@@ -444,8 +408,6 @@
       "amount": "Ikdienas mērķis",
       "hint": "Atstājiet tukšu, lai noņemtu savu mērķi.",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "saveSuccess": "Ūdens mērķis atjaunināts.",
       "saveError": "Neizdevās atjaunināt jūsu ūdens mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Neizdevās ielādēt jūsu ūdens vēsturi",
-      "description": "Ielādējot jūsu ūdens ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu ūdens ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     },
     "delete": {
       "title": "Dzēst ūdens ierakstu",
       "body": "Šis ūdens ieraksts tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Ūdens ieraksts dzēsts.",
       "error": "Neizdevās dzēst ūdens ierakstu. Lūdzu, mēģiniet vēlreiz."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Ikdienas biežums",
     "chartCountSeries": "Vēdera izeja",
     "chartTargetSeries": "Mērķis",
-    "interval": {
-      "label": "Laika diapazons",
-      "last_7_days": "Pēdējās 7 dienas",
-      "last_30_days": "Pēdējās 30 dienas",
-      "last_90_days": "Pēdējās 90 dienas",
-      "last_year": "Pēdējais gads",
-      "all_time": "Visu laiku"
-    },
     "actions": {
       "edit": "Rediģēt ierakstu",
       "delete": "Dzēst ierakstu"
@@ -499,6 +450,15 @@
       "dateTime": "Datums un laiks",
       "dateTimeRequired": "Lūdzu, izvēlieties datumu un laiku.",
       "bristolType": "Bristoles izkārnījumu tips",
+      "bristolTypes": {
+        "type_1": "Bristole 1: Atsevišķi, cieti gabaliņi",
+        "type_2": "Bristole 2: Desas formas, gabalaini",
+        "type_3": "Bristole 3: Desas formas, ar plaisām",
+        "type_4": "Bristole 4: Gluda, mīksta desa",
+        "type_5": "Bristole 5: Mīksti gabaliņi ar skaidrām malām",
+        "type_6": "Bristole 6: Putraini, ar nelīdzenām malām",
+        "type_7": "Bristole 7: Šķidri, bez cietiem gabaliņiem"
+      },
       "color": "Krāsa",
       "notes": "Piezīmes",
       "none": "Nav",
@@ -514,8 +474,6 @@
       },
       "create": "Reģistrēt",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Vēdera izeja reģistrēta.",
       "updateSuccess": "Vēdera izeja atjaunināta.",
       "saveError": "Neizdevās saglabāt jūsu ierakstu. Lūdzu, mēģiniet vēlreiz."
@@ -526,8 +484,6 @@
       "count": "Mērķis dienā",
       "hint": "Atstājiet tukšu, lai noņemtu savu mērķi.",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "saveSuccess": "Vēdera izejas mērķis atjaunināts.",
       "saveError": "Neizdevās atjaunināt jūsu mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Neizdevās ielādēt jūsu vēsturi",
-      "description": "Ielādējot jūsu ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu ierakstus, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     },
     "delete": {
       "title": "Dzēst ierakstu",
       "body": "Šis ieraksts tiks neatgriezeniski dzēsts. Šo darbību nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Ieraksts dzēsts.",
       "error": "Neizdevās dzēst ierakstu. Lūdzu, mēģiniet vēlreiz."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Sāciet badošanos, izsekojiet savu progresu un pārskatiet savu vēsturi",
     "startButton": "Sākt badošanos",
     "targetButton": "Iestatīt mērķi",
-    "sourceGarmin": "No Garmin Connect",
     "active": {
       "title": "Notiek badošanās",
       "started": "Sākta",
@@ -591,14 +543,6 @@
       "broken": "Pārtraukts",
       "cancelled": "Atcelts"
     },
-    "interval": {
-      "label": "Laika diapazons",
-      "last_7_days": "Pēdējās 7 dienas",
-      "last_30_days": "Pēdējās 30 dienas",
-      "last_90_days": "Pēdējās 90 dienas",
-      "last_year": "Pēdējais gads",
-      "all_time": "Visu laiku"
-    },
     "actions": {
       "edit": "Rediģēt badošanos",
       "delete": "Dzēst badošanos"
@@ -619,8 +563,6 @@
       "notes": "Piezīmes",
       "create": "Sākt",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "createSuccess": "Badošanās sākta.",
       "updateSuccess": "Badošanās sesija atjaunināta.",
       "saveError": "Neizdevās saglabāt jūsu badošanās sesiju. Lūdzu, mēģiniet vēlreiz.",
@@ -634,8 +576,6 @@
       "minutes": "Minūtes",
       "hint": "Atstājiet abus tukšus, lai noņemtu savu mērķi.",
       "save": "Saglabāt",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "saveSuccess": "Badošanās mērķis atjaunināts.",
       "saveError": "Neizdevās atjaunināt jūsu badošanās mērķi. Lūdzu, mēģiniet vēlreiz."
     },
@@ -654,8 +594,7 @@
         "body": "Badošanās beidzas tagad un tiek saglabāta kā atcelta. To nevar atsaukt.",
         "confirm": "Atcelt badošanos"
       },
-      "cancel": "Turpināt badoties",
-      "close": "Aizvērt"
+      "cancel": "Turpināt badoties"
     },
     "empty": {
       "title": "Vēl nav badošanās",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Neizdevās ielādēt jūsu badošanās vēsturi",
-      "description": "Ielādējot jūsu badošanās sesijas, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz.",
-      "retry": "Mēģināt vēlreiz"
+      "description": "Ielādējot jūsu badošanās sesijas, kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
     },
     "delete": {
       "title": "Dzēst badošanās sesiju",
       "body": "Šī badošanās sesija tiks neatgriezeniski dzēsta. Šo darbību nevar atsaukt.",
       "confirm": "Dzēst",
-      "cancel": "Atcelt",
-      "close": "Aizvērt",
       "success": "Badošanās sesija dzēsta.",
       "error": "Neizdevās dzēst badošanās sesiju. Lūdzu, mēģiniet vēlreiz."
+    }
+  },
+  "sources": {
+    "title": "Datu avoti",
+    "subtitle": "No kurienes nāk jūsu veselības dati un kurš avots tiek izmantots pirmais",
+    "listTitle": "Avoti",
+    "added": "Pievienots {date}",
+    "noKey": "Nav atslēgas",
+    "count": "{count} avotu | {count} avots | {count} avoti",
+    "save": "Saglabāt",
+    "saveError": "Neizdevās saglabāt izmaiņas. Lūdzu, mēģiniet vēlreiz.",
+    "dateTaken": "Jums jau ir ieraksts par šo dienu. Rediģējiet to ierakstu.",
+    "label": {
+      "manual": "Ievadīts Endurain",
+      "apiKey": "API atslēga {prefix}",
+      "unnamed": "Avots bez nosaukuma"
+    },
+    "rename": {
+      "button": "Pārdēvēt",
+      "title": "Pārdēvēt datu avotu",
+      "description": "Piešķiriet šim avotam nosaukumu, ko atpazīstat.",
+      "name": "Nosaukums",
+      "hint": "Atstājiet tukšu, lai rādītu API atslēgu.",
+      "hintApp": "Atstājiet tukšu, lai rādītu lietotnes nosaukumu.",
+      "success": "Datu avots pārdēvēts."
+    },
+    "changeKey": {
+      "button": "Mainīt atslēgu",
+      "title": "Mainīt API atslēgu",
+      "description": "Ieraksti, kas veikti ar izvēlēto atslēgu, turpmāk pieder šim avotam. Atslēga, ko izmanto cits avots, tiek pārvietota uz šo.",
+      "descriptionOrigin": "Ar izvēlēto atslēgu rakstītie {origin} ieraksti turpmāk piederēs šim avotam. Atslēga, ko izmanto cits {origin} avots, tiek pārvietota uz šo.",
+      "key": "API atslēga",
+      "success": "API atslēga nomainīta."
+    },
+    "priority": {
+      "title": "Avotu secība",
+      "explanation": "Ja dienai ir dati no vairākiem avotiem, tiek izmantots pirmais avots ar datiem. Mainot secību, mainās arī iepriekšējās dienas.",
+      "moveUp": "Pārvietot augšup: {source}",
+      "moveDown": "Pārvietot lejup: {source}",
+      "success": "Avotu secība saglabāta."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt jūsu datu avotus",
+      "description": "Ielādējot jūsu datu avotus, radās kļūda. Lūdzu, mēģiniet vēlreiz."
     }
   }
 }

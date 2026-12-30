@@ -7,23 +7,40 @@
   },
   "targetInvalid": "Introduz um valor superior a 0 ou deixa vazio para remover o objetivo.",
   "chartError": "Não foi possível carregar o gráfico para este intervalo de tempo.",
+  "detailDays": "Os dados de saúde estão disponíveis para o último {count} dia | Os dados de saúde estão disponíveis para os últimos {count} dias",
+  "emptyDetailDays": "Sem registos do último {count} dia | Sem registos dos últimos {count} dias",
+  "interval": {
+    "label": "Período",
+    "last_7_days": "Últimos 7 dias",
+    "last_30_days": "Últimos 30 dias",
+    "last_90_days": "Últimos 90 dias",
+    "last_year": "Último ano",
+    "all_time": "Todo o tempo"
+  },
   "nav": {
     "label": "Secções de saúde",
-    "soon": "Em breve",
     "dashboard": "Painel",
     "sleep": "Sono",
     "rhr": "FC em repouso",
+    "hrv": "Variabilidade da FC",
     "steps": "Passos",
     "weight": "Peso",
     "fasting": "Jejum",
     "water": "Ingestão de água",
-    "poop": "Movimentos intestinais"
+    "poop": "Movimentos intestinais",
+    "sources": "Fontes"
   },
   "dashboard": {
     "title": "Painel",
     "subtitle": "O teu bem-estar diário num relance",
+    "groups": {
+      "recovery": "Recuperação",
+      "body": "Corpo",
+      "daily": "Hábitos diários"
+    },
     "sleep": "Sono",
     "restingHeartRate": "FC em repouso",
+    "overnightHrv": "HRV noturna",
     "avgSkinTemperatureDeviation": "Desvio temp. da pele",
     "weight": "Peso",
     "bmi": "IMC",
@@ -52,28 +69,19 @@
     "hrvLow": "Baixo",
     "hrvPoor": "Fraco",
     "labelNoData": "Sem dados",
+    "measured": "Medido {when}",
     "errorTitle": "Não foi possível carregar os teus dados de saúde",
-    "errorDescription": "Ocorreu um erro ao carregar as tuas estatísticas de saúde diárias. Tenta novamente.",
-    "retry": "Tentar novamente"
+    "errorDescription": "Ocorreu um erro ao carregar as tuas estatísticas de saúde diárias. Tenta novamente."
   },
   "weight": {
     "title": "Peso",
     "subtitle": "Regista o teu peso e composição corporal ao longo do tempo",
     "logButton": "Registar peso",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar/ocultar detalhes da composição corporal",
     "chartTitle": "Tendência do peso",
     "chartWeightSeries": "Peso",
     "chartTargetSeries": "Objetivo",
-    "interval": {
-      "label": "Período",
-      "last_7_days": "Últimos 7 dias",
-      "last_30_days": "Últimos 30 dias",
-      "last_90_days": "Últimos 90 dias",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -101,8 +109,6 @@
       "muscleMass": "Massa muscular",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Peso registado.",
       "updateSuccess": "Entrada de peso atualizada.",
       "saveError": "Não foi possível guardar a entrada de peso. Tenta novamente."
@@ -113,8 +119,6 @@
       "weight": "Peso alvo",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de peso atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de peso. Tenta novamente."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de peso",
-      "description": "Ocorreu um erro ao carregar as entradas de peso. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de peso. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de peso",
       "body": "Esta entrada de peso será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de peso eliminada.",
       "error": "Não foi possível eliminar a entrada de peso. Tenta novamente."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Regista o teu número de passos diários ao longo do tempo",
     "logButton": "Registar passos",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objetivo",
-    "interval": {
-      "label": "Período",
-      "last_7_days": "Últimos 7 dias",
-      "last_30_days": "Últimos 30 dias",
-      "last_90_days": "Últimos 90 dias",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Introduz um número de passos superior a zero.",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Passos registados.",
       "updateSuccess": "Entrada de passos atualizada.",
       "saveError": "Não foi possível guardar a entrada de passos. Tenta novamente."
@@ -181,8 +171,6 @@
       "steps": "Passos diários alvo",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de passos atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de passos. Tenta novamente."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de passos",
-      "description": "Ocorreu um erro ao carregar as entradas de passos. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de passos. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de passos",
       "body": "Esta entrada de passos será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de passos eliminada.",
       "error": "Não foi possível eliminar a entrada de passos. Tenta novamente."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "FC em repouso",
     "subtitle": "Regista a tua frequência cardíaca em repouso ao longo do tempo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência da FC em repouso",
     "chartSeries": "FC em repouso",
-    "interval": {
-      "label": "Período",
-      "last_7_days": "Últimos 7 dias",
-      "last_30_days": "Últimos 30 dias",
-      "last_90_days": "Últimos 90 dias",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "empty": {
       "title": "Ainda sem dados de FC em repouso",
       "description": "A FC em repouso é registada juntamente com o sono. Sincroniza um dispositivo que a registe para veres a tendência aqui."
     },
     "error": {
       "title": "Não foi possível carregar o histórico de FC em repouso",
-      "description": "Ocorreu um erro ao carregar os dados de FC em repouso. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar os dados de FC em repouso. Tenta novamente."
+    }
+  },
+  "hrv": {
+    "title": "Variabilidade da FC",
+    "subtitle": "Regista a tua variabilidade média da frequência cardíaca (HRV) noturna ao longo do tempo",
+    "chartTitle": "Tendência da HRV",
+    "chartSeries": "HRV noturna",
+    "empty": {
+      "title": "Ainda sem dados de HRV",
+      "description": "A HRV é registada juntamente com o sono. Sincroniza um dispositivo que a registe para veres a tendência aqui."
+    },
+    "error": {
+      "title": "Não foi possível carregar o histórico de HRV",
+      "description": "Ocorreu um erro ao carregar os dados de HRV. Tenta novamente."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Regista a duração e qualidade do teu sono ao longo do tempo",
     "logButton": "Registar sono",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "toggleDetails": "Mostrar/ocultar detalhes do sono",
     "chartTitle": "Tendência do sono",
     "chartSleepSeries": "Sono",
     "chartTargetSeries": "Objetivo",
-    "interval": {
-      "label": "Período",
-      "last_7_days": "Últimos 7 dias",
-      "last_30_days": "Últimos 30 dias",
-      "last_90_days": "Últimos 90 dias",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Acordado",
       "score": "Pontuação do sono",
+      "scoredBy": "Pontuado por",
       "quality": "Qualidade",
       "duration": "Duração",
       "restingHeartRate": "FC em repouso",
+      "overnightHrv": "HRV noturna",
+      "overnightHrvSdnn": "HRV noturna (SDNN)",
       "avgHeartRate": "FC média",
       "minHeartRate": "FC mínima",
       "maxHeartRate": "FC máxima",
       "skinTempDeviation": "Desvio temp. da pele",
+      "skinTemp": "Temp. da pele",
       "hrv": "Estado HRV",
       "spo2": "SpO₂ média",
       "lowestSpo2": "SpO₂ mínima",
@@ -326,7 +310,6 @@
       "rem": "Sono REM",
       "awake": "Acordado",
       "metrics": "Métricas (opcional)",
-      "sleepScore": "Pontuação do sono (0–100)",
       "restingHeartRate": "FC em repouso (bpm)",
       "skinTempDeviation": "Desvio de temp. da pele (°C)",
       "spo2": "SpO₂ média (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Duração",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Sono registado.",
       "updateSuccess": "Entrada de sono atualizada.",
       "saveError": "Não foi possível guardar a entrada de sono. Tenta novamente.",
@@ -375,8 +356,6 @@
       "minutes": "Minutos",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de sono atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de sono. Tenta novamente."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de sono",
-      "description": "Ocorreu um erro ao carregar as entradas de sono. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de sono. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de sono",
       "body": "Esta entrada de sono será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de sono eliminada.",
       "error": "Não foi possível eliminar a entrada de sono. Tenta novamente."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Regista a tua ingestão diária de água ao longo do tempo",
     "logButton": "Registar água",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "chartTitle": "Tendência de ingestão de água",
     "chartWaterSeries": "Água",
     "chartTargetSeries": "Objetivo",
-    "interval": {
-      "label": "Período",
-      "last_7_days": "Últimos 7 dias",
-      "last_30_days": "Últimos 30 dias",
-      "last_90_days": "Últimos 90 dias",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -431,12 +398,9 @@
       "amountInvalid": "Introduz uma quantidade superior a zero.",
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Água registada.",
       "updateSuccess": "Entrada de água atualizada.",
-      "saveError": "Não foi possível guardar a entrada de água. Tenta novamente.",
-      "dayTakenError": "Já existe um registo de água para esse dia. Edita-o em vez de adicionar outro."
+      "saveError": "Não foi possível guardar a entrada de água. Tenta novamente."
     },
     "target": {
       "title": "Definir objetivo de água",
@@ -444,8 +408,6 @@
       "amount": "Objetivo diário",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de água atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de água. Tenta novamente."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de água",
-      "description": "Ocorreu um erro ao carregar as entradas de água. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas de água. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada de água",
       "body": "Esta entrada de água será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada de água eliminada.",
       "error": "Não foi possível eliminar a entrada de água. Tenta novamente."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Frequência diária",
     "chartCountSeries": "Movimentos intestinais",
     "chartTargetSeries": "Objetivo",
-    "interval": {
-      "label": "Período",
-      "last_7_days": "Últimos 7 dias",
-      "last_30_days": "Últimos 30 dias",
-      "last_90_days": "Últimos 90 dias",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -499,6 +450,15 @@
       "dateTime": "Data e hora",
       "dateTimeRequired": "Escolhe uma data e hora.",
       "bristolType": "Tipo da escala de Bristol",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Pedaços duros e separados",
+        "type_2": "Bristol 2: Em forma de salsicha, com grumos",
+        "type_3": "Bristol 3: Em forma de salsicha, com fissuras",
+        "type_4": "Bristol 4: Salsicha lisa e mole",
+        "type_5": "Bristol 5: Pedaços moles com contornos nítidos",
+        "type_6": "Bristol 6: Pastosa, com contornos irregulares",
+        "type_7": "Bristol 7: Líquida, sem pedaços sólidos"
+      },
       "color": "Cor",
       "notes": "Notas",
       "none": "Nenhum",
@@ -514,8 +474,6 @@
       },
       "create": "Registar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Movimento intestinal registado.",
       "updateSuccess": "Movimento intestinal atualizado.",
       "saveError": "Não foi possível guardar a entrada. Tenta novamente."
@@ -526,8 +484,6 @@
       "count": "Objetivo por dia",
       "hint": "Deixa em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de movimentos intestinais atualizado.",
       "saveError": "Não foi possível atualizar o teu objetivo. Tenta novamente."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Não foi possível carregar o teu histórico",
-      "description": "Ocorreu um erro ao carregar as entradas. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as entradas. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar entrada",
       "body": "Esta entrada será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Entrada eliminada.",
       "error": "Não foi possível eliminar a entrada. Tenta novamente."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Inicia um jejum, acompanha o progresso e revê o histórico",
     "startButton": "Iniciar jejum",
     "targetButton": "Definir objetivo",
-    "sourceGarmin": "De Garmin Connect",
     "active": {
       "title": "Jejum em curso",
       "started": "Início",
@@ -591,14 +543,6 @@
       "broken": "Quebrado",
       "cancelled": "Cancelado"
     },
-    "interval": {
-      "label": "Período",
-      "last_7_days": "Últimos 7 dias",
-      "last_30_days": "Últimos 30 dias",
-      "last_90_days": "Últimos 90 dias",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar jejum",
       "delete": "Eliminar jejum"
@@ -619,8 +563,6 @@
       "notes": "Notas",
       "create": "Iniciar",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "createSuccess": "Jejum iniciado.",
       "updateSuccess": "Sessão de jejum atualizada.",
       "saveError": "Não foi possível guardar a sessão de jejum. Tenta novamente.",
@@ -634,8 +576,6 @@
       "minutes": "Minutos",
       "hint": "Deixa ambos em branco para remover o teu objetivo.",
       "save": "Guardar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "saveSuccess": "Objetivo de jejum atualizado.",
       "saveError": "Não foi possível atualizar o objetivo de jejum. Tenta novamente."
     },
@@ -654,8 +594,7 @@
         "body": "O jejum termina agora e fica guardado como cancelado. Não é possível anular.",
         "confirm": "Cancelar jejum"
       },
-      "cancel": "Continuar em jejum",
-      "close": "Fechar"
+      "cancel": "Continuar em jejum"
     },
     "empty": {
       "title": "Ainda sem jejuns",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Não foi possível carregar o histórico de jejum",
-      "description": "Ocorreu um erro ao carregar as sessões de jejum. Tenta novamente.",
-      "retry": "Tentar novamente"
+      "description": "Ocorreu um erro ao carregar as sessões de jejum. Tenta novamente."
     },
     "delete": {
       "title": "Eliminar sessão de jejum",
       "body": "Esta sessão de jejum será eliminada permanentemente. Esta ação não pode ser desfeita.",
       "confirm": "Eliminar",
-      "cancel": "Cancelar",
-      "close": "Fechar",
       "success": "Sessão de jejum eliminada.",
       "error": "Não foi possível eliminar a sessão de jejum. Tenta novamente."
+    }
+  },
+  "sources": {
+    "title": "Fontes de dados",
+    "subtitle": "De onde vêm os teus dados de saúde e que fonte é usada primeiro",
+    "listTitle": "Fontes",
+    "added": "Adicionada a {date}",
+    "noKey": "Sem chave",
+    "count": "{count} fonte | {count} fontes",
+    "save": "Guardar",
+    "saveError": "Não foi possível guardar a alteração. Tenta novamente.",
+    "dateTaken": "Já tens uma entrada para este dia. Edita antes essa entrada.",
+    "label": {
+      "manual": "Introduzido no Endurain",
+      "apiKey": "Chave de API {prefix}",
+      "unnamed": "Fonte sem nome"
+    },
+    "rename": {
+      "button": "Mudar o nome",
+      "title": "Mudar o nome da fonte de dados",
+      "description": "Dá a esta fonte um nome que reconheças.",
+      "name": "Nome",
+      "hint": "Deixa vazio para mostrar a chave de API.",
+      "hintApp": "Deixa vazio para mostrar o nome da aplicação.",
+      "success": "Nome da fonte de dados alterado."
+    },
+    "changeKey": {
+      "button": "Mudar a chave",
+      "title": "Mudar a chave de API",
+      "description": "Os registos escritos com a chave que escolheres pertencem a esta fonte a partir de agora. Uma chave usada por outra fonte passa para esta.",
+      "descriptionOrigin": "Os registos de {origin} escritos com a chave que escolheres passam a pertencer a esta fonte. Uma chave usada por outra fonte de {origin} passa para esta.",
+      "key": "Chave de API",
+      "success": "Chave de API alterada."
+    },
+    "priority": {
+      "title": "Ordem das fontes",
+      "explanation": "Quando um dia tem dados de mais do que uma fonte, é usada a primeira fonte com dados. Mudar a ordem também altera os dias passados.",
+      "moveUp": "Mover {source} para cima",
+      "moveDown": "Mover {source} para baixo",
+      "success": "Ordem das fontes guardada."
+    },
+    "error": {
+      "title": "Não foi possível carregar as tuas fontes de dados",
+      "description": "Ocorreu um erro ao carregar as tuas fontes de dados. Tenta novamente."
     }
   }
 }

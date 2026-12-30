@@ -53,14 +53,14 @@ _MAY_LOG = frozenset(
 #: entry that no longer logs, so the register shrinks rather than lingers.
 _HELPERS_THAT_LOG: dict[str, str] = {
     "activities/activity_thumbnail/render.py": "A failed render returns ``None``; the reason has to be said here.",
-    "strava/rate_limit_store.py": (
-        "Reports a rate limit it records or a storage outage it tolerates; the caller only sees a bool."
+    "integrations/strava/rate_limit_store.py": (
+        "Reports a rate limit it records or a storage outage it tolerates; the caller only sees an owner token or None."
     ),
-    "garmin/mfa_code_store.py": (
+    "integrations/garmin/mfa_code_store.py": (
         "Reports a storage outage and a code it could not delete, which have no caller to tell."
     ),
     "auth/identity_providers/refresh_claim_store.py": (
-        "Reports a storage outage it tolerates by failing open; the caller only sees a bool."
+        "Reports a storage outage it tolerates by failing open; the caller only sees an owner token or None."
     ),
     "auth/identity_providers/token_policy.py": (
         "Reports a token the age policy retires or a link with no timestamp; the caller only sees the action."
@@ -73,7 +73,7 @@ _HELPERS_THAT_LOG: dict[str, str] = {
         "Reports a staged sign-in it could not decrypt, where the caller only sees None, and a delete it leaves to "
         "expire."
     ),
-    "garmin/token_utils.py": (
+    "integrations/garmin/token_utils.py": (
         "Reports a token it could not decrypt or a session Garmin rejected; the caller only sees None."
     ),
     "users/users_profile/utils.py": (
@@ -91,8 +91,8 @@ _HELPERS_THAT_LOG: dict[str, str] = {
 _CONSOLE_ALLOWED_PREFIXES = (
     "activities/activity_ingestion/",
     "auth/onboarding/scheduled_jobs.py",
-    "strava/bulk_import_service.py",
-    "strava/gear_service.py",
+    "integrations/strava/bulk_import_service.py",
+    "integrations/strava/gear_service.py",
 )
 _CONSOLE_ALLOWED_ROLES = frozenset({"migration_service"})
 
@@ -119,8 +119,8 @@ _BROAD_EXCEPT_WITHOUT_TRACEBACK: dict[str, str] = {
 #: Files that log at INFO inside a loop on purpose, as ``{path: reason}`` relative to ``app/``. A loop that
 #: reports each item floods the log at the size of the data; it logs the item at DEBUG and one summary at INFO.
 _INFO_IN_LOOP: dict[str, str] = {
+    "bootstrap.py": "Names each startup task once, at boot.",
     "core/network.py": "Boot-time resolution of the configured trusted proxies and an audited allowlist hit.",
-    "main.py": "Names each startup task once, at boot.",
 }
 _INFO_IN_LOOP_EXEMPT_DIRS = ("migrations", "alembic")
 

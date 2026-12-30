@@ -5,8 +5,7 @@
   },
   "error": {
     "title": "Couldn't load profile",
-    "description": "Something went wrong while loading this profile.",
-    "retry": "Try again"
+    "description": "Something went wrong while loading this profile."
   },
   "editProfile": "Edit profile",
   "activities": {
@@ -21,18 +20,17 @@
   },
   "tabs": {
     "activities": "Activities",
+    "records": "Records",
     "following": "Following",
     "followers": "Followers"
   },
   "activitiesError": {
     "title": "Couldn't load activities",
-    "description": "Something went wrong while loading activities.",
-    "retry": "Try again"
+    "description": "Something went wrong while loading activities."
   },
   "listError": {
     "title": "Couldn't load the list",
-    "description": "Something went wrong. Please try again.",
-    "retry": "Try again"
+    "description": "Something went wrong. Please try again."
   },
   "follow": {
     "follow": "Follow",
@@ -40,8 +38,6 @@
     "following": "Following",
     "withdraw": "Withdraw request",
     "unfollow": "Unfollow",
-    "cancel": "Cancel",
-    "close": "Close",
     "followError": "Couldn't send the follow request.",
     "unfollowError": "Couldn't update the follow request.",
     "confirmCancelTitle": "Withdraw request",
@@ -54,8 +50,6 @@
     "decline": "Decline",
     "remove": "Remove",
     "unfollow": "Unfollow",
-    "cancel": "Cancel",
-    "close": "Close",
     "accepted": "Accepted",
     "pending": "Pending",
     "acceptError": "Couldn't accept the request.",

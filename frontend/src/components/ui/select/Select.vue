@@ -9,8 +9,8 @@ import { inputFieldClass } from '@/components/ui/input/fieldClasses'
 defineOptions({ inheritAttrs: false })
 
 /**
- * `class` styles the wrapper, which owns the control's size: `h-9` matches the
- * default button height, and callers override it (e.g. `h-8`, `w-full`).
+ * `class` styles the wrapper, which owns the control's size: `h-11 lg:h-9` matches
+ * the default button height, and callers override it (e.g. `lg:h-8`, `w-full`).
  */
 const props = defineProps<{ class?: HTMLAttributes['class'] }>()
 
@@ -24,7 +24,7 @@ const model = defineModel<T>({ required: true })
 </script>
 
 <template>
-  <div :class="cn('relative inline-flex h-9', props.class)">
+  <div :class="cn('relative inline-flex h-11 lg:h-9', props.class)">
     <!-- appearance-none drops the native control, which ignores padding and height in WebKit. -->
     <select
       v-model="model"

@@ -50,9 +50,11 @@ A resource has a collection and an item:
 
 - `PATCH` is a partial edit: an omitted field is kept, `null` clears a nullable field, and `not_clearable` lists the
   fields that cannot be cleared (`core.partial_update.NotClearable`).
-- `PUT` replaces the whole resource: a field left out of the body is cleared. The only field kept when omitted is a
-  write-only secret the server never returns. Every optional field of a `PUT` body is listed in the test with which
-  of the two it is **(test)**. A partial edit is a `PATCH`.
+- `PUT` replaces the whole resource: a field left out of the body is cleared. Two kinds of field are kept when
+  omitted: a write-only secret the server never returns, and a field added in a later release than its route, so a
+  client that does not know the field can still save and never resets it. Such a field refuses `null`, and its schema
+  states no default. Every optional field of a `PUT` body is listed in the test with what omitting it means
+  **(test)**. A partial edit is a `PATCH`.
 - An action that is neither a replacement nor a partial edit is `POST /things/{thing_id}/<verb>` (`approve`,
   `revoke`, `read`, `complete`). A route whose last segment is `approve`, `revoke`, `read`, `enable`, `disable`,
   `unlink` or `accept` must be a `POST` **(test)**.

@@ -2,6 +2,10 @@
   "back": "Tillbaka",
   "athlete": "Idrottare",
   "virtual": "Virtuell",
+  "manualEntry": "Manuell registrering",
+  "uploadedWith": "Uppladdad med {app}",
+  "recordedWith": "Inspelad med {origin}",
+  "originViaApp": "{origin} via {app}",
   "hidden": "Dold",
   "privateNotes": "Privata anteckningar",
   "openInStrava": "Öppna i Strava",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Aktiviteter",
     "subtitle": "Bläddra, filtrera och sortera alla dina aktiviteter.",
-    "searchPlaceholder": "Sök på namn eller plats",
+    "searchPlaceholder": "Namn eller plats",
     "clearSearch": "Rensa sökning",
     "resultCount": "{count} aktivitet | {count} aktiviteter",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Kunde inte ladda aktiviteter",
-      "description": "Något gick fel när dina aktiviteter laddades. Försök igen.",
-      "retry": "Försök igen"
+      "description": "Något gick fel när dina aktiviteter laddades. Försök igen."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Centrera kartan"
   },
   "heatmap": {
-    "mapLabel": "Värmekarta över dina aktivitetsrutter",
-    "explanation": "Ljusare områden är platser som fler av dina aktiviteter passerar. Bara du kan se din värmekarta.",
+    "title": "Värmekarta",
+    "subtitle": "Se platserna som aktiviteter oftast passerar.",
+    "scope": {
+      "label": "Vems aktiviteter som visas",
+      "mine": "Mina aktiviteter",
+      "visible": "Alla jag kan se"
+    },
+    "mapLabel": "Värmekarta över aktivitetsrutter",
+    "explanation": "Ljusare områden är platser som fler av dina aktiviteter passerar. Bara du kan se den här värmekartan, men rutter du delar räknas även i andras.",
+    "explanationVisible": "Ljusare områden är platser som fler aktiviteter passerar: dina och de som andra låter dig se. Den visar aldrig vems de är.",
     "loading": "Läser in värmekartan…",
-    "fit": "Anpassa till mina aktiviteter",
+    "fit": "Anpassa till aktiviteter",
     "empty": "Ingen av dina aktiviteter med rutt matchar de här filtren.",
+    "emptyVisible": "Ingen aktivitet med rutt som du kan se matchar de här filtren.",
     "filters": {
       "type": "Aktivitetstyp",
       "allTypes": "Alla typer",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Kartor är inte tillgängliga",
-      "description": "Den här installationen saknar kartvisning."
+      "description": "Din webbläsare kunde inte rita kartan. Kartor kräver WebGL 2."
     },
     "error": {
       "title": "Det gick inte att läsa in värmekartan",
-      "description": "Kontrollera anslutningen och försök igen.",
-      "retry": "Försök igen"
+      "description": "Kontrollera anslutningen och försök igen."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Höjdförlust",
     "avgHr": "Genomsnittlig hjärtfrekvens",
     "maxHr": "Maximal hjärtfrekvens",
+    "decoupling": "Aerob frikoppling",
+    "decouplingHint": "Förlorad prestation per hjärtslag i andra halvan. Under 5 % är oftast bra.",
     "avgPower": "Genomsnittlig effekt",
     "maxPower": "Maximal effekt",
     "normalizedPower": "Normaliserad effekt",
+    "variabilityIndex": "Variabilitetsindex",
+    "efficiencyFactor": "Effektivitetsfaktor",
     "avgCadence": "Genomsnittlig kadens",
     "maxCadence": "Maximal kadens",
     "calories": "Kalorier",
     "caloriesFromPower": "Uppskattat utifrån effekt",
     "caloriesFromHeartRate": "Uppskattat utifrån puls",
     "caloriesFromActivity": "Uppskattat utifrån aktivitetstyp och längd",
-    "jumps": "Hopp"
+    "jumps": "Hopp",
+    "swolf": "SWOLF",
+    "poolLength": "Bassäng på {length}"
   },
   "streams": {
+    "title": "Diagram",
     "heartRate": "Hjärtfrekvens",
     "power": "Effekt",
     "cadence": "Kadens",
@@ -122,8 +140,10 @@
     "basisDistance": "Distans",
     "basisTime": "Tid"
   },
-  "hrZones": {
-    "title": "Hjärtfrekvenszoner",
+  "zones": {
+    "heartRate": "Hjärtfrekvenszoner",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zon"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Uppvärmning"
     }
   },
+  "lengths": {
+    "title": "Längder",
+    "length": "Längd",
+    "strokesPerLength": "Tag per längd",
+    "stroke": "Simsätt",
+    "rest": "Vila",
+    "swolfAxis": "SWOLF (sekunder + tag)"
+  },
+  "swimStrokes": {
+    "freestyle": "Frisim",
+    "backstroke": "Ryggsim",
+    "breaststroke": "Bröstsim",
+    "butterfly": "Fjärilsim",
+    "drill": "Övning",
+    "mixed": "Blandat",
+    "im": "Individuell medley"
+  },
+  "climbs": {
+    "title": "Klättringar",
+    "completed": "Slutförda",
+    "hardest": "Svåraste ({scale})",
+    "grade": "Grad",
+    "result": "Resultat",
+    "falls": "Fall",
+    "results": {
+      "sent": "Klättrad",
+      "completed": "Slutförd",
+      "attempted": "Försökt"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Fransk",
+      "british_adjectival": "Brittisk adjektivisk",
+      "british_technical": "Brittisk teknisk",
+      "ewbank": "Ewbank",
+      "brazilian": "Brasiliansk",
+      "saxon": "Sachsisk",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Bästa prestationer",
+    "record": "Rekord",
+    "result": "Resultat",
+    "section": "Intervall",
+    "showSection": "Markera {section}",
+    "ranks": {
+      "first": "Personligt rekord",
+      "second": "2:a bästa",
+      "third": "3:e bästa"
+    },
+    "more": "+{count} till i topp 3 | +{count} till i topp 3"
+  },
+  "completedGoals": {
+    "title": "Mål uppnått",
+    "more": "+{count} mål till | +{count} mål till"
+  },
+  "records": {
+    "sportLabel": "Sport",
+    "history": "Historik",
+    "date": "Datum",
+    "error": "Det gick inte att läsa in rekorden",
+    "historyError": "Det gick inte att läsa in historiken",
+    "historyEmpty": "Det finns inga prestationer som du kan se här",
+    "empty": {
+      "ownTitle": "Inga rekord än",
+      "ownDescription": "Rekord visas här när dina aktiviteter har prestationer som räknas.",
+      "otherTitle": "Inga rekord att visa"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 engelsk mil",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 engelska mil",
+      "run_half_marathon": "Halvmaraton",
+      "run_30k": "30 km",
+      "run_marathon": "Maraton",
+      "run_50k": "50 km",
+      "run_longest": "Längsta löprundan",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Längsta cykelturen",
+      "bike_most_elevation": "Största höjdvinsten",
+      "bike_power_5s": "Effekt under 5 s",
+      "bike_power_1min": "Effekt under 1 min",
+      "bike_power_5min": "Effekt under 5 min",
+      "bike_power_20min": "Effekt under 20 min",
+      "bike_power_60min": "Effekt under 60 min",
+      "swim_pool_longest": "Längsta bansimningen",
+      "swim_open_water_longest": "Längsta simningen i öppet vatten"
+    }
+  },
   "gear": {
     "title": "Utrustning",
     "notSet": "Ingen utrustning tilldelad",
@@ -219,12 +340,10 @@
     "remove": "Ta bort utrustning",
     "addTitle": "Lägg till utrustning",
     "changeTitle": "Byt utrustning",
-    "selectLabel": "Utrustning",
-    "selectPlaceholder": "Välj utrustning",
     "noGears": "Ingen kompatibel utrustning hittades. Lägg till utrustning från utrustningssidan först.",
+    "optionsError": "Det gick inte att läsa in din utrustning.",
+    "unfitDropped": "När du sparar tas utrustning bort som den här aktivitetstypen inte använder.",
     "save": "Spara",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "saveSuccess": "Utrustning uppdaterad",
     "saveError": "Kunde inte uppdatera utrustningen",
     "removeTitle": "Ta bort utrustning",
@@ -238,8 +357,6 @@
     "edit": "Redigera aktivitet",
     "deleteTitle": "Ta bort aktivitet",
     "deleteBody": "Ta bort \"{name}\"? Den här åtgärden kan inte ångras.",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "deleteSuccess": "Aktivitet borttagen",
     "deleteError": "Kunde inte ta bort aktiviteten",
     "deleteMultisportBody": "Ta bort \"{name}\" och alla dess etapper? Det går inte att ångra.",
@@ -264,8 +381,6 @@
     "delete": "Ta bort",
     "deleteTitle": "Ta bort foto",
     "deleteBody": "Ta bort det här fotot? Det kan inte ångras.",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "deleteSuccess": "Foto borttaget",
     "deleteError": "Kunde inte ta bort fotot",
     "expand": "Visa i fullstorlek",
@@ -286,14 +401,12 @@
     "unknownUser": "Okänd användare",
     "likes": {
       "loadError": "Gillningar kunde inte laddas",
-      "empty": "Inga gillningar än",
-      "loadMore": "Läs in fler"
+      "empty": "Inga gillningar än"
     },
     "dialog": {
       "description": "Gillningar och kommentarer för den här aktiviteten.",
       "likesTab": "Gillningar ({count})",
-      "commentsTab": "Kommentarer ({count})",
-      "close": "Stäng"
+      "commentsTab": "Kommentarer ({count})"
     },
     "comments": {
       "loadError": "Kommentarerna kunde inte läsas in",
@@ -311,8 +424,6 @@
       "deleteTitle": "Ta bort kommentar",
       "deleteBody": "Ta bort den här kommentaren? Det går inte att ångra.",
       "deleteConfirm": "Ta bort",
-      "cancel": "Avbryt",
-      "close": "Stäng",
       "deleted": "Kommentaren togs bort",
       "deleteError": "Kommentaren kunde inte tas bort"
     }
@@ -322,8 +433,6 @@
     "loading": "Laddar aktiviteten",
     "loadError": "Kunde inte ladda aktiviteten",
     "save": "Spara ändringar",
-    "cancel": "Avbryt",
-    "close": "Stäng",
     "name": "Namn",
     "nameRequired": "Ange ett namn på aktiviteten",
     "type": "Aktivitetstyp",
@@ -331,6 +440,8 @@
     "privateNotes": "Privata anteckningar",
     "visibility": "Synlighet",
     "isHidden": "Dölj den här aktiviteten för alla",
+    "excludedFromThresholds": "Använd inte för trösklar",
+    "excludedFromThresholdsHint": "Ingen tröskel, till exempel maxpuls eller FTP, upptäcks från den här aktiviteten. Den räknas fortfarande med i dina totaler och din träningsbelastning.",
     "privacyTitle": "Dölj från andra",
     "hideStartTime": "Dölj starttid",
     "hideLocation": "Dölj plats",
@@ -342,18 +453,86 @@
     "hideSpeed": "Dölj hastighet",
     "hidePace": "Dölj tempo",
     "hideLaps": "Dölj varv",
-    "hideWorkoutSetsSteps": "Dölj träningsset och steg",
+    "hideWorkoutSetsSteps": "Dölj träningsset, steg och klättringar",
     "hideGear": "Dölj utrustning",
+    "hidePhotos": "Dölj foton",
     "hideCalories": "Dölj kalorier",
     "success": "Aktivitet uppdaterad",
     "error": "Kunde inte uppdatera aktiviteten",
     "staleError": "Den här aktiviteten ändrades någon annanstans medan du redigerade den. Dina ändringar sparades inte. Öppna den igen för att se den aktuella versionen.",
     "legPrivacyNote": "Integriteten ställs in på multisportaktiviteten och gäller för varje etapp.",
-    "multisportPrivacyNote": "Integriteten gäller för varje etapp av den här aktiviteten."
+    "multisportPrivacyNote": "Integriteten gäller för varje etapp av den här aktiviteten.",
+    "measuredHint": "Den här aktiviteten lades in manuellt, så du kan också ändra det som en inspelning skulle ha mätt.",
+    "measuredByRecording": "En inspelning har sedan dess mätt den här aktiviteten, så dess distans, tid, höjdvinst och kalorier kan inte längre redigeras. Aktiviteten har uppdaterats."
+  },
+  "create": {
+    "title": "Lägg till en aktivitet manuellt",
+    "loading": "Förbereder formuläret",
+    "submit": "Lägg till aktivitet",
+    "success": "Aktiviteten har lagts till",
+    "error": "Det gick inte att lägga till aktiviteten",
+    "invalid": "Servern avvisade ett av värdena. Kontrollera dem och försök igen.",
+    "visibilityDefault": "Min standardinställning för sekretess",
+    "useDefaultGear": "Använd standardutrustningen för den här sporten"
+  },
+  "ratings": {
+    "title": "Hur det kändes",
+    "rpe": "Upplevd ansträngning (RPE)",
+    "feeling": "Känsla",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Inte angivet",
+    "rpeLevels": {
+      "veryEasy": "Mycket lätt",
+      "easy": "Lätt",
+      "moderate": "Måttlig",
+      "somewhatHard": "Ganska tungt",
+      "hard": "Tungt",
+      "veryHard": "Mycket tungt",
+      "maximal": "Maximalt"
+    },
+    "feelingLevels": {
+      "veryWeak": "Mycket svag",
+      "weak": "Svag",
+      "normal": "Normal",
+      "strong": "Stark",
+      "veryStrong": "Mycket stark"
+    }
+  },
+  "measured": {
+    "start": "Start",
+    "startDate": "Startdatum",
+    "startTime": "Starttid",
+    "timeZoneHint": "Tiderna anges i {timeZone}",
+    "duration": "Varaktighet",
+    "hours": "Timmar",
+    "minutes": "Minuter",
+    "seconds": "Sekunder",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Distans ({unit})",
+    "elevation": "Höjdvinst ({unit})",
+    "calories": "Kalorier ({unit})",
+    "sameEffort": "Den här tiden överlappar en aktivitet som du redan har i en kompatibel sport.",
+    "sameEffortLink": "Visa den aktiviteten",
+    "error": {
+      "startRequired": "Ange datum och tid då aktiviteten startade",
+      "startInvalid": "Det datumet och den tiden finns inte i den här tidszonen, eftersom klockan ställs om då",
+      "durationRequired": "Ange hur länge aktiviteten varade",
+      "durationInvalid": "Ange heltal för timmar, minuter och sekunder",
+      "durationTooLong": "En aktivitet kan vara högst en vecka",
+      "distanceInvalid": "Ange en distans på noll eller mer",
+      "elevationInvalid": "Ange en höjdvinst på noll eller mer",
+      "caloriesInvalid": "Ange ett helt antal kalorier, noll eller mer",
+      "cannotClear": "Det här värdet kan ändras men inte tas bort"
+    }
   },
   "alerts": {
-    "hidden": "Den här aktiviteten är dold. Bara du kan se den.",
-    "privacy": "Vissa detaljer är dolda för andra."
+    "hidden": "Den här aktiviteten är dold. Bara du kan se den, och den räknas inte med i dina mål, statistik, träningsbelastning eller personliga rekord.",
+    "privacy": "Vissa detaljer är dolda för andra.",
+    "detailDays": "Detaljer är tillgängliga för den senaste {count} dagen | Detaljer är tillgängliga för de senaste {count} dagarna",
+    "detailUnavailable": "Detaljer är inte tillgängliga för den här aktiviteten"
   },
   "multisport": {
     "switcher": "Växla mellan etapper",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Kunde inte ladda den här aktiviteten",
-    "description": "Något gick fel när aktiviteten laddades. Försök igen.",
-    "retry": "Försök igen"
+    "description": "Något gick fel när aktiviteten laddades. Försök igen."
   },
   "notFound": {
     "title": "Aktiviteten är inte tillgänglig",
@@ -422,6 +600,61 @@
     "inlineSkating": "Rullskridskoåkning",
     "hiit": "HIIT",
     "jumpRope": "Hopprep",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Klippklättring",
+    "indoorClimbing": "Inomhusklättring",
+    "bouldering": "Bouldering",
+    "mountaineering": "Bergsbestigning",
+    "kitesurf": "Kitesurfing"
+  },
+  "globalMap": {
+    "title": "Global karta",
+    "subtitle": "Bläddra bland dina aktivitetsspår per vecka, månad eller år.",
+    "label": "Karta över dina aktiviteters rutter",
+    "keyboardHint": "Flytta kartan med piltangenterna och zooma med plus och minus. Tryck på Enter för att visa aktiviteterna i dess mitt.",
+    "recenter": "Anpassa kartan till rutterna",
+    "cluster": "{count} aktivitet här | {count} aktiviteter här",
+    "periodSize": "Gruppera efter",
+    "periodSizes": {
+      "all": "Alla",
+      "week": "Vecka",
+      "month": "Månad",
+      "year": "År"
+    },
+    "period": "Period",
+    "previous": "Föregående period med aktiviteter",
+    "next": "Nästa period med aktiviteter",
+    "allTime": "Hela tiden",
+    "weekRange": "{start} – {end}",
+    "hint": "Klicka på en rutt för att visa dess aktiviteter. En bubbla räknar aktiviteterna som är för små för att synas vid denna zoom: klicka på den för att zooma in.",
+    "error": "Dina rutter kunde inte läsas in.",
+    "refreshError": "Dina rutter kunde inte uppdateras. Kartan visar dem som de senast lästes.",
+    "empty": {
+      "title": "Inga rutter än",
+      "description": "Aktiviteter som spelats in med GPS visas på den här kartan."
+    },
+    "legend": {
+      "label": "Aktiviteter per sport",
+      "running": "Löpning",
+      "cycling": "Cykling",
+      "swimming": "Simning",
+      "hiking": "Promenad och vandring",
+      "multisport": "Multisport",
+      "other": "Övrigt"
+    },
+    "panel": {
+      "label": "Kartdetaljer",
+      "show": "Visa",
+      "activities": "Aktiviteter",
+      "journeys": "Resor",
+      "noJourneys": "Ingen resa under den här perioden. En resa är två eller fler aktiviteter under flera dagar, där var och en börjar där den föregående slutade.",
+      "selection": "Valda aktiviteter",
+      "selected": "{count} valda",
+      "clear": "Rensa urvalet",
+      "journey": "Resa",
+      "journeyActivities": "{count} aktiviteter",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Visa fler"
+    }
   }
 }

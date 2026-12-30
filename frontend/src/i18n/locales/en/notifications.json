@@ -8,8 +8,6 @@
   "dismiss": "Dismiss notification",
   "dismissError": "Couldn't dismiss the notification. Please try again.",
   "seeAll": "See all",
-  "loadMore": "Load more",
-  "loading": "Loading…",
   "badge": "{count} unread notification | {count} unread notifications",
   "empty": {
     "title": "You're all caught up",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Couldn't load notifications",
-    "description": "Something went wrong while loading your notifications.",
-    "retry": "Try again"
+    "description": "Something went wrong while loading your notifications."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "New comment",
       "body": "{name} ({'@'}{username}) commented on your activity."
     },
+    "personalRecord": {
+      "title": "New personal record",
+      "body": "Your best so far: {record}",
+      "bodyMore": "Your best so far: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "New follower request",
       "body": "{name} ({'@'}{username}) wants to follow you."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect needs attention",
-      "body": "Your Garmin Connect session expired. Reconnect it to keep syncing."
+      "body": "Your Garmin Connect session expired. Reconnect it to keep syncing.",
+      "bodyApiKey": "Your Garmin Connect personal API key expired or was deleted. Create a new key and link again."
     },
     "stravaTokenExpired": {
       "title": "Strava needs attention",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Password reset",
-        "body": "Your password was reset using a reset link. If this wasn't you, reset your password again and review your security settings. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Your password was reset using a reset link. If this wasn't you, reset your password again and review your security settings. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Your password was reset using a reset link. If this wasn't you, reset your password again and review your security settings. Any API keys were revoked and any pending email change was cancelled. The sign-in providers linked to the account were removed. They can be linked again in Settings → Security."
       },
       "passwordSetByAdmin": {
         "title": "Password set by an administrator",
-        "body": "An administrator set a new password for your account. If you didn't expect this, contact your administrator. Any API keys were revoked and any pending email change was cancelled."
+        "body": "An administrator set a new password for your account. If you didn't expect this, contact your administrator. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "An administrator set a new password for your account. If you didn't expect this, contact your administrator. Any API keys were revoked and any pending email change was cancelled. The sign-in providers linked to the account were removed. They can be linked again in Settings → Security."
       },
       "mfaEnabled": {
         "title": "Two-factor authentication turned on",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Notification",
       "body": "You have a new notification."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activities retrieved",
+        "body": "{provider} activities from {start} to {end} retrieved."
+      },
+      "activitiesFailed": {
+        "title": "Activities could not be retrieved",
+        "body": "{provider} activities from {start} to {end} could not be retrieved."
+      },
+      "healthSucceeded": {
+        "title": "Health data retrieved",
+        "body": "{provider} health data from {start} to {end} retrieved."
+      },
+      "healthFailed": {
+        "title": "Health data could not be retrieved",
+        "body": "{provider} health data from {start} to {end} could not be retrieved."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import finished",
+        "body": "Files imported: {imported}. Already present: {skipped}. Failed: {failed}."
+      },
+      "failed": {
+        "title": "Import failed"
+      }
     }
   }
 }

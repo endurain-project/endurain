@@ -100,7 +100,7 @@ class TestList:
         component = make_component(user, bike.id, purchase_date=date(2025, 1, 1))
         retired = make_component(user, bike.id, purchase_date=date(2024, 1, 1), retired_date=date(2024, 6, 1))
         with committed_sessions() as db:
-            make_activity(db, user.id, gear_id=bike.id, distance=300, total_timer_time=30.0)
+            make_activity(db, user.id, gear_ids=[bike.id], distance=300, total_timer_time=30.0)
             db.commit()
 
         body = me.client.get(f"{_GEARS}/{bike.id}/components").json()

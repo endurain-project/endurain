@@ -36,6 +36,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.logger as core_logger
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
@@ -83,7 +84,14 @@ class ReceivedUpload:
 class UploadSaver(Protocol):
     """Callable that validates the request's upload and streams it to local disk."""
 
-    def __call__(self, *, kind: core_file_uploads.UploadKind, upload_dir: str, filename: str) -> str:
+    def __call__(
+        self,
+        *,
+        kind: core_file_uploads.UploadKind,
+        upload_dir: str,
+        filename: str,
+        nested_archive_patterns: tuple[str, ...] = (),
+    ) -> str:
         """Validate the upload and save it as ``upload_dir/filename``.
 
         The router binds the request's file to the shared upload writer and
@@ -94,6 +102,7 @@ class UploadSaver(Protocol):
             kind: Logical content type, which drives the validator and size cap.
             upload_dir: Trusted destination directory.
             filename: Server-generated filename within ``upload_dir``.
+            nested_archive_patterns: For a bulk-import archive, which ZIPs inside it the importer opens.
 
         Returns:
             Absolute filesystem path of the saved file.
@@ -212,6 +221,8 @@ def process_staged_upload(
     storage: platform_providers.StorageProvider,
     isolation: platform_providers.IsolationProvider,
     db: Session,
+    *,
+    app: activity_contracts.SourceApp = activity_contracts.SourceApp(),
 ) -> list[activity_schema.ActivityRead] | None:
     """Decompress, parse and persist a previously staged upload.
 
@@ -228,6 +239,7 @@ def process_staged_upload(
         storage: The blob-storage provider.
         isolation: The isolation provider the file is parsed on.
         db: Database session.
+        app: The app that sent the file.
 
     Returns:
         List of created Activity schemas, or None if no activity
@@ -270,17 +282,17 @@ def process_staged_upload(
 
         _, file_base_name = os.path.split(file_path)
 
-        created_activities = activity_ingestion_pipeline_service.store_activities_from_file(
+        stored = activity_ingestion_pipeline_service.store_activities_from_file(
             token_user_id,
             file_path,
             file_extension,
             file_base_name,
             db,
-            source=activity_ingestion_contracts.UploadSource(),
+            source=activity_ingestion_contracts.UploadSource(app=app),
             storage=storage,
             isolation=isolation,
         )
-        return created_activities
+        return stored.activities if stored is not None else None
     except core_exceptions.DomainError:
         # Caught only so the partial artifacts are cleaned up before the error
         # propagates unchanged. The staged blob is deliberately kept:

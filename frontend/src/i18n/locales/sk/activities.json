@@ -2,6 +2,10 @@
   "back": "Späť",
   "athlete": "Športovec",
   "virtual": "Virtuálne",
+  "manualEntry": "Ručný záznam",
+  "uploadedWith": "Nahrané cez {app}",
+  "recordedWith": "Zaznamenané cez {origin}",
+  "originViaApp": "{origin} cez {app}",
   "hidden": "Skryté",
   "privateNotes": "Súkromné poznámky",
   "openInStrava": "Otvoriť v Strava",
@@ -9,7 +13,7 @@
   "list": {
     "title": "Aktivity",
     "subtitle": "Prehliadajte, filtrujte a zoraďte všetky svoje aktivity.",
-    "searchPlaceholder": "Hľadať podľa názvu alebo miesta",
+    "searchPlaceholder": "Názov alebo miesto",
     "clearSearch": "Vymazať hľadanie",
     "resultCount": "{count} aktivita | {count} aktivity | {count} aktivít",
     "filters": {
@@ -51,8 +55,7 @@
     },
     "error": {
       "title": "Aktivity sa nepodarilo načítať",
-      "description": "Pri načítavaní vašich aktivít sa niečo pokazilo. Skúste to znova.",
-      "retry": "Skúsiť znova"
+      "description": "Pri načítavaní vašich aktivít sa niečo pokazilo. Skúste to znova."
     }
   },
   "visibility": {
@@ -65,11 +68,20 @@
     "recenter": "Vycentrovať mapu"
   },
   "heatmap": {
-    "mapLabel": "Teplotná mapa trás vašich aktivít",
-    "explanation": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac vašich aktivít. Svoju teplotnú mapu vidíte iba vy.",
+    "title": "Teplotná mapa",
+    "subtitle": "Pozrite si miesta, cez ktoré aktivity prechádzajú najčastejšie.",
+    "scope": {
+      "label": "Čie aktivity zobraziť",
+      "mine": "Moje aktivity",
+      "visible": "Všetci, ktorých môžem vidieť"
+    },
+    "mapLabel": "Teplotná mapa trás aktivít",
+    "explanation": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac vašich aktivít. Túto teplotnú mapu vidíte iba vy, ale trasy, ktoré zdieľate, sa počítajú aj v mapách ostatných.",
+    "explanationVisible": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac aktivít: vašich aj tých, ktoré vám ostatní dovoľujú vidieť. Nikdy neukazuje, čie sú.",
     "loading": "Načítava sa teplotná mapa…",
-    "fit": "Prispôsobiť mojim aktivitám",
+    "fit": "Prispôsobiť aktivitám",
     "empty": "Týmto filtrom nezodpovedá žiadna vaša aktivita s trasou.",
+    "emptyVisible": "Týmto filtrom nezodpovedá žiadna aktivita s trasou, ktorú môžete vidieť.",
     "filters": {
       "type": "Typ aktivity",
       "allTypes": "Všetky typy",
@@ -79,12 +91,11 @@
     },
     "unavailable": {
       "title": "Mapy nie sú k dispozícii",
-      "description": "Táto inštalácia neobsahuje vykresľovanie máp."
+      "description": "Váš prehliadač nedokázal vykresliť mapu. Mapy vyžadujú WebGL 2."
     },
     "error": {
       "title": "Teplotnú mapu sa nepodarilo načítať",
-      "description": "Skontrolujte pripojenie a skúste to znova.",
-      "retry": "Skúsiť znova"
+      "description": "Skontrolujte pripojenie a skúste to znova."
     }
   },
   "metrics": {
@@ -99,18 +110,25 @@
     "elevationLoss": "Klesanie",
     "avgHr": "Priem. tepová frekvencia",
     "maxHr": "Max. tepová frekvencia",
+    "decoupling": "Aeróbny decoupling",
+    "decouplingHint": "Strata výkonu na jeden úder srdca v druhej polovici. Pod 5 % je zvyčajne dobré.",
     "avgPower": "Priem. výkon",
     "maxPower": "Max. výkon",
     "normalizedPower": "Normalizovaný výkon",
+    "variabilityIndex": "Index variability",
+    "efficiencyFactor": "Faktor efektivity",
     "avgCadence": "Priem. kadencia",
     "maxCadence": "Max. kadencia",
     "calories": "Kalórie",
     "caloriesFromPower": "Odhadnuté z výkonu",
     "caloriesFromHeartRate": "Odhadnuté zo srdcovej frekvencie",
     "caloriesFromActivity": "Odhadnuté z typu a trvania aktivity",
-    "jumps": "Skoky"
+    "jumps": "Skoky",
+    "swolf": "SWOLF",
+    "poolLength": "Bazén {length}"
   },
   "streams": {
+    "title": "Grafy",
     "heartRate": "Tepová frekvencia",
     "power": "Výkon",
     "cadence": "Kadencia",
@@ -122,8 +140,10 @@
     "basisDistance": "Vzdialenosť",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Zóny tepovej frekvencie",
+  "zones": {
+    "heartRate": "Zóny tepovej frekvencie",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zóna"
   },
   "laps": {
@@ -210,6 +230,107 @@
       "warm_up": "Rozcvička"
     }
   },
+  "lengths": {
+    "title": "Dĺžky",
+    "length": "Dĺžka",
+    "strokesPerLength": "Záťahy na dĺžku",
+    "stroke": "Plavecký spôsob",
+    "rest": "Odpočinok",
+    "swolfAxis": "SWOLF (sekundy + záťahy)"
+  },
+  "swimStrokes": {
+    "freestyle": "Voľný spôsob",
+    "backstroke": "Znak",
+    "breaststroke": "Prsia",
+    "butterfly": "Motýlik",
+    "drill": "Cvičenie",
+    "mixed": "Zmiešaný",
+    "im": "Polohové preteky"
+  },
+  "climbs": {
+    "title": "Výstupy",
+    "completed": "Dokončené",
+    "hardest": "Najťažší ({scale})",
+    "grade": "Obtiažnosť",
+    "result": "Výsledok",
+    "falls": "Pády",
+    "results": {
+      "sent": "Prelezené",
+      "completed": "Dokončené",
+      "attempted": "Pokus"
+    },
+    "scales": {
+      "yds": "YDS",
+      "uiaa": "UIAA",
+      "french": "Francúzska",
+      "british_adjectival": "Britská slovná",
+      "british_technical": "Britská technická",
+      "ewbank": "Ewbank",
+      "brazilian": "Brazílska",
+      "saxon": "Saská",
+      "vermin": "Vermin",
+      "font": "Fontainebleau",
+      "dankyu": "Dankyu",
+      "yds_pm": "YDS +/-"
+    }
+  },
+  "bestEfforts": {
+    "title": "Najlepšie výsledky",
+    "record": "Rekord",
+    "result": "Výsledok",
+    "section": "Úsek",
+    "showSection": "Zvýrazniť {section}",
+    "ranks": {
+      "first": "Osobný rekord",
+      "second": "2. najlepší",
+      "third": "3. najlepší"
+    },
+    "more": "+{count} ďalší v top 3 | +{count} ďalšie v top 3 | +{count} ďalších v top 3"
+  },
+  "completedGoals": {
+    "title": "Cieľ splnený",
+    "more": "+{count} ďalší cieľ | +{count} ďalšie ciele | +{count} ďalších cieľov"
+  },
+  "records": {
+    "sportLabel": "Šport",
+    "history": "História",
+    "date": "Dátum",
+    "error": "Rekordy sa nepodarilo načítať",
+    "historyError": "Históriu sa nepodarilo načítať",
+    "historyEmpty": "Nie sú tu žiadne výsledky, ktoré môžete vidieť",
+    "empty": {
+      "ownTitle": "Zatiaľ žiadne rekordy",
+      "ownDescription": "Rekordy sa tu zobrazia, keď vaše aktivity budú mať výsledky, ktoré sa počítajú.",
+      "otherTitle": "Žiadne rekordy na zobrazenie"
+    },
+    "types": {
+      "run_400m": "400 m",
+      "run_1k": "1 km",
+      "run_1mile": "1 míľa",
+      "run_5k": "5 km",
+      "run_10k": "10 km",
+      "run_15k": "15 km",
+      "run_10mile": "10 míľ",
+      "run_half_marathon": "Polmaratón",
+      "run_30k": "30 km",
+      "run_marathon": "Maratón",
+      "run_50k": "50 km",
+      "run_longest": "Najdlhší beh",
+      "bike_10k": "10 km",
+      "bike_20k": "20 km",
+      "bike_40k": "40 km",
+      "bike_100k": "100 km",
+      "bike_longest": "Najdlhšia jazda",
+      "bike_most_elevation": "Najväčšie nastúpané prevýšenie",
+      "bike_power_5s": "Výkon za 5 s",
+      "bike_power_1min": "Výkon za 1 min",
+      "bike_power_5min": "Výkon za 5 min",
+      "bike_power_20min": "Výkon za 20 min",
+      "bike_power_60min": "Výkon za 60 min",
+      "swim_pool_longest": "Najdlhšie plávanie v bazéne",
+      "swim_open_water_longest": "Najdlhšie plávanie v otvorenej vode"
+    }
+  },
   "gear": {
     "title": "Vybavenie",
     "notSet": "Nepriradené vybavenie",
@@ -219,12 +340,10 @@
     "remove": "Odstrániť vybavenie",
     "addTitle": "Pridať vybavenie",
     "changeTitle": "Zmeniť vybavenie",
-    "selectLabel": "Vybavenie",
-    "selectPlaceholder": "Vyberte vybavenie",
     "noGears": "Nenašlo sa žiadne kompatibilné vybavenie. Najprv pridajte vybavenie na stránke vybavenia.",
+    "optionsError": "Vybavenie sa nepodarilo načítať.",
+    "unfitDropped": "Uložením sa odstráni vybavenie, ktoré tento typ aktivity nepoužíva.",
     "save": "Uložiť",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "saveSuccess": "Vybavenie aktualizované",
     "saveError": "Vybavenie sa nepodarilo aktualizovať",
     "removeTitle": "Odstrániť vybavenie",
@@ -238,8 +357,6 @@
     "edit": "Upraviť aktivitu",
     "deleteTitle": "Odstrániť aktivitu",
     "deleteBody": "Odstrániť „{name}“? Túto akciu nie je možné vrátiť späť.",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "deleteSuccess": "Aktivita odstránená",
     "deleteError": "Aktivitu sa nepodarilo odstrániť",
     "deleteMultisportBody": "Odstrániť \"{name}\" a všetky jej úseky? Túto akciu nemožno vrátiť späť.",
@@ -264,8 +381,6 @@
     "delete": "Odstrániť",
     "deleteTitle": "Odstrániť fotku",
     "deleteBody": "Odstrániť túto fotku? Túto akciu nie je možné vrátiť späť.",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "deleteSuccess": "Fotka odstránená",
     "deleteError": "Fotku sa nepodarilo odstrániť",
     "expand": "Zobraziť v plnej veľkosti",
@@ -286,14 +401,12 @@
     "unknownUser": "Neznámy používateľ",
     "likes": {
       "loadError": "Lajky sa nepodarilo načítať",
-      "empty": "Zatiaľ žiadne lajky",
-      "loadMore": "Načítať ďalšie"
+      "empty": "Zatiaľ žiadne lajky"
     },
     "dialog": {
       "description": "Lajky a komentáre k tejto aktivite.",
       "likesTab": "Lajky ({count})",
-      "commentsTab": "Komentáre ({count})",
-      "close": "Zavrieť"
+      "commentsTab": "Komentáre ({count})"
     },
     "comments": {
       "loadError": "Komentáre sa nepodarilo načítať",
@@ -311,8 +424,6 @@
       "deleteTitle": "Odstrániť komentár",
       "deleteBody": "Odstrániť tento komentár? Túto akciu nie je možné vrátiť späť.",
       "deleteConfirm": "Odstrániť",
-      "cancel": "Zrušiť",
-      "close": "Zavrieť",
       "deleted": "Komentár bol odstránený",
       "deleteError": "Komentár sa nepodarilo odstrániť"
     }
@@ -322,8 +433,6 @@
     "loading": "Načítavanie aktivity",
     "loadError": "Aktivitu sa nepodarilo načítať",
     "save": "Uložiť zmeny",
-    "cancel": "Zrušiť",
-    "close": "Zavrieť",
     "name": "Názov",
     "nameRequired": "Zadajte názov aktivity",
     "type": "Typ aktivity",
@@ -331,6 +440,8 @@
     "privateNotes": "Súkromné poznámky",
     "visibility": "Viditeľnosť",
     "isHidden": "Skryť túto aktivitu pred všetkými",
+    "excludedFromThresholds": "Nepoužívať pre prahy",
+    "excludedFromThresholdsHint": "Z tejto aktivity sa nezisťuje žiadny prah, napríklad maximálna tepová frekvencia alebo FTP. Do celkových súčtov a tréningovej záťaže sa počíta naďalej.",
     "privacyTitle": "Skryť pred ostatnými",
     "hideStartTime": "Skryť čas začiatku",
     "hideLocation": "Skryť miesto",
@@ -342,18 +453,86 @@
     "hideSpeed": "Skryť rýchlosť",
     "hidePace": "Skryť tempo",
     "hideLaps": "Skryť okruhy",
-    "hideWorkoutSetsSteps": "Skryť série a kroky tréningu",
+    "hideWorkoutSetsSteps": "Skryť série, kroky a výstupy tréningu",
     "hideGear": "Skryť vybavenie",
+    "hidePhotos": "Skryť fotky",
     "hideCalories": "Skryť kalórie",
     "success": "Aktivita aktualizovaná",
     "error": "Aktivitu sa nepodarilo aktualizovať",
     "staleError": "Táto aktivita bola počas úprav zmenená inde. Vaše zmeny neboli uložené. Otvorte ju znova a zobrazte aktuálnu verziu.",
     "legPrivacyNote": "Súkromie sa nastavuje pri multišportovej aktivite a platí pre každý úsek.",
-    "multisportPrivacyNote": "Súkromie platí pre každý úsek tejto aktivity."
+    "multisportPrivacyNote": "Súkromie platí pre každý úsek tejto aktivity.",
+    "measuredHint": "Táto aktivita bola zadaná ručne, takže môžete zmeniť aj to, čo by namerala nahrávka.",
+    "measuredByRecording": "Nahrávka túto aktivitu medzitým nameral, preto už nie je možné upraviť jej vzdialenosť, čas, prevýšenie a kalórie. Aktivita bola obnovená."
+  },
+  "create": {
+    "title": "Pridať aktivitu ručne",
+    "loading": "Pripravuje sa formulár",
+    "submit": "Pridať aktivitu",
+    "success": "Aktivita pridaná",
+    "error": "Aktivitu sa nepodarilo pridať",
+    "invalid": "Server odmietol jednu z hodnôt. Skontrolujte ich a skúste to znova.",
+    "visibilityDefault": "Moje predvolené nastavenie súkromia",
+    "useDefaultGear": "Použiť predvolené vybavenie tohto športu"
+  },
+  "ratings": {
+    "title": "Ako mi bolo",
+    "rpe": "Vnímaná námaha (RPE)",
+    "feeling": "Pocit",
+    "rpeOutOf": "{level}/10",
+    "rpeOption": "{level} · {label}",
+    "notSet": "Nenastavené",
+    "rpeLevels": {
+      "veryEasy": "Veľmi ľahké",
+      "easy": "Ľahké",
+      "moderate": "Stredné",
+      "somewhatHard": "Dosť ťažké",
+      "hard": "Ťažké",
+      "veryHard": "Veľmi ťažké",
+      "maximal": "Maximálne"
+    },
+    "feelingLevels": {
+      "veryWeak": "Veľmi slabé",
+      "weak": "Slabé",
+      "normal": "Normálne",
+      "strong": "Silné",
+      "veryStrong": "Veľmi silné"
+    }
+  },
+  "measured": {
+    "start": "Štart",
+    "startDate": "Dátum začiatku",
+    "startTime": "Čas začiatku",
+    "timeZoneHint": "Časy sú v pásme {timeZone}",
+    "duration": "Trvanie",
+    "hours": "Hodiny",
+    "minutes": "Minúty",
+    "seconds": "Sekundy",
+    "hoursShort": "h",
+    "minutesShort": "min",
+    "secondsShort": "s",
+    "distance": "Vzdialenosť ({unit})",
+    "elevation": "Nastúpané prevýšenie ({unit})",
+    "calories": "Kalórie ({unit})",
+    "sameEffort": "Tento čas sa prekrýva s aktivitou, ktorú už máte v kompatibilnom športe.",
+    "sameEffortLink": "Zobraziť túto aktivitu",
+    "error": {
+      "startRequired": "Zadajte dátum a čas začiatku aktivity",
+      "startInvalid": "Takýto dátum a čas v tomto časovom pásme neexistuje, pretože sa vtedy mení čas",
+      "durationRequired": "Zadajte, ako dlho aktivita trvala",
+      "durationInvalid": "Zadajte celé čísla hodín, minút a sekúnd",
+      "durationTooLong": "Aktivita môže trvať najviac jeden týždeň",
+      "distanceInvalid": "Zadajte vzdialenosť nula alebo viac",
+      "elevationInvalid": "Zadajte nastúpané prevýšenie nula alebo viac",
+      "caloriesInvalid": "Zadajte celý počet kalórií, nula alebo viac",
+      "cannotClear": "Túto hodnotu možno zmeniť, ale nie odstrániť"
+    }
   },
   "alerts": {
-    "hidden": "Táto aktivita je skrytá. Vidíte ju iba vy.",
-    "privacy": "Niektoré detaily sú skryté pred ostatnými ľuďmi."
+    "hidden": "Táto aktivita je skrytá. Vidíte ju iba vy a nezapočítava sa do vašich cieľov, štatistík, tréningovej záťaže ani osobných rekordov.",
+    "privacy": "Niektoré detaily sú skryté pred ostatnými ľuďmi.",
+    "detailDays": "Podrobnosti sú dostupné za posledný {count} deň | Podrobnosti sú dostupné za posledné {count} dni | Podrobnosti sú dostupné za posledných {count} dní",
+    "detailUnavailable": "Podrobnosti nie sú pre túto aktivitu dostupné"
   },
   "multisport": {
     "switcher": "Prepínanie medzi úsekmi",
@@ -366,8 +545,7 @@
   },
   "error": {
     "title": "Túto aktivitu sa nepodarilo načítať",
-    "description": "Pri načítavaní aktivity sa niečo pokazilo. Skúste to znova.",
-    "retry": "Skúsiť znova"
+    "description": "Pri načítavaní aktivity sa niečo pokazilo. Skúste to znova."
   },
   "notFound": {
     "title": "Aktivita nie je dostupná",
@@ -422,6 +600,61 @@
     "inlineSkating": "Inline korčuľovanie",
     "hiit": "HIIT",
     "jumpRope": "Skakanie cez lanom",
-    "multisport": "Multisport"
+    "multisport": "Multisport",
+    "rockClimbing": "Lezenie na skalách",
+    "indoorClimbing": "Lezenie na umelej stene",
+    "bouldering": "Bouldering",
+    "mountaineering": "Horolezectvo",
+    "kitesurf": "Kitesurfing"
+  },
+  "globalMap": {
+    "title": "Globálna mapa",
+    "subtitle": "Prechádzajte trasy svojich aktivít po týždňoch, mesiacoch alebo rokoch.",
+    "label": "Mapa trás vašich aktivít",
+    "keyboardHint": "Mapu posúvajte šípkami a približujte klávesmi plus a mínus. Stlačením Enter zobrazíte zoznam aktivít v jej strede.",
+    "recenter": "Prispôsobiť mapu trasám",
+    "cluster": "{count} aktivita tu | {count} aktivity tu | {count} aktivít tu",
+    "periodSize": "Zoskupiť podľa",
+    "periodSizes": {
+      "all": "Všetko",
+      "week": "Týždeň",
+      "month": "Mesiac",
+      "year": "Rok"
+    },
+    "period": "Obdobie",
+    "previous": "Predchádzajúce obdobie s aktivitami",
+    "next": "Nasledujúce obdobie s aktivitami",
+    "allTime": "Celé obdobie",
+    "weekRange": "{start} – {end}",
+    "hint": "Kliknutím na trasu zobrazíte zoznam jej aktivít. Bublina počíta aktivity, ktoré sú pri tomto priblížení príliš malé: kliknite na ňu a mapa sa priblíži.",
+    "error": "Vaše trasy sa nepodarilo načítať.",
+    "refreshError": "Vaše trasy sa nepodarilo obnoviť. Mapa ich zobrazuje tak, ako boli naposledy načítané.",
+    "empty": {
+      "title": "Zatiaľ žiadne trasy",
+      "description": "Aktivity zaznamenané s GPS sa zobrazia na tejto mape."
+    },
+    "legend": {
+      "label": "Aktivity podľa športu",
+      "running": "Beh",
+      "cycling": "Jazda",
+      "swimming": "Plávanie",
+      "hiking": "Chôdza a turistika",
+      "multisport": "Multisport",
+      "other": "Ostatné"
+    },
+    "panel": {
+      "label": "Podrobnosti mapy",
+      "show": "Zobraziť",
+      "activities": "Aktivity",
+      "journeys": "Výpravy",
+      "noJourneys": "V tomto období nie je žiadna výprava. Výprava sú dve alebo viac aktivít počas niekoľkých dní, z ktorých každá začína tam, kde skončila predchádzajúca.",
+      "selection": "Vybrané aktivity",
+      "selected": "Vybrané: {count}",
+      "clear": "Zrušiť výber",
+      "journey": "Výprava",
+      "journeyActivities": "Aktivity: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Zobraziť viac"
+    }
   }
 }

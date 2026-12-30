@@ -7,23 +7,40 @@
   },
   "targetInvalid": "0'dan büyük bir değer girin veya hedefi kaldırmak için boş bırakın.",
   "chartError": "Bu zaman aralığı için grafik yüklenemedi.",
+  "detailDays": "Sağlık verileri son {count} gün için kullanılabilir | Sağlık verileri son {count} gün için kullanılabilir",
+  "emptyDetailDays": "Son {count} gün içinde kayıt yok | Son {count} gün içinde kayıt yok",
+  "interval": {
+    "label": "Zaman aralığı",
+    "last_7_days": "Son 7 gün",
+    "last_30_days": "Son 30 gün",
+    "last_90_days": "Son 90 gün",
+    "last_year": "Son bir yıl",
+    "all_time": "Tüm zamanlar"
+  },
   "nav": {
     "label": "Sağlık bölümleri",
-    "soon": "Yakında",
     "dashboard": "Pano",
     "sleep": "Uyku",
     "rhr": "Dinlenme kalp atış hızı",
+    "hrv": "Kalp atış hızı değişkenliği",
     "steps": "Adımlar",
     "weight": "Kilo",
     "fasting": "Oruç",
     "water": "Su tüketimi",
-    "poop": "Bağırsak hareketleri"
+    "poop": "Bağırsak hareketleri",
+    "sources": "Kaynaklar"
   },
   "dashboard": {
     "title": "Pano",
     "subtitle": "Günlük sağlığınız bir bakışta",
+    "groups": {
+      "recovery": "Toparlanma",
+      "body": "Vücut",
+      "daily": "Günlük alışkanlıklar"
+    },
     "sleep": "Uyku",
     "restingHeartRate": "Dinlenme KAH",
+    "overnightHrv": "Gece HRV",
     "avgSkinTemperatureDeviation": "Cilt sıc. sapması",
     "weight": "Kilo",
     "bmi": "VKİ",
@@ -52,28 +69,19 @@
     "hrvLow": "Düşük",
     "hrvPoor": "Zayıf",
     "labelNoData": "Veri yok",
+    "measured": "Ölçüm: {when}",
     "errorTitle": "Sağlık verileriniz yüklenemedi",
-    "errorDescription": "Günlük sağlık istatistikleriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-    "retry": "Tekrar dene"
+    "errorDescription": "Günlük sağlık istatistikleriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
   },
   "weight": {
     "title": "Kilo",
     "subtitle": "Kilonuzu ve vücut kompozisyonunuzu zaman içinde takip edin",
     "logButton": "Kilo kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "toggleDetails": "Vücut kompozisyonu ayrıntılarını aç/kapat",
     "chartTitle": "Kilo eğilimi",
     "chartWeightSeries": "Kilo",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -101,8 +109,6 @@
       "muscleMass": "Kas kütlesi",
       "create": "Kaydet",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Kilo kaydedildi.",
       "updateSuccess": "Kilo kaydı güncellendi.",
       "saveError": "Kilo kaydınız kaydedilemedi. Lütfen tekrar deneyin."
@@ -113,8 +119,6 @@
       "weight": "Hedef kilo",
       "hint": "Hedefinizi kaldırmak için boş bırakın.",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "saveSuccess": "Kilo hedefi güncellendi.",
       "saveError": "Kilo hedefiniz güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -124,15 +128,12 @@
     },
     "error": {
       "title": "Kilo geçmişiniz yüklenemedi",
-      "description": "Kilo kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Kilo kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     },
     "delete": {
       "title": "Kilo kaydını sil",
       "body": "Bu kilo kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Kilo kaydı silindi.",
       "error": "Kilo kaydı silinemedi. Lütfen tekrar deneyin."
     }
@@ -142,18 +143,9 @@
     "subtitle": "Günlük adım sayınızı zaman içinde takip edin",
     "logButton": "Adım kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Adım eğilimi",
     "chartStepsSeries": "Adımlar",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -169,8 +161,6 @@
       "stepsInvalid": "Sıfırdan büyük bir adım sayısı girin.",
       "create": "Kaydet",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Adımlar kaydedildi.",
       "updateSuccess": "Adım kaydı güncellendi.",
       "saveError": "Adım kaydınız kaydedilemedi. Lütfen tekrar deneyin."
@@ -181,8 +171,6 @@
       "steps": "Günlük hedef adım",
       "hint": "Hedefinizi kaldırmak için boş bırakın.",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "saveSuccess": "Adım hedefi güncellendi.",
       "saveError": "Adım hedefiniz güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -192,15 +180,12 @@
     },
     "error": {
       "title": "Adım geçmişiniz yüklenemedi",
-      "description": "Adım kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Adım kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     },
     "delete": {
       "title": "Adım kaydını sil",
       "body": "Bu adım kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Adım kaydı silindi.",
       "error": "Adım kaydı silinemedi. Lütfen tekrar deneyin."
     }
@@ -208,25 +193,29 @@
   "rhr": {
     "title": "Dinlenme kalp atış hızı",
     "subtitle": "Dinlenme kalp atış hızınızı zaman içinde takip edin",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Dinlenme kalp atış hızı eğilimi",
     "chartSeries": "Dinlenme kalp atış hızı",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "empty": {
       "title": "Henüz dinlenme kalp atış hızı verisi yok",
       "description": "Dinlenme kalp atış hızı, uykunuzla birlikte kaydedilir. Eğiliminizi burada görmek için bunu takip eden bir cihazı eşitleyin."
     },
     "error": {
       "title": "Dinlenme kalp atış hızı geçmişiniz yüklenemedi",
-      "description": "Dinlenme kalp atış hızı verileriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Dinlenme kalp atış hızı verileriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
+    }
+  },
+  "hrv": {
+    "title": "Kalp atış hızı değişkenliği",
+    "subtitle": "Gece boyunca ortalama kalp atış hızı değişkenliğinizi (HRV) zaman içinde takip edin",
+    "chartTitle": "HRV eğilimi",
+    "chartSeries": "Gece HRV",
+    "empty": {
+      "title": "Henüz HRV verisi yok",
+      "description": "HRV, uykunuzla birlikte kaydedilir. Eğiliminizi burada görmek için bunu takip eden bir cihazı eşitleyin."
+    },
+    "error": {
+      "title": "HRV geçmişiniz yüklenemedi",
+      "description": "HRV verileriniz yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     }
   },
   "sleep": {
@@ -234,19 +223,10 @@
     "subtitle": "Uyku sürenizi ve kalitenizi zaman içinde takip edin",
     "logButton": "Uyku kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "toggleDetails": "Uyku ayrıntılarını aç/kapat",
     "chartTitle": "Uyku eğilimi",
     "chartSleepSeries": "Uyku",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -271,13 +251,17 @@
       "rem": "REM",
       "awake": "Uyanık",
       "score": "Uyku puanı",
+      "scoredBy": "Puanlayan",
       "quality": "Kalite",
       "duration": "Süre",
       "restingHeartRate": "Dinlenme KAH",
+      "overnightHrv": "Gece HRV",
+      "overnightHrvSdnn": "Gece HRV (SDNN)",
       "avgHeartRate": "Ort. KAH",
       "minHeartRate": "Min. KAH",
       "maxHeartRate": "Maks. KAH",
       "skinTempDeviation": "Cilt sıc. sapması",
+      "skinTemp": "Cilt sıcaklığı",
       "hrv": "HRV durumu",
       "spo2": "Ort. SpO₂",
       "lowestSpo2": "En düşük SpO₂",
@@ -326,7 +310,6 @@
       "rem": "REM uykusu",
       "awake": "Uyanık",
       "metrics": "Metrikler (isteğe bağlı)",
-      "sleepScore": "Uyku puanı (0–100)",
       "restingHeartRate": "Dinlenme kalp atış hızı (bpm)",
       "skinTempDeviation": "Cilt sıc. sapması (°C)",
       "spo2": "Ort. SpO₂ (%)",
@@ -358,8 +341,6 @@
       "stageDuration": "Süre",
       "create": "Kaydet",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Uyku kaydedildi.",
       "updateSuccess": "Uyku kaydı güncellendi.",
       "saveError": "Uyku kaydınız kaydedilemedi. Lütfen tekrar deneyin.",
@@ -375,8 +356,6 @@
       "minutes": "Dakika",
       "hint": "Hedefinizi kaldırmak için boş bırakın.",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "saveSuccess": "Uyku hedefi güncellendi.",
       "saveError": "Uyku hedefiniz güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -386,15 +365,12 @@
     },
     "error": {
       "title": "Uyku geçmişiniz yüklenemedi",
-      "description": "Uyku kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Uyku kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     },
     "delete": {
       "title": "Uyku kaydını sil",
       "body": "Bu uyku kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Uyku kaydı silindi.",
       "error": "Uyku kaydı silinemedi. Lütfen tekrar deneyin."
     }
@@ -404,18 +380,9 @@
     "subtitle": "Günlük su tüketiminizi zaman içinde takip edin",
     "logButton": "Su kaydet",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "chartTitle": "Su tüketimi eğilimi",
     "chartWaterSeries": "Su",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -431,12 +398,9 @@
       "amountInvalid": "Sıfırdan büyük bir miktar girin.",
       "create": "Kaydet",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Su kaydedildi.",
       "updateSuccess": "Su kaydı güncellendi.",
-      "saveError": "Su kaydınız kaydedilemedi. Lütfen tekrar deneyin.",
-      "dayTakenError": "Bu gün için zaten bir su kaydı var. Yeni kayıt eklemek yerine mevcut kaydı düzenleyin."
+      "saveError": "Su kaydınız kaydedilemedi. Lütfen tekrar deneyin."
     },
     "target": {
       "title": "Su hedefi belirle",
@@ -444,8 +408,6 @@
       "amount": "Günlük hedef",
       "hint": "Hedefinizi kaldırmak için boş bırakın.",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "saveSuccess": "Su hedefi güncellendi.",
       "saveError": "Su hedefiniz güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -455,15 +417,12 @@
     },
     "error": {
       "title": "Su geçmişiniz yüklenemedi",
-      "description": "Su kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Su kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     },
     "delete": {
       "title": "Su kaydını sil",
       "body": "Bu su kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Su kaydı silindi.",
       "error": "Su kaydı silinemedi. Lütfen tekrar deneyin."
     }
@@ -476,14 +435,6 @@
     "chartTitle": "Günlük sıklık",
     "chartCountSeries": "Bağırsak hareketleri",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -499,6 +450,15 @@
       "dateTime": "Tarih ve saat",
       "dateTimeRequired": "Lütfen bir tarih ve saat seçin.",
       "bristolType": "Bristol dışkı türü",
+      "bristolTypes": {
+        "type_1": "Bristol 1: Ayrı ayrı sert topaklar",
+        "type_2": "Bristol 2: Sosis şeklinde, topaklı",
+        "type_3": "Bristol 3: Sosis şeklinde, çatlaklı",
+        "type_4": "Bristol 4: Pürüzsüz, yumuşak sosis",
+        "type_5": "Bristol 5: Kenarları belirgin yumuşak parçalar",
+        "type_6": "Bristol 6: Lapa gibi, kenarları düzensiz",
+        "type_7": "Bristol 7: Sıvı, katı parça yok"
+      },
       "color": "Renk",
       "notes": "Notlar",
       "none": "Yok",
@@ -514,8 +474,6 @@
       },
       "create": "Kaydet",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Bağırsak hareketi kaydedildi.",
       "updateSuccess": "Bağırsak hareketi güncellendi.",
       "saveError": "Kaydınız kaydedilemedi. Lütfen tekrar deneyin."
@@ -526,8 +484,6 @@
       "count": "Gün başına hedef",
       "hint": "Hedefinizi kaldırmak için boş bırakın.",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "saveSuccess": "Bağırsak hareketi hedefi güncellendi.",
       "saveError": "Hedefiniz güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -537,15 +493,12 @@
     },
     "error": {
       "title": "Geçmişiniz yüklenemedi",
-      "description": "Kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Kayıtlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     },
     "delete": {
       "title": "Kaydı sil",
       "body": "Bu kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Kayıt silindi.",
       "error": "Kayıt silinemedi. Lütfen tekrar deneyin."
     }
@@ -555,7 +508,6 @@
     "subtitle": "Bir oruç başlatın, ilerlemenizi takip edin ve geçmişinizi inceleyin",
     "startButton": "Oruca başla",
     "targetButton": "Hedef belirle",
-    "sourceGarmin": "Garmin Connect'ten",
     "active": {
       "title": "Oruç devam ediyor",
       "started": "Başladı",
@@ -591,14 +543,6 @@
       "broken": "Bozuldu",
       "cancelled": "İptal edildi"
     },
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Orucu düzenle",
       "delete": "Orucu sil"
@@ -619,8 +563,6 @@
       "notes": "Notlar",
       "create": "Başla",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "createSuccess": "Oruç başladı.",
       "updateSuccess": "Oruç oturumu güncellendi.",
       "saveError": "Oruç oturumunuz kaydedilemedi. Lütfen tekrar deneyin.",
@@ -634,8 +576,6 @@
       "minutes": "Dakika",
       "hint": "Hedefinizi kaldırmak için her ikisini de boş bırakın.",
       "save": "Kaydet",
-      "cancel": "İptal",
-      "close": "Kapat",
       "saveSuccess": "Oruç hedefi güncellendi.",
       "saveError": "Oruç hedefiniz güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -654,8 +594,7 @@
         "body": "Oruç şimdi sona erer ve iptal edildi olarak kaydedilir. Bu işlem geri alınamaz.",
         "confirm": "Orucu iptal et"
       },
-      "cancel": "Oruca devam et",
-      "close": "Kapat"
+      "cancel": "Oruca devam et"
     },
     "empty": {
       "title": "Henüz oruç yok",
@@ -663,17 +602,58 @@
     },
     "error": {
       "title": "Oruç geçmişiniz yüklenemedi",
-      "description": "Oruç oturumlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin.",
-      "retry": "Tekrar dene"
+      "description": "Oruç oturumlarınız yüklenirken bir şeyler ters gitti. Lütfen tekrar deneyin."
     },
     "delete": {
       "title": "Oruç oturumunu sil",
       "body": "Bu oruç oturumu kalıcı olarak silinecek. Bu işlem geri alınamaz.",
       "confirm": "Sil",
-      "cancel": "İptal",
-      "close": "Kapat",
       "success": "Oruç oturumu silindi.",
       "error": "Oruç oturumu silinemedi. Lütfen tekrar deneyin."
+    }
+  },
+  "sources": {
+    "title": "Veri kaynakları",
+    "subtitle": "Sağlık verilerinizin nereden geldiği ve önce hangi kaynağın kullanıldığı",
+    "listTitle": "Kaynaklar",
+    "added": "Eklenme: {date}",
+    "noKey": "Anahtar yok",
+    "count": "{count} kaynak | {count} kaynak",
+    "save": "Kaydet",
+    "saveError": "Değişikliğiniz kaydedilemedi. Lütfen tekrar deneyin.",
+    "dateTaken": "Bu gün için zaten bir kaydınız var. Bunun yerine o kaydı düzenleyin.",
+    "label": {
+      "manual": "Endurain'de girildi",
+      "apiKey": "API anahtarı {prefix}",
+      "unnamed": "Adsız kaynak"
+    },
+    "rename": {
+      "button": "Yeniden adlandır",
+      "title": "Veri kaynağını yeniden adlandır",
+      "description": "Bu kaynağa tanıyacağınız bir ad verin.",
+      "name": "Ad",
+      "hint": "Bunun yerine API anahtarını göstermek için boş bırakın.",
+      "hintApp": "Bunun yerine uygulamanın adını göstermek için boş bırakın.",
+      "success": "Veri kaynağı yeniden adlandırıldı."
+    },
+    "changeKey": {
+      "button": "Anahtarı değiştir",
+      "title": "API anahtarını değiştir",
+      "description": "Seçtiğiniz anahtarla yazılan kayıtlar bundan sonra bu kaynağa ait olur. Başka bir kaynağın kullandığı anahtar bu kaynağa taşınır.",
+      "descriptionOrigin": "Seçtiğiniz anahtarla yazılan {origin} kayıtları artık bu kaynağa ait olur. Başka bir {origin} kaynağının kullandığı anahtar bu kaynağa taşınır.",
+      "key": "API anahtarı",
+      "success": "API anahtarı değiştirildi."
+    },
+    "priority": {
+      "title": "Kaynak sırası",
+      "explanation": "Bir günde birden fazla kaynaktan veri varsa, verisi olan ilk kaynak kullanılır. Sırayı değiştirmek geçmiş günleri de değiştirir.",
+      "moveUp": "Yukarı taşı: {source}",
+      "moveDown": "Aşağı taşı: {source}",
+      "success": "Kaynak sırası kaydedildi."
+    },
+    "error": {
+      "title": "Veri kaynaklarınız yüklenemedi",
+      "description": "Veri kaynaklarınız yüklenirken bir sorun oluştu. Lütfen tekrar deneyin."
     }
   }
 }

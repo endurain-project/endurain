@@ -1,18 +1,22 @@
-import { computed, toValue, type Component } from 'vue'
+import { computed, toValue, type Component, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ChartRenderOptions } from '@/composables/useChartProvider'
 import type { HealthChartSeries } from '@/features/health/types'
 
+import HealthHrvChart from '@/features/health/components/HealthHrvChart.vue'
 import HealthPoopChart from '@/features/health/components/HealthPoopChart.vue'
 import HealthRestingHeartRateChart from '@/features/health/components/HealthRestingHeartRateChart.vue'
 import HealthSleepChart from '@/features/health/components/HealthSleepChart.vue'
 import HealthStepsChart from '@/features/health/components/HealthStepsChart.vue'
 import HealthWaterChart from '@/features/health/components/HealthWaterChart.vue'
 import HealthWeightChart from '@/features/health/components/HealthWeightChart.vue'
-import { useHealthMetricChart } from '@/features/health/composables/useHealthMetricChart'
+import { useMetricChart } from '@/composables/useMetricChart'
 
+vi.mock('@/features/auth/composables/useCurrentUser', () => ({
+  useCurrentUser: () => ({ data: ref(null) }),
+}))
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key, locale: computed(() => 'en') }),
@@ -20,13 +24,13 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 
 vi.mock('@/lib/themeColor', () => ({ themeColor: () => '#000000' }))
 
-vi.mock('@/features/health/composables/useHealthMetricChart', () => ({
-  useHealthMetricChart: vi.fn<typeof useHealthMetricChart>(),
+vi.mock('@/composables/useMetricChart', () => ({
+  useMetricChart: vi.fn<typeof useMetricChart>(),
 }))
 
 /** The render options a chart handed to the provider lifecycle, resolved at call time. */
 function renderedOptions(): ChartRenderOptions {
-  return toValue(vi.mocked(useHealthMetricChart).mock.calls[0]![0]) as ChartRenderOptions
+  return toValue(vi.mocked(useMetricChart).mock.calls[0]![0]) as ChartRenderOptions
 }
 
 function mountChart(component: Component, props: Record<string, unknown>): ChartRenderOptions {
@@ -69,6 +73,14 @@ describe('health charts plot the aggregated series', () => {
 
     expect(options.kind).toBe('line')
     expect(options.series[0]!.data).toEqual([52])
+  })
+
+  it('overnight HRV is a line of milliseconds to one decimal', () => {
+    const options = mountChart(HealthHrvChart, { series: weekly(48.54, 52) })
+
+    expect(options.kind).toBe('line')
+    expect(options.series[0]!.data).toEqual([48.5, 52])
+    expect(options.valueFormat?.(48.5)).toBe('48.5 units.ms')
   })
 
   it('weight converts to the viewer units to one decimal', () => {

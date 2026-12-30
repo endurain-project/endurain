@@ -19,6 +19,7 @@ import core.pagination as core_pagination
 import core.timezone as core_timezone
 import core.types as core_types
 import modules.health.constants as health_constants
+import modules.health.health_fasting.contracts as health_fasting_contracts
 import modules.health.health_fasting.crud as health_fasting_crud
 import modules.health.health_fasting.schema as health_fasting_schema
 import modules.health.health_fasting.streaks as health_fasting_streaks
@@ -162,7 +163,7 @@ def list_health_fasting(
         date_range: Return only records within these inclusive dates instead of the interval.
 
     Returns:
-        The page of records; ``total`` counts every record within the window.
+        The page of records; ``total`` counts every record within the window that is served to the account.
     """
     tz_name = users_integration.resolve_timezone(user_id, db)
     return health_record_service.list_page(
@@ -186,6 +187,8 @@ def get_health_fasting(
 ) -> health_fasting_schema.HealthFastingRead:
     """Return one of a user's fasting records.
 
+    A fast counts on the day it ended, and one in progress is always served.
+
     Args:
         user_id: The record's owner.
         health_fasting_id: The record to fetch.
@@ -196,10 +199,13 @@ def get_health_fasting(
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
     """
     record = health_fasting_crud.get_health_fasting_by_id_and_user_id(health_fasting_id, user_id, db)
     if record is None:
         raise core_exceptions.NotFoundError("Fasting record not found")
+    if record.status != health_fasting_schema.FastingStatus.IN_PROGRESS.value:
+        health_record_service.require_open(user_id, record.id, record.fast_end_time or record.fast_start_time, db)
     return record
 
 
@@ -277,7 +283,7 @@ def create_health_fasting(
 
     created = health_fasting_crud.create_health_fasting(
         user_id,
-        health_fasting_schema.HealthFastingImport(
+        health_fasting_contracts.HealthFastingImport(
             **health_fasting.model_dump(), source=health_fasting_schema.Source.MANUAL
         ),
         db,
@@ -289,7 +295,7 @@ def create_health_fasting(
 
 
 def stage_import_health_fasting(
-    user_id: uuid.UUID, health_fasting: health_fasting_schema.HealthFastingImport, db: Session
+    user_id: uuid.UUID, health_fasting: health_fasting_contracts.HealthFastingImport, db: Session
 ) -> bool:
     """Stage an imported fasting session unless the user already has it.
 
@@ -347,6 +353,7 @@ def edit_health_fasting(
 
     Raises:
         NotFoundError: If the user has no such record.
+        HealthDataLockedError: If the record is older than the days the account sees.
         InvalidInputError: If the changed record ends before it started, is completed or broken without an end, or
             is in progress with an end.
         ConflictError: If the changed record overlaps another session or would leave two running.
@@ -406,6 +413,7 @@ def complete_health_fasting(
 
     Raises:
         NotFoundError: If the user has no such session.
+        HealthDataLockedError: If the session ended before the days the account sees.
         ConflictError: If the session is not in progress.
         InvalidInputError: If the end time is before the start time.
         PreconditionFailedError: If the session changed since the client read it.
@@ -480,7 +488,7 @@ def restore_profile_records(
     """
     return health_record_service.restore_archived_records(
         records,
-        health_fasting_schema.HealthFastingImport,
+        health_fasting_contracts.HealthFastingImport,
         stage_import_health_fasting,
         user_id,
         db,

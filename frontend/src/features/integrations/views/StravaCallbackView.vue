@@ -8,6 +8,7 @@ import { LoaderCircle } from '@lucide/vue'
 import { useToasts } from '@/composables/useToasts'
 import { queryKeys } from '@/services/queryKeys'
 import { HttpError } from '@/services/http'
+import { runningJobId } from '@/services/jobStatus'
 import {
   completeStravaLink,
   STRAVA_SCOPE_INSUFFICIENT_TYPE,
@@ -42,11 +43,14 @@ onMounted(async () => {
   } catch (error) {
     const insufficientScope =
       error instanceof HttpError && error.type === STRAVA_SCOPE_INSUFFICIENT_TYPE
+    const busy = runningJobId(error) !== null
     toasts.error(
       t(
         insufficientScope
           ? 'settings.integrations.strava.scopeError'
-          : 'settings.integrations.strava.connectError',
+          : busy
+            ? 'settings.integrations.strava.linkBusy'
+            : 'settings.integrations.strava.connectError',
       ),
     )
   } finally {

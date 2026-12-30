@@ -54,6 +54,7 @@ class AccountSecurityChangedPayload(VersionedPayload):
         change: What changed.
         idp_id: The identity provider concerned, for an unlink.
         access_type: The access type the user now has, for a role change.
+        identity_links_removed: Whether an administrator's password removed identity-provider links.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -64,6 +65,7 @@ class AccountSecurityChangedPayload(VersionedPayload):
     change: AccountSecurityChange
     idp_id: uuid.UUID | None = None
     access_type: str | None = None
+    identity_links_removed: bool = False
 
 
 class StepUpSessionEndedPayload(VersionedPayload):

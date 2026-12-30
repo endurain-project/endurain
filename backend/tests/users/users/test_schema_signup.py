@@ -35,7 +35,6 @@ def test_signup_password_length_is_left_to_the_password_policy():
         ("gender", "female"),
         ("units", "imperial"),
         ("height", 180),
-        ("max_heart_rate", 190),
         ("first_day_of_week", "sunday"),
         ("currency", "dollar"),
         ("timezone", "Europe/Lisbon"),

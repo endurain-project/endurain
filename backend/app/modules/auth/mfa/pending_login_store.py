@@ -13,6 +13,7 @@ import core.dependencies as core_dependencies
 import core.hashing as core_hashing
 import core.network as core_network
 import modules.auth.constants as auth_constants
+import modules.auth.contracts as auth_contracts
 import modules.auth.lockout.contracts as lockout_contracts
 import modules.auth.lockout.integration_service as lockout_integration
 import modules.auth.mfa.totp_replay_store as mfa_totp_replay_store
@@ -45,6 +46,7 @@ class PendingLogin(BaseModel):
             only while it is still current. An entry written without one is refused.
         sso_session_id: The session of an identity-provider sign-in, which the MFA step exchanges for tokens; None
             for a password sign-in, whose MFA step creates the session.
+        client_app: The app the sign-in named; empty when it named none.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -56,6 +58,7 @@ class PendingLogin(BaseModel):
     client_network: StrictStr
     security_generation: StrictInt | None = None
     sso_session_id: uuid.UUID | None = None
+    client_app: auth_contracts.ClientApp = auth_contracts.ClientApp()
 
 
 @dataclass(frozen=True)

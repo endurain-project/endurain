@@ -18,6 +18,7 @@
     "cycling": "Kolarstwo",
     "swimming": "Pływanie",
     "walking": "Chodzenie i wędrówki",
+    "climbing": "Wspinaczka i alpinizm",
     "racquet": "Sporty rakietowe",
     "rowing": "Wioślarstwo i kajakarstwo",
     "winterSports": "Sporty zimowe",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "Wyszukiwanie nie powiodło się",
-    "description": "Nie udało się wykonać wyszukiwania. Sprawdź połączenie i spróbuj ponownie.",
-    "retry": "Spróbuj ponownie"
+    "description": "Nie udało się wykonać wyszukiwania. Sprawdź połączenie i spróbuj ponownie."
   }
 }

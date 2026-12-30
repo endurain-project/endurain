@@ -1,11 +1,15 @@
 """In-memory images carrying metadata, for tests of the metadata strip."""
 
 import io
+import struct
 
 from PIL import Image, PngImagePlugin
 
 _ORIENTATION = 0x0112
 _GPS_IFD = 0x8825
+_EXIF_IFD = 0x8769
+_TAKEN = 0x9003
+_TAKEN_OFFSET = 0x9011
 
 
 def exif_with_gps(orientation: int = 1) -> Image.Exif:
@@ -28,6 +32,39 @@ def exif_with_gps(orientation: int = 1) -> Image.Exif:
     return exif
 
 
+def jpeg_taken(
+    *,
+    latitude: tuple[object, object] | None = None,
+    longitude: tuple[object, object] | None = None,
+    taken: str | None = None,
+    offset: str | None = None,
+) -> bytes:
+    """Return a JPEG whose EXIF says where and when it was taken, each tag only when given.
+
+    Args:
+        latitude: The hemisphere and the degrees, minutes and seconds, such as ``("N", (38.0, 42.0, 0.0))``.
+        longitude: The same for the longitude.
+        taken: The camera's local time, as EXIF writes it: ``2025:03:10 08:30:00``.
+        offset: The offset of that time from UTC, such as ``+01:00``.
+
+    Returns:
+        The JPEG bytes.
+    """
+    exif = Image.Exif()
+    gps = exif.get_ifd(_GPS_IFD)
+    for tag, position in ((1, latitude), (3, longitude)):
+        if position is not None:
+            gps[tag], gps[tag + 1] = position
+    details = exif.get_ifd(_EXIF_IFD)
+    if taken is not None:
+        details[_TAKEN] = taken
+    if offset is not None:
+        details[_TAKEN_OFFSET] = offset
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), (30, 200, 30)).save(buffer, "JPEG", exif=exif)
+    return buffer.getvalue()
+
+
 def jpeg_with_exif(size: tuple[int, int] = (40, 20), *, orientation: int = 1) -> bytes:
     """Return a JPEG carrying GPS EXIF and the given orientation tag.
 
@@ -41,6 +78,23 @@ def jpeg_with_exif(size: tuple[int, int] = (40, 20), *, orientation: int = 1) ->
     exif = exif_with_gps(orientation)
     buffer = io.BytesIO()
     Image.new("RGB", size, (200, 30, 30)).save(buffer, "JPEG", exif=exif)
+    return buffer.getvalue()
+
+
+def multi_picture_jpeg(size: tuple[int, int] = (40, 20)) -> bytes:
+    """Return a JPEG that holds a second, smaller picture after a red one, as phones write a depth or gain map.
+
+    Args:
+        size: Width and height of the first picture.
+
+    Returns:
+        The JPEG bytes, which Pillow opens as ``MPO``.
+    """
+    buffer = io.BytesIO()
+    second = Image.new("RGB", (size[0] // 2, size[1] // 2), (30, 30, 200))
+    Image.new("RGB", size, (200, 30, 30)).save(
+        buffer, "MPO", save_all=True, append_images=[second], exif=exif_with_gps(1)
+    )
     return buffer.getvalue()
 
 
@@ -117,3 +171,39 @@ def heic_like() -> bytes:
         A minimal HEIC-signature payload.
     """
     return b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic" + b"\x00" * 64
+
+
+def cmyk_profile(lab: tuple[int, int, int]) -> bytes:
+    """Return a minimal CMYK ICC profile that maps every ink mix to one colour.
+
+    Args:
+        lab: The colour, as the 8-bit Lab encoding of the profile's lookup table (L 0-255, a and b offset by 128).
+
+    Returns:
+        The profile bytes.
+    """
+    identity = bytes(range(256))
+    matrix = b"".join(struct.pack(">i", 65536 if index in (0, 4, 8) else 0) for index in range(9))
+    table = b"mft1" + bytes(4) + bytes((4, 3, 2, 0)) + matrix + identity * 4 + bytes(lab) * 2**4 + identity * 3
+    offset = 128 + 4 + 12
+    header = struct.pack(
+        ">I4sI4s4s4s12s4s4sIIIQIiii",
+        offset + len(table),
+        b"lcms",
+        0x02400000,
+        b"prtr",
+        b"CMYK",
+        b"Lab ",
+        struct.pack(">6H", 2026, 1, 1, 0, 0, 0),
+        b"acsp",
+        bytes(4),
+        0,
+        0,
+        0,
+        0,
+        0,
+        0xF6D6,
+        0x10000,
+        0xD32D,
+    ).ljust(128, b"\0")
+    return header + struct.pack(">I4sII", 1, b"A2B0", offset, len(table)) + table

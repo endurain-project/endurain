@@ -41,10 +41,10 @@ function rateLimitWaitMs(error: unknown): number | null {
 }
 
 /**
- * The caller's route heatmap for the map's current viewport.
+ * The route heatmap for the map's current viewport.
  *
  * @param viewport - Reactive visible viewport, null until the map reports one.
- * @param filters - Reactive type and date filters.
+ * @param filters - Reactive scope, type and date filters.
  * @returns The TanStack query result, and `heatmap`, the last answer received.
  */
 export function useHeatmapQuery(

@@ -5,7 +5,7 @@ its components cost. The write stages and the caller commits.
 """
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -47,6 +47,42 @@ def restore_profile_gear_components(
         How many components were staged.
     """
     return gear_components_service.restore_profile_gear_components(records, user_id, ids, db)
+
+
+def stage_imported_components(
+    components: Sequence[gear_components_schema.GearComponentCreate], user_id: uuid.UUID, db: Session
+) -> list[uuid.UUID]:
+    """Stage components imported from a file, leaving out the ones a gear already has; the caller commits.
+
+    A component is the same as one the gear already has when its type, brand and model match, whatever the case.
+
+    Args:
+        components: The components to create, each on one of the user's gears.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        The ids of the components staged, in the order given.
+
+    Raises:
+        NotFoundError: If a gear is not the user's.
+        InvalidInputError: If a component type does not fit its gear's type.
+    """
+    return gear_components_service.stage_imported_components(components, user_id, db)
+
+
+def delete_gear_components(component_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> int:
+    """Stage the deletion of some of a user's components, recording each as deleted; the caller commits.
+
+    Args:
+        component_ids: The components to delete; one that is another user's or gone is left out.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        How many components were deleted.
+    """
+    return gear_components_crud.delete_gear_components(component_ids, user_id, db)
 
 
 def get_gear_components_total_cost(

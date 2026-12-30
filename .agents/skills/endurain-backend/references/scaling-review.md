@@ -13,6 +13,8 @@ Storage, events, jobs, schedules and nets are covered in `platform-jasil.md`; th
 | A critical flow whose only delivery path is a WebSocket message | Lost when the socket or replica changes | A pollable status endpoint; WebSocket is an optimization |
 | Tokens or API keys in URLs or query parameters | Leak into logs and history | Headers or the one-time ticket in `modules/websocket/ticket_store.py` |
 | A provider call that fails on a rate limit as an ordinary error | Retries burn attempts into the same limit on every replica | `TooManyRequestsError(retry_at=...)`; the ingestion job defers |
+| A token-refresh claim released with a plain `delete` | A slow holder deletes a claim that expired and was taken by another replica | The core refresh claim (`core.refresh_claim`: an owner token, released with `delete_if_equals`) |
+| A deferral whose `retry_at` outlives the state TTL | The wait silently vanishes and the sync is never redispatched | `SyncStateStore.defer`, which sizes the TTL from `retry_at` |
 | A database session held open across a provider or network call | Pins a pool connection for the length of the round trip | Short sessions before and after the call |
 | `len(query.all())` for a count | Loads every row | `select(func.count())` |
 | Unbounded work per request or per user (no size, page or job cap) | One caller can starve every replica | Limits in `security.md` (Abuse and resource limits) |

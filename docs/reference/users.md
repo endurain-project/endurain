@@ -38,6 +38,18 @@ The profile router also serves the privacy settings routes (`/profile/privacy`).
     options:
       docstring_style: google
 
+## Users streaks
+
+::: backend.app.modules.users.users_streaks.router
+    handler: python
+    options:
+      docstring_style: google
+
+::: backend.app.modules.users.users_streaks.schema
+    handler: python
+    options:
+      docstring_style: google
+
 ## Users default gear
 
 ::: backend.app.modules.users.users_default_gear.router
@@ -46,13 +58,6 @@ The profile router also serves the privacy settings routes (`/profile/privacy`).
       docstring_style: google
 
 ::: backend.app.modules.users.users_default_gear.schema
-    handler: python
-    options:
-      docstring_style: google
-
-## Users integrations
-
-::: backend.app.modules.users.users_integrations.schema
     handler: python
     options:
       docstring_style: google

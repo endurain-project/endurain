@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { shallowMount } from '@vue/test-utils'
 
-import type { FastingEntry } from '@/features/health/types'
+import type { FastingEntry, FastingStats } from '@/features/health/types'
 
 import i18n from '@/i18n'
 import HealthFastingView from '@/features/health/views/HealthFastingView.vue'
 import HealthFastingActiveCard from '@/features/health/components/HealthFastingActiveCard.vue'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { ErrorState } from '@/components/ui/error-state'
 
 const active = { id: '00000000-0000-4000-8000-000000000005', version: 2 } as FastingEntry
 const mutate = vi.fn<(...args: unknown[]) => void>()
@@ -22,13 +23,18 @@ function query<T>(data: T) {
   }
 }
 
+const statsQuery = query<FastingStats | null>(null)
+
 vi.mock('@/features/health/composables/useHealth', () => ({
   useActiveFastingQuery: () => query(active),
-  useFastingStatsQuery: () => query(null),
+  useFastingStatsQuery: () => statsQuery,
   useFastingEntriesQuery: () => query({ records: [], total: 0 }),
   useHealthTargetsQuery: () => query(null),
   useCompleteFastingEntryMutation: () => ({ mutate, isPending: ref(false) }),
   useDeleteFastingEntryMutation: () => ({ mutate: vi.fn<() => void>(), isPending: ref(false) }),
+}))
+vi.mock('@/features/health/composables/useHealthDetailWindow', () => ({
+  useHealthDetailWindow: () => ({ detailDays: ref(null) }),
 }))
 vi.mock('@/features/config/composables/useRecordsPerPage', () => ({
   useRecordsPerPage: () => ({ recordsPerPage: ref(10) }),
@@ -75,5 +81,20 @@ describe('HealthFastingView ending a fast early', () => {
 
     expect(mutate).toHaveBeenCalledTimes(1)
     expect(endDialog(wrapper).props('open')).toBe(false)
+  })
+})
+
+describe('HealthFastingView statistics', () => {
+  it('shows a failed read inside a card, with a retry', async () => {
+    statsQuery.isError.value = true
+    const wrapper = shallowMount(HealthFastingView, {
+      global: { plugins: [i18n], stubs: { Card: false, Primitive: false } },
+    })
+
+    const error = wrapper.getComponent(ErrorState)
+    expect(error.element.closest('[data-slot="card"]')).not.toBeNull()
+    error.vm.$emit('retry')
+    expect(statsQuery.refetch).toHaveBeenCalledTimes(1)
+    statsQuery.isError.value = false
   })
 })

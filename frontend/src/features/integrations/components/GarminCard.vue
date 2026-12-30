@@ -4,14 +4,15 @@ import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
 
 import type { DateRange } from '@/features/integrations/types'
+import type { ProfileDetails } from '@/features/auth/types'
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
 import GarminLoginDialog from '@/features/integrations/components/GarminLoginDialog.vue'
+import OpenRangeSyncs from '@/features/integrations/components/OpenRangeSyncs.vue'
 import RetrieveRangeDialog from '@/features/integrations/components/RetrieveRangeDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import {
   DropdownMenu,
@@ -20,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { SectionCard } from '@/components/ui/section-card'
 import { useAdminStepUp } from '@/features/security/composables/useAdminStepUp'
 import {
   isStepUpFailed,
@@ -27,10 +29,6 @@ import {
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
-import {
-  MAX_ACTIVITIES_RANGE_DAYS,
-  MAX_GARMIN_HEALTH_RANGE_DAYS,
-} from '@/features/integrations/constants'
 import { useToasts } from '@/composables/useToasts'
 import {
   useRetrieveGarminActivitiesMutation,
@@ -43,6 +41,8 @@ import {
 const props = defineProps<{
   /** Whether a Garmin Connect account is currently connected. */
   linked: boolean
+  /** How the account is linked, or `null` while it is not. */
+  linkMethod: ProfileDetails['garminLinkMethod']
   /** The identity-provider sign-in the browser just returned from, if any. */
   resume: IdpStepUpResume | null
 }>()
@@ -60,13 +60,17 @@ const isConnectOpen = ref(false)
 const isActivitiesOpen = ref(false)
 const isHealthOpen = ref(false)
 const isUnlinkOpen = ref(false)
+const connectReauth = ref<IdpReauth | null>(null)
 const unlinkReauth = ref<IdpReauth | null>(null)
 const handleIdpChallenge = useIdpReauthChallenge()
 const { requirePassword, requireMfa } = useAdminStepUp()
 
-/** Reopens the unlink dialog once the identity-provider sign-in returns. */
+/** Reopens the dialog the identity-provider sign-in was for, with its proof. */
 onMounted(() => {
-  if (props.resume?.action === 'garmin_unlink') {
+  if (props.resume?.action === 'garmin_link') {
+    connectReauth.value = props.resume.reauth
+    isConnectOpen.value = true
+  } else if (props.resume?.action === 'garmin_unlink') {
     unlinkReauth.value = props.resume.reauth
     isUnlinkOpen.value = true
   }
@@ -74,24 +78,26 @@ onMounted(() => {
 
 function onRetrieveActivities(range: DateRange): void {
   activitiesMutation.mutate(range, {
-    onSuccess: (job) => {
+    onSuccess: () => {
       isActivitiesOpen.value = false
       toasts.info(t('settings.integrations.garmin.retrievingActivities'))
-      void retrieval.follow(job.id)
     },
-    onError: () => toasts.error(t('settings.integrations.garmin.retrieveActivitiesError')),
+    onError: (error) => {
+      if (!retrieval.reportAlreadyRunning(error)) {
+        toasts.error(t('settings.integrations.garmin.retrieveActivitiesError'))
+      }
+    },
   })
 }
 
 function onRetrieveHealth(range: DateRange): void {
   healthMutation.mutate(range, {
-    onSuccess: (job) => {
+    onSuccess: () => {
       isHealthOpen.value = false
       toasts.info(t('settings.integrations.garmin.retrievingHealth'))
-      void retrieval.follow(job.id)
     },
     onError: (error) => {
-      if (!retrieval.resumeOnConflict(error)) {
+      if (!retrieval.reportAlreadyRunning(error)) {
         toasts.error(t('settings.integrations.garmin.retrieveHealthError'))
       }
     },
@@ -135,62 +141,87 @@ function confirmUnlink(stepUp: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex min-w-0 items-center gap-3">
+  <SectionCard
+    :title="t('settings.integrations.garmin.title')"
+    :description="t('settings.integrations.garmin.subtitle')"
+  >
+    <template #media>
       <img
         :src="INTEGRATION_LOGOS.garminApp"
         :alt="t('settings.integrations.garmin.title')"
         class="size-10 shrink-0 rounded object-contain"
       />
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h2 class="text-card-heading">{{ t('settings.integrations.garmin.title') }}</h2>
-          <Badge v-if="props.linked" variant="secondary">
-            {{ t('settings.integrations.connected') }}
-          </Badge>
-        </div>
-        <p class="text-hint">{{ t('settings.integrations.garmin.subtitle') }}</p>
-      </div>
+    </template>
+    <template #badge>
+      <Badge v-if="props.linked" variant="secondary">
+        {{ t('settings.integrations.connected') }}
+      </Badge>
+    </template>
+    <template #actions>
+      <Button v-if="!props.linked" size="sm" @click="isConnectOpen = true">
+        {{ t('settings.integrations.connect') }}
+      </Button>
+
+      <DropdownMenu v-else>
+        <DropdownMenuTrigger as-child>
+          <Button variant="outline" size="sm">
+            {{ t('settings.integrations.options') }}
+            <ChevronDown class="size-4" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-56">
+          <DropdownMenuItem @select="isActivitiesOpen = true">
+            {{ t('settings.integrations.retrieveActivities') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="props.linkMethod !== 'personal_api_key'" @select="retrieveGear">
+            {{ t('settings.integrations.retrieveGear') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem @select="isHealthOpen = true">
+            {{ t('settings.integrations.garmin.retrieveHealth') }}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            class="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
+            @select="isUnlinkOpen = true"
+          >
+            {{ t('settings.integrations.unlink') }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </template>
+
+    <div v-if="props.linked && props.linkMethod" class="flex flex-col gap-1">
+      <p class="text-hint" data-testid="garmin-link-method">
+        {{
+          props.linkMethod === 'personal_api_key'
+            ? t('settings.integrations.garmin.linkedWithApiKey')
+            : t('settings.integrations.garmin.linkedWithPassword')
+        }}
+      </p>
+      <p v-if="props.linkMethod === 'personal_api_key'" class="text-hint">
+        {{ t('settings.integrations.garmin.unavailableWithKey') }}
+      </p>
     </div>
 
-    <Button v-if="!props.linked" size="sm" @click="isConnectOpen = true">
-      {{ t('settings.integrations.connect') }}
-    </Button>
+    <OpenRangeSyncs
+      provider="garmin"
+      provider-name="Garmin Connect"
+      :linked="props.linked"
+      health
+    />
 
-    <DropdownMenu v-else>
-      <DropdownMenuTrigger as-child>
-        <Button variant="outline" size="sm">
-          {{ t('settings.integrations.options') }}
-          <ChevronDown class="size-4" aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" class="w-56">
-        <DropdownMenuItem @select="isActivitiesOpen = true">
-          {{ t('settings.integrations.retrieveActivities') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem @select="retrieveGear">
-          {{ t('settings.integrations.retrieveGear') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem @select="isHealthOpen = true">
-          {{ t('settings.integrations.garmin.retrieveHealth') }}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          class="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
-          @select="isUnlinkOpen = true"
-        >
-          {{ t('settings.integrations.unlink') }}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-
-    <GarminLoginDialog v-model:open="isConnectOpen" />
+    <GarminLoginDialog
+      v-model:open="isConnectOpen"
+      v-model:reauth="connectReauth"
+      :require-password="requirePassword"
+      :require-mfa="requireMfa"
+      :restored-context="props.resume?.action === 'garmin_link' ? props.resume.pending : undefined"
+    />
 
     <RetrieveRangeDialog
       v-model:open="isActivitiesOpen"
       :title="t('settings.integrations.garmin.retrieveActivitiesTitle')"
       :pending="activitiesMutation.isPending.value"
-      :max-days="MAX_ACTIVITIES_RANGE_DAYS"
       @submit="onRetrieveActivities"
     />
 
@@ -198,7 +229,6 @@ function confirmUnlink(stepUp: StepUpInput): void {
       v-model:open="isHealthOpen"
       :title="t('settings.integrations.garmin.retrieveHealthTitle')"
       :pending="healthMutation.isPending.value"
-      :max-days="MAX_GARMIN_HEALTH_RANGE_DAYS"
       @submit="onRetrieveHealth"
     />
 
@@ -215,5 +245,5 @@ function confirmUnlink(stepUp: StepUpInput): void {
       :pending="unlinkMutation.isPending.value"
       @confirm="confirmUnlink"
     />
-  </Card>
+  </SectionCard>
 </template>

@@ -8,10 +8,16 @@ import {
   type LucideIcon,
 } from '@lucide/vue'
 
-import type { Schemas } from '@/types'
+import type { ActivityType } from '@/features/activities/types'
 import type { GoalActivityType, GoalInterval, GoalMetric } from '@/features/goals/types'
+import type { UnitKey } from '@/i18n'
+import type { Schemas } from '@/types'
 
-import { kmToMiles, milesToKm } from '@/utils/units'
+import {
+  displayToDistanceMeters,
+  distanceToDisplay,
+  distanceUnitLabel,
+} from '@/features/activities/utils/format'
 
 /** Metres in one foot (exact), used for elevation conversions. */
 const METERS_PER_FOOT = 0.3048
@@ -27,28 +33,58 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-/**
- * Converts a stored distance in metres to the user's display unit.
- *
- * @param meters - Distance in metres.
- * @param units - The user's measurement system.
- * @returns The distance in km (metric) or miles (imperial), to two decimals.
- */
-export function metersToDistanceValue(meters: number, units: Schemas['Units']): number {
-  const km = meters / 1000
-  return round2(units === 'imperial' ? kmToMiles(km) : km)
+/** A representative activity type for each goal activity type, deciding its icon and units. */
+export const GOAL_ACTIVITY_TYPE: Record<GoalActivityType, ActivityType> = {
+  run: 'run',
+  bike: 'ride',
+  swim: 'lap_swimming',
+  walk: 'walk',
+  strength: 'strength_training',
+  cardio: 'cardio_training',
 }
 
 /**
- * Converts a display distance back to the backend's base unit (metres).
+ * Resolves the unit a goal's distance is shown and entered in.
  *
- * @param value - Distance in the user's display unit (km or miles).
+ * @param activityType - The activity the goal applies to.
+ * @param units - The user's measurement system.
+ * @returns The unit key: metres or yards for swimming, km or miles otherwise.
+ */
+export function goalDistanceUnit(activityType: GoalActivityType, units: Schemas['Units']): UnitKey {
+  return distanceUnitLabel(GOAL_ACTIVITY_TYPE[activityType], units)
+}
+
+/**
+ * Converts a stored distance in metres to the unit {@link goalDistanceUnit} names.
+ *
+ * @param meters - Distance in metres.
+ * @param activityType - The activity the goal applies to.
+ * @param units - The user's measurement system.
+ * @returns The distance, rounded whole for swimming and to two decimals otherwise.
+ */
+export function metersToDistanceValue(
+  meters: number,
+  activityType: GoalActivityType,
+  units: Schemas['Units'],
+): number {
+  const value = distanceToDisplay(meters, GOAL_ACTIVITY_TYPE[activityType], units)
+  return activityType === 'swim' ? Math.round(value) : round2(value)
+}
+
+/**
+ * Converts a distance in the unit {@link goalDistanceUnit} names back to the backend's base unit (metres).
+ *
+ * @param value - Distance in the goal's display unit.
+ * @param activityType - The activity the goal applies to.
  * @param units - The user's measurement system.
  * @returns The distance in whole metres.
  */
-export function distanceValueToMeters(value: number, units: Schemas['Units']): number {
-  const km = units === 'imperial' ? milesToKm(value) : value
-  return Math.round(km * 1000)
+export function distanceValueToMeters(
+  value: number,
+  activityType: GoalActivityType,
+  units: Schemas['Units'],
+): number {
+  return Math.round(displayToDistanceMeters(value, GOAL_ACTIVITY_TYPE[activityType], units))
 }
 
 /**

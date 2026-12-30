@@ -1,0 +1,18 @@
+{
+  "title": "Kalender",
+  "subtitle": "Je activiteiten, training en gezondheid, dag voor dag",
+  "today": "Vandaag",
+  "week": "Week",
+  "shown": "Getoond op elke dag ({count} van {max})",
+  "metric": "Getoond op elke dag",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} meer",
+  "noActivities": "Geen activiteiten op deze dag",
+  "locked": "Niet beschikbaar voor deze dag",
+  "average": "{metric} (gem.)",
+  "metricsError": "Kon niet laden: {metrics}",
+  "error": {
+    "title": "Kon de kalender niet laden",
+    "description": "Er ging iets mis bij het laden van je activiteiten. Je kunt het opnieuw proberen."
+  }
+}

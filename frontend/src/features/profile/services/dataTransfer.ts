@@ -44,16 +44,21 @@ export function downloadProfileExport(signal?: AbortSignal): Promise<Blob> {
  * returns at once. Follow the returned job with `useProfileImportQuery`.
  *
  * @param file - The ZIP archive to import.
+ * @param onProgress - Told the whole percentage of the archive sent so far.
  * @returns The queued import's state.
  * @throws {HttpError} When the archive is refused (e.g. invalid file, or `409`
  *   while another import is still running).
  */
-export async function importProfileData(file: File): Promise<ProfileImportStatus> {
+export async function importProfileData(
+  file: File,
+  onProgress: (percent: number) => void,
+): Promise<ProfileImportStatus> {
   const formData = new FormData()
   formData.append('file', file, file.name)
   return apiFetch<ProfileImportStatus>('/profile/import', {
     method: 'POST',
     body: formData,
     timeoutMs: 0,
+    onUploadProgress: onProgress,
   })
 }

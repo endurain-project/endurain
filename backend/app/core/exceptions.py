@@ -30,7 +30,7 @@ import http
 import math
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 import jasil.orm as jasil_orm
@@ -223,6 +223,25 @@ class InvalidMfaCodeError(InvalidInputError):
     default_detail = "Invalid MFA code"
 
 
+class RefusedRecordError(InvalidInputError):
+    """One record of a batch cannot be stored, so the whole batch is refused.
+
+    Renders as the same ``400`` and ``invalid-input`` problem as :class:`InvalidInputError`, plus a ``record`` member
+    with the ``kind`` and ``date`` of the record, so a client can leave it out and send the rest.
+    """
+
+    def __init__(self, detail: str | None = None, *, kind: str, day: date) -> None:
+        """Initialise the error with the record that is refused.
+
+        Args:
+            detail: Message returned to the client.
+            kind: The batch member the record is in, such as ``sleep``.
+            day: The record's date.
+        """
+        super().__init__(detail)
+        self.extensions = {"record": {"kind": kind, "date": day.isoformat()}}
+
+
 class ProviderScopeInsufficientError(InvalidInputError):
     """The user granted an external provider fewer permissions than the integration needs.
 
@@ -232,6 +251,56 @@ class ProviderScopeInsufficientError(InvalidInputError):
 
     code = "provider-scope-insufficient"
     default_detail = "The provider authorization is missing a required permission"
+
+
+class NoActivityInFileError(InvalidInputError):
+    """An activity file can be read but holds no recorded activity, such as a planned route.
+
+    Renders as :class:`InvalidInputError`. A bulk import tells its user of it apart from a damaged file.
+    """
+
+    default_detail = "The file holds no activity"
+
+
+class NoImportableFilesError(InvalidInputError):
+    """A bulk-import archive or folder holds no file the import reads.
+
+    Clients branch on the ``no-importable-files`` problem type to tell the user to check what they sent.
+    """
+
+    code = "no-importable-files"
+    default_detail = "The archive contains no importable files"
+
+
+class MissingManifestError(InvalidInputError):
+    """A provider export lacks the file that lists its activities.
+
+    Clients branch on the ``missing-manifest`` problem type. A job that meets it fails with the
+    ``missing_manifest`` error code.
+    """
+
+    code = "missing-manifest"
+    default_detail = "The export has no manifest"
+
+
+class UnknownExportLayoutError(InvalidInputError):
+    """The file of a provider export that lists its activities does not have the columns the import knows.
+
+    A job that meets it fails with the ``unknown_export_layout`` error code.
+    """
+
+    code = "unknown-export-layout"
+    default_detail = "The layout of the export is not known"
+
+
+class ExportInFolderError(InvalidInputError):
+    """A provider export was zipped inside a folder, so its files are not at the archive's top level.
+
+    Clients branch on the ``export-in-folder`` problem type to tell the user to zip the export's contents.
+    """
+
+    code = "export-in-folder"
+    default_detail = "The export is inside a folder"
 
 
 class MfaEnrolmentRequiredError(PermissionDeniedError):
@@ -254,6 +323,50 @@ class EmailVerificationDisabledError(PermissionDeniedError):
 
     code = "email-verification-disabled"
     default_detail = "Email verification is not enabled on this server"
+
+
+class BulkImportNotAllowedError(PermissionDeniedError):
+    """The account may not import history in bulk.
+
+    Renders as ``403``. Clients branch on the ``bulk-import-not-allowed`` problem type; an upload of one activity file
+    is still accepted.
+    """
+
+    code = "bulk-import-not-allowed"
+    default_detail = "This account may not import in bulk"
+
+
+class ActivityDetailLockedError(PermissionDeniedError):
+    """The activity is older than the days the account sees in detail.
+
+    Renders as ``403``. Clients branch on the ``activity-detail-locked`` problem type; the activity itself, with its
+    totals and laps, is still served.
+    """
+
+    code = "activity-detail-locked"
+    default_detail = "The detail of this activity is not available"
+
+
+class HealthDataLockedError(PermissionDeniedError):
+    """The health record is older than the days the account sees.
+
+    Renders as ``403``. Clients branch on the ``health-data-locked`` problem type; the record is kept and can still be
+    deleted.
+    """
+
+    code = "health-data-locked"
+    default_detail = "This health record is not available"
+
+
+class AppIdentityRequiredError(PermissionDeniedError):
+    """The request needs an API key or a session that names its app, and has neither.
+
+    Renders as ``403``. Clients branch on the ``app-identity-required`` problem type: an app that signed in without
+    naming itself asks the user to sign in again.
+    """
+
+    code = "app-identity-required"
+    default_detail = "Sign in with an app that names itself, or use an API key"
 
 
 class PasswordRequiredError(InvalidInputError):
@@ -367,6 +480,27 @@ class ApiKeyLimitError(ConflictError):
     default_detail = "The account already has the maximum number of active API keys"
 
 
+class HealthDataSourceLimitError(ConflictError):
+    """The user already has the most app and API key data sources one account may have.
+
+    Renders as ``409``. Clients branch on the ``health-data-source-limit`` problem type; nothing of the request is
+    stored, and an app that already has a source can still write with it.
+    """
+
+    code = "health-data-source-limit"
+    default_detail = "The account already has the maximum number of app and API key data sources"
+
+
+class QuotaExceededError(ConflictError):
+    """The account's activity media has reached the most bytes the account may store.
+
+    Renders as ``409``. Clients branch on the ``quota-exceeded`` problem type to tell the user to delete media first.
+    """
+
+    code = "quota-exceeded"
+    default_detail = "The account has no storage left for activity media"
+
+
 class ComponentsOutsideGearTypeError(ConflictError):
     """A gear's type cannot change while it has components the new type does not allow.
 
@@ -376,6 +510,54 @@ class ComponentsOutsideGearTypeError(ConflictError):
 
     code = "components-outside-gear-type"
     default_detail = "Remove the components that do not fit the new gear type first"
+
+
+class GearTypeInUseError(ConflictError):
+    """A gear's type cannot change while an activity or default gear holding it would not take the new type.
+
+    Renders as ``409``. Clients branch on the ``gear-type-in-use`` problem type to tell the user that an activity or a
+    default gear holding the gear does not take the new type, or already holds a gear of it.
+    """
+
+    code = "gear-type-in-use"
+    default_detail = "Activities or default gear holding this gear would no longer fit the new gear type"
+
+
+class SameEffortExistsError(ConflictError):
+    """A manual entry is of the same effort as an activity the owner already has, so it is refused, not attached.
+
+    Renders as ``409``. Clients branch on the ``same-effort-exists`` problem type and read the ``activity_id`` member
+    to point the user at the activity that already records the effort.
+
+    Attributes:
+        activity_id: The id of the owner's activity the entry overlaps.
+    """
+
+    code = "same-effort-exists"
+    default_detail = "An activity of this effort already exists"
+
+    def __init__(self, detail: str | None = None, *, activity_id: uuid.UUID) -> None:
+        """Initialise the error with the activity that holds the effort.
+
+        Args:
+            detail: Message returned to the client.
+            activity_id: The id of the owner's activity the entry overlaps.
+        """
+        super().__init__(detail)
+        self.activity_id = activity_id
+        self.extensions = {"activity_id": str(activity_id)}
+
+
+class RecordedActivityError(ConflictError):
+    """An edit of what an activity measured is refused because a recording of the activity owns it.
+
+    Renders as ``409``. Only an activity the athlete entered by hand, and no recording has replaced, takes its
+    distance, time, elevation or calories from an edit. Clients branch on the ``measured-by-recording`` problem type to
+    tell the user those values come from the recording.
+    """
+
+    code = "measured-by-recording"
+    default_detail = "The distance, time, elevation and calories of an activity come from its recording"
 
 
 class JobAlreadyRunningError(ConflictError):

@@ -18,7 +18,7 @@ Search by username, and filter the list by:
 
 ## Editing a user
 
-Edit a user's profile fields, access type and whether the account is active. You can also upload or remove their photo.
+Edit a user's profile fields, access type and whether the account is active. You can also upload or remove their photo. When you upload one, you drag and zoom to choose the square part of the picture to keep.
 
 Changing a user's email sends a confirmation link to the new address. The user's current address gets a notice at once, without a link, that an administrator asked for the change. The address changes when the user follows the link, which is valid for 24 hours. Until then the user keeps signing in and resetting their password with the current address, and the user's detail page shows the pending address and when its link expires. To apply the new address at once, switch on **Mark the new address as verified** in the edit form. The address is then marked verified and no link is sent, and the previous address gets a notice that the account's email changed. If the server has no mail configured, the address changes at once and stays unverified. A deactivated account stays deactivated when its user follows a confirmation link: the link changes and verifies the address, and only an administrator reactivates the account.
 
@@ -33,6 +33,8 @@ Some edits end the user's sessions, so a session issued under the old values can
 Endurain always keeps at least one active administrator. You cannot delete, deactivate or demote the only active administrator; make someone else an administrator first.
 
 Changing another user's access type or deactivating their account tells that user, by email and by a notification in the app (see [Security notifications](accounts-and-sign-in.md#security-notifications)). Making a user an administrator also tells every other active administrator, naming the user. Editing your own account sends neither.
+
+An administrator can also limit what one account stores, imports or sees in detail. The limits are set through the API only; see [Account limits](../getting-started/advanced-setup.md#account-limits).
 
 ## Your own account
 
@@ -49,7 +51,7 @@ Approve the user from their row or their detail page. Endurain activates the acc
 
 ## Resetting a password
 
-**Reset password** sets a new password for the user without needing their current one. It must satisfy the password policy. Endurain revokes the user's sessions, unused reset links, pending email change and API keys, so they must sign in again with the new password and create new keys. Use this when a user cannot receive the [reset email](accounts-and-sign-in.md#forgotten-password), for example because no mail server is configured. It is also how an account that has no local password gets one: such an account cannot set its own. It asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password). An administrator cannot reset their own password here.
+**Reset password** sets a new password for the user without needing their current one. It must satisfy the password policy. Endurain revokes the user's sessions, unused reset links, pending email change and API keys, so they must sign in again with the new password and create new keys. It also removes the identity providers linked to the account, in case someone else linked one, and the user can link theirs again. The links stay while [local username and password login](single-sign-on.md#auto-redirect-to-sso) is turned off and the user is not an administrator, because the provider is then the only way to sign in. Use this when a user cannot receive the [reset email](accounts-and-sign-in.md#forgotten-password), for example because no mail server is configured. It is also how an account that has no local password gets one: such an account cannot set its own. It asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password). An administrator cannot reset their own password here.
 
 ### Password set by an administrator
 

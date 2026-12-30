@@ -46,7 +46,7 @@ function download(): void {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent :close-label="t('settings.security.close')">
+    <DialogContent :close-label="t('app.close')">
       <DialogHeader>
         <DialogTitle>{{ t('settings.security.backupCodes.title') }}</DialogTitle>
         <DialogDescription>{{ t('settings.security.backupCodes.description') }}</DialogDescription>

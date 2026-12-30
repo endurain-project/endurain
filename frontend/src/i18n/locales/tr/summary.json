@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Özet yüklenemedi",
-    "description": "İstatistikleriniz yüklenirken bir şeyler ters gitti. Bağlantınızı kontrol edip tekrar deneyin.",
-    "retry": "Tekrar dene"
+    "description": "İstatistikleriniz yüklenirken bir şeyler ters gitti. Bağlantınızı kontrol edip tekrar deneyin."
   }
 }

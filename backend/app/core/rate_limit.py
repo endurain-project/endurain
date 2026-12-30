@@ -80,7 +80,7 @@ UPLOAD: str = "20/minute"
 
 #: Reads that aggregate or return a whole activity's worth of data (summaries, streams, the health
 #: dashboard, goal progress). Each costs far more than a row lookup, so they take a tighter cap than
-#: DEFAULT; a page makes one such call, so a person using the app never meets it.
+#: DEFAULT; a page calls each such route at most a few times, so a person using the app never meets it.
 EXPENSIVE_READ: str = "30/minute"
 
 #: Reads a map repeats as the user moves it, such as the activity heatmap: they aggregate like an

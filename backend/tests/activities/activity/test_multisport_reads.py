@@ -3,7 +3,6 @@
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from sqlalchemy import update
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
@@ -84,7 +83,7 @@ class TestTopLevelReaders:
             owner.id,
             legs=[
                 {"activity_type": _Type.OPEN_WATER_SWIMMING.stored, "distance": 1500, "minutes": 30},
-                {"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_id": gear.id},
+                {"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_ids": [gear.id]},
             ],
         )
 
@@ -156,6 +155,11 @@ class TestSums:
         assert sum(total.distance for total in totals.values()) == _LEG_DISTANCE
         assert sum(total.time for total in totals.values()) == _LEG_SECONDS
 
+    def test_a_hidden_multisport_activity_takes_its_legs_out_of_the_stats(self, db, owner):
+        make_multisport(db, owner.id, start=_START, is_hidden=True)
+
+        assert activity_service.sum_activities_in_timeframe(owner.id, *_WINDOW, owner.id, db) == []
+
     def test_the_stats_of_another_user_add_up_the_legs_of_a_visible_triathlon(self, db, owner, viewer):
         make_follow(db, viewer.id, owner.id, accepted=True)
         make_multisport(db, owner.id, start=_START, visibility=_Visibility.FOLLOWERS)
@@ -197,11 +201,9 @@ class TestSums:
             db,
             owner.id,
             start=_START,
-            legs=[{"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_id": gear.id}],
+            legs=[{"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_ids": [gear.id]}],
         )
-        db.execute(
-            update(activity_models.Activity).where(activity_models.Activity.id == parent.id).values(gear_id=gear.id)
-        )
+        db.add(activity_models.ActivityGear(activity_id=parent.id, gear_id=gear.id))
         db.flush()
 
         usage = activity_crud.sum_gear_usage([gear.id], owner.id, db)

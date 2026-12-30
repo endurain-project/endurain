@@ -14,8 +14,6 @@ describe('English plural forms', () => {
     ['notifications.badge', 3, '3 unread notifications'],
     ['activities.list.resultCount', 1, '1 activity'],
     ['activities.list.resultCount', 12, '12 activities'],
-    ['settings.goals.count', 1, 'There is a total of 1 goal:'],
-    ['settings.goals.count', 4, 'There is a total of 4 goals:'],
   ] as const)('%s with %i', (key, count, expected) => {
     expect(t(key, { count })).toBe(expected)
   })

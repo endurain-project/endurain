@@ -19,6 +19,8 @@ import modules.auth.security_generation.integration_service as security_generati
 import modules.auth.sign_up_tokens.events as sign_up_tokens_events
 import modules.auth.sign_up_tokens.models as sign_up_models
 import modules.health.health_weight.models as health_weight_models
+import modules.integrations.garmin.crud as garmin_crud
+import modules.integrations.strava.crud as strava_crud
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users.audit_actions as users_audit_actions
 import modules.users.users.crud as users_crud
@@ -26,7 +28,6 @@ import modules.users.users.events as users_events
 import modules.users.users.models as users_models
 import modules.users.users.schema as users_schema
 import modules.users.users.service as users_service
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 import modules.users.users_profile.service as users_profile_service
@@ -333,7 +334,8 @@ class TestCreateUser:
             "regular",
             True,
         )
-        assert user_integrations_integration.get_user_integrations(created.id, db) is not None
+        assert strava_crud.get_strava_integration(created.id, db) is not None
+        assert garmin_crud.get_garmin_link(created.id, db) is not None
         assert users_privacy_settings_integration.get_privacy_settings(created.id, db) is not None
         assert credentials_integration.get_password_hash(created.id, db) is not None
         assert published == []
@@ -775,6 +777,15 @@ class TestAdministrativeEdit:
         _edit(db, step_up_store, actor, subject, city="Faro")
 
         assert _stored(db, subject.id).weight_units == "imperial"
+
+    def test_an_edit_of_the_date_and_time_formats_is_stored_and_can_be_cleared(self, db, step_up_store, actor, subject):
+        _edit(db, step_up_store, actor, subject, date_format="day_first", time_format="24_hour")
+        stored = _stored(db, subject.id)
+        assert (stored.date_format, stored.time_format) == ("day_first", "24_hour")
+
+        _edit(db, step_up_store, actor, subject, date_format=None, time_format=None)
+        stored = _stored(db, subject.id)
+        assert (stored.date_format, stored.time_format) == (None, None)
 
 
 class TestEmailChangeByAdministrator:

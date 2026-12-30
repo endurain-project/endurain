@@ -203,22 +203,6 @@ class HealthFastingUpdate(core_partial_update.NotClearable, HealthFastingWrite):
     )
 
 
-class HealthFastingImport(HealthFastingCreate):
-    """Fasting session written by the server itself: a profile import, or a client's session with its source.
-
-    Unlike :class:`HealthFastingCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``. A
-    session without a source is a manual one.
-
-    Attributes:
-        source: The source the session came from; ``manual`` when none is given.
-    """
-
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Data source for the record")
-    fast_start_time: core_types.ImportedInstant = Field(..., description="Start time of fast")
-    fast_end_time: core_types.ImportedInstant | None = Field(default=None, description="End time of fast")
-
-
 class HealthFastingComplete(BaseModel):
     """Schema for completing or ending a fasting session.
 

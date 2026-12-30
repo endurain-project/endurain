@@ -18,6 +18,8 @@
     "snowboard": "Snežna deska",
     "windsurf": "Windsurf deska",
     "waterSportsBoard": "Deska za vodne športe",
+    "treadmill": "Tekalna steza",
+    "bikeTrainer": "Kolesarski trenažer",
     "unknown": "Oprema"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Vzdevek mora biti 250 znakov ali manj",
     "nicknameTaken": "Oprema s tem vzdevkom že obstaja",
     "componentsOutsideType": "Najprej odstranite komponente, ki ne ustrezajo novi vrsti opreme.",
+    "gearTypeInUse": "Dejavnosti ali privzeta oprema s to opremo ne sprejemajo nove vrste ali že imajo opremo te vrste.",
     "gearType": "Vrsta",
     "brand": "Znamka",
     "brandTooLong": "Znamka mora biti 250 znakov ali manj",
@@ -47,8 +50,6 @@
     "totalCost": "Skupni strošek",
     "create": "Dodaj opremo",
     "save": "Shrani spremembe",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "createSuccess": "Oprema dodana",
     "updateSuccess": "Oprema posodobljena",
     "saveError": "Opreme ni bilo mogoče shraniti. Prosim, poskusi znova."
@@ -59,8 +60,6 @@
     "activities": "{count} aktivnost uporablja to opremo; ohranjena bo, vendar ne bo več dodeljena. | {count} aktivnosti uporabljata to opremo; ohranjeni bosta, vendar ne bosta več dodeljeni. | {count} aktivnosti uporabljajo to opremo; ohranjene bodo, vendar ne bodo več dodeljene. | {count} aktivnosti uporablja to opremo; ohranjene bodo, vendar ne bodo več dodeljene.",
     "components": "Njena {count} komponenta bo izbrisana. | Njuni {count} komponenti bosta izbrisani. | Njene {count} komponente bodo izbrisane. | Njenih {count} komponent bo izbrisanih.",
     "confirm": "Izbriši",
-    "cancel": "Prekliči",
-    "close": "Zapri",
     "success": "Oprema izbrisana",
     "deleting": "Brisanje …",
     "inProgress": "Ta oprema se že briše.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Opreme ni bilo mogoče naložiti",
-    "description": "Med nalaganjem tvoje opreme je prišlo do napake.",
-    "retry": "Poskusi znova"
+    "description": "Med nalaganjem tvoje opreme je prišlo do napake."
   },
   "empty": {
     "title": "Še ni opreme",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "Datum upokojitve mora biti po datumu nakupa.",
       "create": "Dodaj komponento",
       "save": "Shrani spremembe",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "createSuccess": "Komponenta dodana",
       "updateSuccess": "Komponenta posodobljena",
       "saveError": "Komponente ni bilo mogoče shraniti. Prosim, poskusi znova."
@@ -133,8 +129,6 @@
       "title": "Izbriši komponento",
       "body": "Ali si prepričan/a, da želiš izbrisati \"{name}\"? Tega ni mogoče razveljaviti.",
       "confirm": "Izbriši",
-      "cancel": "Prekliči",
-      "close": "Zapri",
       "success": "Komponenta izbrisana",
       "error": "Komponente ni bilo mogoče izbrisati. Prosim, poskusi znova."
     },

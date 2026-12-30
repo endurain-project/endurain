@@ -132,37 +132,26 @@ export function covers(area: HeatmapArea, viewport: MapViewport): boolean {
   )
 }
 
-/** A part of an area the backend can read: a box on the main copy of the world, and where to draw it. */
-export interface HeatmapAreaPart {
-  /** The box, between -180 and 180 degrees of longitude. */
-  area: HeatmapArea
-  /** The degrees to add to the longitudes read, once for each copy of the world the area shows them on. */
-  shifts: number[]
-}
-
 /**
  * Splits an area into the boxes the backend reads, one for each copy of the
  * world it reaches, or a single box of the whole world when it is wider than
  * the world.
  *
  * @param area - The area, with longitudes that may pass -180 or 180.
- * @returns The parts, from west to east.
+ * @returns The boxes, from west to east, between -180 and 180 degrees of longitude.
  */
-export function splitAtDateLine(area: HeatmapArea): HeatmapAreaPart[] {
+export function splitAtDateLine(area: HeatmapArea): HeatmapArea[] {
+  if (area.east - area.west >= 360) {
+    return [{ ...area, west: -180, east: 180 }]
+  }
   const shifts: number[] = []
   const lastCopy = Math.ceil((area.east + 180) / 360) - 1
   for (let copy = Math.floor((area.west + 180) / 360); copy <= lastCopy; copy++) {
     shifts.push(copy * 360)
   }
-  if (area.east - area.west >= 360) {
-    return [{ area: { ...area, west: -180, east: 180 }, shifts }]
-  }
   return shifts.map((shift) => ({
-    area: {
-      ...area,
-      west: Math.max(area.west, shift - 180) - shift,
-      east: Math.min(area.east, shift + 180) - shift,
-    },
-    shifts: [shift],
+    ...area,
+    west: Math.max(area.west, shift - 180) - shift,
+    east: Math.min(area.east, shift + 180) - shift,
   }))
 }

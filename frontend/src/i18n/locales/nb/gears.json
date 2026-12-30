@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Brettseilingsbrett",
     "waterSportsBoard": "Vannsportbrett",
+    "treadmill": "Tredemølle",
+    "bikeTrainer": "Sykkelrulle",
     "unknown": "Utstyr"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Kallenavn må være 250 tegn eller færre",
     "nicknameTaken": "Du har allerede utstyr med det kallenavnet",
     "componentsOutsideType": "Fjern først komponentene som ikke passer til den nye utstyrstypen.",
+    "gearTypeInUse": "Aktiviteter eller standardutstyr med dette utstyret tar ikke den nye utstyrstypen eller har allerede utstyr av den typen.",
     "gearType": "Type",
     "brand": "Merke",
     "brandTooLong": "Merke må være 250 tegn eller færre",
@@ -47,8 +50,6 @@
     "totalCost": "Totalkostnad",
     "create": "Legg til utstyr",
     "save": "Lagre endringer",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "createSuccess": "Utstyr lagt til",
     "updateSuccess": "Utstyr oppdatert",
     "saveError": "Kunne ikke lagre utstyret. Vennligst prøv igjen."
@@ -59,8 +60,6 @@
     "activities": "{count} aktivitet bruker dette utstyret; den beholdes og fjernes fra utstyret. | {count} aktiviteter bruker dette utstyret; de beholdes og fjernes fra utstyret.",
     "components": "Den {count} komponenten slettes. | De {count} komponentene slettes.",
     "confirm": "Slett",
-    "cancel": "Avbryt",
-    "close": "Lukk",
     "success": "Utstyr slettet",
     "deleting": "Sletter…",
     "inProgress": "Dette utstyret slettes allerede.",
@@ -68,8 +67,7 @@
   },
   "error": {
     "title": "Kunne ikke laste utstyr",
-    "description": "Noe gikk galt under lasting av utstyret ditt.",
-    "retry": "Prøv igjen"
+    "description": "Noe gikk galt under lasting av utstyret ditt."
   },
   "empty": {
     "title": "Ingen utstyr ennå",
@@ -123,8 +121,6 @@
       "retiredBeforePurchase": "Pensjoneringsdatoen må være etter kjøpsdatoen.",
       "create": "Legg til komponent",
       "save": "Lagre endringer",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "createSuccess": "Komponent lagt til",
       "updateSuccess": "Komponent oppdatert",
       "saveError": "Kunne ikke lagre komponenten. Vennligst prøv igjen."
@@ -133,8 +129,6 @@
       "title": "Slett komponent",
       "body": "Er du sikker på at du vil slette «{name}»? Dette kan ikke angres.",
       "confirm": "Slett",
-      "cancel": "Avbryt",
-      "close": "Lukk",
       "success": "Komponent slettet",
       "error": "Kunne ikke slette komponenten. Vennligst prøv igjen."
     },

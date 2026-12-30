@@ -8,8 +8,6 @@
   "dismiss": "Afvis notifikation",
   "dismissError": "Notifikationen kunne ikke afvises. Prøv igen.",
   "seeAll": "Se alle",
-  "loadMore": "Indlæs mere",
-  "loading": "Indlæser…",
   "badge": "{count} ulæst notifikation | {count} ulæste notifikationer",
   "empty": {
     "title": "Du er ajour",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Kunne ikke indlæse notifikationer",
-    "description": "Noget gik galt under indlæsningen af dine notifikationer.",
-    "retry": "Prøv igen"
+    "description": "Noget gik galt under indlæsningen af dine notifikationer."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Ny kommentar",
       "body": "{name} ({'@'}{username}) kommenterede din aktivitet."
     },
+    "personalRecord": {
+      "title": "Ny personlig rekord",
+      "body": "Dit bedste indtil nu: {record}",
+      "bodyMore": "Dit bedste indtil nu: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Ny følgeanmodning",
       "body": "{name} ({'@'}{username}) vil gerne følge dig."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect kræver handling",
-      "body": "Din Garmin Connect-session er udløbet. Forbind igen for at fortsætte synkroniseringen."
+      "body": "Din Garmin Connect-session er udløbet. Forbind igen for at fortsætte synkroniseringen.",
+      "bodyApiKey": "Din personlige API-nøgle til Garmin Connect er udløbet eller blevet slettet. Opret en ny nøgle, og tilslut igen."
     },
     "stravaTokenExpired": {
       "title": "Strava kræver din opmærksomhed",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Adgangskode nulstillet",
-        "body": "Din adgangskode blev nulstillet med et nulstillingslink. Hvis det ikke var dig, så nulstil din adgangskode igen og gennemgå dine sikkerhedsindstillinger. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Din adgangskode blev nulstillet med et nulstillingslink. Hvis det ikke var dig, så nulstil din adgangskode igen og gennemgå dine sikkerhedsindstillinger. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Din adgangskode blev nulstillet med et nulstillingslink. Hvis det ikke var dig, så nulstil din adgangskode igen og gennemgå dine sikkerhedsindstillinger. Any API keys were revoked and any pending email change was cancelled. De loginudbydere, der var knyttet til kontoen, blev fjernet. De kan tilknyttes igen under Indstillinger → Sikkerhed."
       },
       "passwordSetByAdmin": {
         "title": "Adgangskode angivet af en administrator",
-        "body": "En administrator har angivet en ny adgangskode til din konto. Hvis du ikke forventede det, så kontakt din administrator. Any API keys were revoked and any pending email change was cancelled."
+        "body": "En administrator har angivet en ny adgangskode til din konto. Hvis du ikke forventede det, så kontakt din administrator. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "En administrator har angivet en ny adgangskode til din konto. Hvis du ikke forventede det, så kontakt din administrator. Any API keys were revoked and any pending email change was cancelled. De loginudbydere, der var knyttet til kontoen, blev fjernet. De kan tilknyttes igen under Indstillinger → Sikkerhed."
       },
       "mfaEnabled": {
         "title": "Tofaktorgodkendelse slået til",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Notifikation",
       "body": "Du har en ny notifikation."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktiviteter hentet",
+        "body": "Aktiviteter fra {provider} fra {start} til {end} er hentet."
+      },
+      "activitiesFailed": {
+        "title": "Aktiviteterne kunne ikke hentes",
+        "body": "Aktiviteter fra {provider} fra {start} til {end} kunne ikke hentes."
+      },
+      "healthSucceeded": {
+        "title": "Sundhedsdata hentet",
+        "body": "Sundhedsdata fra {provider} fra {start} til {end} er hentet."
+      },
+      "healthFailed": {
+        "title": "Sundhedsdataene kunne ikke hentes",
+        "body": "Sundhedsdata fra {provider} fra {start} til {end} kunne ikke hentes."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import fuldført",
+        "body": "Importerede filer: {imported}. Fandtes allerede: {skipped}. Mislykkede: {failed}."
+      },
+      "failed": {
+        "title": "Importen mislykkedes"
+      }
     }
   }
 }

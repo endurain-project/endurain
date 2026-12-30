@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
-import type { ProfileDetails } from '@/features/profile/types'
+import type { ProfileDetails } from '@/features/auth/types'
 
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
@@ -30,18 +30,19 @@ const profile: ProfileDetails = {
   weightUnits: null,
   currency: 'euro',
   height: 172,
-  maxHeartRate: null,
   preferredLanguage: 'en',
   firstDayOfWeek: 'monday',
+  dateFormat: null,
+  timeFormat: null,
   timezone: 'UTC',
   accessType: 'regular',
   hasLocalPassword: true,
   mfaEnabled: false,
-  integrationsVersion: 1,
   stravaLinked: false,
   stravaRevokedAt: null,
   stravaDataDeletionAt: null,
   garminLinked: false,
+  garminLinkMethod: null,
   photoPath: null,
   avatarUrl: null,
   privacy: {} as ProfileDetails['privacy'],
@@ -121,6 +122,42 @@ describe('ProfileFormDialog height', () => {
   })
 })
 
+describe('ProfileFormDialog date and time formats', () => {
+  type Wrapper = Awaited<ReturnType<typeof mountDialog>>
+  const selectOffering = (wrapper: Wrapper, option: string) =>
+    wrapper.findAll('select').find((select) => select.find(`option[value="${option}"]`).exists())!
+
+  it('starts on automatic and sends the formats the user picks', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ ...profile })
+    const wrapper = await mountDialog()
+    const date = selectOffering(wrapper, 'day_first')
+    const time = selectOffering(wrapper, '24_hour')
+    expect((date.element as HTMLSelectElement).value).toBe('automatic')
+    expect((time.element as HTMLSelectElement).value).toBe('automatic')
+    const offered = (select: typeof date) =>
+      select.findAll('option').map((option) => option.text().replace(/\s/g, ' '))
+    expect(offered(date)).toEqual(['Follow language', '28/12/2026', '12/28/2026', '2026-12-28'])
+    expect(offered(time)).toEqual(['Follow language', '2:30 PM', '14:30'])
+
+    await date.setValue('day_first')
+    await time.setValue('24_hour')
+
+    expect(await saveBody(wrapper)).toMatchObject({
+      date_format: 'day_first',
+      time_format: '24_hour',
+    })
+  })
+
+  it('clears a chosen format when the user goes back to automatic', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ ...profile })
+    const wrapper = await mountDialog({ ...profile, dateFormat: 'iso', timeFormat: '12_hour' })
+
+    await selectOffering(wrapper, 'iso').setValue('automatic')
+
+    expect(await saveBody(wrapper)).toMatchObject({ date_format: null, time_format: '12_hour' })
+  })
+})
+
 describe('ProfileFormDialog username', () => {
   it('shows the username read-only with a link to the security settings and never sends it', async () => {
     vi.mocked(apiFetch).mockResolvedValue({ ...profile })
@@ -162,24 +199,12 @@ describe('ProfileFormDialog number validation', () => {
     expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.heightInvalid'))
   })
 
-  it('rejects a maximum heart rate outside 30-250 bpm', async () => {
-    const wrapper = await mountDialog()
-    const heartRate = wrapper.find('input[name="maxHeartRate"]')
-
-    await heartRate.setValue('20')
-    await heartRate.trigger('blur')
-
-    expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.maxHeartRateInvalid'))
-  })
-
   it('accepts values on the limits', async () => {
     const wrapper = await mountDialog()
 
     await wrapper.find('input[name="heightCm"]').setValue('272')
-    await wrapper.find('input[name="maxHeartRate"]').setValue('30')
-    await wrapper.find('input[name="maxHeartRate"]').trigger('blur')
 
-    expect(wrapper.text()).not.toContain(i18n.global.t('settings.users.form.maxHeartRateInvalid'))
+    expect(wrapper.text()).not.toContain(i18n.global.t('settings.users.form.heightInvalid'))
     expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
 })
@@ -217,5 +242,21 @@ describe('ProfileFormDialog unchanged save', () => {
 
     expect(apiFetch).not.toHaveBeenCalled()
     expect(wrapper.emitted('update:open')?.slice(-1)[0]).toEqual([false])
+  })
+})
+
+describe('ProfileFormDialog refetch while open', () => {
+  it('saves against the profile the form was filled from, not a newer copy', async () => {
+    // Regression: the save sent the refetched version, so it overwrote the change it had not shown.
+    vi.mocked(apiFetch).mockResolvedValue({ ...profile })
+    const wrapper = await mountDialog({ ...profile, units: 'imperial' })
+    await wrapper.setProps({
+      profile: { ...profile, units: 'imperial', version: 2, height: 180, city: 'Porto' },
+    })
+    await wrapper.find('input[name="name"]').setValue('Renamed')
+
+    expect(await saveBody(wrapper)).toMatchObject({ height: 172 })
+    const [, init] = vi.mocked(apiFetch).mock.calls.find(([, i]) => i?.method === 'PATCH')!
+    expect(new Headers(init?.headers).get('If-Match')).toBe('"1"')
   })
 })

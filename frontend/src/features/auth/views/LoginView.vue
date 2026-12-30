@@ -29,7 +29,7 @@ import { useSsoLogin } from '@/features/auth/composables/useSsoLogin'
 import { useToasts } from '@/composables/useToasts'
 import type { IdentityProviderPublic } from '@/types'
 
-import { resolveProviderLogo } from '@/features/identityProviders/utils/providerIcon'
+import { resolveProviderLogo } from '@/utils/providerIcon'
 import { HttpError } from '@/services/http'
 import { isProblem, retryWaitMessage } from '@/services/problems'
 import { type LoginResult, useAuthStore } from '@/features/auth/stores/auth'
@@ -395,7 +395,7 @@ onMounted(async () => {
         {{ t('login.appHandoffContinue') }}
       </Button>
       <Button class="w-full" type="button" variant="outline" @click="cancelAppHandoff">
-        {{ t('login.appHandoffCancel') }}
+        {{ t('app.cancel') }}
       </Button>
     </div>
 
@@ -489,6 +489,7 @@ onMounted(async () => {
                 {{ t('login.password') }}
               </Label>
               <button
+                v-if="serverSettings.mail_configured"
                 type="button"
                 class="text-meta text-muted-foreground hover:text-foreground"
                 @click="isForgotPasswordOpen = true"

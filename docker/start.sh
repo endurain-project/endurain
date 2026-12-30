@@ -19,7 +19,6 @@ echo_info_log "Container running as UID $current_uid, GID $current_gid"
 BACKEND_FOLDER="${BACKEND_DIR:-/app/backend}"
 DATA_FOLDER="${DATA_DIR:-$BACKEND_FOLDER/data}"
 LOGS_FOLDER="${LOGS_DIR:-$BACKEND_FOLDER/logs}"
-FRONTEND_FOLDER="${FRONTEND_DIR:-/app/frontend/dist}"
 
 # Pre-created so a fresh data volume has the full layout visible from boot.
 # Most of these are also asserted by config.check_required_dirs(); the
@@ -34,7 +33,6 @@ $DATA_FOLDER/server_images
 $DATA_FOLDER/activity_media
 $DATA_FOLDER/activity_thumbnails
 $DATA_FOLDER/activity_files
-$DATA_FOLDER/activity_files/processed
 $DATA_FOLDER/activity_files/bulk_import
 $DATA_FOLDER/activity_files/bulk_import/import_errors
 $DATA_FOLDER/activity_files/upload_incoming
@@ -70,136 +68,6 @@ for dir in $REQUIRED_DIRS; do
     fi
 done
 
-# Print ENDURAIN_HOST in the canonical form the backend validates
-# (config._validate_endurain_host): lower-case scheme and host, the default port
-# of the scheme dropped, IPv6 brackets and other ports kept. A value that is not
-# a clean http(s) origin, or whose host is not ASCII, is printed unchanged, so the
-# backend reports or canonicalises it.
-canonical_endurain_host() {
-    value="$1"
-    case "$value" in
-        *[[:space:]\\?#@]*) printf '%s' "$value"; return 0 ;;
-    esac
-    scheme=$(printf '%s' "${value%%://*}" | tr '[:upper:]' '[:lower:]')
-    rest="${value#*://}"
-    if [ "$rest" = "$value" ]; then
-        printf '%s' "$value"
-        return 0
-    fi
-    case "$scheme" in
-        http) default_port=80 ;;
-        https) default_port=443 ;;
-        *) printf '%s' "$value"; return 0 ;;
-    esac
-    case "$rest" in
-        \[*\]*)
-            host="${rest%%\]*}]"
-            port_part="${rest#*\]}"
-            ;;
-        *:*)
-            host="${rest%%:*}"
-            port_part=":${rest#*:}"
-            ;;
-        *)
-            host="$rest"
-            port_part=""
-            ;;
-    esac
-    case "$host" in
-        ""|"[]"|*/*) printf '%s' "$value"; return 0 ;;
-    esac
-    # Lower-casing a non-ASCII host depends on the locale, so the backend does it.
-    if [ -n "$(printf '%s' "$host" | LC_ALL=C tr -d '\000-\177')" ]; then
-        printf '%s' "$value"
-        return 0
-    fi
-    port="${port_part#:}"
-    case "$port_part" in
-        ""|:) port="" ;;
-        :*) ;;
-        *) printf '%s' "$value"; return 0 ;;
-    esac
-    case "$port" in
-        *[!0-9]*) printf '%s' "$value"; return 0 ;;
-    esac
-    while [ "${#port}" -gt 1 ] && [ "${port#0}" != "$port" ]; do
-        port="${port#0}"
-    done
-    if [ "${#port}" -gt 5 ] || { [ -n "$port" ] && [ "$port" -gt 65535 ]; }; then
-        printf '%s' "$value"
-        return 0
-    fi
-    host=$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')
-    if [ -z "$port" ] || [ "$port" = "$default_port" ]; then
-        printf '%s://%s' "$scheme" "$host"
-    else
-        printf '%s://%s:%s' "$scheme" "$host" "$port"
-    fi
-}
-
-if [ -n "$ENDURAIN_HOST" ]; then
-    ENDURAIN_HOST=$(canonical_endurain_host "$ENDURAIN_HOST")
-    export ENDURAIN_HOST
-    # The built bundle in the image stays read-only for the runtime user, so the
-    # rewrites below go to a per-start copy of it that the backend serves instead.
-    # /tmp is writable under any UID, which keeps a custom `user:` working.
-    runtime_frontend=$(mktemp -d) || exit 1
-    cp -R "$FRONTEND_FOLDER/." "$runtime_frontend" || { echo_error_log "Failed to copy the frontend bundle to $runtime_frontend"; exit 1; }
-    FRONTEND_FOLDER="$runtime_frontend"
-    export FRONTEND_DIR="$FRONTEND_FOLDER"
-
-    echo "window.env = { ENDURAIN_HOST: \"$ENDURAIN_HOST\" };" > "$FRONTEND_FOLDER/env.js"
-    echo_info_log "Runtime env.js written with ENDURAIN_HOST=$ENDURAIN_HOST"
-
-    # Pin the SPA's fallback Content-Security-Policy connect-src to the exact
-    # backend API/WebSocket origin derived from ENDURAIN_HOST, replacing the
-    # broad build-time default. Only a statically served SPA relies on this meta
-    # CSP; the backend response-header CSP stays authoritative where it serves
-    # the page. Re-derived on every start so it tracks ENDURAIN_HOST changes.
-    INDEX_HTML="$FRONTEND_FOLDER/index.html"
-    if [ -f "$INDEX_HTML" ]; then
-        # Strip trailing slashes to get a clean origin (scheme://host[:port]).
-        API_ORIGIN="$ENDURAIN_HOST"
-        while [ "${API_ORIGIN%/}" != "$API_ORIGIN" ]; do
-            API_ORIGIN="${API_ORIGIN%/}"
-        done
-
-        # Derive the matching WebSocket origin (http -> ws, https -> wss).
-        WS_ORIGIN=""
-        case "$API_ORIGIN" in
-            https://*) WS_ORIGIN="wss://${API_ORIGIN#https://}" ;;
-            http://*)  WS_ORIGIN="ws://${API_ORIGIN#http://}" ;;
-        esac
-
-        # Reject anything that is not a clean http(s) origin so a malformed
-        # ENDURAIN_HOST cannot inject extra CSP directives or break the meta tag.
-        case "$API_ORIGIN" in
-            *[!A-Za-z0-9.:/_-]*) WS_ORIGIN="" ;;
-        esac
-
-        if [ -n "$WS_ORIGIN" ]; then
-            # Preserve the external origins from the build-time default
-            # (vite.config.ts) — currently the GitHub release-update check.
-            EXTERNAL_CONNECT="https://api.github.com"
-            # connect-src is the LAST CSP directive (see vite.config.ts), so match
-            # through to the closing '"' of the meta content attribute. Matching to
-            # the next ';' would corrupt the policy: the built HTML encodes quotes
-            # as &#39; whose trailing ';' terminates the match early.
-            tmp_file=$(mktemp) || exit 1
-            if ! sed "s#connect-src [^\"]*#connect-src 'self' $API_ORIGIN $WS_ORIGIN $EXTERNAL_CONNECT#g" "$INDEX_HTML" > "$tmp_file"; then
-                echo_error_log "Failed to update CSP connect-src in index.html"
-                rm -f "$tmp_file"
-                exit 1
-            fi
-            cat "$tmp_file" > "$INDEX_HTML" || { echo_error_log "Failed to write updated index.html"; rm -f "$tmp_file"; exit 1; }
-            rm -f "$tmp_file"
-            echo_info_log "Hardened CSP connect-src to 'self' $API_ORIGIN $WS_ORIGIN $EXTERNAL_CONNECT"
-        else
-            echo_error_log "ENDURAIN_HOST is not a clean http(s) origin; left CSP connect-src as 'self'."
-        fi
-    fi
-fi
-
 # Set log level (default: info)
 # Supported levels: critical, error, warning, info, debug, trace
 LOG_LEVEL="${LOG_LEVEL:-info}"
@@ -218,7 +86,9 @@ esac
 echo_info_log "Starting FastAPI with BEHIND_PROXY=$BEHIND_PROXY, LOG_LEVEL=$LOG_LEVEL"
 
 # Select the process role: "api" (default) serves HTTP; "worker" drains the
-# durable-job queue (requires JOBS_ENABLED=true). One image, two shapes.
+# durable-job queue (requires JOBS_ENABLED=true); "scheduler" runs the recurring
+# work an API with SCHEDULER_ENABLED=false leaves out; "migrate" upgrades the
+# database and exits. One image, four shapes.
 APP_ROLE="${APP_ROLE:-api}"
 
 # uvicorn only honours --proxy-headers for peers listed in FORWARDED_ALLOW_IPS
@@ -343,8 +213,16 @@ case "$APP_ROLE" in
         echo_info_log "Starting durable-job worker (APP_ROLE=worker)"
         exec python worker.py
         ;;
+    scheduler)
+        echo_info_log "Starting scheduler (APP_ROLE=scheduler)"
+        exec python scheduler.py
+        ;;
+    migrate)
+        echo_info_log "Starting database migration (APP_ROLE=migrate)"
+        exec python migrate.py
+        ;;
     *)
-        echo_error_log "Invalid APP_ROLE '$APP_ROLE'. Supported roles: api, worker."
+        echo_error_log "Invalid APP_ROLE '$APP_ROLE'. Supported roles: api, worker, scheduler, migrate."
         exit 1
         ;;
 esac

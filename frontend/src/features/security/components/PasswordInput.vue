@@ -63,12 +63,12 @@ const show = ref(false)
       :disabled="disabled"
       :aria-invalid="ariaInvalid"
       :aria-describedby="ariaDescribedby"
-      class="w-full pr-10"
+      class="w-full pr-11 lg:pr-10"
       @blur="emit('blur', $event)"
     />
     <button
       type="button"
-      class="absolute right-1 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+      class="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/30 lg:right-1 lg:size-7"
       :aria-label="show ? t('settings.security.hidePassword') : t('settings.security.showPassword')"
       :disabled="disabled"
       tabindex="-1"

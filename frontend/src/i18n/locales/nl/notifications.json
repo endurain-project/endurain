@@ -8,8 +8,6 @@
   "dismiss": "Melding verwijderen",
   "dismissError": "De melding kon niet worden verwijderd. Probeer het opnieuw.",
   "seeAll": "Alles bekijken",
-  "loadMore": "Meer laden",
-  "loading": "Laden…",
   "badge": "{count} ongelezen melding | {count} ongelezen meldingen",
   "empty": {
     "title": "Je bent helemaal bijgewerkt",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Meldingen konden niet worden geladen",
-    "description": "Er is iets misgegaan bij het laden van je meldingen.",
-    "retry": "Opnieuw proberen"
+    "description": "Er is iets misgegaan bij het laden van je meldingen."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Nieuwe reactie",
       "body": "{name} ({'@'}{username}) heeft gereageerd op je activiteit."
     },
+    "personalRecord": {
+      "title": "Nieuw persoonlijk record",
+      "body": "Je beste prestatie tot nu toe: {record}",
+      "bodyMore": "Je beste prestatie tot nu toe: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Nieuw volgverzoek",
       "body": "{name} ({'@'}{username}) wil je volgen."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect vereist aandacht",
-      "body": "Je Garmin Connect-sessie is verlopen. Koppel opnieuw om te blijven synchroniseren."
+      "body": "Je Garmin Connect-sessie is verlopen. Koppel opnieuw om te blijven synchroniseren.",
+      "bodyApiKey": "Je persoonlijke Garmin Connect API-sleutel is verlopen of verwijderd. Maak een nieuwe sleutel aan en koppel opnieuw."
     },
     "stravaTokenExpired": {
       "title": "Strava heeft aandacht nodig",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Wachtwoord opnieuw ingesteld",
-        "body": "Je wachtwoord is opnieuw ingesteld via een resetlink. Als jij dit niet was, stel je wachtwoord opnieuw in en controleer je beveiligingsinstellingen. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Je wachtwoord is opnieuw ingesteld via een resetlink. Als jij dit niet was, stel je wachtwoord opnieuw in en controleer je beveiligingsinstellingen. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Je wachtwoord is opnieuw ingesteld via een resetlink. Als jij dit niet was, stel je wachtwoord opnieuw in en controleer je beveiligingsinstellingen. Any API keys were revoked and any pending email change was cancelled. De inlogproviders die aan het account waren gekoppeld, zijn verwijderd. Ze kunnen opnieuw worden gekoppeld via Instellingen → Beveiliging."
       },
       "passwordSetByAdmin": {
         "title": "Wachtwoord ingesteld door een beheerder",
-        "body": "Een beheerder heeft een nieuw wachtwoord voor je account ingesteld. Als je dit niet verwachtte, neem dan contact op met je beheerder. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Een beheerder heeft een nieuw wachtwoord voor je account ingesteld. Als je dit niet verwachtte, neem dan contact op met je beheerder. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Een beheerder heeft een nieuw wachtwoord voor je account ingesteld. Als je dit niet verwachtte, neem dan contact op met je beheerder. Any API keys were revoked and any pending email change was cancelled. De inlogproviders die aan het account waren gekoppeld, zijn verwijderd. Ze kunnen opnieuw worden gekoppeld via Instellingen → Beveiliging."
       },
       "mfaEnabled": {
         "title": "Tweefactorauthenticatie ingeschakeld",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Melding",
       "body": "Je hebt een nieuwe melding."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activiteiten opgehaald",
+        "body": "De activiteiten van {provider} van {start} tot {end} zijn opgehaald."
+      },
+      "activitiesFailed": {
+        "title": "Activiteiten konden niet worden opgehaald",
+        "body": "De activiteiten van {provider} van {start} tot {end} konden niet worden opgehaald."
+      },
+      "healthSucceeded": {
+        "title": "Gezondheidsgegevens opgehaald",
+        "body": "De gezondheidsgegevens van {provider} van {start} tot {end} zijn opgehaald."
+      },
+      "healthFailed": {
+        "title": "Gezondheidsgegevens konden niet worden opgehaald",
+        "body": "De gezondheidsgegevens van {provider} van {start} tot {end} konden niet worden opgehaald."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import voltooid",
+        "body": "Geïmporteerde bestanden: {imported}. Al aanwezig: {skipped}. Mislukt: {failed}."
+      },
+      "failed": {
+        "title": "Import mislukt"
+      }
     }
   }
 }

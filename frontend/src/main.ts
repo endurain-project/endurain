@@ -16,6 +16,7 @@ import { registerRenderProviders } from './providers'
 import { onSessionEndedElsewhere } from './lib/sessionChannel'
 import { onMfaEnrolmentRequired } from './services/mfaEnrolment'
 import { onSessionExpired } from './services/sessionExpiry'
+import { onSessionReplaced } from './services/sessionReplaced'
 import { onUpgradeInProgress } from './services/upgradeInProgress'
 import { useAuthStore } from './features/auth/stores/auth'
 import { markUpgradeInProgress } from './features/upgrade/composables/useUpgradeInProgress'
@@ -64,6 +65,10 @@ async function bootstrap(): Promise<void> {
     if (authStore.expireSession() && router.currentRoute.value.name !== 'login') {
       void router.replace({ name: 'login', query: { sessionExpired: 'true' } })
     }
+  })
+  // Someone signed in elsewhere in this browser: load the page again as that account instead of mixing the two.
+  onSessionReplaced(() => {
+    window.location.reload()
   })
   // When the server requires MFA of this account and it has none, only the enrolment page is open to it.
   onMfaEnrolmentRequired(() => {

@@ -18,6 +18,8 @@ from datetime import datetime
 from typing import Literal
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_climbs.contracts as activity_climbs_contracts
 import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
@@ -40,13 +42,10 @@ MAX_DISTANCE = MAX_SESSION_SECONDS * MAX_SPEED
 #: a fraction of a metre, is no pace.
 MAX_PACE = float(MAX_SESSION_SECONDS)
 
-#: The largest whole number an activity's integer columns hold.
-_MAX_WHOLE = 2**31 - 1
-
 _TIME = (0, MAX_SESSION_SECONDS)
 _DISTANCE = (0, MAX_DISTANCE)
 _SPEED = (0, MAX_SPEED)
-_WHOLE = (0, _MAX_WHOLE)
+_WHOLE = (0, activity_constants.MAX_WHOLE)
 _HEART_RATE = (activity_file_import_xml_values.MIN_HEART_RATE, activity_file_import_xml_values.MAX_HEART_RATE)
 _CADENCE = (0, activity_file_import_xml_values.MAX_CADENCE)
 _FRACTION = (0, 1)
@@ -86,6 +85,9 @@ MAX_LENGTHS_PER_FILE = 50_000
 
 #: The most workout sets one file may hold.
 MAX_SETS_PER_FILE = 50_000
+
+#: The most climbs one file may hold.
+MAX_CLIMBS_PER_FILE = 10_000
 
 #: The most workout steps one file may hold: a workout of a few dozen steps repeats them by reference.
 MAX_WORKOUT_STEPS_PER_FILE = 10_000
@@ -176,10 +178,11 @@ class FileLimits:
 
     The count runs as the file is decoded, so a file over :data:`MAX_SAMPLES_PER_FILE`, :data:`MAX_SESSIONS_PER_FILE`,
     :data:`MAX_LAPS_PER_FILE`, :data:`MAX_LENGTHS_PER_FILE`, :data:`MAX_SETS_PER_FILE`,
-    :data:`MAX_WORKOUT_STEPS_PER_FILE`, :data:`MAX_TIMER_EVENTS_PER_FILE`, :data:`MAX_EXERCISE_TITLES_PER_FILE`,
-    :data:`MAX_SPLIT_SUMMARIES_PER_FILE` or :data:`MAX_FIELD_DESCRIPTIONS_PER_FILE` is refused before the excess is
-    held in memory, and an XML file nested past :data:`MAX_XML_DEPTH` before its open elements are. A decoder makes one
-    per file and shares it between that file's sample builders.
+    :data:`MAX_CLIMBS_PER_FILE`, :data:`MAX_WORKOUT_STEPS_PER_FILE`, :data:`MAX_TIMER_EVENTS_PER_FILE`,
+    :data:`MAX_EXERCISE_TITLES_PER_FILE`, :data:`MAX_SPLIT_SUMMARIES_PER_FILE` or
+    :data:`MAX_FIELD_DESCRIPTIONS_PER_FILE` is refused before the excess is held in memory, and an XML file nested past
+    :data:`MAX_XML_DEPTH` before its open elements are. A decoder makes one per file and shares it between that file's
+    sample builders.
     """
 
     def __init__(self) -> None:
@@ -191,6 +194,7 @@ class FileLimits:
                 "laps",
                 "lengths",
                 "sets",
+                "climbs",
                 "workout steps",
                 "timer events",
                 "exercise titles",
@@ -255,6 +259,14 @@ class FileLimits:
             InvalidInputError: When the file passes the set limit.
         """
         self._count("sets", MAX_SETS_PER_FILE)
+
+    def count_climb(self) -> None:
+        """Count one more climb.
+
+        Raises:
+            InvalidInputError: When the file passes the climb limit.
+        """
+        self._count("climbs", MAX_CLIMBS_PER_FILE)
 
     def count_workout_step(self) -> None:
         """Count one more workout step.
@@ -620,6 +632,8 @@ class DeviceSummary:
         total_ascent: Ascent in metres.
         total_descent: Descent in metres.
         total_cycles: Cycles (strides, strokes or revolutions).
+        pool_length: Length of the pool in metres.
+        pool_length_unit: The unit the pool is measured in, as the file names it.
         workout_feeling: The athlete's feeling rating.
         workout_rpe: The athlete's perceived exertion.
         start_lat: Start latitude in degrees.
@@ -644,6 +658,8 @@ class DeviceSummary:
     total_ascent: int | None = None
     total_descent: int | None = None
     total_cycles: int | None = None
+    pool_length: float | None = None
+    pool_length_unit: str | None = None
     workout_feeling: int | None = None
     workout_rpe: int | None = None
     start_lat: float | None = None
@@ -673,6 +689,7 @@ _SUMMARY_RANGES = {
     "total_ascent": _DISTANCE,
     "total_descent": _DISTANCE,
     "total_cycles": _WHOLE,
+    "pool_length": _DISTANCE,
     "workout_feeling": _RATING,
     "workout_rpe": _RATING,
     "start_lat": _LATITUDE,
@@ -694,6 +711,7 @@ class Session:
         lengths: The session's pool lengths.
         split_summaries: The session's FIT split summaries.
         sets: The session's FIT workout sets, each the row ``activity_sets`` stores.
+        climbs: The climbs of the session.
         workout_steps: The planned workout steps the session followed.
         summary: The totals the device reported for the session.
     """
@@ -706,6 +724,7 @@ class Session:
     lengths: tuple[Length, ...] = ()
     split_summaries: tuple[SplitSummary, ...] = ()
     sets: tuple[list[object], ...] = ()
+    climbs: tuple[activity_climbs_contracts.ActivityClimbsCreate, ...] = ()
     workout_steps: tuple[activity_workout_steps_contracts.ActivityWorkoutStepsCreate, ...] = ()
     summary: DeviceSummary = field(default_factory=DeviceSummary)
 
@@ -729,6 +748,7 @@ class Recording:
             type is ``auto_multi_sport``); its sessions are the legs.
         timer_time: Timed seconds of the whole file as the FIT ``activity`` message gives it, ``None`` when it gives
             none.
+        heart_rate_source: The heart-rate sensors the FIT ``device_info`` messages name, ``None`` when none names one.
     """
 
     format: FileFormat
@@ -741,6 +761,7 @@ class Recording:
     device_time_offset: int | None = None
     multisport: bool = False
     timer_time: float | None = None
+    heart_rate_source: activity_constants.HeartRateSource | None = None
 
 
 def samples_between(samples: Samples, start: datetime, end: datetime | None, *, end_inclusive: bool = False) -> Samples:

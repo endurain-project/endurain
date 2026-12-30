@@ -5,6 +5,7 @@ import uuid
 import pytest
 
 import core.config as core_config
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.constants as gears_constants
 import modules.gears.gear.crud as gears_crud
@@ -118,7 +119,7 @@ class TestRead:
     ):
         gear = make_owned_gear(user, initial_distance=1000.0)
         with committed_sessions() as db:
-            make_activity(db, user.id, gear_id=gear.id, distance=500, total_timer_time=60.0)
+            make_activity(db, user.id, gear_ids=[gear.id], distance=500, total_timer_time=60.0)
             make_gear_component(db, user.id, gear.id, purchase_value="12.50")
             db.commit()
 
@@ -229,6 +230,20 @@ class TestEdit:
         assert response.json()["type"] == "urn:endurain:error:components-outside-gear-type"
         assert _stored(committed_sessions, user, gear.id).gear_type.value == "bike"
 
+    def test_a_type_change_an_activity_holding_the_gear_does_not_take_is_a_typed_409(
+        self, me, user, make_owned_gear, committed_sessions
+    ):
+        gear = make_owned_gear(user)
+        with committed_sessions() as db:
+            make_activity(db, user.id, activity_type=activity_constants.ActivityType.RIDE.stored, gear_ids=[gear.id])
+            db.commit()
+
+        response = me.client.patch(f"{_URL}/{gear.id}", json={"gear_type": "shoes"}, headers={"If-Match": '"1"'})
+
+        assert response.status_code == 409
+        assert response.json()["type"] == "urn:endurain:error:gear-type-in-use"
+        assert _stored(committed_sessions, user, gear.id).gear_type.value == "bike"
+
     @pytest.mark.parametrize("body", [{"nickname": None}, {"strava_gear_id": "b1"}, {"acquired_on": None}])
     def test_a_body_the_route_does_not_accept_is_422(self, me, user, make_owned_gear, body):
         gear = make_owned_gear(user)
@@ -242,7 +257,7 @@ class TestDelete:
     ):
         gear = make_owned_gear(user)
         with committed_sessions() as db:
-            activity = make_activity(db, user.id, gear_id=gear.id)
+            activity = make_activity(db, user.id, gear_ids=[gear.id])
             db.commit()
 
         response = me.client.delete(f"{_URL}/{gear.id}", headers={"If-Match": '"1"'})
@@ -257,7 +272,7 @@ class TestDelete:
         assert polled["status"] == "succeeded"
         assert _stored(committed_sessions, user, gear.id) is None
         with committed_sessions() as db:
-            assert db.get(activity_models.Activity, activity.id).gear_id is None
+            assert db.get(activity_models.Activity, activity.id).gear_ids == []
 
     def test_a_stale_delete_is_412_and_queues_nothing(self, me, user, make_owned_gear, committed_sessions):
         gear = make_owned_gear(user)

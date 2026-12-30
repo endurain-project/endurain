@@ -300,7 +300,7 @@ class TestMovingTime:
         assert activity.distance == pytest.approx(72, abs=4)
         assert activity.average_speed == pytest.approx(1.2, rel=0.1)
 
-    @pytest.mark.parametrize(("kind", "timed"), [("Swim", 120.0), ("Walk", 0.0)])
+    @pytest.mark.parametrize(("kind", "timed"), [("Swim", 120.0), ("Kitesurf", 120.0), ("Walk", 0.0)])
     def test_water_sports_move_from_a_slower_speed(self, tmp_path, kind, timed):
         # 0.4 m/s: a slow swimmer, but no walker.
         step = 0.4 / 111_319.49

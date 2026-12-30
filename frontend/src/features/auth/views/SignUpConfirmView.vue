@@ -128,7 +128,7 @@ function showError(message: string): void {
         novalidate
         @submit.prevent="handleSubmit"
       >
-        <h1 class="text-center text-card-heading">
+        <h1 class="text-center text-page-title">
           {{ t('verifyEmail.choosePasswordTitle') }}
         </h1>
         <p class="mt-2 text-center text-body">{{ t('verifyEmail.choosePasswordBody') }}</p>
@@ -183,7 +183,7 @@ function showError(message: string): void {
       </form>
 
       <div v-else-if="status === 'success'" class="flex flex-col items-center text-center">
-        <h1 class="text-card-heading">
+        <h1 class="text-page-title">
           {{ t('verifyEmail.successTitle') }}
         </h1>
         <p class="mt-2 text-body">{{ t('verifyEmail.successBody') }}</p>

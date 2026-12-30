@@ -24,6 +24,7 @@ export const NO_PRIVACY: ActivityPrivacy = {
   hideLaps: false,
   hideWorkoutSetsSteps: false,
   hideGear: false,
+  hidePhotos: false,
   hideCalories: false,
 }
 
@@ -41,10 +42,13 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     name: 'Morning run',
     description: null,
     privateNotes: null,
+    excludedFromThresholds: false,
+    sourceKinds: [],
+    upload: null,
     activityType: 'run',
     visibility: 'public',
     isHidden: false,
-    gearId: null,
+    gearIds: [],
     parentActivityId: null,
     startTime: '2024-05-01T07:00:00Z',
     timezone: 'Europe/Lisbon',
@@ -69,11 +73,19 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     calories: 600,
     caloriesMethod: 'recorded',
     totalCycles: null,
+    poolLength: null,
+    poolLengthUnit: null,
+    lengthCount: null,
+    swimStroke: null,
     stravaActivityId: null,
+    workoutRpe: null,
+    workoutFeeling: null,
     garminActivityId: null,
     mapThumbnailUrl: null,
     media: [],
     social: null,
+    personalRecords: [],
+    completedGoals: [],
     ...overrides,
     privacy: { ...NO_PRIVACY, ...overrides.privacy },
   }
@@ -81,12 +93,18 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
 
 /**
  * Builds an activity summary fixture, the shape every list response returns: a full activity
- * without the private notes.
+ * without the owner's fields.
  *
  * @param overrides - Fields to override on the default running activity.
  * @returns A complete {@link ActivitySummary}.
  */
 export function makeActivitySummary(overrides: Partial<ActivitySummary> = {}): ActivitySummary {
-  const { privateNotes: _privateNotes, ...summary } = makeActivity(overrides)
+  const {
+    privateNotes: _privateNotes,
+    excludedFromThresholds: _excludedFromThresholds,
+    sourceKinds: _sourceKinds,
+    upload: _upload,
+    ...summary
+  } = makeActivity(overrides)
   return summary
 }

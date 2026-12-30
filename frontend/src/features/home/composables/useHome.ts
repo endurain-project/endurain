@@ -9,7 +9,12 @@ import {
   useQueryClient,
 } from '@tanstack/vue-query'
 
-import type { ActivitySummary, ActivityFeedSlice, ActivityStats } from '@/features/activities/types'
+import type {
+  ActivitySummary,
+  ActivityFeedSlice,
+  ActivityStats,
+  WeekActivitiesPage,
+} from '@/features/activities/types'
 import type { Schemas } from '@/types'
 import type { GoalProgress } from '@/features/goals/types'
 
@@ -27,7 +32,7 @@ import { fetchGoalResults } from '@/features/goals/services/goals'
 import {
   floatPinnedActivities,
   refreshPinnedActivities,
-} from '@/features/upload/composables/usePinnedActivities'
+} from '@/features/activities/composables/usePinnedActivities'
 import { followIngestionJob } from '@/features/upload/composables/useUpload'
 import type { ActivityIngestionJob } from '@/features/upload/types'
 
@@ -36,8 +41,8 @@ export const DEFAULT_FEED_PAGE_SIZE = 25
 
 /**
  * Seeds each activity's media query with the photos its list response embedded, so
- * a card's gallery makes no `/media` request of its own. An activity the viewer
- * does not own is seeded empty, which is what its media endpoint answers.
+ * a card's gallery makes no `/media` request of its own. An activity that hides its
+ * photos from the viewer is seeded empty, which is what its media endpoint answers.
  *
  * @param client - The query client holding the media queries.
  * @param activities - The mapped activities of one list response.
@@ -110,13 +115,14 @@ export function useUserActivitiesFeed(
  * week-by-week activity browser. Week `0` is the current week and
  * each increment steps one week into the past. Gated on a valid user id,
  * authentication, and the supplied `enabled` flag (e.g. "the Activities tab is
- * active") so it never fetches for an unselected tab.
+ * active") so it never fetches for an unselected tab. Read a page at a time, because the
+ * oldest bucket holds the whole older history.
  *
  * @param userId - Reactive id of the profile owner.
  * @param week - Reactive week offset (0 = this week).
  * @param firstDayOfWeek - Reactive first weekday of the viewer's weeks.
  * @param enabled - Reactive gate ANDed with the auth/id gate.
- * @returns The TanStack query result for that week's activities.
+ * @returns The TanStack infinite-query result for that week's activities.
  */
 export function useUserWeekActivitiesQuery(
   userId: MaybeRefOrGetter<string | null>,
@@ -130,20 +136,23 @@ export function useUserWeekActivitiesQuery(
   const weekValue = computed(() => toValue(week))
   const firstDay = computed(() => toValue(firstDayOfWeek))
 
-  return useQuery<ActivitySummary[]>({
+  return useInfiniteQuery({
     queryKey: computed(() =>
       queryKeys.activities.weekActivities(id.value, weekValue.value, firstDay.value),
     ),
-    queryFn: async ({ signal }) => {
-      const activities = await fetchUserWeekActivities(
+    queryFn: async ({ pageParam, signal }) => {
+      const page = await fetchUserWeekActivities(
         id.value,
         weekValue.value,
         firstDay.value,
+        pageParam,
         signal,
       )
-      seedActivityMedia(client, activities)
-      return activities
+      seedActivityMedia(client, page.items)
+      return page
     },
+    initialPageParam: 1,
+    getNextPageParam: (lastPage: WeekActivitiesPage) => lastPage.nextPage ?? undefined,
     enabled: computed(() => toValue(enabled) && isAuthenticated.value && id.value !== ''),
     staleTime: 5 * 60_000,
   })

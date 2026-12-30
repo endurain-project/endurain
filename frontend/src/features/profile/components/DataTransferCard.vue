@@ -8,7 +8,8 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
+import UploadProgress from '@/components/UploadProgress.vue'
 import { useToasts } from '@/composables/useToasts'
 import { isProblem } from '@/services/problems'
 import { downloadBlob } from '@/lib/download'
@@ -42,7 +43,15 @@ const toasts = useToasts()
 const exportMutation = useExportProfileMutation()
 const exportJob = useProfileExportQuery()
 const downloadMutation = useDownloadProfileExportMutation()
-const importMutation = useImportProfileMutation()
+const { mutate: importArchive, percent: importPercent } = useImportProfileMutation({
+  onQueued: () => toasts.success(t('settings.profile.dataTransfer.importQueued')),
+  onError: (error) =>
+    toasts.error(
+      isProblem(error, 'conflict')
+        ? t('settings.profile.dataTransfer.importInProgress')
+        : t('settings.profile.dataTransfer.importError'),
+    ),
+})
 const importJob = useProfileImportQuery()
 const handleIdpChallenge = useIdpReauthChallenge()
 
@@ -170,25 +179,15 @@ function onArchiveChange(event: Event): void {
     toasts.error(t('settings.profile.dataTransfer.invalidType'))
     return
   }
-  importMutation.mutate(file, {
-    onSuccess: () => toasts.success(t('settings.profile.dataTransfer.importQueued')),
-    onError: (error) =>
-      toasts.error(
-        isProblem(error, 'conflict')
-          ? t('settings.profile.dataTransfer.importInProgress')
-          : t('settings.profile.dataTransfer.importError'),
-      ),
-  })
+  importArchive(file)
 }
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.profile.dataTransfer.title') }}</h2>
-      <p class="text-body">{{ t('settings.profile.dataTransfer.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.profile.dataTransfer.title')"
+    :description="t('settings.profile.dataTransfer.subtitle')"
+  >
     <input
       ref="fileInput"
       type="file"
@@ -229,11 +228,11 @@ function onArchiveChange(event: Event): void {
       <Button
         variant="outline"
         class="w-full sm:w-auto"
-        :disabled="importMutation.isPending.value || isImportActive"
+        :disabled="importPercent !== null || isImportActive"
         @click="pickArchive"
       >
         <LoaderCircle
-          v-if="importMutation.isPending.value || isImportActive"
+          v-if="importPercent !== null || isImportActive"
           class="size-4 animate-spin"
           aria-hidden="true"
         />
@@ -246,7 +245,8 @@ function onArchiveChange(event: Event): void {
       {{ exportMessage }}
     </p>
 
-    <p v-if="importMessage" class="text-hint" role="status" aria-live="polite">
+    <UploadProgress v-if="importPercent !== null" :percent="importPercent" />
+    <p v-else-if="importMessage" class="text-hint" role="status" aria-live="polite">
       {{ importMessage }}
     </p>
 
@@ -264,5 +264,5 @@ function onArchiveChange(event: Event): void {
       :pending="exportMutation.isPending.value"
       @confirm="handleExport"
     />
-  </Card>
+  </SectionCard>
 </template>

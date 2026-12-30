@@ -42,7 +42,6 @@
   },
   "error": {
     "title": "Non se puido cargar o resumo",
-    "description": "Produciuse un erro ao cargar as túas estatísticas. Comproba a túa conexión e téntao de novo.",
-    "retry": "Tentar de novo"
+    "description": "Produciuse un erro ao cargar as túas estatísticas. Comproba a túa conexión e téntao de novo."
   }
 }

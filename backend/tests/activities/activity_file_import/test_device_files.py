@@ -122,6 +122,7 @@ def _activity_snapshot(parsed) -> dict[str, object]:
         "activity": parsed.activity.model_dump(mode="json", exclude={"user_id"}),
         "samples": _samples_snapshot(components.get("samples")),
         "laps": _to_json(components.get("laps")),
+        "lengths": _to_json(components.get("lengths")),
         "sets": _to_json(components.get("sets")),
         "workout_steps": _to_json(components.get("workout_steps")),
     }

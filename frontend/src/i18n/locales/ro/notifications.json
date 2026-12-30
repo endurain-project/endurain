@@ -8,8 +8,6 @@
   "dismiss": "Respinge notificarea",
   "dismissError": "Notificarea nu a putut fi respinsă. Încearcă din nou.",
   "seeAll": "Vezi toate",
-  "loadMore": "Încarcă mai multe",
-  "loading": "Se încarcă…",
   "badge": "{count} notificare necitită | {count} notificări necitite | {count} de notificări necitite",
   "empty": {
     "title": "Ești la zi cu toate",
@@ -17,8 +15,7 @@
   },
   "error": {
     "title": "Nu am putut încărca notificările",
-    "description": "Ceva nu a mers bine la încărcarea notificărilor tale.",
-    "retry": "Încearcă din nou"
+    "description": "Ceva nu a mers bine la încărcarea notificărilor tale."
   },
   "types": {
     "newActivity": {
@@ -33,6 +30,11 @@
       "title": "Comentariu nou",
       "body": "{name} ({'@'}{username}) a comentat activitatea ta."
     },
+    "personalRecord": {
+      "title": "Record personal nou",
+      "body": "Cel mai bun rezultat al tău de până acum: {record}",
+      "bodyMore": "Cel mai bun rezultat al tău de până acum: {record} (+{count})"
+    },
     "newFollowerRequest": {
       "title": "Cerere nouă de urmărire",
       "body": "{name} ({'@'}{username}) dorește să te urmărească."
@@ -43,7 +45,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect necesită atenție",
-      "body": "Sesiunea ta Garmin Connect a expirat. Reconectează-o pentru a continua sincronizarea."
+      "body": "Sesiunea ta Garmin Connect a expirat. Reconectează-o pentru a continua sincronizarea.",
+      "bodyApiKey": "Cheia ta API personală Garmin Connect a expirat sau a fost ștearsă. Creează o cheie nouă și conectează din nou."
     },
     "stravaTokenExpired": {
       "title": "Strava necesită atenție",
@@ -66,11 +69,13 @@
       },
       "passwordReset": {
         "title": "Parolă resetată",
-        "body": "Parola ta a fost resetată printr-un link de resetare. Dacă nu ai fost tu, resetează-ți din nou parola și verifică setările de securitate. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Parola ta a fost resetată printr-un link de resetare. Dacă nu ai fost tu, resetează-ți din nou parola și verifică setările de securitate. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Parola ta a fost resetată printr-un link de resetare. Dacă nu ai fost tu, resetează-ți din nou parola și verifică setările de securitate. Any API keys were revoked and any pending email change was cancelled. Furnizorii de autentificare asociați contului au fost eliminați. Pot fi asociați din nou în Setări → Securitate."
       },
       "passwordSetByAdmin": {
         "title": "Parolă setată de un administrator",
-        "body": "Un administrator a setat o parolă nouă pentru contul tău. Dacă nu te așteptai la asta, contactează administratorul. Any API keys were revoked and any pending email change was cancelled."
+        "body": "Un administrator a setat o parolă nouă pentru contul tău. Dacă nu te așteptai la asta, contactează administratorul. Any API keys were revoked and any pending email change was cancelled.",
+        "bodyLinksRemoved": "Un administrator a setat o parolă nouă pentru contul tău. Dacă nu te așteptai la asta, contactează administratorul. Any API keys were revoked and any pending email change was cancelled. Furnizorii de autentificare asociați contului au fost eliminați. Pot fi asociați din nou în Setări → Securitate."
       },
       "mfaEnabled": {
         "title": "Verificare în doi pași activată",
@@ -165,6 +170,33 @@
     "unknown": {
       "title": "Notificare",
       "body": "Ai o notificare nouă."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activități preluate",
+        "body": "Activitățile {provider} din {start} până în {end} au fost preluate."
+      },
+      "activitiesFailed": {
+        "title": "Activitățile nu au putut fi preluate",
+        "body": "Activitățile {provider} din {start} până în {end} nu au putut fi preluate."
+      },
+      "healthSucceeded": {
+        "title": "Date de sănătate preluate",
+        "body": "Datele de sănătate {provider} din {start} până în {end} au fost preluate."
+      },
+      "healthFailed": {
+        "title": "Datele de sănătate nu au putut fi preluate",
+        "body": "Datele de sănătate {provider} din {start} până în {end} nu au putut fi preluate."
+      }
+    },
+    "bulkImportFinished": {
+      "succeeded": {
+        "title": "Import finalizat",
+        "body": "Fișiere importate: {imported}. Deja prezente: {skipped}. Eșuate: {failed}."
+      },
+      "failed": {
+        "title": "Importul a eșuat"
+      }
     }
   }
 }

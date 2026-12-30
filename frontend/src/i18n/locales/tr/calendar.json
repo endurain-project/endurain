@@ -1,0 +1,18 @@
+{
+  "title": "Takvim",
+  "subtitle": "Aktiviteleriniz, antrenmanınız ve sağlığınız, gün gün",
+  "today": "Bugün",
+  "week": "Hafta",
+  "shown": "Her günde gösterilen ({count}/{max})",
+  "metric": "Her günde gösterilen",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} daha",
+  "noActivities": "Bu günde aktivite yok",
+  "locked": "Bu gün için kullanılamıyor",
+  "average": "{metric} (ort.)",
+  "metricsError": "Yüklenemedi: {metrics}",
+  "error": {
+    "title": "Takvim yüklenemedi",
+    "description": "Aktiviteleriniz yüklenirken bir sorun oluştu. Yeniden deneyebilirsiniz."
+  }
+}

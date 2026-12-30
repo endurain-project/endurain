@@ -1,0 +1,71 @@
+{
+  "dailyWeightSummaries": [
+    {
+      "summaryDate": "2026-09-29",
+      "numOfWeightEntries": 1,
+      "minWeight": 70000.0,
+      "maxWeight": 70000.0,
+      "latestWeight": {
+        "date": 1790663400000,
+        "calendarDate": "2026-09-29",
+        "weight": 70000.0,
+        "bmi": 22.5,
+        "bodyFat": 18.5,
+        "bodyWater": 55.0,
+        "boneMass": 3000,
+        "muscleMass": 32000,
+        "physiqueRating": null,
+        "visceralFat": null,
+        "metabolicAge": null,
+        "timestampGMT": 1790663400000,
+        "weightDelta": 100.0
+      },
+      "allWeightMetrics": [
+        {
+          "date": 1790663400000,
+          "calendarDate": "2026-09-29",
+          "weight": 70000.0,
+          "bmi": 22.5,
+          "bodyFat": 18.5,
+          "bodyWater": 55.0,
+          "boneMass": 3000,
+          "muscleMass": 32000,
+          "physiqueRating": null,
+          "visceralFat": null,
+          "metabolicAge": null,
+          "timestampGMT": 1790663400000,
+          "weightDelta": 100.0
+        }
+      ]
+    }
+  ],
+  "totalAverage": {
+    "weight": 70000.0,
+    "bmi": 22.5,
+    "bodyFat": 18.5,
+    "bodyWater": 55.0,
+    "boneMass": 3000,
+    "muscleMass": 32000,
+    "physiqueRating": null,
+    "visceralFat": null,
+    "metabolicAge": null,
+    "from": 1790640000000,
+    "until": 1790726399999
+  },
+  "previousDateWeight": {
+    "date": 1789885800000,
+    "calendarDate": "2026-09-20",
+    "weight": 70500.0,
+    "bmi": 22.5,
+    "bodyFat": 18.5,
+    "bodyWater": 55.0,
+    "boneMass": 3000,
+    "muscleMass": 32000,
+    "physiqueRating": null,
+    "visceralFat": null,
+    "metabolicAge": null,
+    "timestampGMT": 1789885800000,
+    "weightDelta": 100.0
+  },
+  "nextDateWeight": null
+}

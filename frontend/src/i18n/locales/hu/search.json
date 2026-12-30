@@ -18,6 +18,7 @@
     "cycling": "Kerékpározás",
     "swimming": "Úszás",
     "walking": "Gyaloglás és túrázás",
+    "climbing": "Mászás és hegymászás",
     "racquet": "Ütős sportok",
     "rowing": "Evezés és kajakozás",
     "winterSports": "Téli sportok",
@@ -37,7 +38,6 @@
   },
   "error": {
     "title": "A keresés sikertelen",
-    "description": "Nem tudtuk lefuttatni a keresést. Ellenőrizd a kapcsolatot, és próbáld újra.",
-    "retry": "Próbáld újra"
+    "description": "Nem tudtuk lefuttatni a keresést. Ellenőrizd a kapcsolatot, és próbáld újra."
   }
 }

@@ -11,14 +11,14 @@ import { deleteAccount } from '@/features/security/services/security'
 const mocks = vi.hoisted(() => ({
   calls: [] as string[],
   routerReplace: vi.fn<(to: unknown) => Promise<void>>(),
-  clearLocalSession: vi.fn<() => void>(),
+  endSession: vi.fn<() => void>(),
 }))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ replace: mocks.routerReplace }),
 }))
 vi.mock('@/features/auth/stores/auth', () => ({
-  useAuthStore: () => ({ clearLocalSession: mocks.clearLocalSession }),
+  useAuthStore: () => ({ endSession: mocks.endSession }),
 }))
 vi.mock('@/features/security/services/security', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/security/services/security')>()),
@@ -56,22 +56,22 @@ function mountMutation(): ReturnType<typeof useDeleteAccountMutation> {
 }
 
 describe('useDeleteAccountMutation', () => {
-  it('leaves for the farewell page before clearing the local session', async () => {
-    // Clearing the session empties the Query cache, which unmounts the settings
+  it('leaves for the farewell page before ending the session', async () => {
+    // Ending the session empties the Query cache, which unmounts the settings
     // view; navigating first keeps the user from being left on a dead page.
     vi.mocked(deleteAccount).mockResolvedValue(undefined)
     mocks.routerReplace.mockImplementation(async () => {
       mocks.calls.push('navigate')
     })
-    mocks.clearLocalSession.mockImplementation(() => {
-      mocks.calls.push('clear')
+    mocks.endSession.mockImplementation(() => {
+      mocks.calls.push('end')
     })
 
     mountMutation().mutate({ currentPassword: 'pw', mfaCode: null })
     await flushPromises()
 
     expect(mocks.routerReplace).toHaveBeenCalledWith({ name: 'account-deleted' })
-    expect(mocks.calls).toEqual(['navigate', 'clear'])
+    expect(mocks.calls).toEqual(['navigate', 'end'])
   })
 
   it('stays on the page and keeps the session when the deletion fails', async () => {
@@ -81,6 +81,6 @@ describe('useDeleteAccountMutation', () => {
     await flushPromises()
 
     expect(mocks.routerReplace).not.toHaveBeenCalled()
-    expect(mocks.clearLocalSession).not.toHaveBeenCalled()
+    expect(mocks.endSession).not.toHaveBeenCalled()
   })
 })

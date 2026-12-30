@@ -76,6 +76,23 @@ def submit_waiting[**P, R](wait_seconds: float, run: Callable[P, R], /, *args: P
     return _pool.submit_waiting(wait_seconds, run, *args, **kwargs)
 
 
+def submit_if_running[**P, R](run: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs) -> Future[R] | None:
+    """Queue a job's next pass on the background pool's running threads, without starting them after shutdown.
+
+    Args:
+        run: The job body.
+        *args: Arguments for the job body.
+        **kwargs: Keyword arguments for the job body.
+
+    Returns:
+        The scheduled future, or ``None`` when the pool is shut down and the pass was not taken.
+
+    Raises:
+        PoolFullError: When the pool is running and holds its limit of jobs.
+    """
+    return _pool.submit_if_running(run, *args, **kwargs)
+
+
 def shutdown(wait: bool = False) -> None:
     """Shut the background pool down, if it was ever started.
 
