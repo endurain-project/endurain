@@ -108,6 +108,9 @@ class ActivitySamplesRead(BaseModel):
             zones can be worked out or the power is hidden.
         pace_zones: The time in each pace zone, computed from the speed the same way, its bounds in meters per
             second; ``null`` when there is no speed time, no zones can be worked out or the speed or pace is hidden.
+        decoupling_percent: The share of its output per heartbeat a long, steady effort lost from its first half to its
+            second, computed from every sample, never stored; ``null`` when the activity is too short or uneven, has
+            no such output or heart rate, or hides a channel it is made from.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -142,6 +145,11 @@ class ActivitySamplesRead(BaseModel):
     pace_zones: ZoneBreakdown | None = Field(
         description="Time in each pace zone, bounded in metres per second, from the owner's zones in force; null when "
         "there is none"
+    )
+    decoupling_percent: float | None = Field(
+        description="Aerobic decoupling: the share of its power, or of a run's grade-adjusted speed, per heartbeat "
+        "that a long, steady effort lost from its first half to its second, in percent; negative when it gained; "
+        "null when there is none"
     )
 
 

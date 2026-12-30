@@ -123,6 +123,7 @@ describe('the section of a best effort on the page of its activity', () => {
       hrZones: null,
       powerZones: null,
       paceZones: null,
+      decouplingPercent: null,
     })
     setMapProvider({
       ...noMap,

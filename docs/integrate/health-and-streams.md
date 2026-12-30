@@ -165,6 +165,7 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 | `heart_rate_zones` | Time in each heart-rate zone | see [Zones](#zones) |
 | `power_zones` | Time in each power zone | see [Zones](#zones) |
 | `pace_zones` | Time in each pace zone, binned by `speed` | see [Zones](#zones) |
+| `decoupling_percent` | Aerobic decoupling of a long, steady effort | percent; see [Aerobic decoupling](#aerobic-decoupling) |
 
 - **A channel is `null`** when the activity has none or hides it from the viewer: the list is not there, and the field is `null`. Inside a list, a value is `null` where a sample has none, such as a heart-rate dropout. The position is `null` as a pair. The owner hides the map, heart rate, power, cadence and elevation one by one, and the speed and pace together, since each gives the other away: hiding either one nulls both, and `distance` with them, whose change over the offsets is the speed; the same holds for the activity's `average_speed`, `max_speed` and `pace` and for its laps' speed and pace fields. The temperature is never hidden. `distance` is also `null` for an activity that covers none, and for one whose distance per sample is not known: an activity without its original file whose source sent none, such as one synced from Strava before v0.22.
 - **`hide_start_time` removes nothing from the streams.** `offsets_ms` counts from the start and shows only the duration, which the activity shows anyway. The route and its other values are served as the other flags allow.
@@ -204,6 +205,14 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 - **Zones are computed when you ask and always count every sample**, whatever `max_points` says. They are never stored, so they follow a threshold or a set of zones the owner changes, also for old activities. The edges are the owner's set of zones for the activity's sport, else for all sports (heart rate and power), else the default, applied to the thresholds in force on the activity's day and sport; see [Zones](training.md#zones) and [Training thresholds](training.md#how-the-value-in-force-is-chosen).
 - **What counts.** A sample counts the time it holds until the next one, at most the pause threshold of its own channel, so a pause does not inflate a zone. A `null` value is another channel's sample. A heart rate of `0` is a dropout and adds no time. A power of `0` counts, in zone 1. A speed of `0` adds no time, as `pace` is `null` there.
 - **A kind is `null`** when no zone holds any time, when the activity has no such channel, when a threshold the method needs is unknown on the day (no other method is used instead), when the owner has no set and there is no default (power zones for any sport but cycling and running, pace zones for any sport but running), and when the channel is hidden from you. Heart-rate zones follow `hide_hr`, power zones `hide_power`, and pace zones `hide_speed` and `hide_pace`, either of which hides them. The owner always reads their own.
+
+### Aerobic decoupling
+
+`decoupling_percent` is the share of its output per heartbeat that an effort lost from its first half to its second, in percent with two decimals: `(first - second) / first * 100`, where each half is its normalized output over its average heart rate. It is negative when the second half gave more. The output is the power, or for a run without power the speed adjusted for the slope.
+
+- **It is `null`** when the activity has no heart rate or no such output, when less than 60 minutes with both remain after the first 10, or when the effort is uneven: its normalized output is more than 1.10 times the average. See [how it is computed](../features/activities.md#aerobic-decoupling-and-efficiency).
+- **It is `null` for a caller other than the owner** when the owner hides a channel it is made from: the heart rate or the power, or for a run without power the heart rate, the speed, the pace or the elevation.
+- **It always counts every sample**, whatever `max_points` says, and is never stored.
 
 ## Activity heatmap
 

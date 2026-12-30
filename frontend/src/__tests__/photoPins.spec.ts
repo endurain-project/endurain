@@ -46,6 +46,7 @@ function route(startTime: string | null, latitude: number): TimedRoute {
     hrZones: null,
     powerZones: null,
     paceZones: null,
+    decouplingPercent: null,
   }
   return { startTime, streams }
 }

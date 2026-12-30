@@ -272,6 +272,7 @@ export function mapActivityStreams(dto: ActivitySamplesDto): ActivityStreams {
     hrZones: mapZones(dto.heart_rate_zones),
     powerZones: mapZones(dto.power_zones),
     paceZones: mapZones(dto.pace_zones),
+    decouplingPercent: dto.decoupling_percent,
   }
 }
 

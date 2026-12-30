@@ -226,6 +226,11 @@ export interface ActivityStreams {
   powerZones: ZoneBucket[] | null
   /** Pace zone buckets (bounds in metres per second), or `null` when none are available. */
   paceZones: ZoneBucket[] | null
+  /**
+   * Aerobic decoupling of a long, steady effort in percent, negative when the second half gave more
+   * output per heartbeat; `null` when there is none.
+   */
+  decouplingPercent: number | null
 }
 
 /** A single lap/split within an activity. */

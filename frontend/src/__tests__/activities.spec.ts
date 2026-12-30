@@ -224,6 +224,7 @@ const SAMPLES_DTO: ActivitySamplesDto = {
   heart_rate_zones: null,
   power_zones: null,
   pace_zones: null,
+  decoupling_percent: null,
 }
 
 describe('mapActivityStreams', () => {
@@ -243,6 +244,7 @@ describe('mapActivityStreams', () => {
       hrZones: null,
       powerZones: null,
       paceZones: null,
+      decouplingPercent: null,
     })
   })
 
@@ -277,6 +279,12 @@ describe('mapActivityStreams', () => {
     })
     expect(streams.powerZones).toBeNull()
     expect(streams.paceZones).toBeNull()
+  })
+
+  it('carries the decoupling', () => {
+    expect(mapActivityStreams({ ...SAMPLES_DTO, decoupling_percent: 4.76 }).decouplingPercent).toBe(
+      4.76,
+    )
   })
 
   it('decodes the power_zones and pace_zones blocks the same way', () => {

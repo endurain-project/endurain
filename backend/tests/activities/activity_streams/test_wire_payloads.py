@@ -53,7 +53,7 @@ def _compact(value: object) -> bytes:
 
 
 def _expected(offsets_ms, **channels) -> dict:
-    """The body in the key order it is served in: the lock, the timeline, the channels, then the zones."""
+    """The body in its served key order: the lock, the timeline, the channels, the zones, then the decoupling."""
     return {
         "detail_locked": False,
         "offsets_ms": offsets_ms,
@@ -61,6 +61,7 @@ def _expected(offsets_ms, **channels) -> dict:
         "heart_rate_zones": None,
         "power_zones": None,
         "pace_zones": None,
+        "decoupling_percent": None,
     }
 
 
@@ -108,7 +109,7 @@ class TestWire:
             {"zone": 5, "low": 180.0, "high": None, "time_seconds": 1, "percent": 50.0},
         ]
         assert _compact({"method": "percent_max_hr", "zones": zones}) in response.content
-        assert response.content.endswith(b',"power_zones":null,"pace_zones":null}')
+        assert response.content.endswith(b',"power_zones":null,"pace_zones":null,"decoupling_percent":null}')
 
     @pytest.mark.usefixtures("public_links")
     def test_the_public_body_has_the_same_shape(self, client, activity_of):
@@ -146,6 +147,7 @@ class TestOpenApi:
             "heart_rate_zones",
             "power_zones",
             "pace_zones",
+            "decoupling_percent",
             *_CHANNELS,
         }
         for name in _CHANNELS:

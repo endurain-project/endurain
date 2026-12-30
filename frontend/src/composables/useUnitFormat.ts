@@ -1,6 +1,7 @@
 import { useI18n } from 'vue-i18n'
 
 import type { UnitKey } from '@/i18n'
+import { formatPercent } from '@/utils/formatNumber'
 
 /**
  * Localized rendering of measurement units, durations and percentages. Pure
@@ -10,7 +11,7 @@ import type { UnitKey } from '@/i18n'
  * @returns The `unitLabel`, `withUnit`, `formatMetric`, `duration` and `percent` formatters.
  */
 export function useUnitFormat() {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
 
   /**
    * Resolves a unit symbol in the active locale.
@@ -57,21 +58,5 @@ export function useUnitFormat() {
       : t('units.duration.minutes', { minutes })
   }
 
-  /**
-   * Formats a percentage given on a 0–100 scale with the locale's percent style
-   * (`50%`, `50 %`, `%50`).
-   *
-   * @param value - The percentage, 0–100.
-   * @param fractionDigits - Decimal places to show.
-   * @returns The localized percentage.
-   */
-  function percent(value: number, fractionDigits = 0): string {
-    return new Intl.NumberFormat(locale.value, {
-      style: 'percent',
-      minimumFractionDigits: fractionDigits,
-      maximumFractionDigits: fractionDigits,
-    }).format(value / 100)
-  }
-
-  return { unitLabel, withUnit, formatMetric, duration, percent }
+  return { unitLabel, withUnit, formatMetric, duration, percent: formatPercent }
 }
