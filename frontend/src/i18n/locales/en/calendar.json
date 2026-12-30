@@ -1,0 +1,18 @@
+{
+  "title": "Calendar",
+  "subtitle": "Your activities, training and health, day by day",
+  "today": "Today",
+  "week": "Week",
+  "shown": "Shown in each day ({count} of {max})",
+  "metric": "Shown in each day",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} more",
+  "noActivities": "No activities on this day",
+  "locked": "Not available for this day",
+  "average": "{metric} (avg)",
+  "metricsError": "Couldn't load: {metrics}",
+  "error": {
+    "title": "Couldn't load the calendar",
+    "description": "Something went wrong while loading your activities. You can try again."
+  }
+}

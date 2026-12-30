@@ -348,6 +348,15 @@ function parseMonth(month: string): { year: number; month: number } {
 }
 
 /**
+ * The current month in the viewer's local calendar.
+ *
+ * @returns The month as `YYYY-MM`.
+ */
+export function currentMonth(): string {
+  return todayIsoDate().slice(0, 7)
+}
+
+/**
  * The first day of the given month.
  *
  * @param month - The target month as `YYYY-MM`.

@@ -1,0 +1,18 @@
+{
+  "title": "Kalendar",
+  "subtitle": "Vaše aktivnosti, trening i zdravlje iz dana u dan",
+  "today": "Danas",
+  "week": "Nedelja",
+  "shown": "Prikazano za svaki dan ({count} od {max})",
+  "metric": "Prikazano za svaki dan",
+  "dayLabel": "{day}: {activities}",
+  "more": "još {count}",
+  "noActivities": "Nema aktivnosti na ovaj dan",
+  "locked": "Nije dostupno za ovaj dan",
+  "average": "{metric} (pros.)",
+  "metricsError": "Učitavanje nije uspelo: {metrics}",
+  "error": {
+    "title": "Kalendar nije mogao da se učita",
+    "description": "Nešto je pošlo naopako pri učitavanju vaših aktivnosti. Možete pokušati ponovo."
+  }
+}

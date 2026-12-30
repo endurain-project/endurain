@@ -8,9 +8,11 @@ import type {
   TrainingLoadSettingsDto,
   TrainingLoadSettingsUpdateDto,
 } from '@/features/training/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 import { apiFetch } from '@/services/http'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
+import { fetchAllPages } from '@/services/pagination'
 import { daysBetween } from '@/utils/datetime'
 
 /**
@@ -70,10 +72,11 @@ export function mapTrainingLoadSettings(dto: TrainingLoadSettingsDto): TrainingL
 }
 
 /**
- * Fetches the daily fitness, fatigue and form of a date window. No end date is sent: the backend ends the
- * window on the user's today in their own timezone, which the browser's clock may not match.
+ * Fetches the daily fitness, fatigue and form of a date window. A window that reaches today is asked for without
+ * an end date: the backend ends it on the user's today in their own timezone, which the browser's clock may not
+ * match, and refuses a later end.
  *
- * @param range - The window's first day, as an ISO local date.
+ * @param range - The window's first day and, for a window in the past, its last.
  * @param signal - Optional abort signal for cancellation.
  * @returns The series, mapped to the clean model.
  * @throws {HttpError} When the request fails (400 for a window the backend refuses).
@@ -83,6 +86,9 @@ export async function fetchTrainingLoad(
   signal?: AbortSignal,
 ): Promise<TrainingLoadSeries> {
   const query = new URLSearchParams({ start_date: range.startDate })
+  if (range.endDate) {
+    query.set('end_date', range.endDate)
+  }
   const dto = await apiFetch<TrainingLoadSeriesDto>(`/training/load?${query.toString()}`, {
     signal,
   })
@@ -103,6 +109,26 @@ export async function fetchActivityTrainingLoad(
 ): Promise<ActivityTrainingLoad> {
   const dto = await apiFetch<ActivityTrainingLoadDto>(`/training/load/activities/${id}`, { signal })
   return mapActivityTrainingLoad(dto)
+}
+
+/**
+ * Fetches the training load of every activity the authenticated user recorded between two dates, each on the day of
+ * the timezone it was recorded in.
+ *
+ * @param range - The first and the last day.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The activity loads, newest activity first; a multisport activity is one entry, without its legs.
+ * @throws {HttpError} When a request fails.
+ */
+export async function fetchActivityTrainingLoads(
+  { startDate, endDate }: PeriodRange,
+  signal?: AbortSignal,
+): Promise<ActivityTrainingLoad[]> {
+  const params = new URLSearchParams({ start_date: startDate, end_date: endDate })
+  const dtos = await fetchAllPages<ActivityTrainingLoadDto>('/training/load/activities', params, {
+    signal,
+  })
+  return dtos.map(mapActivityTrainingLoad)
 }
 
 /**

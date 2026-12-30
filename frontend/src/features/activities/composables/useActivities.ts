@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/vue-query'
 
 import type { ActivityTrack, ActivityTrackSlice } from '@/features/activities/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 import { queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
@@ -14,6 +15,7 @@ import {
   fetchActivityTrackSlice,
   fetchUserActivitiesPage,
   fetchUserActivityTypes,
+  fetchActivitiesInRange,
 } from '@/features/activities/services/activities'
 
 /**
@@ -135,4 +137,20 @@ export function useActivityTracksQuery() {
     isError,
     retry: () => (isFetchNextPageError.value ? fetchNextPage() : refetch()),
   }
+}
+
+/**
+ * Every activity the authenticated user recorded between two dates, for a view that shows them all at once.
+ *
+ * @param range - Reactive first and last day.
+ * @returns The TanStack Query result for the activities, oldest first.
+ */
+export function useActivitiesInRangeQuery(range: MaybeRefOrGetter<PeriodRange>) {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: computed(() => queryKeys.activities.list({ scope: 'range', ...toValue(range) })),
+    queryFn: ({ signal }) => fetchActivitiesInRange(toValue(range), signal),
+    enabled: isAuthenticated,
+  })
 }

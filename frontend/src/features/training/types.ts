@@ -119,12 +119,15 @@ export interface TrainingLoadSeries {
 }
 
 /**
- * A date window that ends on the user's today, which the backend resolves in the user's own timezone.
+ * A date window of the training load.
  *
  * @property startDate - ISO local date of the first day.
+ * @property endDate - ISO local date of the last day; without it the window ends on the user's today, which the backend
+ *   resolves in the user's own timezone.
  */
 export interface TrainingLoadRange {
   startDate: string
+  endDate?: string
 }
 
 /**

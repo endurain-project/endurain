@@ -110,6 +110,22 @@ export function formatSkinTemp(celsius: number, units: Units, unitLabel: UnitLab
 }
 
 /**
+ * Formats a weight as a value and its unit, converting to pounds when the user weighs in imperial.
+ *
+ * @param weightKg - Weight in kilograms.
+ * @param weightUnits - The unit system the user weighs in.
+ * @returns The value to one decimal place, and `kg` or `lb`.
+ */
+export function splitWeight(
+  weightKg: number,
+  weightUnits: Units,
+): { value: string; unit: UnitKey } {
+  return weightUnits === 'imperial'
+    ? { value: formatFixed(kgToLbs(weightKg), 1), unit: 'lb' }
+    : { value: formatFixed(weightKg, 1), unit: 'kg' }
+}
+
+/**
  * Formats a weight, converting to pounds when the user weighs in imperial.
  *
  * @param weightKg - Weight in kilograms.
@@ -118,10 +134,8 @@ export function formatSkinTemp(celsius: number, units: Units, unitLabel: UnitLab
  * @returns The formatted weight (`72.0 kg` or `158.7 lb`).
  */
 export function formatWeight(weightKg: number, weightUnits: Units, unitLabel: UnitLabel): string {
-  if (weightUnits === 'imperial') {
-    return `${formatFixed(kgToLbs(weightKg), 1)} ${unitLabel('lb')}`
-  }
-  return `${formatFixed(weightKg, 1)} ${unitLabel('kg')}`
+  const { value, unit } = splitWeight(weightKg, weightUnits)
+  return `${value} ${unitLabel(unit)}`
 }
 
 /**
@@ -185,6 +199,19 @@ export function formatSteps(steps: number): string {
 }
 
 /**
+ * Formats a water volume as a value and its unit, converting to US fluid ounces for imperial users.
+ *
+ * @param amountMl - Volume in millilitres.
+ * @param units - The user's unit system.
+ * @returns The value, and `ml` or `flOz`.
+ */
+export function splitWater(amountMl: number, units: Units): { value: string; unit: UnitKey } {
+  return units === 'imperial'
+    ? { value: formatFixed(mlToFlOz(amountMl), 1), unit: 'flOz' }
+    : { value: formatNumber(amountMl), unit: 'ml' }
+}
+
+/**
  * Formats a water volume, converting to US fluid ounces for imperial users.
  *
  * @param amountMl - Volume in millilitres.
@@ -193,10 +220,8 @@ export function formatSteps(steps: number): string {
  * @returns The formatted volume (`1500 ml` or `50.7 fl oz`).
  */
 export function formatWater(amountMl: number, units: Units, unitLabel: UnitLabel): string {
-  if (units === 'imperial') {
-    return `${formatFixed(mlToFlOz(amountMl), 1)} ${unitLabel('flOz')}`
-  }
-  return `${formatNumber(amountMl)} ${unitLabel('ml')}`
+  const { value, unit } = splitWater(amountMl, units)
+  return `${value} ${unitLabel(unit)}`
 }
 
 /**

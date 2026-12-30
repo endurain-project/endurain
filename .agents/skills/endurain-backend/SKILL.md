@@ -39,6 +39,7 @@ cannot drift. What an agent most often gets wrong:
 | Adding or changing a provider integration (link, sync, ranges, rate limits) | `docs/developer-guide/activity-ingestion.md` (Adding a provider) |
 | Handling uploads, access control, secrets, outbound requests | `references/security.md` |
 | Serving, exporting, syncing, storing or importing activity or health data; adding an account limit | `docs/developer-guide/account-limits.md` |
+| Adding a read that serves values or events by day | `docs/developer-guide/calendar.md` |
 | Writing or fixing tests | `references/testing.md` |
 | Reviewing code for horizontal scaling (replicas, shared state, durable work) | `references/scaling-review.md` |
 | Adding, changing or reviewing a route (data exposure, auth flows, uploads, async, client docs) | `references/api-review.md` |

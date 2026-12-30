@@ -62,6 +62,14 @@ export const queryKeys = {
      * @returns An aggregated chart-series key for the metric and window.
      */
     chart: (metric: string, interval: string) => ['health', 'chart', metric, interval] as const,
+    /**
+     * @param metric - The charted health metric.
+     * @param startDate - First day of the range (`YYYY-MM-DD`).
+     * @param endDate - Last day of the range (`YYYY-MM-DD`).
+     * @returns A key for the metric's chart series between two dates.
+     */
+    chartRange: (metric: string, startDate: string, endDate: string) =>
+      ['health', 'chart', metric, startDate, endDate] as const,
     /** Broad prefix for every paginated weight-history query. */
     weightLists: () => ['health', 'weight'] as const,
     /**
@@ -610,10 +618,14 @@ export const queryKeys = {
       ['training', 'zones-effective', sport ?? 'all'] as const,
     /** Broad prefix of the training load queries; an activity change invalidates it. */
     loads: () => ['training', 'load'] as const,
-    /** The daily fitness, fatigue and form of the window from `start` to the user's today. */
-    loadSeries: (start: string) => ['training', 'load', 'series', start] as const,
+    /** The daily fitness, fatigue and form of the window from `start` to `end`, or to the user's today. */
+    loadSeries: (start: string, end: string | null = null) =>
+      ['training', 'load', 'series', start, end] as const,
     /** The training load of one activity. */
     activityLoad: (id: string) => ['training', 'load', 'activity', id] as const,
+    /** The training loads of the activities from `startDate` to `endDate`. */
+    activityLoads: (startDate: string, endDate: string) =>
+      ['training', 'load', 'activities', startDate, endDate] as const,
     /** How the training load is measured. */
     loadSettings: () => ['training', 'load', 'settings'] as const,
   },

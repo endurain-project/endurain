@@ -124,6 +124,18 @@ export function parseIsoDateQuery(value: unknown, fallback = ''): string {
 }
 
 /**
+ * Parses a calendar-month query param.
+ *
+ * @param value - Raw route query value.
+ * @param fallback - Value returned for absent or malformed months.
+ * @returns A `YYYY-MM` value or the fallback.
+ */
+export function parseMonthQuery(value: unknown, fallback: string): string {
+  const raw = getScalarQueryString(value)
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : fallback
+}
+
+/**
  * Replaces the current route query whenever the supplied state changes.
  *
  * @param queryState - Computed query values to persist in the active route.

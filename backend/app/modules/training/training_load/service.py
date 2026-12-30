@@ -38,6 +38,7 @@ import core.pagination as core_pagination
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
@@ -69,6 +70,17 @@ type _Measurement = tuple[activity_contracts.TrainingLoadInputs, training_load_c
 
 #: What the usual load is told apart by: the sport, or the type itself without one, so that yoga skips tennis's load.
 type _SportKey = thresholds_constants.TrainingSport | activity_constants.ActivityType
+
+#: The load of an activity nothing is served or known of.
+_NO_LOAD = training_load_contracts.ActivityLoad(
+    load=None,
+    intensity=None,
+    method=None,
+    threshold_metric=None,
+    threshold_value=None,
+    threshold_source=None,
+    missing=(),
+)
 
 
 @dataclass(frozen=True)
@@ -239,33 +251,35 @@ def activity_load(user_id: uuid.UUID, activity_id: uuid.UUID, db: Session) -> tr
     activity = activity_integration.get_activity(activity_id, db)
     if activity is None or activity.user_id != user_id:
         raise core_exceptions.NotFoundError("Activity not found")
-    if activity_integration.get_locked_detail_days(activity_id, db) is not None:
-        return training_load_contracts.ActivityLoad(
-            load=None,
-            intensity=None,
-            method=None,
-            threshold_metric=None,
-            threshold_value=None,
-            threshold_source=None,
-            missing=(),
-            detail_locked=True,
-        )
-    if activity.activity_type is not activity_constants.ActivityType.MULTISPORT:
-        loads = _loads_of(user_id, [activity_id], db)
-        if not loads:
-            raise core_exceptions.NotFoundError("Activity not found")
-        return loads[0]
-    leg_ids = activity_integration.get_leg_ids_by_parent([activity_id], db).get(activity_id, [])
-    legs = [leg.load for leg in _loads_of(user_id, leg_ids, db) if leg.load is not None]
-    return training_load_contracts.ActivityLoad(
-        load=sum(legs) if legs else None,
-        intensity=None,
-        method=None,
-        threshold_metric=None,
-        threshold_value=None,
-        threshold_source=None,
-        missing=(),
+    load = _loads_by_activity(user_id, [activity], db).get(activity_id)
+    if load is None:
+        raise core_exceptions.NotFoundError("Activity not found")
+    return load
+
+
+def page_activity_loads(
+    user_id: uuid.UUID, page: core_pagination.PageParams, date_range: core_date_range.DateRange, db: Session
+) -> tuple[dict[uuid.UUID, training_load_contracts.ActivityLoad], int]:
+    """Compute the training loads of one page of a user's activities, each as :func:`activity_load` does.
+
+    Args:
+        user_id: The owner.
+        page: Which page, and how many activities it holds.
+        date_range: The local dates the activities started on.
+        db: Database session.
+
+    Returns:
+        The load by activity, newest activity first, and the number of activities on all pages.
+    """
+    activities, total = activity_integration.list_own_activities_in_range(
+        user_id,
+        db,
+        page_number=page.page_number,
+        num_records=page.num_records,
+        start_date=date_range.start_date,
+        end_date=date_range.end_date,
     )
+    return _loads_by_activity(user_id, activities, db), total
 
 
 def get_settings(user_id: uuid.UUID, db: Session) -> training_load_schema.TrainingLoadSettingsRead:
@@ -610,9 +624,41 @@ def _hrss_exponent(user_id: uuid.UUID, db: Session) -> float:
     return training_load_constants.HRSS_K_MALE
 
 
+def _loads_by_activity(
+    user_id: uuid.UUID, activities: Sequence[activity_schema.ActivityRead], db: Session
+) -> dict[uuid.UUID, training_load_contracts.ActivityLoad]:
+    """Compute the loads of a user's activities as they are served.
+
+    Args:
+        user_id: The owner.
+        activities: The activities.
+        db: Database session.
+
+    Returns:
+        The load by activity, in the order given; an activity deleted since it was read is left out.
+    """
+    locked = activity_integration.list_locked_activity_ids([activity.id for activity in activities], db)
+    served = [activity for activity in activities if activity.id not in locked]
+    multisport_ids = [
+        activity.id for activity in served if activity.activity_type is activity_constants.ActivityType.MULTISPORT
+    ]
+    legs = activity_integration.get_leg_ids_by_parent(multisport_ids, db) if multisport_ids else {}
+    loads = _loads_of(
+        user_id,
+        [activity.id for activity in served] + [leg_id for leg_ids in legs.values() for leg_id in leg_ids],
+        db,
+    )
+    for parent_id in multisport_ids:
+        leg_loads = [loads[leg_id].load for leg_id in legs.get(parent_id, []) if leg_id in loads]
+        measured = [load for load in leg_loads if load is not None]
+        loads[parent_id] = replace(_NO_LOAD, load=sum(measured) if measured else None)
+    loads |= dict.fromkeys(locked, replace(_NO_LOAD, detail_locked=True))
+    return {activity.id: loads[activity.id] for activity in activities if activity.id in loads}
+
+
 def _loads_of(
     user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
-) -> list[training_load_contracts.ActivityLoad]:
+) -> dict[uuid.UUID, training_load_contracts.ActivityLoad]:
     """Compute the loads of stand-alone activities or legs.
 
     One hidden from everyone has its load too, as its own page shows it. The history of the ``USUAL_WINDOW_DAYS``
@@ -624,11 +670,13 @@ def _loads_of(
         db: Database session.
 
     Returns:
-        The load of each activity found, in id order.
+        The load of each activity found.
     """
-    inputs = activity_integration.list_training_load_inputs(user_id, db, activity_ids=activity_ids)
+    inputs = activity_integration.list_training_load_inputs(
+        user_id, db, activity_ids=activity_ids, limit=len(activity_ids)
+    )
     if not inputs:
-        return []
+        return {}
     efforts = training_load_crud.get_efforts([found.id for found in inputs], db)
     days = [found.local_date for found in inputs]
     first_day = min(days) - timedelta(days=training_load_constants.USUAL_WINDOW_DAYS)
@@ -638,11 +686,11 @@ def _loads_of(
     heart_rate_first = training_load_crud.get_settings(user_id, db).heart_rate_first_sports
     loads = [(found, _load_of(found, efforts.get(found.id), timeline, k, heart_rate_first)) for found in inputs]
     if all(measured.load is not None or (found.active_seconds or 0.0) <= 0 for found, measured in loads):
-        return [measured for _, measured in loads]
+        return {found.id: measured for found, measured in loads}
     history = _History()
     for earlier, measured, rated in _measure_each(user_id, first_day, last_day, timeline, k, heart_rate_first, db):
         _record(history, earlier, measured, rated)
-    return [_with_estimate(found, measured, history) for found, measured in loads]
+    return {found.id: _with_estimate(found, measured, history) for found, measured in loads}
 
 
 def _measure_each(

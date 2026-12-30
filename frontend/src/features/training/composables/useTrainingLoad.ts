@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import type { TrainingLoadRange, TrainingLoadSettings } from '@/features/training/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { LOAD_UPDATING_POLL_MS } from '@/features/training/constants'
@@ -10,6 +11,7 @@ import { queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import {
   fetchActivityTrainingLoad,
+  fetchActivityTrainingLoads,
   fetchTrainingLoad,
   fetchTrainingLoadSettings,
   updateTrainingLoadSettings,
@@ -20,14 +22,17 @@ import {
  * the login screen. Read again every {@link LOAD_UPDATING_POLL_MS} while the backend says the days are
  * being recomputed after a change.
  *
- * @param range - The reactive window, by its first day.
+ * @param range - The reactive window.
  * @returns The TanStack Query result for the series.
  */
 export function useTrainingLoadQuery(range: MaybeRefOrGetter<TrainingLoadRange>) {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
   return useQuery({
-    queryKey: computed(() => queryKeys.training.loadSeries(toValue(range).startDate)),
+    queryKey: computed(() => {
+      const { startDate, endDate } = toValue(range)
+      return queryKeys.training.loadSeries(startDate, endDate)
+    }),
     queryFn: ({ signal }) => fetchTrainingLoad(toValue(range), signal),
     enabled: isAuthenticated,
     refetchInterval: (query) => (query.state.data?.updating ? LOAD_UPDATING_POLL_MS : false),
@@ -52,6 +57,26 @@ export function useActivityTrainingLoadQuery(
     queryKey: computed(() => queryKeys.training.activityLoad(toValue(id) ?? '')),
     queryFn: ({ signal }) => fetchActivityTrainingLoad(toValue(id) ?? '', signal),
     enabled: computed(() => isAuthenticated.value && toValue(id) !== null && toValue(enabled)),
+  })
+}
+
+/**
+ * The training loads of the authenticated user's activities between two dates, for a view that shows them all at
+ * once. Gated on authentication.
+ *
+ * @param range - Reactive first and last day.
+ * @returns The TanStack Query result for the activity loads.
+ */
+export function useActivityTrainingLoadsQuery(range: MaybeRefOrGetter<PeriodRange>) {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: computed(() => {
+      const { startDate, endDate } = toValue(range)
+      return queryKeys.training.activityLoads(startDate, endDate)
+    }),
+    queryFn: ({ signal }) => fetchActivityTrainingLoads(toValue(range), signal),
+    enabled: isAuthenticated,
   })
 }
 

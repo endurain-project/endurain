@@ -164,3 +164,31 @@ class TestActivity:
         ride = arrange(step)
 
         assert me.client.get(f"{_URL}/activities/{ride.id}").status_code == 404
+
+
+class TestActivities:
+    @pytest.mark.parametrize("detail_days", [None, 0])
+    def test_without_a_limit_every_load_is_served(self, me, user, committed_sessions, detail_days):
+        limit_account(committed_sessions, user.id, activity_detail_days=detail_days)
+
+        items = me.client.get(f"{_URL}/activities").json()["items"]
+
+        assert len(items) == 9
+        assert all(item["load"] > 0 and item["detail_locked"] is False for item in items)
+
+    def test_the_loads_outside_the_limit_are_withheld_and_the_others_keep_their_values(
+        self, me, user, committed_sessions
+    ):
+        whole = me.client.get(f"{_URL}/activities").json()["items"]
+        limit_account(committed_sessions, user.id, activity_detail_days=_DAYS)
+
+        items = me.client.get(f"{_URL}/activities").json()["items"]
+
+        # The rides of today and of 10, 20 and 30 days ago.
+        assert items[:4] == whole[:4]
+        assert [item["activity_id"] for item in items] == [item["activity_id"] for item in whole]
+        for item in items[4:]:
+            assert item.pop("activity_id")
+            assert item.pop("detail_locked") is True
+            assert item.pop("missing_thresholds") == []
+            assert set(item.values()) == {None}

@@ -1,0 +1,18 @@
+{
+  "title": "Kalender",
+  "subtitle": "Deine Aktivitäten, dein Training und deine Gesundheit Tag für Tag",
+  "today": "Heute",
+  "week": "Woche",
+  "shown": "An jedem Tag angezeigt ({count} von {max})",
+  "metric": "An jedem Tag angezeigt",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} weitere",
+  "noActivities": "Keine Aktivitäten an diesem Tag",
+  "locked": "Für diesen Tag nicht verfügbar",
+  "average": "{metric} (Ø)",
+  "metricsError": "Konnte nicht geladen werden: {metrics}",
+  "error": {
+    "title": "Kalender konnte nicht geladen werden",
+    "description": "Beim Laden deiner Aktivitäten ist etwas schiefgelaufen. Du kannst es erneut versuchen."
+  }
+}

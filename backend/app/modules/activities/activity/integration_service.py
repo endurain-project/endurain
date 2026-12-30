@@ -320,6 +320,43 @@ def list_user_activities_page(
     )
 
 
+def list_own_activities_in_range(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    page_number: int,
+    num_records: int,
+    start_date: date | None,
+    end_date: date | None,
+) -> tuple[list[activity_schema.ActivityRead], int]:
+    """Return one page of the activities a user's own list shows between two local dates, and how many there are.
+
+    A multisport activity is listed once, without its legs, on the day it started.
+
+    Args:
+        user_id: The owning user id.
+        db: Database session.
+        page_number: 1-based page number.
+        num_records: Page size.
+        start_date: First local date, or None for no first date.
+        end_date: Last local date, or None for no last date.
+
+    Returns:
+        The page of activities, newest first, and the number of activities on all pages.
+    """
+    activities = activity_crud.get_user_activities_with_pagination(
+        user_id=user_id,
+        db=db,
+        page_number=page_number,
+        num_records=num_records,
+        start_date=start_date,
+        end_date=end_date,
+        user_is_owner=True,
+    )
+    total = activity_service.count_user_activities(user_id, db, start_date=start_date, end_date=end_date)
+    return activities, total
+
+
 def list_user_activity_ids(user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
     """Return the ids of all of a user's activities, newest first, the legs of multisport activities included.
 

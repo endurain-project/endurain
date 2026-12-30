@@ -1,3 +1,4 @@
+import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useQuery, type QueryClient } from '@tanstack/vue-query'
 
@@ -10,15 +11,16 @@ import { queryKeys } from '@/services/queryKeys'
 /**
  * The authenticated user's full settings profile. Gated on authentication.
  *
+ * @param enabled - Reactive; whether the caller needs the profile now.
  * @returns The TanStack Query result for the profile.
  */
-export function useProfileQuery() {
+export function useProfileQuery(enabled: MaybeRefOrGetter<boolean> = true) {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
   return useQuery({
     queryKey: queryKeys.profile.detail(),
     queryFn: ({ signal }) => fetchProfile(signal),
-    enabled: isAuthenticated,
+    enabled: computed(() => isAuthenticated.value && toValue(enabled)),
   })
 }
 

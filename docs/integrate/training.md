@@ -361,11 +361,12 @@ The thresholds in force on an activity's day and sport set the boundaries of its
 
 ## Training load
 
-Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. The two load routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`. The load of one activity is computed from the stored activity and the thresholds when asked; the daily series is read from daily loads the server stores and recomputes in the background after a change, so back-dating a threshold changes both answers.
+Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. The three load routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`. The load of one activity is computed from the stored activity and the thresholds when asked; the daily series is read from daily loads the server stores and recomputes in the background after a change, so back-dating a threshold changes both answers.
 
 | Method and path | Purpose | Success |
 | --------------- | ------- | ------- |
 | `GET /training/load` | The daily load, fitness, fatigue and form of a window. | `200` |
+| `GET /training/load/activities` | The loads of your activities, a page at a time. | `200` |
 | `GET /training/load/activities/{activity_id}` | The load of one activity and how it was computed. | `200` |
 | `GET /training/load/settings` | The sports measured by heart rate first. | `200` |
 | `PUT /training/load/settings` | Replace them. Needs `If-Match`. | `200` |
@@ -451,6 +452,14 @@ An activity hidden from everyone (`is_hidden`) answers its load here as any othe
 - **Another athlete's activity is `404`**, even if it is public or the caller follows its owner, and so is an activity that does not exist.
 
 The load of an activity stored before v2027.1 is computed from its summary until a background step stores the detail of its samples: its heart-rate load then uses the average heart rate and its pace load uses distance over timer time, without the slope adjustment or the normalization. See [Training](../features/training.md#activities-stored-before-v20271).
+
+### Several activities
+
+`GET /training/load/activities?start_date=2026-03-01&end_date=2026-03-31` answers a [page](data-conventions.md) of the loads of the activities that started in those dates, newest first. Read it instead of one request per activity to show the loads of a list.
+
+- **They are the activities `GET /activities` lists for the same dates**, those hidden from everyone included. A multisport activity is one item, on the day it started, and its legs have none.
+- **Each item is the answer for [one activity](#one-activity)**, so an activity without a load is listed with `load` `null`, and one older than the days the account sees in detail with `detail_locked` `true`.
+- `start_date` and `end_date` are local dates, both included and both optional. `page_number` and `num_records` choose the page, as on other lists.
 
 ### Load settings
 

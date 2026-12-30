@@ -1,0 +1,18 @@
+{
+  "title": "Calendario",
+  "subtitle": "As túas actividades, adestramento e saúde, día a día",
+  "today": "Hoxe",
+  "week": "Semana",
+  "shown": "Móstrase en cada día ({count} de {max})",
+  "metric": "Móstrase en cada día",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} máis",
+  "noActivities": "Non hai actividades neste día",
+  "locked": "Non dispoñible para este día",
+  "average": "{metric} (media)",
+  "metricsError": "Non se puido cargar: {metrics}",
+  "error": {
+    "title": "Non se puido cargar o calendario",
+    "description": "Algo saíu mal ao cargar as túas actividades. Podes intentalo de novo."
+  }
+}

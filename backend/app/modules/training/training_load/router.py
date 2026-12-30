@@ -1,17 +1,46 @@
 """Training load API endpoints."""
 
+import uuid
+
 from fastapi import APIRouter, Request, Response, Security
 
 import core.date_range as core_date_range
 import core.dependencies as core_dependencies
 import core.etag as core_etag
+import core.pagination as core_pagination
 import core.rate_limit as core_rate_limit
 import modules.auth.dependencies as auth_dependencies
+import modules.training.training_load.contracts as training_load_contracts
 import modules.training.training_load.schema as training_load_schema
 import modules.training.training_load.service as training_load_service
 
 # Define the API router
 router = APIRouter()
+
+
+def _activity_load_read(
+    activity_id: uuid.UUID, load: training_load_contracts.ActivityLoad
+) -> training_load_schema.ActivityTrainingLoadRead:
+    """Return the response shape of an activity's load.
+
+    Args:
+        activity_id: The activity.
+        load: Its load.
+
+    Returns:
+        The load as it is served.
+    """
+    return training_load_schema.ActivityTrainingLoadRead(
+        activity_id=activity_id,
+        detail_locked=load.detail_locked,
+        load=load.load,
+        intensity_factor=load.intensity,
+        method=load.method,
+        threshold_metric=load.threshold_metric,
+        threshold_value=load.threshold_value,
+        threshold_source=load.threshold_source,
+        missing_thresholds=list(load.missing),
+    )
 
 
 @router.get(
@@ -43,6 +72,33 @@ def get_training_load_series(
 
 
 @router.get(
+    "/activities",
+    response_model=training_load_schema.ActivityTrainingLoadPage,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:read"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def list_activity_training_loads(
+    request: Request,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    page: core_pagination.ListPage,
+    date_range: core_date_range.DateRangeQuery,
+) -> training_load_schema.ActivityTrainingLoadPage:
+    """List the training loads of the authenticated user's activities, newest first, with the matching total.
+
+    They are the activities `GET /activities` lists for the same dates, and each item is what
+    `GET /training/load/activities/{activity_id}` answers.
+    """
+    loads, total = training_load_service.page_activity_loads(token_user_id, page, date_range, db)
+    return training_load_schema.ActivityTrainingLoadPage.build(
+        [_activity_load_read(activity_id, load) for activity_id, load in loads.items()],
+        total,
+        page.page_number,
+        page.num_records,
+    )
+
+
+@router.get(
     "/activities/{activity_id}",
     response_model=training_load_schema.ActivityTrainingLoadRead,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["training:read"])],
@@ -60,18 +116,7 @@ def get_activity_training_load(
     estimated or there is none. With `detail_locked` true the activity is older than the days your account sees in
     detail, and every other value is `null`.
     """
-    load = training_load_service.activity_load(token_user_id, activity_id, db)
-    return training_load_schema.ActivityTrainingLoadRead(
-        activity_id=activity_id,
-        detail_locked=load.detail_locked,
-        load=load.load,
-        intensity_factor=load.intensity,
-        method=load.method,
-        threshold_metric=load.threshold_metric,
-        threshold_value=load.threshold_value,
-        threshold_source=load.threshold_source,
-        missing_thresholds=list(load.missing),
-    )
+    return _activity_load_read(activity_id, training_load_service.activity_load(token_user_id, activity_id, db))
 
 
 @router.get(

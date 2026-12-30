@@ -1,0 +1,18 @@
+{
+  "title": "Kalender",
+  "subtitle": "Dine aktiviteter, din træning og dit helbred dag for dag",
+  "today": "I dag",
+  "week": "Uge",
+  "shown": "Vises på hver dag ({count} af {max})",
+  "metric": "Vises på hver dag",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} mere",
+  "noActivities": "Ingen aktiviteter denne dag",
+  "locked": "Ikke tilgængelig for denne dag",
+  "average": "{metric} (gns.)",
+  "metricsError": "Kunne ikke indlæse: {metrics}",
+  "error": {
+    "title": "Kalenderen kunne ikke indlæses",
+    "description": "Noget gik galt under indlæsning af dine aktiviteter. Du kan prøve igen."
+  }
+}

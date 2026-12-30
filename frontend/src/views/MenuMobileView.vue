@@ -4,7 +4,8 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import {
   Bike,
-  Calendar,
+  CalendarDays,
+  ChartColumn,
   Flame,
   Gauge,
   List,
@@ -102,10 +103,18 @@ const profileRoute = computed<RouteLocationRaw>(() =>
           </RouterLink>
           <hr class="border-border" />
           <RouterLink
+            :to="{ name: 'calendar' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <CalendarDays class="size-4" />
+            <span>{{ t('nav.calendar') }}</span>
+          </RouterLink>
+          <hr class="border-border" />
+          <RouterLink
             :to="{ name: 'summary' }"
             class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
           >
-            <Calendar class="size-4" />
+            <ChartColumn class="size-4" />
             <span>{{ t('nav.summary') }}</span>
           </RouterLink>
           <hr class="border-border" />

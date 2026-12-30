@@ -124,6 +124,7 @@ _LIMITED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("sync/router.py", "read_sync"): (_HEALTH,),
     ("training/training_load/router.py", "get_activity_training_load"): (_ACTIVITY,),
     ("training/training_load/router.py", "get_training_load_series"): (_ACTIVITY,),
+    ("training/training_load/router.py", "list_activity_training_loads"): (_ACTIVITY,),
     ("users/users_profile/router.py", "import_profile_data"): (_IMPORT, _MEDIA),
 }
 

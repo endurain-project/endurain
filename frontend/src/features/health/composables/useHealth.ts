@@ -6,7 +6,7 @@
 
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { storeToRefs } from 'pinia'
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import type {
   FastingEntry,
@@ -30,6 +30,7 @@ import type {
   WeightEntryInput,
   WeightInterval,
 } from '@/features/health/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 import { queryKeys } from '@/services/queryKeys'
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
@@ -51,8 +52,10 @@ import {
   fetchActiveFasting,
   fetchDataSources,
   fetchFastingEntries,
+  fetchFastingRange,
   fetchFastingStats,
   fetchHealthChart,
+  fetchHealthChartRange,
   fetchHealthDashboard,
   fetchHealthTargets,
   fetchHrvDays,
@@ -206,6 +209,33 @@ export function useHealthChartQuery(
     staleTime: HEALTH_QUERY_STALE_TIME_MS,
     placeholderData: keepPreviousData,
     enabled: isAuthenticated,
+  })
+}
+
+/**
+ * Several metrics between two dates, one value per day, for a view that shows them side by side.
+ *
+ * @param metrics - Reactive metrics to read.
+ * @param range - Reactive first and last day, at most a year apart.
+ * @returns The TanStack Query results, in the order of `metrics`.
+ */
+export function useHealthChartRangeQueries(
+  metrics: MaybeRefOrGetter<readonly HealthChartMetric[]>,
+  range: MaybeRefOrGetter<PeriodRange>,
+) {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQueries({
+    queries: computed(() => {
+      const { startDate, endDate } = toValue(range)
+      return toValue(metrics).map((metric) => ({
+        queryKey: queryKeys.health.chartRange(metric, startDate, endDate),
+        queryFn: ({ signal }: { signal: AbortSignal }) =>
+          fetchHealthChartRange(metric, { startDate, endDate }, signal),
+        staleTime: HEALTH_QUERY_STALE_TIME_MS,
+        enabled: isAuthenticated.value,
+      }))
+    }),
   })
 }
 
@@ -578,6 +608,27 @@ export function useFastingEntriesQuery(
     pageSize,
     interval,
   )
+}
+
+/**
+ * Every fasting session the authenticated user started between two dates.
+ *
+ * @param range - Reactive first and last day, in the user's timezone.
+ * @param enabled - Whether the sessions are shown at all.
+ * @returns The TanStack Query result for the fasting sessions.
+ */
+export function useFastingRangeQuery(
+  range: MaybeRefOrGetter<PeriodRange>,
+  enabled: MaybeRefOrGetter<boolean>,
+) {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useQuery({
+    queryKey: computed(() => queryKeys.health.fasting({ scope: 'range', ...toValue(range) })),
+    queryFn: ({ signal }) => fetchFastingRange(toValue(range), signal),
+    staleTime: HEALTH_QUERY_STALE_TIME_MS,
+    enabled: computed(() => isAuthenticated.value && toValue(enabled)),
+  })
 }
 
 /**

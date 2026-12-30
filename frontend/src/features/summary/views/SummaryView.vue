@@ -9,8 +9,6 @@ import {
   Calendar,
   CalendarDays,
   CalendarRange,
-  ChevronLeft,
-  ChevronRight,
   Infinity as InfinityIcon,
 } from '@lucide/vue'
 import type { LucideIcon } from '@lucide/vue'
@@ -34,6 +32,7 @@ import SummaryBreakdownTable from '@/features/summary/components/SummaryBreakdow
 import SummaryTotals from '@/features/summary/components/SummaryTotals.vue'
 import SummaryTypeBreakdownTable from '@/features/summary/components/SummaryTypeBreakdownTable.vue'
 import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
+import PeriodStepper from '@/components/PeriodStepper.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -50,6 +49,7 @@ import { useListPagination } from '@/composables/useListPagination'
 import {
   getScalarQueryString,
   parseIsoDateQuery,
+  parseMonthQuery,
   useRouteQueryReplacement,
 } from '@/composables/useRouteQuery'
 import {
@@ -60,8 +60,9 @@ import { useActivitySummaryQuery } from '@/features/summary/composables/useSumma
 import { useMyWeeklyStreakQuery } from '@/features/streaks/composables/useStreaks'
 import { SUMMARY_ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import { parseActivityTypeFilterQuery } from '@/features/activities/utils/activityType'
-import { currentMonth, currentWeekAnchor, currentYear } from '@/features/summary/utils/period'
+import { currentWeekAnchor, currentYear } from '@/features/summary/utils/period'
 import {
+  currentMonth,
   monthEnd,
   monthLabel,
   monthStart,
@@ -100,12 +101,6 @@ function parseViewTypeParam(value: unknown): SummaryViewType {
   return match ? match.value : 'week'
 }
 
-/** Parses a `YYYY-MM` query param, falling back when missing or malformed. */
-function parseMonthParam(value: unknown, fallback: string): string {
-  const raw = getScalarQueryString(value)
-  return raw && /^\d{4}-\d{2}$/.test(raw) ? raw : fallback
-}
-
 /** Parses the `year` query param, clamped to `[1900, maxYear]`. */
 function parseYearParam(value: unknown, maxYear: number): number {
   const raw = getScalarQueryString(value)
@@ -135,7 +130,7 @@ const viewTypeModel = computed<string>({
 // values are read from the URL query so a refresh doesn't reset the period
 // back to the defaults.
 const weekAnchor = ref(parseIsoDateQuery(route.query.weekAnchor, currentWeekAnchor()))
-const month = ref(parseMonthParam(route.query.month, currentMonth()))
+const month = ref(parseMonthQuery(route.query.month, currentMonth()))
 const thisYear = currentYear()
 const year = ref(parseYearParam(route.query.year, thisYear))
 
@@ -392,16 +387,12 @@ function refetchList(): void {
           </Select>
         </div>
 
-        <div v-if="showPeriodNav" class="flex items-end gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            :aria-label="t('summary.period.previous')"
-            @click="goPrevious"
-          >
-            <ChevronLeft class="size-4" aria-hidden="true" />
-          </Button>
-
+        <PeriodStepper
+          v-if="showPeriodNav"
+          :at-latest="isAtLatestPeriod"
+          @previous="goPrevious"
+          @next="goNext"
+        >
           <div class="flex flex-col gap-1.5">
             <Label for="summary-period-picker" class="sr-only">{{
               t('summary.period.picker')
@@ -435,17 +426,7 @@ function refetchList(): void {
               :aria-label="t('summary.period.picker')"
             />
           </div>
-
-          <Button
-            variant="outline"
-            size="icon"
-            :disabled="isAtLatestPeriod"
-            :aria-label="t('summary.period.next')"
-            @click="goNext"
-          >
-            <ChevronRight class="size-4" aria-hidden="true" />
-          </Button>
-        </div>
+        </PeriodStepper>
       </div>
 
       <p class="text-hint">{{ periodLabel }}</p>

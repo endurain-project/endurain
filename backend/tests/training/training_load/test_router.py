@@ -10,7 +10,7 @@ import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.auth.api_keys.constants as api_keys_constants
 import modules.users.users.integration_service as users_integration
-from tests._factories.activities import make_activity
+from tests._factories.activities import make_activity, make_multisport
 from tests._factories.api_keys import key_client, make_api_key
 from tests._factories.followers import make_follow
 from tests._factories.training import make_effort, make_threshold, recompute_loads
@@ -65,6 +65,7 @@ class TestScopes:
         client = key_client(app, user, key, raw_key).client
 
         assert client.get(_URL).status_code == 403
+        assert client.get(f"{_URL}/activities").status_code == 403
         assert client.get(f"{_URL}/activities/{uuid.uuid4()}").status_code == 403
 
     def test_a_key_with_the_training_read_scope_is_served(self, app, user, committed_sessions):
@@ -216,3 +217,75 @@ class TestActivity:
 
         assert sign_in(owner).client.get(f"{_URL}/activities/{ride.id}").status_code == 200
         assert sign_in(follower).client.get(f"{_URL}/activities/{ride.id}").status_code == 404
+
+
+class TestActivities:
+    @pytest.fixture
+    def library(self, user, make_ride, committed_sessions):
+        """A measured ride, an estimated walk hidden from everyone and a triathlon that runs past midnight."""
+        ride = make_ride(user.id)
+        with committed_sessions() as db:
+            walk = make_activity(
+                db,
+                user.id,
+                activity_type=activity_constants.ActivityType.WALK.stored,
+                start_time=_RIDE_START + timedelta(days=1),
+                end_time=_RIDE_START + timedelta(days=1, hours=1),
+                is_hidden=True,
+            )
+            legs = [
+                {
+                    "activity_type": activity_constants.ActivityType.RIDE.stored,
+                    "distance": 1000,
+                    "minutes": 90,
+                    "normalized_power": 200,
+                }
+            ] * 2
+            race, _ = make_multisport(db, user.id, start=_RIDE_START + timedelta(days=2, hours=15), legs=legs)
+            db.commit()
+        return ride, walk, race
+
+    def _list(self, me, **params):
+        response = me.client.get(f"{_URL}/activities", params=params)
+        assert response.status_code == 200
+        return response.json()
+
+    def test_it_gives_each_activity_what_its_own_read_gives_newest_first(self, me, library):
+        ride, walk, race = library
+
+        body = self._list(me)
+
+        assert [item["activity_id"] for item in body["items"]] == [str(race.id), str(walk.id), str(ride.id)]
+        assert body["items"] == [
+            me.client.get(f"{_URL}/activities/{item['activity_id']}").json() for item in body["items"]
+        ]
+        assert all(item["load"] > 0 for item in body["items"])
+        assert (body["total"], body["next"]) == (3, None)
+
+    def test_a_multisport_activity_counts_all_its_legs_on_the_day_it_started(self, me, library):
+        *_, race = library
+        whole = me.client.get(f"{_URL}/activities/{race.id}").json()
+
+        on_the_day = self._list(me, start_date="2025-03-12", end_date="2025-03-12")
+        the_day_after = self._list(me, start_date="2025-03-13", end_date="2025-03-13")
+
+        assert on_the_day["items"] == [whole]
+        assert the_day_after["items"] == []
+
+    def test_the_dates_and_the_page_choose_the_activities(self, me, library):
+        ride, walk, _ = library
+
+        days = self._list(me, start_date="2025-03-10", end_date="2025-03-11")
+        second = self._list(me, start_date="2025-03-10", end_date="2025-03-11", num_records=1, page_number=2)
+
+        assert [item["activity_id"] for item in days["items"]] == [str(walk.id), str(ride.id)]
+        assert [item["activity_id"] for item in second["items"]] == [str(ride.id)]
+        assert (second["total"], second["page"], second["next"]) == (2, 2, None)
+
+    def test_the_activities_of_others_are_not_listed(self, me, make_ride, committed_sessions):
+        with committed_sessions() as db:
+            other = make_user(db, timezone="UTC")
+            db.commit()
+        make_ride(other.id, visibility=activity_constants.ActivityVisibility.PUBLIC)
+
+        assert self._list(me)["items"] == []

@@ -32,6 +32,7 @@ Repo-wide rules are in `AGENTS.md`.
 | Adding or changing text, locales | `references/i18n.md` |
 | Writing JSDoc or tests | `references/docs-and-tests.md` |
 | Showing activity detail, health data, storage or imports | `docs/developer-guide/account-limits.md` (In the web app) |
+| Adding anything with a value or an event per day | `docs/developer-guide/calendar.md` |
 
 ## Before finishing
 

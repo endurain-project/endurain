@@ -150,6 +150,7 @@ nav:
     - Auth boundary: developer-guide/auth-boundary.md
     - Audit trail: developer-guide/audit-trail.md
     - Account limits: developer-guide/account-limits.md
+    - Calendar: developer-guide/calendar.md
     - Brand & UX guidelines: developer-guide/brand-and-ux-guidelines.md
     - Suggesting a login photo: developer-guide/login-photos.md
     - Writing the documentation: developer-guide/writing-docs.md

@@ -1,0 +1,18 @@
+{
+  "title": "Kalendārs",
+  "subtitle": "Jūsu aktivitātes, treniņi un veselība dienu pēc dienas",
+  "today": "Šodien",
+  "week": "Nedēļa",
+  "shown": "Tiek rādīts katrā dienā ({count} no {max})",
+  "metric": "Tiek rādīts katrā dienā",
+  "dayLabel": "{day}: {activities}",
+  "more": "vēl {count}",
+  "noActivities": "Šajā dienā nav aktivitāšu",
+  "locked": "Šai dienai nav pieejams",
+  "average": "{metric} (vid.)",
+  "metricsError": "Neizdevās ielādēt: {metrics}",
+  "error": {
+    "title": "Neizdevās ielādēt kalendāru",
+    "description": "Ielādējot jūsu aktivitātes, radās kļūda. Varat mēģināt vēlreiz."
+  }
+}

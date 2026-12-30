@@ -38,7 +38,7 @@ describe('MenuMobileView', () => {
       .map((link) => (link.props('to') as { name: string }).name)
 
     expect(targets).toEqual(
-      expect.arrayContaining(['activities', 'summary', 'heatmap', 'globalmap']),
+      expect.arrayContaining(['activities', 'calendar', 'summary', 'heatmap', 'globalmap']),
     )
   })
 

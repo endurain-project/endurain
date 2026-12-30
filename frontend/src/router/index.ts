@@ -119,6 +119,13 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
+      path: '/calendar',
+      name: 'calendar',
+      component: () => import('@/features/calendar/views/CalendarView.vue'),
+      // Cardless: the view supplies its own month grid and day panel surfaces.
+      meta: { requiresAuth: true, cardless: true },
+    },
+    {
       path: '/summary',
       name: 'summary',
       component: () => import('@/features/summary/views/SummaryView.vue'),

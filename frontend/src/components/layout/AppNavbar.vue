@@ -66,7 +66,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
       <!-- Brand -->
       <RouterLink
         :to="{ name: 'home' }"
-        class="flex items-center gap-2 font-medium text-foreground"
+        class="flex shrink-0 items-center gap-2 font-medium text-foreground"
       >
         <AppLogo width="24" height="24" class="size-6" />
         <span>{{ config.branding.appName }}</span>
@@ -80,7 +80,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
             <DropdownMenuTrigger
               :class="
                 cn(
-                  'flex cursor-pointer items-center gap-1.5 rounded-input px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+                  'flex cursor-pointer items-center gap-1.5 rounded-input px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground xl:px-3 focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
                   isLinkActive(link) ? 'text-foreground' : 'text-muted-foreground',
                 )
               "
@@ -105,7 +105,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
             :to="{ name: link.name }"
             :class="
               cn(
-                'flex items-center gap-1.5 rounded-input px-3 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground',
+                'flex items-center gap-1.5 rounded-input px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground xl:px-3',
                 isLinkActive(link) ? 'text-foreground' : 'text-muted-foreground',
               )
             "

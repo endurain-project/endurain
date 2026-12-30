@@ -5,6 +5,7 @@
  */
 
 import type { Schemas } from '@/types'
+import type { PeriodRange } from '@/utils/datetime'
 import type {
   FastingEntry,
   FastingEntryInput,
@@ -242,6 +243,20 @@ const CHART_PATHS: Record<HealthChartMetric, string> = {
   poop: 'poop/chart',
 }
 
+/** Reads a metric's chart series for the window the query parameters name. */
+async function fetchChartSeries(
+  metric: HealthChartMetric,
+  window: Record<string, string>,
+  signal?: AbortSignal,
+): Promise<HealthChartSeries> {
+  const search = new URLSearchParams(window)
+  const dto = await apiFetch<HealthChartSeriesDto>(
+    `/health/${CHART_PATHS[metric]}?${search.toString()}`,
+    { signal },
+  )
+  return { bucket: dto.bucket, points: dto.points.map(({ date, value }) => ({ date, value })) }
+}
+
 /**
  * Fetches a metric aggregated over an interval: one point per day, week or month depending on the
  * interval, so the chart covers the whole range in a single small request.
@@ -257,12 +272,24 @@ export async function fetchHealthChart(
   interval: HealthInterval,
   signal?: AbortSignal,
 ): Promise<HealthChartSeries> {
-  const search = new URLSearchParams({ interval })
-  const dto = await apiFetch<HealthChartSeriesDto>(
-    `/health/${CHART_PATHS[metric]}?${search.toString()}`,
-    { signal },
-  )
-  return { bucket: dto.bucket, points: dto.points.map(({ date, value }) => ({ date, value })) }
+  return fetchChartSeries(metric, { interval }, signal)
+}
+
+/**
+ * Fetches a metric aggregated between two dates; up to a year is one point per day.
+ *
+ * @param metric - The metric to read.
+ * @param range - The first and the last day.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The bucket size and the points of the days that have data, oldest first.
+ * @throws {HttpError} When the request fails.
+ */
+export async function fetchHealthChartRange(
+  metric: HealthChartMetric,
+  { startDate, endDate }: PeriodRange,
+  signal?: AbortSignal,
+): Promise<HealthChartSeries> {
+  return fetchChartSeries(metric, { start_date: startDate, end_date: endDate }, signal)
 }
 
 /** Creates a health resource and maps the returned record. */
@@ -631,6 +658,23 @@ export async function fetchFastingEntries(
   signal?: AbortSignal,
 ): Promise<FastingPage> {
   return fetchHealthHistoryPage('fasting', { page, numRecords, interval }, mapFastingEntry, signal)
+}
+
+/**
+ * Fetches every fasting session the authenticated user started between two dates.
+ *
+ * @param range - The first and the last day, in the user's timezone.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The fasting sessions, newest first.
+ * @throws {HttpError} When a request fails.
+ */
+export async function fetchFastingRange(
+  { startDate, endDate }: PeriodRange,
+  signal?: AbortSignal,
+): Promise<FastingEntry[]> {
+  const params = new URLSearchParams({ start_date: startDate, end_date: endDate })
+  const dtos = await fetchAllPages<HealthFastingReadDto>('/health/fasting', params, { signal })
+  return dtos.map(mapFastingEntry)
 }
 
 /**

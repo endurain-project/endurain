@@ -1,0 +1,18 @@
+{
+  "title": "Naptár",
+  "subtitle": "Tevékenységeid, edzésed és egészséged napról napra",
+  "today": "Ma",
+  "week": "Hét",
+  "shown": "Minden napon látható ({count}/{max})",
+  "metric": "Minden napon látható",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} további",
+  "noActivities": "Ezen a napon nincs tevékenység",
+  "locked": "Erre a napra nem érhető el",
+  "average": "{metric} (átl.)",
+  "metricsError": "Nem sikerült betölteni: {metrics}",
+  "error": {
+    "title": "Nem sikerült betölteni a naptárat",
+    "description": "Hiba történt a tevékenységeid betöltésekor. Megpróbálhatod újra."
+  }
+}

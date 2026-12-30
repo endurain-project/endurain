@@ -6,6 +6,7 @@ export const APP_ROOT_SEGMENTS = [
   'account-deleted',
   'activities',
   'activity',
+  'calendar',
   'cancel-email-change',
   'confirm-email-change',
   'gear',

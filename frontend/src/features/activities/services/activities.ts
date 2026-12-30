@@ -1,4 +1,5 @@
 import type { Schemas } from '@/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 import { apiFetch } from '@/services/http'
 import { isProblem } from '@/services/problems'
@@ -663,6 +664,31 @@ export async function fetchUserActivityTypes(signal?: AbortSignal): Promise<Acti
     signal,
   })
   return Object.keys(types ?? {}).filter(isActivityType)
+}
+
+/**
+ * Fetches every activity the authenticated user recorded between two dates, each on the day of the timezone it was
+ * recorded in.
+ *
+ * @param range - The first and the last day.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The activities, oldest first; a multisport activity is one entry, without its legs.
+ * @throws {HttpError} When a request fails.
+ */
+export async function fetchActivitiesInRange(
+  { startDate, endDate }: PeriodRange,
+  signal?: AbortSignal,
+): Promise<ActivitySummary[]> {
+  const params = new URLSearchParams({
+    start_date: startDate,
+    end_date: endDate,
+    sort_by: 'start_time',
+    sort_order: 'asc',
+  })
+  const dtos = await fetchAllPages<Schemas['ActivitySummaryRead']>('/activities', params, {
+    signal,
+  })
+  return dtos.map(mapActivitySummary)
 }
 
 /**

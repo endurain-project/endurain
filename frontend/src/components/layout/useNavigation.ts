@@ -2,7 +2,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   Activity,
-  Calendar,
+  CalendarDays,
+  ChartColumn,
   Flame,
   Gauge,
   Heart,
@@ -50,11 +51,12 @@ export function useNavigation() {
             icon: Activity,
             children: [
               { name: 'activities', label: t('nav.activitiesList'), icon: List },
-              { name: 'summary', label: t('nav.summary'), icon: Calendar },
+              { name: 'summary', label: t('nav.summary'), icon: ChartColumn },
               { name: 'heatmap', label: t('nav.heatmap'), icon: Flame },
               { name: 'globalmap', label: t('nav.map'), icon: Map },
             ],
           },
+          { name: 'calendar', label: t('nav.calendar'), icon: CalendarDays },
           { name: 'health', label: t('nav.health'), icon: Heart },
           { name: 'training', label: t('nav.training'), icon: Gauge },
           { name: 'search', label: t('nav.search'), icon: Search },

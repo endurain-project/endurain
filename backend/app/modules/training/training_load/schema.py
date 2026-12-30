@@ -5,6 +5,7 @@ import uuid
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_serializer, field_validator
 
+import core.pagination as core_pagination
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_thresholds.constants as training_thresholds_constants
 
@@ -159,6 +160,10 @@ class ActivityTrainingLoadRead(BaseModel):
             The factor to two decimals, or ``None``.
         """
         return None if value is None else round(value, 2)
+
+
+#: One page of activity training loads.
+ActivityTrainingLoadPage = core_pagination.Page[ActivityTrainingLoadRead]
 
 
 class TrainingLoadSettingsUpdate(BaseModel):

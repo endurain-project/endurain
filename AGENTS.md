@@ -21,6 +21,7 @@ Deployment: Docker multi-stage image (amd64, arm64).
 | Versioned writes (`ETag`, `If-Match`) | `docs/developer-guide/optimistic-concurrency.md` |
 | Audit trail (what to record and how) | `docs/developer-guide/audit-trail.md` |
 | Account limits (what a feature must follow, adding a limit) | `docs/developer-guide/account-limits.md` |
+| Calendar (what a feature adds to it, adding a day metric) | `docs/developer-guide/calendar.md` |
 | Activity ingestion pipeline | `docs/developer-guide/activity-ingestion.md` |
 | Health data ingestion, adding a health provider | `docs/developer-guide/health-ingestion.md` |
 | Adding or changing a provider integration | `docs/developer-guide/activity-ingestion.md` (Adding a provider) |
@@ -103,6 +104,7 @@ npm run gen:api      # after backend API changes
   Recommend one. Never apply the simpler option without the user's choice.
 - State with the approach which account limits the feature follows, or that none apply (`docs/developer-guide/account-limits.md`, "Which limit a new feature follows").
   If none fits or it is unclear, ask; never add a limit on your own.
+- State with the approach what the feature adds to the calendar, or that it adds nothing (`docs/developer-guide/calendar.md`, "What a new feature decides").
 - Scope still applies: complete means done properly, not bigger. Do not add features, options or files that were not requested.
 
 ## Backend invariants

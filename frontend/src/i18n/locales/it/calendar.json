@@ -1,0 +1,18 @@
+{
+  "title": "Calendario",
+  "subtitle": "Le tue attività, il tuo allenamento e la tua salute, giorno per giorno",
+  "today": "Oggi",
+  "week": "Settimana",
+  "shown": "Mostrati in ogni giorno ({count} di {max})",
+  "metric": "Mostrato in ogni giorno",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} altre",
+  "noActivities": "Nessuna attività in questo giorno",
+  "locked": "Non disponibile per questo giorno",
+  "average": "{metric} (media)",
+  "metricsError": "Impossibile caricare: {metrics}",
+  "error": {
+    "title": "Impossibile caricare il calendario",
+    "description": "Qualcosa è andato storto durante il caricamento delle tue attività. Puoi riprovare."
+  }
+}

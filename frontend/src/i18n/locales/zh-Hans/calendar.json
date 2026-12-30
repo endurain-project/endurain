@@ -1,0 +1,18 @@
+{
+  "title": "日历",
+  "subtitle": "逐日查看您的活动、训练和健康",
+  "today": "今天",
+  "week": "周",
+  "shown": "每天显示（{count}/{max}）",
+  "metric": "每天显示",
+  "dayLabel": "{day}：{activities}",
+  "more": "还有 {count} 项",
+  "noActivities": "这一天没有活动",
+  "locked": "这一天不可用",
+  "average": "{metric}（平均）",
+  "metricsError": "无法加载：{metrics}",
+  "error": {
+    "title": "无法加载日历",
+    "description": "加载您的活动时出错。您可以重试。"
+  }
+}

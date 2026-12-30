@@ -33,6 +33,7 @@ describe('useNavigation', () => {
   it('leaves gear to the settings', () => {
     expect(primaryLinks().map((link) => link.name)).toEqual([
       'activities',
+      'calendar',
       'health',
       'training',
       'search',

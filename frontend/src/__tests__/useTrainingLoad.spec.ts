@@ -117,6 +117,9 @@ describe('training load keys', () => {
   it('sit under the training prefix and the load prefix', () => {
     expect(queryKeys.training.loadSeries('a').slice(0, 2)).toEqual(queryKeys.training.loads())
     expect(queryKeys.training.activityLoad('x').slice(0, 2)).toEqual(queryKeys.training.loads())
+    expect(queryKeys.training.activityLoads('a', 'b').slice(0, 2)).toEqual(
+      queryKeys.training.loads(),
+    )
     expect(queryKeys.training.loads()[0]).toBe(queryKeys.training.all()[0])
   })
 })

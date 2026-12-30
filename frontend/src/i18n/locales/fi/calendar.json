@@ -1,0 +1,18 @@
+{
+  "title": "Kalenteri",
+  "subtitle": "Aktiviteettisi, harjoittelusi ja terveytesi päivä päivältä",
+  "today": "Tänään",
+  "week": "Viikko",
+  "shown": "Näytetään jokaisena päivänä ({count}/{max})",
+  "metric": "Näytetään jokaisena päivänä",
+  "dayLabel": "{day}: {activities}",
+  "more": "+{count} lisää",
+  "noActivities": "Ei aktiviteetteja tänä päivänä",
+  "locked": "Ei saatavilla tälle päivälle",
+  "average": "{metric} (ka.)",
+  "metricsError": "Lataus epäonnistui: {metrics}",
+  "error": {
+    "title": "Kalenterin lataaminen epäonnistui",
+    "description": "Aktiviteettien lataamisessa meni jokin vikaan. Voit yrittää uudelleen."
+  }
+}

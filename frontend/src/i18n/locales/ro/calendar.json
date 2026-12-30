@@ -1,0 +1,18 @@
+{
+  "title": "Calendar",
+  "subtitle": "Activitățile, antrenamentul și sănătatea ta, zi de zi",
+  "today": "Astăzi",
+  "week": "Săptămână",
+  "shown": "Afișate în fiecare zi ({count} din {max})",
+  "metric": "Afișat în fiecare zi",
+  "dayLabel": "{day}: {activities}",
+  "more": "încă {count}",
+  "noActivities": "Nicio activitate în această zi",
+  "locked": "Indisponibil pentru această zi",
+  "average": "{metric} (medie)",
+  "metricsError": "Nu s-au putut încărca: {metrics}",
+  "error": {
+    "title": "Calendarul nu a putut fi încărcat",
+    "description": "Ceva nu a mers bine la încărcarea activităților tale. Poți încerca din nou."
+  }
+}

@@ -14,11 +14,6 @@ export function currentWeekAnchor(): string {
   return todayIsoDate()
 }
 
-/** The current month as `YYYY-MM` (the default month anchor). */
-export function currentMonth(): string {
-  return todayIsoDate().slice(0, 7)
-}
-
 /** The current calendar year (the default year anchor). */
 export function currentYear(): number {
   return Number(todayIsoDate().slice(0, 4))
