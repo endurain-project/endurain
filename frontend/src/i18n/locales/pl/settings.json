@@ -781,6 +781,21 @@
       "createSuccess": "Dodano cel",
       "updateSuccess": "Zaktualizowano cel",
       "saveError": "Nie udało się zapisać celu. Spróbuj ponownie."
+    },
+    "streak": {
+      "title": "Seria tygodniowa",
+      "subtitle": "Utrzymuj serię, ćwicząc przez wystarczającą liczbę dni w każdym tygodniu. Tygodnie zaczynają się od pierwszego dnia tygodnia z Twojego profilu.",
+      "minActiveDays": "Aktywne dni w tygodniu",
+      "minActiveDaysHint": "Dni z co najmniej jedną aktywnością. Dwie aktywności tego samego dnia liczą się jako jeden dzień.",
+      "minActiveDaysInvalid": "Podaj liczbę całkowitą od 1 do {max}.",
+      "allTypes": "Licz wszystkie typy aktywności",
+      "typesLegend": "Typy aktywności, które się liczą (wybrano: {count})",
+      "typesRequired": "Wybierz co najmniej jeden typ aktywności lub licz wszystkie typy.",
+      "save": "Zapisz ustawienia serii",
+      "saving": "Zapisywanie…",
+      "saveSuccess": "Ustawienia serii zapisane",
+      "saveError": "Nie udało się zapisać ustawień serii. Spróbuj ponownie.",
+      "loadError": "Nie udało się wczytać ustawień serii"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Inni użytkownicy mogą znaleźć Cię po nazwie użytkownika podczas wyszukiwania. Twój profil pozostaje dostępny przez bezpośredni link.",
       "goalCompletionsShared": "Pokazuj innym, gdy osiągnę cel",
       "goalCompletionsSharedHint": "Kto widzi aktywność, widzi też, jaki cel został dzięki niej osiągnięty. Wartość celu i postępy pozostają prywatne.",
+      "streakShared": "Pokazuj innym moją serię tygodniową",
+      "streakSharedHint": "Kto otworzy Twój profil, zobaczy serię obliczoną z aktywności, które może zobaczyć.",
       "save": "Zapisz prywatność",
       "saving": "Zapisywanie…",
       "saveSuccess": "Zaktualizowano ustawienia prywatności",

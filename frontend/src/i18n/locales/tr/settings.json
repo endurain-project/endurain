@@ -781,6 +781,21 @@
       "createSuccess": "Hedef eklendi",
       "updateSuccess": "Hedef güncellendi",
       "saveError": "Hedef kaydedilemedi. Lütfen tekrar deneyin."
+    },
+    "streak": {
+      "title": "Haftalık seri",
+      "subtitle": "Her hafta yeterli sayıda gün aktif olarak serinizi koruyun. Haftalar, profilinizdeki haftanın ilk gününde başlar.",
+      "minActiveDays": "Haftalık aktif gün",
+      "minActiveDaysHint": "En az bir etkinlik olan günler. Aynı gündeki iki etkinlik bir gün sayılır.",
+      "minActiveDaysInvalid": "1 ile {max} arasında bir tam sayı girin.",
+      "allTypes": "Tüm etkinlik türlerini say",
+      "typesLegend": "Sayılan etkinlik türleri ({count} seçili)",
+      "typesRequired": "En az bir etkinlik türü seçin veya tüm türleri sayın.",
+      "save": "Seri ayarlarını kaydet",
+      "saving": "Kaydediliyor…",
+      "saveSuccess": "Seri ayarları kaydedildi",
+      "saveError": "Seri ayarları kaydedilemedi. Lütfen tekrar deneyin.",
+      "loadError": "Seri ayarları yüklenemedi"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Diğer kullanıcılar arama yaparken sizi kullanıcı adınızla bulabilir. Profiliniz doğrudan bağlantıyla erişilebilir kalır.",
       "goalCompletionsShared": "Bir hedefi tamamladığımda başkalarına göster",
       "goalCompletionsSharedHint": "Bir aktiviteyi görebilenler, onunla hangi hedefin tamamlandığını da görür. Hedef değeri ve ilerleme gizli kalır.",
+      "streakShared": "Haftalık serimi başkalarına göster",
+      "streakSharedHint": "Profilinizi açanlar, görebildikleri etkinliklerden hesaplanan bir seri görür.",
       "save": "Gizliliği kaydet",
       "saving": "Kaydediliyor…",
       "saveSuccess": "Gizlilik ayarları güncellendi",

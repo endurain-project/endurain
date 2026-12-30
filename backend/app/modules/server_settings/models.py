@@ -86,6 +86,7 @@ class ServerSettings(Base):
         default_hide_activity_photos: New accounts hide photos from others.
         default_discoverable: Whether a new account starts in other users' username search.
         default_goal_completions_shared: Whether a new account shows others which activities completed a goal.
+        default_streak_shared: Whether a new account shows others its weekly streak.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -474,6 +475,12 @@ class ServerSettings(Base):
         server_default=false(),
         nullable=False,
         comment="Whether a new account shows others which activities completed a goal (true - yes, false - no)",
+    )
+    default_streak_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Whether a new account shows others its weekly streak (true - yes, false - no)",
     )
     jobs_retention_days: Mapped[int] = mapped_column(
         default=server_settings_constants.DEFAULT_RECORD_RETENTION_DAYS,

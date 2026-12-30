@@ -301,6 +301,7 @@ class TestConfigureApplication:
             "training_thresholds",
             "training_zone_sets",
             "training_load_settings",
+            "streak_settings",
         ]
         assert {provider.name for provider in activity_ingestion_provider_registry.registered()} == {
             strava_constants.PROVIDER_NAME,
@@ -342,6 +343,7 @@ class TestConfigureUserContributors:
             runtime_module_registry.garmin_integration.create_garmin_link,
             runtime_module_registry.training_load_integration.create_settings,
             runtime_module_registry.training_load_integration.create_computation,
+            runtime_module_registry.users_streaks_integration.create_settings,
         )
         assert hooks.stage_height_change is runtime_module_registry.health_weight_integration.recalculate_bmi_for_user
         readers = users_contributor_registry.profile_readers()
@@ -375,6 +377,7 @@ class TestConfigureUserContributors:
             "training_thresholds",
             "training_zone_sets",
             "training_load_settings",
+            "streak_settings",
         ]
         assert len({section.key for section in sections}) == len(sections)
 

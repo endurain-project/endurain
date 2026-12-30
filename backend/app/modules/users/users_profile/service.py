@@ -6,7 +6,7 @@ links) stay behind the auth boundary and are called straight from the router.
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
 import jasil.audit as jasil_audit
@@ -36,6 +36,7 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as profile_export_service
 import modules.users.users_profile.schema as users_profile_schema
 import modules.users.users_profile.utils as profile_utils
+import modules.users.users_streaks.integration_service as users_streaks_integration
 
 if TYPE_CHECKING:
     import modules.auth.dependencies as auth_dependencies
@@ -115,6 +116,7 @@ def get_profile(
             "hide_activity_photos": privacy_settings.hide_activity_photos,
             "discoverable": privacy_settings.discoverable,
             "goal_completions_shared": privacy_settings.goal_completions_shared,
+            "streak_shared": privacy_settings.streak_shared,
             # Lets the frontend tell an account that signs in through an identity provider from one with a
             # local password, so a step-up asks for the right proof. Both flags are auth-owned and come
             # through the auth boundary, so the hash never leaves it.
@@ -152,6 +154,7 @@ def get_user_profile_overview(
     requester_user_id: uuid.UUID,
     db: Session,
     *,
+    now: datetime,
     anchor_date: date | None = None,
 ) -> users_profile_schema.UserProfileOverviewRead:
     """Assemble the public profile and its visible summary metrics.
@@ -160,10 +163,11 @@ def get_user_profile_overview(
         user_id: The profile owner.
         requester_user_id: The authenticated viewer.
         db: Database session.
+        now: The current time; an activity that starts later does not count for the streak.
         anchor_date: The viewer's local calendar date for week/month boundaries.
 
     Returns:
-        The public profile and its activity and follower summaries.
+        The public profile and its activity, streak and follower summaries.
 
     Raises:
         NotFoundError: If the profile is missing, inactive or awaits approval.
@@ -180,6 +184,7 @@ def get_user_profile_overview(
         month_activity_count=activity_summary.month_activity_count,
         followers_count=follow_counts.followers if follow_counts else None,
         following_count=follow_counts.following if follow_counts else None,
+        streak=users_streaks_integration.read_streak(user_id, requester_user_id, db, now=now),
     )
 
 

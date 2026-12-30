@@ -84,5 +84,29 @@
       "title": "Nav iestatītu mērķu",
       "description": "Iestatiet mērķus iestatījumos, lai šeit sekotu savam progresam."
     }
+  },
+  "streak": {
+    "title": "Nedēļas sērija",
+    "current": "Pašreizējā sērija",
+    "weeks": "{count} nedēļu | {count} nedēļa | {count} nedēļas",
+    "none": "Sērijas vēl nav",
+    "line": "{streak} · {week}",
+    "personalBest": "Personīgais rekords",
+    "loadError": "Neizdevās ielādēt jūsu sēriju",
+    "status": {
+      "met": "Šīs nedēļas mērķis sasniegts: {count} aktīvu dienu | Šīs nedēļas mērķis sasniegts: {count} aktīva diena | Šīs nedēļas mērķis sasniegts: {count} aktīvas dienas",
+      "progress": "{days} no {target} dienām šonedēļ | {days} no {target} dienas šonedēļ | {days} no {target} dienām šonedēļ",
+      "atRisk": "Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvu dienu | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīva diena | Lai saglabātu sēriju, šonedēļ vēl vajag: {remaining} aktīvas dienas"
+    },
+    "longest": {
+      "none": "Sērijas vēl nav. Reģistrējiet aktivitāti, lai to sāktu!",
+      "range": "Garākā sērija: {weeks} (nedēļas no {start} līdz {end})"
+    },
+    "history": {
+      "label": "Pēdējās nedēļas",
+      "weeksAgo": "pirms {count} nedēļām",
+      "weekMet": "Nedēļa no {date}: {count} aktīvu dienu, mērķis sasniegts | Nedēļa no {date}: {count} aktīva diena, mērķis sasniegts | Nedēļa no {date}: {count} aktīvas dienas, mērķis sasniegts",
+      "weekMissed": "Nedēļa no {date}: {count} aktīvu dienu | Nedēļa no {date}: {count} aktīva diena | Nedēļa no {date}: {count} aktīvas dienas"
+    }
   }
 }

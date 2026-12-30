@@ -1,0 +1,174 @@
+"""A user's weekly streak and its settings against the real database."""
+
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+
+import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
+import modules.users.users.crud as users_crud
+import modules.users.users_privacy_settings.integration_service as privacy_integration
+import modules.users.users_privacy_settings.schema as privacy_schema
+import modules.users.users_streaks.integration_service as integration_service
+import modules.users.users_streaks.schema as schema
+import modules.users.users_streaks.service as service
+from tests._factories.activities import make_activity_at
+from tests._factories.followers import make_follow
+from tests._factories.users import make_user
+from tests.users.users_streaks.conftest import NOW
+
+_TYPE = activity_constants.ActivityType
+_VISIBILITY = activity_constants.ActivityVisibility
+
+
+@pytest.fixture
+def user(db):
+    return make_user(db, timezone="UTC", first_day_of_week="monday")
+
+
+@pytest.fixture
+def viewer(db):
+    return make_user(db, timezone="UTC")
+
+
+def _run_on(db, user, *days, **fields):
+    """Stage a run at 08:00 on each of the March 2025 days."""
+    for day in days:
+        make_activity_at(db, user.id, datetime(2025, 3, day, 8, tzinfo=UTC), **fields)
+
+
+def _aim(db, user, days, activity_types=()):
+    update = schema.UserStreakSettingsUpdate(min_active_days_per_week=days, activity_types=list(activity_types))
+    return service.edit_settings(user.id, update, db, if_match="*")
+
+
+def _share(db, user):
+    privacy_integration.edit_privacy_settings(
+        user.id, privacy_schema.UserPrivacySettingsUpdate(streak_shared=True), db, if_match="*"
+    )
+
+
+class TestOwnStreak:
+    def test_one_activity_of_any_type_a_week_keeps_the_streak_by_default(self, db, user):
+        _run_on(db, user, 4)
+        _run_on(db, user, 11, activity_type=_TYPE.YOGA.stored)
+
+        streak = service.read_own_streak(user.id, db, now=NOW)
+
+        assert (streak.current_streak_weeks, streak.current_streak_start_date) == (2, date(2025, 3, 3))
+        assert (streak.current_week_start_date, streak.current_week_active_day_count) == (date(2025, 3, 10), 1)
+
+    def test_only_the_chosen_types_count(self, db, user):
+        _run_on(db, user, 4)
+        _run_on(db, user, 11, activity_type=_TYPE.YOGA.stored)
+
+        _aim(db, user, 1, [_TYPE.RUN])
+
+        streak = service.read_own_streak(user.id, db, now=NOW)
+        assert (streak.current_streak_weeks, streak.is_at_risk) == (1, True)
+
+    def test_an_activity_that_has_not_started_does_not_count(self, db, user):
+        make_activity_at(db, user.id, NOW + timedelta(hours=1))
+
+        assert service.read_own_streak(user.id, db, now=NOW).current_week_active_day_count == 0
+
+    def test_an_activity_whose_week_began_before_the_owners_counts_in_the_current_week(self, db, user):
+        # Sunday 16 March for the owner in UTC, and already Monday in Kiritimati (UTC+14), where the activity is.
+        sunday = datetime(2025, 3, 16, 12, tzinfo=UTC)
+        _run_on(db, user, 12)
+        make_activity_at(db, user.id, sunday - timedelta(hours=1), timezone="Pacific/Kiritimati")
+
+        streak = service.read_own_streak(user.id, db, now=sunday)
+
+        assert (streak.current_week_start_date, streak.current_week_active_day_count) == (date(2025, 3, 17), 1)
+        assert streak.current_streak_weeks == 2
+
+    def test_a_new_target_applies_to_the_past_weeks_at_once(self, db, user):
+        _run_on(db, user, 3, 5, 10, 11, 12)
+        assert service.read_own_streak(user.id, db, now=NOW).longest_streak_weeks == 2
+
+        _aim(db, user, 3)
+
+        streak = service.read_own_streak(user.id, db, now=NOW)
+        assert (streak.current_streak_weeks, streak.longest_streak_weeks) == (1, 1)
+
+    def test_changing_the_first_day_of_the_week_regroups_the_past_weeks(self, db, user):
+        # A Saturday, the Sunday after it and the Monday after that.
+        _run_on(db, user, 1, 2, 3)
+        _aim(db, user, 3)
+
+        longest = []
+        for first_day in ("saturday", "monday", "saturday"):
+            users_crud.update_user(user.id, {"first_day_of_week": first_day}, db)
+            longest.append(service.read_own_streak(user.id, db, now=NOW).longest_streak_weeks)
+
+        assert longest == [1, 0, 1]
+
+
+class TestAnotherUsersStreak:
+    def test_a_new_account_does_not_show_its_streak_on_the_profile(self, db, user, viewer):
+        """``docs/features/goals.md#weekly-streak``: others see a streak only once its owner shares it."""
+        _run_on(db, user, 11, visibility=_VISIBILITY.PUBLIC)
+
+        settings = privacy_integration.get_privacy_settings(user.id, db)
+
+        assert settings is not None
+        assert settings.streak_shared is False
+        assert integration_service.read_streak(user.id, viewer.id, db, now=NOW) is None
+
+    def test_the_owner_reads_a_streak_they_do_not_share(self, db, user):
+        assert integration_service.read_streak(user.id, user.id, db, now=NOW) is not None
+
+    def test_a_shared_streak_counts_only_what_the_viewer_may_see(self, db, user, viewer):
+        _share(db, user)
+        _run_on(db, user, 10, visibility=_VISIBILITY.PUBLIC)
+        _run_on(db, user, 11, visibility=_VISIBILITY.PRIVATE)
+        _run_on(db, user, 12, visibility=_VISIBILITY.FOLLOWERS)
+        follower = make_user(db)
+        make_follow(db, follower.id, user.id, accepted=True)
+
+        counts = [
+            integration_service.read_streak(user.id, reader.id, db, now=NOW).current_week_active_day_count
+            for reader in (viewer, follower, user)
+        ]
+
+        assert counts == [1, 2, 3]
+
+
+class TestSettings:
+    def test_a_stale_version_is_refused_and_nothing_changes(self, db, user):
+        _aim(db, user, 4)
+
+        with pytest.raises(core_exceptions.PreconditionFailedError):
+            service.edit_settings(
+                user.id,
+                schema.UserStreakSettingsUpdate(min_active_days_per_week=2, activity_types=[]),
+                db,
+                if_match='"1"',
+            )
+
+        assert service.get_settings(user.id, db).min_active_days_per_week == 4
+
+
+class TestProfileArchive:
+    def test_the_exported_settings_replace_the_ones_of_the_importing_account(self, db, user, viewer):
+        _aim(db, user, 4, [_TYPE.RUN])
+        records = [row.model_dump(mode="json") for row in integration_service.export_settings(user.id, db)]
+
+        assert integration_service.restore_profile_records(records, viewer.id, {}, db) == 1
+
+        restored = service.get_settings(viewer.id, db)
+        assert (restored.user_id, restored.min_active_days_per_week, restored.activity_types) == (
+            viewer.id,
+            4,
+            [_TYPE.RUN],
+        )
+
+    @pytest.mark.parametrize(
+        "record",
+        [{"min_active_days_per_week": 9, "activity_types": []}, {"min_active_days_per_week": 3}, {}],
+        ids=["out of range", "missing field", "empty"],
+    )
+    def test_an_invalid_record_is_skipped(self, db, user, record):
+        assert integration_service.restore_profile_records([record], user.id, {}, db) == 0
+        assert service.get_settings(user.id, db).min_active_days_per_week == 1

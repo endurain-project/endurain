@@ -781,6 +781,21 @@
       "createSuccess": "Cél hozzáadva",
       "updateSuccess": "Cél frissítve",
       "saveError": "Nem sikerült menteni a célt. Kérjük, próbáld újra."
+    },
+    "streak": {
+      "title": "Heti sorozat",
+      "subtitle": "Tartsd meg a sorozatodat azzal, hogy minden héten elég napon vagy aktív. A hetek a profilodban megadott első napon kezdődnek.",
+      "minActiveDays": "Aktív napok hetente",
+      "minActiveDaysHint": "Napok, amelyeken legalább egy tevékenység van. Ugyanazon a napon két tevékenység egy napnak számít.",
+      "minActiveDaysInvalid": "Adj meg egy egész számot 1 és {max} között.",
+      "allTypes": "Minden tevékenységtípus számít",
+      "typesLegend": "Beszámító tevékenységtípusok ({count} kiválasztva)",
+      "typesRequired": "Válassz legalább egy tevékenységtípust, vagy számíts be minden típust.",
+      "save": "Sorozat beállításainak mentése",
+      "saving": "Mentés…",
+      "saveSuccess": "A sorozat beállításai mentve",
+      "saveError": "Nem sikerült menteni a sorozat beállításait. Kérjük, próbáld újra.",
+      "loadError": "Nem sikerült betölteni a sorozat beállításait"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Más felhasználók keresés közben felhasználónév alapján megtalálhatnak. A profilod közvetlen hivatkozással továbbra is elérhető.",
       "goalCompletionsShared": "Mások is lássák, ha teljesítek egy célt",
       "goalCompletionsSharedHint": "Aki láthat egy tevékenységet, azt is látja, melyik cél teljesült vele. A célérték és a haladás privát marad.",
+      "streakShared": "Mások is lássák a heti sorozatomat",
+      "streakSharedHint": "Aki megnyitja a profilodat, a számára látható tevékenységekből számolt sorozatot látja.",
       "save": "Adatvédelem mentése",
       "saving": "Mentés…",
       "saveSuccess": "Adatvédelmi beállítások frissítve",

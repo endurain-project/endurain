@@ -781,6 +781,21 @@
       "createSuccess": "Mål tilføjet",
       "updateSuccess": "Mål opdateret",
       "saveError": "Kunne ikke gemme målet. Prøv venligst igen."
+    },
+    "streak": {
+      "title": "Ugentlig stime",
+      "subtitle": "Hold din stime ved at være aktiv på nok dage hver uge. Uger begynder på den første ugedag i din profil.",
+      "minActiveDays": "Aktive dage pr. uge",
+      "minActiveDaysHint": "Dage med mindst én aktivitet. To aktiviteter samme dag tæller som én dag.",
+      "minActiveDaysInvalid": "Indtast et helt tal mellem 1 og {max}.",
+      "allTypes": "Tæl alle aktivitetstyper",
+      "typesLegend": "Aktivitetstyper, der tæller ({count} valgt)",
+      "typesRequired": "Vælg mindst én aktivitetstype, eller tæl alle typer.",
+      "save": "Gem indstillinger for stime",
+      "saving": "Gemmer…",
+      "saveSuccess": "Indstillinger for stime gemt",
+      "saveError": "Kunne ikke gemme indstillingerne for stime. Prøv venligst igen.",
+      "loadError": "Kunne ikke indlæse indstillingerne for stime"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Andre brugere kan finde dig på brugernavn, når de søger. Din profil kan stadig åbnes via et direkte link.",
       "goalCompletionsShared": "Vis andre, når jeg når et mål",
       "goalCompletionsSharedHint": "Alle, der kan se en aktivitet, ser også, hvilket mål den fuldførte. Målets størrelse og din fremgang forbliver private.",
+      "streakShared": "Vis andre min ugentlige stime",
+      "streakSharedHint": "Alle, der åbner din profil, ser en stime beregnet ud fra de aktiviteter, de kan se.",
       "save": "Gem privatliv",
       "saving": "Gemmer…",
       "saveSuccess": "Privatlivsindstillinger opdateret",

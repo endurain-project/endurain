@@ -19,6 +19,7 @@ from tests._factories.activities import (
     make_multisport,
     make_parsed_activity,
 )
+from tests._factories.followers import make_follow
 from tests._factories.gears import make_gear
 from tests._factories.users import make_user
 
@@ -167,6 +168,24 @@ class TestReadsForOtherModules:
         summary = activity_integration.get_user_profile_summary(owner.id, owner.id, db, anchor=_DAY.date())
 
         assert (summary.month_activity_count, summary.month_stats.run.distance) == (1, 10000.0)
+
+    def test_the_active_days_count_what_the_requester_may_see(self, db, owner, other):
+        make_follow(db, other.id, owner.id, accepted=True)
+        make_activity_at(db, owner.id, _DAY)
+        make_activity_at(
+            db, owner.id, _DAY + timedelta(days=1), visibility=activity_constants.ActivityVisibility.FOLLOWERS
+        )
+
+        own, followers, strangers = (
+            activity_integration.count_weekly_active_days(
+                owner.id, requester.id, db, first_weekday_index=0, activity_types=[], started_by=_NOW
+            )
+            for requester in (owner, other, make_user(db))
+        )
+
+        assert [(week.week_start.isoformat(), week.active_day_count) for week in own] == [("2026-07-13", 2)]
+        assert [week.active_day_count for week in followers] == [1]
+        assert strangers == []
 
     def test_a_restored_activity_is_stored_without_publishing_created(self, db, owner, published):
         core = make_parsed_activity(owner.id).activity

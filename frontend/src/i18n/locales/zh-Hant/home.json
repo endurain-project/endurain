@@ -84,5 +84,29 @@
       "title": "尚未設定目標",
       "description": "在設定中設定目標，以在此追蹤您的進度。"
     }
+  },
+  "streak": {
+    "title": "每週連續紀錄",
+    "current": "目前連續紀錄",
+    "weeks": "{count} 週",
+    "none": "尚無連續紀錄",
+    "line": "{streak} · {week}",
+    "personalBest": "個人最佳",
+    "loadError": "無法載入你的連續紀錄",
+    "status": {
+      "met": "本週已完成：{count} 個活躍日",
+      "progress": "本週 {days}/{target} 天",
+      "atRisk": "本週要保持連續紀錄還需：{remaining} 個活躍日"
+    },
+    "longest": {
+      "none": "尚無連續紀錄。記錄一項活動即可開始！",
+      "range": "最長連續：{weeks}（{start} 至 {end} 當週）"
+    },
+    "history": {
+      "label": "最近幾週",
+      "weeksAgo": "{count} 週前",
+      "weekMet": "{date} 當週：{count} 個活躍日，已達成目標",
+      "weekMissed": "{date} 當週：{count} 個活躍日"
+    }
   }
 }

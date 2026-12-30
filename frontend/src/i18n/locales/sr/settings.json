@@ -781,6 +781,21 @@
       "createSuccess": "Cilj je dodat",
       "updateSuccess": "Cilj je ažuriran",
       "saveError": "Nije moguće sačuvati cilj. Pokušajte ponovo."
+    },
+    "streak": {
+      "title": "Nedeljni niz",
+      "subtitle": "Održite niz tako što ćete svake nedelje biti aktivni dovoljno dana. Nedelje počinju prvim danom u nedelji iz vašeg profila.",
+      "minActiveDays": "Aktivni dani nedeljno",
+      "minActiveDaysHint": "Dani sa bar jednom aktivnošću. Dve aktivnosti istog dana broje se kao jedan dan.",
+      "minActiveDaysInvalid": "Unesite ceo broj od 1 do {max}.",
+      "allTypes": "Broji sve tipove aktivnosti",
+      "typesLegend": "Tipovi aktivnosti koji se broje (izabrano: {count})",
+      "typesRequired": "Izaberite bar jedan tip aktivnosti ili brojte sve tipove.",
+      "save": "Sačuvaj podešavanja niza",
+      "saving": "Čuvanje…",
+      "saveSuccess": "Podešavanja niza su sačuvana",
+      "saveError": "Nije moguće sačuvati podešavanja niza. Pokušajte ponovo.",
+      "loadError": "Nije moguće učitati podešavanja niza"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Drugi korisnici mogu da vas pronađu po korisničkom imenu kada pretražuju. Vaš profil ostaje dostupan preko direktne veze.",
       "goalCompletionsShared": "Prikaži drugima kada ostvarim cilj",
       "goalCompletionsSharedHint": "Ko može da vidi aktivnost, vidi i koji je cilj njome ostvaren. Vrednost cilja i napredak ostaju privatni.",
+      "streakShared": "Prikaži drugima moj nedeljni niz",
+      "streakSharedHint": "Ko otvori vaš profil, vidi niz izračunat iz aktivnosti koje može da vidi.",
       "save": "Sačuvaj privatnost",
       "saving": "Čuvanje…",
       "saveSuccess": "Podešavanja privatnosti su ažurirana",

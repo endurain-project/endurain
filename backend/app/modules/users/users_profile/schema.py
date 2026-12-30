@@ -9,6 +9,7 @@ import core.job_status as core_job_status
 import modules.activities.activity.schema as activity_schema
 import modules.users.users.schema as users_schema
 import modules.users.users_profile.constants as profile_constants
+import modules.users.users_streaks.schema as users_streaks_schema
 
 
 class UserProfileOverviewRead(BaseModel):
@@ -21,6 +22,7 @@ class UserProfileOverviewRead(BaseModel):
         month_activity_count: Visible activity count for the current month.
         followers_count: Accepted followers, or None when the viewer cannot see the network.
         following_count: Accepted followees, or None when the viewer cannot see the network.
+        streak: The weekly streak, or None when the owner does not share it with the viewer.
     """
 
     user: users_schema.UserPublicRead
@@ -29,6 +31,10 @@ class UserProfileOverviewRead(BaseModel):
     month_activity_count: int = Field(..., ge=0)
     followers_count: int | None = Field(default=None, ge=0)
     following_count: int | None = Field(default=None, ge=0)
+    streak: users_streaks_schema.UserStreakRead | None = Field(
+        default=None,
+        description="The weekly streak over the activities the viewer may see; null when the owner does not share it",
+    )
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 

@@ -781,6 +781,21 @@
       "createSuccess": "Goal added",
       "updateSuccess": "Goal updated",
       "saveError": "Couldn't save the goal. Please try again."
+    },
+    "streak": {
+      "title": "Weekly streak",
+      "subtitle": "Keep your streak by being active on enough days every week. Weeks start on the first day of the week in your profile.",
+      "minActiveDays": "Active days per week",
+      "minActiveDaysHint": "Days with at least one activity. Two activities on the same day count as one day.",
+      "minActiveDaysInvalid": "Enter a whole number between 1 and {max}.",
+      "allTypes": "Count every activity type",
+      "typesLegend": "Activity types that count ({count} selected)",
+      "typesRequired": "Select at least one activity type, or count every type.",
+      "save": "Save streak settings",
+      "saving": "Saving…",
+      "saveSuccess": "Streak settings saved",
+      "saveError": "Couldn't save the streak settings. Please try again.",
+      "loadError": "Couldn't load the streak settings"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Other users can find you by username when they search. Your profile stays reachable from a direct link.",
       "goalCompletionsShared": "Show others when I complete a goal",
       "goalCompletionsSharedHint": "People who can see an activity also see which goal it completed. The target and your progress stay private.",
+      "streakShared": "Show others my weekly streak",
+      "streakSharedHint": "People who open your profile see a streak counted from the activities they can see.",
       "save": "Save privacy",
       "saving": "Saving…",
       "saveSuccess": "Privacy settings updated",

@@ -84,5 +84,29 @@
       "title": "Inga mål satta",
       "description": "Sätt mål i inställningarna för att spåra dina framsteg här."
     }
+  },
+  "streak": {
+    "title": "Veckosvit",
+    "current": "Nuvarande svit",
+    "weeks": "{count} vecka | {count} veckor",
+    "none": "Ingen svit än",
+    "line": "{streak} · {week}",
+    "personalBest": "Personligt rekord",
+    "loadError": "Kunde inte ladda din svit",
+    "status": {
+      "met": "Klart för den här veckan: {count} aktiv dag | Klart för den här veckan: {count} aktiva dagar",
+      "progress": "{days} av {target} dag den här veckan | {days} av {target} dagar den här veckan",
+      "atRisk": "För att behålla din svit behövs den här veckan: {remaining} aktiv dag till | För att behålla din svit behövs den här veckan: {remaining} aktiva dagar till"
+    },
+    "longest": {
+      "none": "Ingen svit än. Logga en aktivitet för att starta en!",
+      "range": "Längsta svit: {weeks} (veckor från {start} till {end})"
+    },
+    "history": {
+      "label": "Senaste veckorna",
+      "weeksAgo": "för {count} veckor sedan",
+      "weekMet": "Veckan från {date}: {count} aktiv dag, målet nått | Veckan från {date}: {count} aktiva dagar, målet nått",
+      "weekMissed": "Veckan från {date}: {count} aktiv dag | Veckan från {date}: {count} aktiva dagar"
+    }
   }
 }

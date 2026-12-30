@@ -86,6 +86,7 @@ export function mapServerSettings(dto: ServerSettingsDto): ServerSettings {
     defaultHideActivityCalories: dto.default_hide_activity_calories,
     defaultDiscoverable: dto.default_discoverable,
     defaultGoalCompletionsShared: dto.default_goal_completions_shared,
+    defaultStreakShared: dto.default_streak_shared,
     activityFileRetention: dto.activity_file_retention,
     activityFileRetentionDays: dto.activity_file_retention_days,
     geocodingApiKeySet: dto.geocoding_api_key_set,
@@ -187,6 +188,7 @@ export function toServerSettingsWire(
     default_hide_activity_calories: settings.defaultHideActivityCalories,
     default_discoverable: settings.defaultDiscoverable,
     default_goal_completions_shared: settings.defaultGoalCompletionsShared,
+    default_streak_shared: settings.defaultStreakShared,
     activity_file_retention: settings.activityFileRetention,
     activity_file_retention_days: settings.activityFileRetentionDays,
     // Omitted keeps the stored key; the backend never returns it, so it cannot round-trip.

@@ -84,5 +84,29 @@
       "title": "Eesmärke pole seatud",
       "description": "Sea seadetes eesmärgid, et oma edenemist siin jälgida."
     }
+  },
+  "streak": {
+    "title": "Nädalaseeria",
+    "current": "Praegune seeria",
+    "weeks": "{count} nädal | {count} nädalat",
+    "none": "Seeriat veel pole",
+    "line": "{streak} · {week}",
+    "personalBest": "Isiklik rekord",
+    "loadError": "Sinu seeriat ei õnnestunud laadida",
+    "status": {
+      "met": "Selle nädala eesmärk on täidetud: {count} aktiivne päev | Selle nädala eesmärk on täidetud: {count} aktiivset päeva",
+      "progress": "{days}/{target} päev sel nädalal | {days}/{target} päeva sel nädalal",
+      "atRisk": "Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivne päev | Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivset päeva"
+    },
+    "longest": {
+      "none": "Seeriat veel pole. Lisa tegevus, et seda alustada!",
+      "range": "Pikim seeria: {weeks} (nädalad {start} kuni {end})"
+    },
+    "history": {
+      "label": "Viimased nädalad",
+      "weeksAgo": "{count} nädalat tagasi",
+      "weekMet": "Nädal alates {date}: {count} aktiivne päev, eesmärk täidetud | Nädal alates {date}: {count} aktiivset päeva, eesmärk täidetud",
+      "weekMissed": "Nädal alates {date}: {count} aktiivne päev | Nädal alates {date}: {count} aktiivset päeva"
+    }
   }
 }

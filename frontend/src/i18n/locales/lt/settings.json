@@ -781,6 +781,21 @@
       "createSuccess": "Tikslas pridėtas",
       "updateSuccess": "Tikslas atnaujintas",
       "saveError": "Nepavyko išsaugoti tikslo. Bandykite dar kartą."
+    },
+    "streak": {
+      "title": "Savaitinė serija",
+      "subtitle": "Išlaikykite seriją kiekvieną savaitę būdami aktyvūs pakankamai dienų. Savaitės prasideda pirmąja savaitės diena iš jūsų profilio.",
+      "minActiveDays": "Aktyvios dienos per savaitę",
+      "minActiveDaysHint": "Dienos, kai yra bent viena veikla. Dvi veiklos tą pačią dieną skaičiuojamos kaip viena diena.",
+      "minActiveDaysInvalid": "Įveskite sveikąjį skaičių nuo 1 iki {max}.",
+      "allTypes": "Skaičiuoti visus veiklos tipus",
+      "typesLegend": "Skaičiuojami veiklos tipai (pasirinkta: {count})",
+      "typesRequired": "Pasirinkite bent vieną veiklos tipą arba skaičiuokite visus.",
+      "save": "Išsaugoti serijos nustatymus",
+      "saving": "Išsaugoma…",
+      "saveSuccess": "Serijos nustatymai išsaugoti",
+      "saveError": "Nepavyko išsaugoti serijos nustatymų. Bandykite dar kartą.",
+      "loadError": "Nepavyko įkelti serijos nustatymų"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Kiti naudotojai gali rasti jus pagal naudotojo vardą ieškodami. Jūsų profilis išlieka pasiekiamas tiesioginiu saitu.",
       "goalCompletionsShared": "Rodyti kitiems, kai pasiekiu tikslą",
       "goalCompletionsSharedHint": "Kas gali matyti veiklą, mato ir tai, kuris tikslas ja pasiektas. Tikslo reikšmė ir pažanga lieka privačios.",
+      "streakShared": "Rodyti kitiems mano savaitinę seriją",
+      "streakSharedHint": "Kas atidaro jūsų profilį, mato seriją, apskaičiuotą iš veiklų, kurias gali matyti.",
       "save": "Išsaugoti privatumą",
       "saving": "Išsaugoma…",
       "saveSuccess": "Privatumo nustatymai atnaujinti",

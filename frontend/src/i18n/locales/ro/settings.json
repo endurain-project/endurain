@@ -781,6 +781,21 @@
       "createSuccess": "Obiectiv adăugat",
       "updateSuccess": "Obiectiv actualizat",
       "saveError": "Nu am putut salva obiectivul. Te rugăm să încerci din nou."
+    },
+    "streak": {
+      "title": "Serie săptămânală",
+      "subtitle": "Păstrează-ți seria fiind activ în suficiente zile din fiecare săptămână. Săptămânile încep în prima zi a săptămânii din profilul tău.",
+      "minActiveDays": "Zile active pe săptămână",
+      "minActiveDaysHint": "Zile cu cel puțin o activitate. Două activități în aceeași zi contează ca o singură zi.",
+      "minActiveDaysInvalid": "Introdu un număr întreg între 1 și {max}.",
+      "allTypes": "Ia în calcul toate tipurile de activitate",
+      "typesLegend": "Tipuri de activitate luate în calcul ({count} selectate)",
+      "typesRequired": "Selectează cel puțin un tip de activitate sau ia în calcul toate tipurile.",
+      "save": "Salvează setările seriei",
+      "saving": "Se salvează…",
+      "saveSuccess": "Setările seriei au fost salvate",
+      "saveError": "Nu am putut salva setările seriei. Te rugăm să încerci din nou.",
+      "loadError": "Nu am putut încărca setările seriei"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Alți utilizatori te pot găsi după numele de utilizator când caută. Profilul tău rămâne accesibil printr-un link direct.",
       "goalCompletionsShared": "Arată altora când ating un obiectiv",
       "goalCompletionsSharedHint": "Cine poate vedea o activitate vede și ce obiectiv a fost atins cu ea. Valoarea obiectivului și progresul rămân private.",
+      "streakShared": "Arată altora seria mea săptămânală",
+      "streakSharedHint": "Cine îți deschide profilul vede o serie calculată din activitățile pe care le poate vedea.",
       "save": "Salvează confidențialitatea",
       "saving": "Se salvează…",
       "saveSuccess": "Setările de confidențialitate au fost actualizate",

@@ -84,5 +84,29 @@
       "title": "Tikslų nenustatyta",
       "description": "Nustatykite tikslus nustatymuose, kad galėtumėte stebėti savo pažangą čia."
     }
+  },
+  "streak": {
+    "title": "Savaitinė serija",
+    "current": "Dabartinė serija",
+    "weeks": "{count} savaitė | {count} savaitės | {count} savaičių",
+    "none": "Serijos dar nėra",
+    "line": "{streak} · {week}",
+    "personalBest": "Asmeninis rekordas",
+    "loadError": "Nepavyko įkelti jūsų serijos",
+    "status": {
+      "met": "Šios savaitės tikslas pasiektas: {count} aktyvi diena | Šios savaitės tikslas pasiektas: {count} aktyvios dienos | Šios savaitės tikslas pasiektas: {count} aktyvių dienų",
+      "progress": "{days} iš {target} dienos šią savaitę | {days} iš {target} dienų šią savaitę | {days} iš {target} dienų šią savaitę",
+      "atRisk": "Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} aktyvi diena | Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} aktyvios dienos | Kad išlaikytumėte seriją, šią savaitę dar reikia: {remaining} aktyvių dienų"
+    },
+    "longest": {
+      "none": "Serijos dar nėra. Užregistruokite veiklą ir pradėkite!",
+      "range": "Ilgiausia serija: {weeks} (savaitės nuo {start} iki {end})"
+    },
+    "history": {
+      "label": "Pastarosios savaitės",
+      "weeksAgo": "prieš {count} savaičių",
+      "weekMet": "Savaitė nuo {date}: {count} aktyvi diena, tikslas pasiektas | Savaitė nuo {date}: {count} aktyvios dienos, tikslas pasiektas | Savaitė nuo {date}: {count} aktyvių dienų, tikslas pasiektas",
+      "weekMissed": "Savaitė nuo {date}: {count} aktyvi diena | Savaitė nuo {date}: {count} aktyvios dienos | Savaitė nuo {date}: {count} aktyvių dienų"
+    }
   }
 }

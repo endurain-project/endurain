@@ -84,5 +84,29 @@
       "title": "Sen obxectivos definidos",
       "description": "Define obxectivos na configuración para rexistrar o teu progreso aquí."
     }
+  },
+  "streak": {
+    "title": "Racha semanal",
+    "current": "Racha actual",
+    "weeks": "{count} semana | {count} semanas",
+    "none": "Aínda non hai racha",
+    "line": "{streak} · {week}",
+    "personalBest": "Récord persoal",
+    "loadError": "Non se puido cargar a túa racha",
+    "status": {
+      "met": "Feito por esta semana: {count} día activo | Feito por esta semana: {count} días activos",
+      "progress": "{days} de {target} día esta semana | {days} de {target} días esta semana",
+      "atRisk": "Para manter a túa racha, esta semana fáltache: {remaining} día activo | Para manter a túa racha, esta semana fáltache: {remaining} días activos"
+    },
+    "longest": {
+      "none": "Aínda non hai racha. Rexistra unha actividade para comezar unha!",
+      "range": "Racha máis longa: {weeks} (semanas do {start} ao {end})"
+    },
+    "history": {
+      "label": "Semanas recentes",
+      "weeksAgo": "hai {count} semanas",
+      "weekMet": "Semana do {date}: {count} día activo, obxectivo acadado | Semana do {date}: {count} días activos, obxectivo acadado",
+      "weekMissed": "Semana do {date}: {count} día activo | Semana do {date}: {count} días activos"
+    }
   }
 }

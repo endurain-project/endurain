@@ -84,5 +84,29 @@
       "title": "Nincs beállított cél",
       "description": "Állíts be célokat a beállításokban, hogy itt nyomon követhesd az előrehaladásod."
     }
+  },
+  "streak": {
+    "title": "Heti sorozat",
+    "current": "Jelenlegi sorozat",
+    "weeks": "{count} hét | {count} hét",
+    "none": "Még nincs sorozat",
+    "line": "{streak} · {week}",
+    "personalBest": "Egyéni rekord",
+    "loadError": "Nem sikerült betölteni a sorozatodat",
+    "status": {
+      "met": "Erre a hétre megvan: {count} aktív nap | Erre a hétre megvan: {count} aktív nap",
+      "progress": "{days}/{target} nap ezen a héten | {days}/{target} nap ezen a héten",
+      "atRisk": "A sorozatod megtartásához ezen a héten még kell: {remaining} aktív nap | A sorozatod megtartásához ezen a héten még kell: {remaining} aktív nap"
+    },
+    "longest": {
+      "none": "Még nincs sorozat. Rögzíts egy tevékenységet, hogy elkezdj egyet!",
+      "range": "Leghosszabb sorozat: {weeks} (hetek: {start} – {end})"
+    },
+    "history": {
+      "label": "Legutóbbi hetek",
+      "weeksAgo": "{count} hete",
+      "weekMet": "{date} kezdetű hét: {count} aktív nap, cél teljesítve | {date} kezdetű hét: {count} aktív nap, cél teljesítve",
+      "weekMissed": "{date} kezdetű hét: {count} aktív nap | {date} kezdetű hét: {count} aktív nap"
+    }
   }
 }

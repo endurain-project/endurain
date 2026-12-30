@@ -781,6 +781,21 @@
       "createSuccess": "Eesmärk lisatud",
       "updateSuccess": "Eesmärk uuendatud",
       "saveError": "Eesmärki ei õnnestunud salvestada. Palun proovi uuesti."
+    },
+    "streak": {
+      "title": "Nädalaseeria",
+      "subtitle": "Hoia oma seeriat, olles igal nädalal piisavalt paljudel päevadel aktiivne. Nädalad algavad sinu profiilis määratud nädala esimesest päevast.",
+      "minActiveDays": "Aktiivseid päevi nädalas",
+      "minActiveDaysHint": "Päevad, kus on vähemalt üks tegevus. Kaks tegevust samal päeval loetakse üheks päevaks.",
+      "minActiveDaysInvalid": "Sisesta täisarv vahemikus 1 kuni {max}.",
+      "allTypes": "Arvesta kõiki tegevuse tüüpe",
+      "typesLegend": "Arvesse minevad tegevuse tüübid (valitud {count})",
+      "typesRequired": "Vali vähemalt üks tegevuse tüüp või arvesta kõiki tüüpe.",
+      "save": "Salvesta seeria seaded",
+      "saving": "Salvestamine…",
+      "saveSuccess": "Seeria seaded salvestatud",
+      "saveError": "Seeria seadeid ei õnnestunud salvestada. Palun proovi uuesti.",
+      "loadError": "Seeria seadeid ei õnnestunud laadida"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Teised kasutajad leiavad sind otsingus kasutajanime järgi. Sinu profiil jääb kättesaadavaks otselingi kaudu.",
       "goalCompletionsShared": "Näita teistele, kui täidan eesmärgi",
       "goalCompletionsSharedHint": "Kes näeb treeningut, näeb ka seda, milline eesmärk sellega täideti. Eesmärgi väärtus ja edenemine jäävad privaatseks.",
+      "streakShared": "Näita teistele minu nädalaseeriat",
+      "streakSharedHint": "Kes avab sinu profiili, näeb seeriat, mis on arvutatud talle nähtavatest tegevustest.",
       "save": "Salvesta privaatsus",
       "saving": "Salvestamine…",
       "saveSuccess": "Privaatsusseaded uuendatud",

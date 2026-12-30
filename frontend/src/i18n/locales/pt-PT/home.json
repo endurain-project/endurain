@@ -84,5 +84,29 @@
       "title": "Sem objetivos definidos",
       "description": "Define objetivos nas definições para acompanhar o teu progresso aqui."
     }
+  },
+  "streak": {
+    "title": "Série semanal",
+    "current": "Série atual",
+    "weeks": "{count} semana | {count} semanas",
+    "none": "Ainda sem série",
+    "line": "{streak} · {week}",
+    "personalBest": "Recorde pessoal",
+    "loadError": "Não foi possível carregar a tua série",
+    "status": {
+      "met": "Concluído esta semana: {count} dia ativo | Concluído esta semana: {count} dias ativos",
+      "progress": "{days} de {target} dia esta semana | {days} de {target} dias esta semana",
+      "atRisk": "Para manteres a tua série, esta semana falta: {remaining} dia ativo | Para manteres a tua série, esta semana falta: {remaining} dias ativos"
+    },
+    "longest": {
+      "none": "Ainda sem série. Regista uma atividade para começares uma!",
+      "range": "Série mais longa: {weeks} (semanas de {start} a {end})"
+    },
+    "history": {
+      "label": "Semanas recentes",
+      "weeksAgo": "há {count} semanas",
+      "weekMet": "Semana de {date}: {count} dia ativo, objetivo atingido | Semana de {date}: {count} dias ativos, objetivo atingido",
+      "weekMissed": "Semana de {date}: {count} dia ativo | Semana de {date}: {count} dias ativos"
+    }
   }
 }

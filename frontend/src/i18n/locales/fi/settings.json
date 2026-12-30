@@ -781,6 +781,21 @@
       "createSuccess": "Tavoite lisätty",
       "updateSuccess": "Tavoite päivitetty",
       "saveError": "Tavoitetta ei voitu tallentaa. Yritä uudelleen."
+    },
+    "streak": {
+      "title": "Viikkoputki",
+      "subtitle": "Pidä putki yllä olemalla aktiivinen riittävän monena päivänä joka viikko. Viikot alkavat profiilissasi valitusta viikon ensimmäisestä päivästä.",
+      "minActiveDays": "Aktiivisia päiviä viikossa",
+      "minActiveDaysHint": "Päivät, joina on vähintään yksi aktiviteetti. Kaksi aktiviteettia samana päivänä lasketaan yhdeksi päiväksi.",
+      "minActiveDaysInvalid": "Anna kokonaisluku väliltä 1–{max}.",
+      "allTypes": "Laske kaikki aktiviteettityypit",
+      "typesLegend": "Laskettavat aktiviteettityypit ({count} valittu)",
+      "typesRequired": "Valitse vähintään yksi aktiviteettityyppi tai laske kaikki tyypit.",
+      "save": "Tallenna putken asetukset",
+      "saving": "Tallennetaan…",
+      "saveSuccess": "Putken asetukset tallennettu",
+      "saveError": "Putken asetuksia ei voitu tallentaa. Yritä uudelleen.",
+      "loadError": "Putken asetuksia ei voitu ladata"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Muut käyttäjät voivat löytää sinut käyttäjänimellä hakiessaan. Profiilisi on edelleen avattavissa suoralla linkillä.",
       "goalCompletionsShared": "Näytä muille, kun saavutan tavoitteen",
       "goalCompletionsSharedHint": "Ne, jotka näkevät aktiviteetin, näkevät myös, mikä tavoite sillä saavutettiin. Tavoitteen arvo ja edistyminen pysyvät yksityisinä.",
+      "streakShared": "Näytä muille viikkoputkeni",
+      "streakSharedHint": "Ne, jotka avaavat profiilisi, näkevät putken, joka on laskettu heille näkyvistä aktiviteeteista.",
       "save": "Tallenna yksityisyys",
       "saving": "Tallennetaan…",
       "saveSuccess": "Yksityisyysasetukset päivitetty",

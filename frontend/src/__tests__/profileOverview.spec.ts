@@ -4,6 +4,7 @@ import type { Schemas } from '@/types'
 
 import { apiFetch } from '@/services/http'
 import { fetchUserProfileOverview } from '@/features/users/services/profileOverview'
+import { streakDto } from './fixtures/streak'
 
 vi.mock('@/services/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/http')>()),
@@ -23,6 +24,7 @@ const overview: Schemas['UserProfileOverviewRead'] = {
   month_activity_count: 4,
   followers_count: 12,
   following_count: 8,
+  streak: null,
 }
 
 describe('fetchUserProfileOverview', () => {
@@ -51,5 +53,17 @@ describe('fetchUserProfileOverview', () => {
     })
     expect(result.monthActivityCount).toBe(4)
     expect(result.followersCount).toBe(12)
+    expect(result.streak).toBeNull()
+  })
+
+  it('maps the streak its owner shares', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...overview, streak: streakDto() })
+
+    const result = await fetchUserProfileOverview(
+      '00000000-0000-4000-8000-000000000007',
+      '2026-10-27',
+    )
+
+    expect(result.streak?.currentStreakWeeks).toBe(5)
   })
 })

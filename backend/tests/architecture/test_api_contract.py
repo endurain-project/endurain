@@ -148,6 +148,7 @@ _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /server-settings: default_goal_completions_shared": (
         "added in v2027.1, kept when omitted so a v0.22 client can save"
     ),
+    "PUT /server-settings: default_streak_shared": ("added in v2027.1, kept when omitted so a v0.22 client can save"),
     "PUT /server-settings: event_log_retention_days": "added in v2027.1, kept when omitted so a v0.22 client can save",
     "PUT /server-settings: geocoding_api_key": "write-only secret, kept when omitted",
     "PUT /server-settings: geocoding_api_key_header": "added in v2027.1, kept when omitted so a v0.22 client can save",

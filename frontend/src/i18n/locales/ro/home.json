@@ -84,5 +84,29 @@
       "title": "Niciun obiectiv setat",
       "description": "Setează obiective în setări pentru a-ți urmări progresul aici."
     }
+  },
+  "streak": {
+    "title": "Serie săptămânală",
+    "current": "Serie curentă",
+    "weeks": "{count} săptămână | {count} săptămâni | {count} de săptămâni",
+    "none": "Nicio serie încă",
+    "line": "{streak} · {week}",
+    "personalBest": "Record personal",
+    "loadError": "Nu am putut încărca seria ta",
+    "status": {
+      "met": "Gata pentru săptămâna aceasta: {count} zi activă | Gata pentru săptămâna aceasta: {count} zile active | Gata pentru săptămâna aceasta: {count} de zile active",
+      "progress": "{days} din {target} zi săptămâna aceasta | {days} din {target} zile săptămâna aceasta | {days} din {target} de zile săptămâna aceasta",
+      "atRisk": "Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} zi activă | Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} zile active | Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} de zile active"
+    },
+    "longest": {
+      "none": "Nicio serie încă. Înregistrează o activitate ca să începi una!",
+      "range": "Cea mai lungă serie: {weeks} (săptămânile de la {start} la {end})"
+    },
+    "history": {
+      "label": "Săptămâni recente",
+      "weeksAgo": "acum {count} săptămâni",
+      "weekMet": "Săptămâna din {date}: {count} zi activă, obiectiv atins | Săptămâna din {date}: {count} zile active, obiectiv atins | Săptămâna din {date}: {count} de zile active, obiectiv atins",
+      "weekMissed": "Săptămâna din {date}: {count} zi activă | Săptămâna din {date}: {count} zile active | Săptămâna din {date}: {count} de zile active"
+    }
   }
 }

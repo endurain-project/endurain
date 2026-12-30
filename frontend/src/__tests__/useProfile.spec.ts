@@ -90,6 +90,19 @@ describe('useUpdateProfileMutation', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: queryKeys.goals.all() })
   })
 
+  it('marks the weekly streak stale when the first weekday changes, which regroups past weeks', async () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(queryKeys.currentUser(), { firstDayOfWeek: 'monday' })
+    queryClient.setQueryData(queryKeys.activities.streak(), { currentStreakWeeks: 5 })
+    vi.mocked(updateProfile).mockResolvedValue()
+    const mutation = mountMutation(queryClient)
+
+    await mutation.mutateAsync({ input: profileInput, version: 1 })
+    await flushPromises()
+
+    expect(queryClient.getQueryState(queryKeys.activities.streak())?.isInvalidated).toBe(true)
+  })
+
   it('does not invalidate week-dependent data when the weekday is unchanged', async () => {
     const queryClient = new QueryClient()
     queryClient.setQueryData(queryKeys.profile.detail(), { birthdate: null })

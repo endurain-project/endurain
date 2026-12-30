@@ -84,5 +84,29 @@
       "title": "Keine Ziele gesetzt",
       "description": "Setze Ziele in den Einstellungen, um deinen Fortschritt hier zu verfolgen."
     }
+  },
+  "streak": {
+    "title": "Wochen-Serie",
+    "current": "Aktuelle Serie",
+    "weeks": "{count} Woche | {count} Wochen",
+    "none": "Noch keine Serie",
+    "line": "{streak} · {week}",
+    "personalBest": "Persönlicher Rekord",
+    "loadError": "Deine Serie konnte nicht geladen werden",
+    "status": {
+      "met": "Diese Woche geschafft: {count} aktiver Tag | Diese Woche geschafft: {count} aktive Tage",
+      "progress": "{days} von {target} Tag diese Woche | {days} von {target} Tagen diese Woche",
+      "atRisk": "Noch {remaining} aktiver Tag diese Woche, um deine Serie zu halten | Noch {remaining} aktive Tage diese Woche, um deine Serie zu halten"
+    },
+    "longest": {
+      "none": "Noch keine Serie. Erfasse eine Aktivität, um eine zu starten!",
+      "range": "Längste Serie: {weeks} (Wochen ab {start} bis {end})"
+    },
+    "history": {
+      "label": "Letzte Wochen",
+      "weeksAgo": "vor {count} Wochen",
+      "weekMet": "Woche ab {date}: {count} aktiver Tag, Ziel erreicht | Woche ab {date}: {count} aktive Tage, Ziel erreicht",
+      "weekMissed": "Woche ab {date}: {count} aktiver Tag | Woche ab {date}: {count} aktive Tage"
+    }
   }
 }

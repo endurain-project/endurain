@@ -781,6 +781,21 @@
       "createSuccess": "Objectif ajouté",
       "updateSuccess": "Objectif mis à jour",
       "saveError": "Impossible d'enregistrer l'objectif. Veuillez réessayer."
+    },
+    "streak": {
+      "title": "Série hebdomadaire",
+      "subtitle": "Gardez votre série en étant actif suffisamment de jours chaque semaine. Les semaines commencent le premier jour de la semaine de votre profil.",
+      "minActiveDays": "Jours actifs par semaine",
+      "minActiveDaysHint": "Jours avec au moins une activité. Deux activités le même jour comptent pour un seul jour.",
+      "minActiveDaysInvalid": "Saisissez un nombre entier entre 1 et {max}.",
+      "allTypes": "Compter tous les types d'activité",
+      "typesLegend": "Types d'activité qui comptent ({count} sélectionnés)",
+      "typesRequired": "Sélectionnez au moins un type d'activité ou comptez-les tous.",
+      "save": "Enregistrer les paramètres de la série",
+      "saving": "Enregistrement…",
+      "saveSuccess": "Paramètres de la série enregistrés",
+      "saveError": "Impossible d'enregistrer les paramètres de la série. Veuillez réessayer.",
+      "loadError": "Impossible de charger les paramètres de la série"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Les autres utilisateurs peuvent vous trouver par nom d'utilisateur lors d'une recherche. Votre profil reste accessible depuis un lien direct.",
       "goalCompletionsShared": "Montrer aux autres quand j'atteins un objectif",
       "goalCompletionsSharedHint": "Les personnes qui peuvent voir une activité voient aussi quel objectif elle a permis d'atteindre. La valeur de l'objectif et la progression restent privées.",
+      "streakShared": "Montrer aux autres ma série hebdomadaire",
+      "streakSharedHint": "Les personnes qui ouvrent votre profil voient une série calculée à partir des activités qu'elles peuvent voir.",
       "save": "Enregistrer la confidentialité",
       "saving": "Enregistrement…",
       "saveSuccess": "Paramètres de confidentialité mis à jour",

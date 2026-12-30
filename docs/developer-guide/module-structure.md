@@ -883,8 +883,8 @@ These constraints remain visible until a coordinated design change resolves them
   `users` import them). `health`, `notifications` and `integrations` are outside it.
   - `users` ⇄ `auth`: users account workflows call auth integration surfaces, while auth credential, session and
     identity-provider flows read or update users through `users.integration_service`.
-  - `users` ⇄ `activities`: goal progress (`users_goals/progress_service.py`) and the profile overview summary
-    read activities, and `users_profile/schema.py` uses the activity schema, while activities consumes
+  - `users` ⇄ `activities`: goal progress (`users_goals/progress_service.py`), the weekly streak (`users_streaks/service.py`) and the
+    profile overview summary read activities, and `users_profile/schema.py` uses the activity schema, while activities consumes
     `users.integration_service`. Account deletion and profile export/import do not close this cycle: `users` asks
     for activity erasure and the activity profile section through `users/contributors.py` and
     `users_profile/contracts.py`, and `module_registry.configure_user_contributors` installs the answers, so

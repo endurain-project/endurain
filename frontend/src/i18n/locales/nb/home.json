@@ -84,5 +84,29 @@
       "title": "Ingen mål satt",
       "description": "Sett mål i innstillingene for å følge fremgangen din her."
     }
+  },
+  "streak": {
+    "title": "Ukentlig rekke",
+    "current": "Nåværende rekke",
+    "weeks": "{count} uke | {count} uker",
+    "none": "Ingen rekke ennå",
+    "line": "{streak} · {week}",
+    "personalBest": "Personlig rekord",
+    "loadError": "Kunne ikke laste rekken din",
+    "status": {
+      "met": "Klart for denne uken: {count} aktiv dag | Klart for denne uken: {count} aktive dager",
+      "progress": "{days} av {target} dag denne uken | {days} av {target} dager denne uken",
+      "atRisk": "For å beholde rekken trenger du denne uken: {remaining} aktiv dag til | For å beholde rekken trenger du denne uken: {remaining} aktive dager til"
+    },
+    "longest": {
+      "none": "Ingen rekke ennå. Registrer en aktivitet for å starte en!",
+      "range": "Lengste rekke: {weeks} (uker fra {start} til {end})"
+    },
+    "history": {
+      "label": "Siste uker",
+      "weeksAgo": "for {count} uker siden",
+      "weekMet": "Uken fra {date}: {count} aktiv dag, målet er nådd | Uken fra {date}: {count} aktive dager, målet er nådd",
+      "weekMissed": "Uken fra {date}: {count} aktiv dag | Uken fra {date}: {count} aktive dager"
+    }
   }
 }

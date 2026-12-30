@@ -781,6 +781,21 @@
       "createSuccess": "Mål tillagt",
       "updateSuccess": "Mål uppdaterat",
       "saveError": "Kunde inte spara målet. Försök igen."
+    },
+    "streak": {
+      "title": "Veckosvit",
+      "subtitle": "Behåll din svit genom att vara aktiv tillräckligt många dagar varje vecka. Veckor börjar på den första veckodagen i din profil.",
+      "minActiveDays": "Aktiva dagar per vecka",
+      "minActiveDaysHint": "Dagar med minst en aktivitet. Två aktiviteter samma dag räknas som en dag.",
+      "minActiveDaysInvalid": "Ange ett heltal mellan 1 och {max}.",
+      "allTypes": "Räkna alla aktivitetstyper",
+      "typesLegend": "Aktivitetstyper som räknas ({count} valda)",
+      "typesRequired": "Välj minst en aktivitetstyp eller räkna alla typer.",
+      "save": "Spara inställningar för sviten",
+      "saving": "Sparar…",
+      "saveSuccess": "Inställningarna för sviten har sparats",
+      "saveError": "Kunde inte spara inställningarna för sviten. Försök igen.",
+      "loadError": "Kunde inte ladda inställningarna för sviten"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Andra användare kan hitta dig via användarnamn när de söker. Din profil är fortfarande nåbar via en direktlänk.",
       "goalCompletionsShared": "Visa andra när jag når ett mål",
       "goalCompletionsSharedHint": "De som kan se en aktivitet ser också vilket mål den uppfyllde. Målvärdet och dina framsteg förblir privata.",
+      "streakShared": "Visa andra min veckosvit",
+      "streakSharedHint": "De som öppnar din profil ser en svit som räknas från de aktiviteter de kan se.",
       "save": "Spara sekretess",
       "saving": "Sparar…",
       "saveSuccess": "Sekretessinställningar uppdaterade",

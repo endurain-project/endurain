@@ -8,7 +8,7 @@ Open **Settings → My profile** and find the **Your data** card. It has an **Ex
 
 Export asks you to confirm your identity first: enter your password (or sign in again with your identity provider if your account has no password) and, when MFA is on, an MFA code. This keeps a stolen session from taking your data. Export then builds a ZIP archive named `user_<your id>_export.zip` in the background, so you can leave the page while it runs. When it is ready a **Download export** button appears, and the archive stays available for two hours. The archive contains:
 
-- your profile, privacy settings, goals, default gear and integration settings
+- your profile, privacy settings, goals, weekly streak settings, default gear and integration settings
 - gear and gear components
 - activities with their laps, sets, streams, workout steps and other detail, and the app each was uploaded with
 - the original activity files that are still kept (an administrator can remove them after a number of days or not keep them, see [Data retention](server-settings.md#data-retention)) and activity media
@@ -32,7 +32,7 @@ Choose **Import data** and select a `.zip` archive created by an export. An acco
 - creates new gear and activities, and relinks activities to the imported gear.
 - adds the sources of your health data. The source of an app that signs in goes on as before once you sign in to the app. The source of an API key arrives without one, so choose a key under **Health → Sources** if it goes on writing. The order of the sources is not in the archive: a new account starts with the default one.
 - adds health records. Weight, steps, sleep and water replace the record of the same source and date; fasting sessions and bowel movements you already have at the same time are skipped.
-- updates your profile fields, goals and privacy settings from the archive.
+- updates your profile fields, goals, weekly streak settings and privacy settings from the archive.
 - replaces your default gear with that of the archive. An activity type the archive has no default gear for is left without one.
 - adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. Detected thresholds in the archive are not imported: they are detected again from the activities. A threshold you enter replaces the detected ones it overrides.
 - replaces the sports you measure by heart rate first with those of the archive, when it has them.

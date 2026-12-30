@@ -540,6 +540,7 @@ class TestPublicUserRoutes:
 
         assert response.status_code == 200
         assert set(response.json()["user"]) == {"id", "name", "username", "city", "photo_path"}
+        assert response.json()["streak"] is None
 
     def test_a_stranger_lists_only_the_public_activities_of_a_user(self, world):
         response = world.b_client.get(f"{core_config.ROOT_PATH}/users/{world.a.id}/activities")

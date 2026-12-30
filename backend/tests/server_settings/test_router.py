@@ -35,6 +35,7 @@ _PRIVACY_DEFAULTS = {
     "default_hide_activity_photos": True,
     "default_discoverable": False,
     "default_goal_completions_shared": True,
+    "default_streak_shared": True,
 }
 
 #: A value that differs from the seeded one, for each setting whose change needs the administrator's step-up.

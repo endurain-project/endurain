@@ -84,5 +84,29 @@
       "title": "Nema postavljenih ciljeva",
       "description": "Postavite ciljeve u podešavanjima da biste ovde pratili napredak."
     }
+  },
+  "streak": {
+    "title": "Nedeljni niz",
+    "current": "Trenutni niz",
+    "weeks": "{count} nedelja | {count} nedelje | {count} nedelja",
+    "none": "Još nema niza",
+    "line": "{streak} · {week}",
+    "personalBest": "Lični rekord",
+    "loadError": "Nije moguće učitati vaš niz",
+    "status": {
+      "met": "Ispunjeno za ovu nedelju: {count} aktivan dan | Ispunjeno za ovu nedelju: {count} aktivna dana | Ispunjeno za ovu nedelju: {count} aktivnih dana",
+      "progress": "{days} od {target} dana ove nedelje | {days} od {target} dana ove nedelje | {days} od {target} dana ove nedelje",
+      "atRisk": "Da biste održali niz, ove nedelje još treba: {remaining} aktivan dan | Da biste održali niz, ove nedelje još treba: {remaining} aktivna dana | Da biste održali niz, ove nedelje još treba: {remaining} aktivnih dana"
+    },
+    "longest": {
+      "none": "Još nema niza. Zabeležite aktivnost i započnite ga!",
+      "range": "Najduži niz: {weeks} (nedelje od {start} do {end})"
+    },
+    "history": {
+      "label": "Nedavne nedelje",
+      "weeksAgo": "pre {count} nedelja",
+      "weekMet": "Nedelja od {date}: {count} aktivan dan, cilj je ostvaren | Nedelja od {date}: {count} aktivna dana, cilj je ostvaren | Nedelja od {date}: {count} aktivnih dana, cilj je ostvaren",
+      "weekMissed": "Nedelja od {date}: {count} aktivan dan | Nedelja od {date}: {count} aktivna dana | Nedelja od {date}: {count} aktivnih dana"
+    }
   }
 }

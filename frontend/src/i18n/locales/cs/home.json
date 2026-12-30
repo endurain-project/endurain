@@ -84,5 +84,29 @@
       "title": "Žádné cíle nenastaveny",
       "description": "Nastavte cíle v nastavení, abyste zde sledovali svůj pokrok."
     }
+  },
+  "streak": {
+    "title": "Týdenní série",
+    "current": "Aktuální série",
+    "weeks": "{count} týden | {count} týdny | {count} týdnů",
+    "none": "Zatím žádná série",
+    "line": "{streak} · {week}",
+    "personalBest": "Osobní rekord",
+    "loadError": "Vaši sérii se nepodařilo načíst",
+    "status": {
+      "met": "Tento týden splněno: {count} aktivní den | Tento týden splněno: {count} aktivní dny | Tento týden splněno: {count} aktivních dnů",
+      "progress": "{days} z {target} dne tento týden | {days} ze {target} dnů tento týden | {days} z {target} dnů tento týden",
+      "atRisk": "K udržení série tento týden zbývá: {remaining} aktivní den | K udržení série tento týden zbývá: {remaining} aktivní dny | K udržení série tento týden zbývá: {remaining} aktivních dnů"
+    },
+    "longest": {
+      "none": "Zatím žádná série. Zaznamenejte aktivitu a začněte!",
+      "range": "Nejdelší série: {weeks} (týdny od {start} do {end})"
+    },
+    "history": {
+      "label": "Poslední týdny",
+      "weeksAgo": "před {count} týdny",
+      "weekMet": "Týden od {date}: {count} aktivní den, cíl splněn | Týden od {date}: {count} aktivní dny, cíl splněn | Týden od {date}: {count} aktivních dnů, cíl splněn",
+      "weekMissed": "Týden od {date}: {count} aktivní den | Týden od {date}: {count} aktivní dny | Týden od {date}: {count} aktivních dnů"
+    }
   }
 }

@@ -781,6 +781,21 @@
       "createSuccess": "Obxectivo engadido",
       "updateSuccess": "Obxectivo actualizado",
       "saveError": "Non se puido gardar o obxectivo. Por favor, téntao de novo."
+    },
+    "streak": {
+      "title": "Racha semanal",
+      "subtitle": "Mantén a túa racha con suficientes días activos cada semana. As semanas comezan o primeiro día da semana do teu perfil.",
+      "minActiveDays": "Días activos por semana",
+      "minActiveDaysHint": "Días con polo menos unha actividade. Dúas actividades o mesmo día contan como un só día.",
+      "minActiveDaysInvalid": "Introduce un número enteiro entre 1 e {max}.",
+      "allTypes": "Contar todos os tipos de actividade",
+      "typesLegend": "Tipos de actividade que contan ({count} seleccionados)",
+      "typesRequired": "Selecciona polo menos un tipo de actividade ou conta todos os tipos.",
+      "save": "Gardar a configuración da racha",
+      "saving": "Gardando…",
+      "saveSuccess": "Configuración da racha gardada",
+      "saveError": "Non se puido gardar a configuración da racha. Por favor, téntao de novo.",
+      "loadError": "Non se puido cargar a configuración da racha"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Outros usuarios poden atoparte polo nome de usuario cando buscan. O teu perfil segue accesible desde unha ligazón directa.",
       "goalCompletionsShared": "Amosar a outros cando cumpro un obxectivo",
       "goalCompletionsSharedHint": "Quen pode ver unha actividade tamén ve que obxectivo se cumpriu con ela. O valor do obxectivo e o progreso seguen sendo privados.",
+      "streakShared": "Amosar a outros a miña racha semanal",
+      "streakSharedHint": "Quen abre o teu perfil ve unha racha calculada coas actividades que pode ver.",
       "save": "Gardar privacidade",
       "saving": "Gardando…",
       "saveSuccess": "Configuración de privacidade actualizada",

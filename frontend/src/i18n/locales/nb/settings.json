@@ -781,6 +781,21 @@
       "createSuccess": "Mål lagt til",
       "updateSuccess": "Mål oppdatert",
       "saveError": "Kunne ikke lagre målet. Vennligst prøv igjen."
+    },
+    "streak": {
+      "title": "Ukentlig rekke",
+      "subtitle": "Behold rekken ved å være aktiv på nok dager hver uke. Uker begynner på den første ukedagen i profilen din.",
+      "minActiveDays": "Aktive dager per uke",
+      "minActiveDaysHint": "Dager med minst én aktivitet. To aktiviteter samme dag teller som én dag.",
+      "minActiveDaysInvalid": "Skriv inn et heltall mellom 1 og {max}.",
+      "allTypes": "Tell alle aktivitetstyper",
+      "typesLegend": "Aktivitetstyper som teller ({count} valgt)",
+      "typesRequired": "Velg minst én aktivitetstype, eller tell alle typer.",
+      "save": "Lagre innstillinger for rekken",
+      "saving": "Lagrer…",
+      "saveSuccess": "Innstillingene for rekken er lagret",
+      "saveError": "Kunne ikke lagre innstillingene for rekken. Vennligst prøv igjen.",
+      "loadError": "Kunne ikke laste innstillingene for rekken"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Andre brukere kan finne deg på brukernavn når de søker. Profilen din er fortsatt tilgjengelig via en direkte lenke.",
       "goalCompletionsShared": "Vis andre når jeg når et mål",
       "goalCompletionsSharedHint": "De som kan se en aktivitet, ser også hvilket mål den fullførte. Målverdien og fremgangen forblir private.",
+      "streakShared": "Vis andre den ukentlige rekken min",
+      "streakSharedHint": "De som åpner profilen din, ser en rekke beregnet ut fra aktivitetene de kan se.",
       "save": "Lagre personvern",
       "saving": "Lagrer…",
       "saveSuccess": "Personverninnstillinger oppdatert",

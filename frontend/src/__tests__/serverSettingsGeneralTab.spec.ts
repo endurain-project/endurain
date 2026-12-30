@@ -90,6 +90,7 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
     defaultHideActivityCalories: false,
     defaultDiscoverable: true,
     defaultGoalCompletionsShared: false,
+    defaultStreakShared: false,
     activityFileRetention: 'forever',
     activityFileRetentionDays: 365,
     geocodingApiKeySet: false,

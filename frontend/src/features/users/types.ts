@@ -1,4 +1,5 @@
 import type { Schemas } from '@/types'
+import type { WeeklyStreak } from '@/features/streaks/types'
 import type { ClientApp } from '@/utils/clientApp'
 
 /** Raw `UserRead` payload as returned by the backend (snake_case wire shape). */
@@ -119,6 +120,7 @@ export interface PublicUser {
  * @property monthActivityCount - Visible activity count for the current month.
  * @property followersCount - Accepted followers, or null when the network is private.
  * @property followingCount - Accepted followees, or null when the network is private.
+ * @property streak - The weekly streak, or null when the owner does not share it.
  */
 export interface UserProfileOverview {
   user: PublicUser
@@ -127,6 +129,7 @@ export interface UserProfileOverview {
   monthActivityCount: number
   followersCount: number | null
   followingCount: number | null
+  streak: WeeklyStreak | null
 }
 
 /**

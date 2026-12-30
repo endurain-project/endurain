@@ -781,6 +781,21 @@
       "createSuccess": "Ziel hinzugefügt",
       "updateSuccess": "Ziel aktualisiert",
       "saveError": "Ziel konnte nicht gespeichert werden. Bitte versuche es erneut."
+    },
+    "streak": {
+      "title": "Wochen-Serie",
+      "subtitle": "Halte deine Serie, indem du jede Woche an genügend Tagen aktiv bist. Wochen beginnen mit dem ersten Wochentag aus deinem Profil.",
+      "minActiveDays": "Aktive Tage pro Woche",
+      "minActiveDaysHint": "Tage mit mindestens einer Aktivität. Zwei Aktivitäten am selben Tag zählen als ein Tag.",
+      "minActiveDaysInvalid": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
+      "allTypes": "Alle Aktivitätstypen zählen",
+      "typesLegend": "Aktivitätstypen, die zählen ({count} ausgewählt)",
+      "typesRequired": "Wähle mindestens einen Aktivitätstyp oder zähle alle Typen.",
+      "save": "Serien-Einstellungen speichern",
+      "saving": "Speichern…",
+      "saveSuccess": "Serien-Einstellungen gespeichert",
+      "saveError": "Serien-Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
+      "loadError": "Serien-Einstellungen konnten nicht geladen werden"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Andere Nutzer können dich bei der Suche anhand deines Benutzernamens finden. Dein Profil bleibt über einen direkten Link erreichbar.",
       "goalCompletionsShared": "Anderen zeigen, wenn ich ein Ziel erreiche",
       "goalCompletionsSharedHint": "Wer eine Aktivität sehen kann, sieht auch, welches Ziel damit erreicht wurde. Zielwert und Fortschritt bleiben privat.",
+      "streakShared": "Anderen meine Wochen-Serie zeigen",
+      "streakSharedHint": "Wer dein Profil öffnet, sieht eine Serie aus den Aktivitäten, die für diese Person sichtbar sind.",
       "save": "Datenschutz speichern",
       "saving": "Wird gespeichert…",
       "saveSuccess": "Datenschutzeinstellungen aktualisiert",

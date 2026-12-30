@@ -781,6 +781,21 @@
       "createSuccess": "Cieľ pridaný",
       "updateSuccess": "Cieľ aktualizovaný",
       "saveError": "Cieľ sa nepodarilo uložiť. Skúste to znova."
+    },
+    "streak": {
+      "title": "Týždenná séria",
+      "subtitle": "Udržte sériu tým, že budete každý týždeň aktívni dostatok dní. Týždne sa začínajú prvým dňom týždňa z vášho profilu.",
+      "minActiveDays": "Aktívne dni za týždeň",
+      "minActiveDaysHint": "Dni s aspoň jednou aktivitou. Dve aktivity v ten istý deň sa počítajú ako jeden deň.",
+      "minActiveDaysInvalid": "Zadajte celé číslo od 1 do {max}.",
+      "allTypes": "Počítať všetky typy aktivít",
+      "typesLegend": "Typy aktivít, ktoré sa počítajú (vybrané: {count})",
+      "typesRequired": "Vyberte aspoň jeden typ aktivity alebo počítajte všetky typy.",
+      "save": "Uložiť nastavenia série",
+      "saving": "Ukladanie…",
+      "saveSuccess": "Nastavenia série uložené",
+      "saveError": "Nastavenia série sa nepodarilo uložiť. Skúste to znova.",
+      "loadError": "Nastavenia série sa nepodarilo načítať"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Ostatní používatelia vás môžu pri hľadaní nájsť podľa používateľského mena. Váš profil zostáva dostupný cez priamy odkaz.",
       "goalCompletionsShared": "Ukázať ostatným, keď splním cieľ",
       "goalCompletionsSharedHint": "Kto vidí aktivitu, uvidí aj to, ktorý cieľ sa ňou splnil. Hodnota cieľa a priebeh zostávajú súkromné.",
+      "streakShared": "Ukázať ostatným moju týždennú sériu",
+      "streakSharedHint": "Kto otvorí váš profil, uvidí sériu vypočítanú z aktivít, ktoré môže vidieť.",
       "save": "Uložiť súkromie",
       "saving": "Ukladanie…",
       "saveSuccess": "Nastavenia súkromia aktualizované",

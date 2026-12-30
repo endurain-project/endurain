@@ -84,5 +84,29 @@
       "title": "Hedef belirlenmedi",
       "description": "İlerlemenizi burada takip etmek için ayarlarda hedefler belirleyin."
     }
+  },
+  "streak": {
+    "title": "Haftalık seri",
+    "current": "Mevcut seri",
+    "weeks": "{count} hafta | {count} hafta",
+    "none": "Henüz seri yok",
+    "line": "{streak} · {week}",
+    "personalBest": "Kişisel rekor",
+    "loadError": "Seriniz yüklenemedi",
+    "status": {
+      "met": "Bu hafta tamamlandı: {count} aktif gün | Bu hafta tamamlandı: {count} aktif gün",
+      "progress": "Bu hafta {days}/{target} gün | Bu hafta {days}/{target} gün",
+      "atRisk": "Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha | Serinizi korumak için bu hafta gereken: {remaining} aktif gün daha"
+    },
+    "longest": {
+      "none": "Henüz seri yok. Başlatmak için bir etkinlik kaydedin!",
+      "range": "En uzun seri: {weeks} ({start} – {end} haftaları)"
+    },
+    "history": {
+      "label": "Son haftalar",
+      "weeksAgo": "{count} hafta önce",
+      "weekMet": "{date} haftası: {count} aktif gün, hedefe ulaşıldı | {date} haftası: {count} aktif gün, hedefe ulaşıldı",
+      "weekMissed": "{date} haftası: {count} aktif gün | {date} haftası: {count} aktif gün"
+    }
   }
 }

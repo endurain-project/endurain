@@ -84,5 +84,29 @@
       "title": "No goals set",
       "description": "Set goals in settings to track your progress here."
     }
+  },
+  "streak": {
+    "title": "Weekly streak",
+    "current": "Current streak",
+    "weeks": "{count} week | {count} weeks",
+    "none": "No streak yet",
+    "line": "{streak} · {week}",
+    "personalBest": "Personal best",
+    "loadError": "Couldn't load your streak",
+    "status": {
+      "met": "Done for this week: {count} active day | Done for this week: {count} active days",
+      "progress": "{days} of {target} day this week | {days} of {target} days this week",
+      "atRisk": "{remaining} more active day this week keeps your streak | {remaining} more active days this week keep your streak"
+    },
+    "longest": {
+      "none": "No streak yet. Log an activity to start one!",
+      "range": "Longest streak: {weeks} (weeks of {start} to {end})"
+    },
+    "history": {
+      "label": "Recent weeks",
+      "weeksAgo": "{count} weeks ago",
+      "weekMet": "Week of {date}: {count} active day, target reached | Week of {date}: {count} active days, target reached",
+      "weekMissed": "Week of {date}: {count} active day | Week of {date}: {count} active days"
+    }
   }
 }

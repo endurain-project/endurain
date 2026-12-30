@@ -134,6 +134,7 @@ function toFormValues(settings: ServerSettings): ServerSettingsFormValues {
     defaultHideActivityCalories: settings.defaultHideActivityCalories,
     defaultDiscoverable: settings.defaultDiscoverable,
     defaultGoalCompletionsShared: settings.defaultGoalCompletionsShared,
+    defaultStreakShared: settings.defaultStreakShared,
     activityFileRetention: settings.activityFileRetention,
     activityFileRetentionDays: String(settings.activityFileRetentionDays),
   }

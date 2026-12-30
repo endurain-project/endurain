@@ -781,6 +781,21 @@
       "createSuccess": "Cilj dodan",
       "updateSuccess": "Cilj posodobljen",
       "saveError": "Cilja ni bilo mogoče shraniti. Prosim, poskusi znova."
+    },
+    "streak": {
+      "title": "Tedenski niz",
+      "subtitle": "Ohrani niz tako, da si vsak teden aktiven dovolj dni. Tedni se začnejo s prvim dnem v tednu iz tvojega profila.",
+      "minActiveDays": "Aktivni dnevi na teden",
+      "minActiveDaysHint": "Dnevi z vsaj eno aktivnostjo. Dve aktivnosti na isti dan štejeta kot en dan.",
+      "minActiveDaysInvalid": "Vnesi celo število med 1 in {max}.",
+      "allTypes": "Upoštevaj vse vrste aktivnosti",
+      "typesLegend": "Vrste aktivnosti, ki štejejo (izbrano: {count})",
+      "typesRequired": "Izberi vsaj eno vrsto aktivnosti ali upoštevaj vse vrste.",
+      "save": "Shrani nastavitve niza",
+      "saving": "Shranjevanje…",
+      "saveSuccess": "Nastavitve niza so shranjene",
+      "saveError": "Nastavitev niza ni bilo mogoče shraniti. Prosim, poskusi znova.",
+      "loadError": "Nastavitev niza ni bilo mogoče naložiti"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Drugi uporabniki vas lahko pri iskanju najdejo po uporabniškem imenu. Vaš profil ostane dosegljiv prek neposredne povezave.",
       "goalCompletionsShared": "Pokaži drugim, ko dosežem cilj",
       "goalCompletionsSharedHint": "Kdor lahko vidi dejavnost, vidi tudi, kateri cilj je bil z njo dosežen. Vrednost cilja in napredek ostaneta zasebna.",
+      "streakShared": "Pokaži drugim moj tedenski niz",
+      "streakSharedHint": "Kdor odpre tvoj profil, vidi niz, izračunan iz aktivnosti, ki jih lahko vidi.",
       "save": "Shrani zasebnost",
       "saving": "Shranjevanje…",
       "saveSuccess": "Nastavitve zasebnosti posodobljene",

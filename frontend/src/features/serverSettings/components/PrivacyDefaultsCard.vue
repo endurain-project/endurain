@@ -148,5 +148,13 @@ const HIDE_FIELDS: {
     >
       {{ t('settings.profile.privacy.goalCompletionsShared') }}
     </Switch>
+
+    <Switch
+      v-model="values.defaultStreakShared"
+      data-setting="privacy-default-streak"
+      :disabled="isSubmitting"
+    >
+      {{ t('settings.profile.privacy.streakShared') }}
+    </Switch>
   </Card>
 </template>

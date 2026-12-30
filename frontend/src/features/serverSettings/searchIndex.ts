@@ -162,6 +162,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
     'privacy-default-goal-completions',
     'settings.profile.privacy.goalCompletionsShared',
   ),
+  field('privacyDefaults', 'privacy-default-streak', 'settings.profile.privacy.streakShared'),
 
   SECTIONS.maps,
   field('maps', 'maps-template', 'settings.server.maps.template'),

@@ -781,6 +781,21 @@
       "createSuccess": "目标已添加",
       "updateSuccess": "目标已更新",
       "saveError": "无法保存目标，请重试。"
+    },
+    "streak": {
+      "title": "每周连续记录",
+      "subtitle": "每周在足够多的日子里保持活跃，即可延续连续记录。每周从你个人资料中设置的每周第一天开始。",
+      "minActiveDays": "每周活跃天数",
+      "minActiveDaysHint": "至少有一项活动的日子。同一天的两项活动只算一天。",
+      "minActiveDaysInvalid": "请输入 1 到 {max} 之间的整数。",
+      "allTypes": "计入所有活动类型",
+      "typesLegend": "计入的活动类型（已选 {count} 个）",
+      "typesRequired": "请至少选择一种活动类型，或计入所有类型。",
+      "save": "保存连续记录设置",
+      "saving": "保存中…",
+      "saveSuccess": "连续记录设置已保存",
+      "saveError": "无法保存连续记录设置，请重试。",
+      "loadError": "无法加载连续记录设置"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "其他用户搜索时可以通过用户名找到你。你的个人资料仍可通过直接链接访问。",
       "goalCompletionsShared": "完成目标时向他人显示",
       "goalCompletionsSharedHint": "能查看某项活动的人也会看到它完成了哪个目标。目标值和进度仍保持私密。",
+      "streakShared": "向他人显示我的每周连续记录",
+      "streakSharedHint": "打开你个人资料的人会看到根据其可见活动计算的连续记录。",
       "save": "保存隐私设置",
       "saving": "保存中…",
       "saveSuccess": "隐私设置已更新",

@@ -523,6 +523,7 @@ class ServerSettingsPrivacyDefaults(BaseModel):
         default_hide_activity_photos: Hide photos from others.
         default_discoverable: Appear in other users' username search.
         default_goal_completions_shared: Show others which activities completed a goal.
+        default_streak_shared: Show others the weekly streak on the profile.
     """
 
     default_activity_visibility: activity_constants.ActivityVisibility = Field(
@@ -579,6 +580,10 @@ class ServerSettingsPrivacyDefaults(BaseModel):
     default_goal_completions_shared: StrictBool = Field(
         default_factory=bool,
         description=f"Does a new account show others which activities completed a goal. {_KEPT_WHEN_OMITTED}",
+    )
+    default_streak_shared: StrictBool = Field(
+        default_factory=bool,
+        description=f"Does a new account show others its weekly streak. {_KEPT_WHEN_OMITTED}",
     )
 
 

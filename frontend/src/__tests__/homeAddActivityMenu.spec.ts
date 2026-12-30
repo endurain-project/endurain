@@ -56,6 +56,17 @@ vi.mock('@/features/home/composables/useHome', async () => {
   }
 })
 
+vi.mock('@/features/streaks/composables/useStreaks', async () => {
+  const { ref } = await import('vue')
+  return {
+    useMyWeeklyStreakQuery: () => ({
+      data: ref(undefined),
+      isError: ref(false),
+      refetch: vi.fn<() => void>(),
+    }),
+  }
+})
+
 vi.mock('@/composables/useInfiniteScroll', () => ({ useInfiniteScroll: () => undefined }))
 
 /** The create dialog, standing in for the real one so only its mounting and `open` are checked. */
@@ -69,6 +80,8 @@ const pageStubs = {
   HomeProfileCard: true,
   UserDistanceStats: true,
   UserGoalResults: true,
+  WeeklyStreakCard: true,
+  WeeklyStreakLine: true,
   HomeActivityCard: true,
   HomeActivityCardSkeleton: true,
   ActivityCreateDialog: CreateDialogStub,

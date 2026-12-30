@@ -25,6 +25,7 @@ _ADMIN_ONLY = (
     "default_hide_activity_map",
     "default_discoverable",
     "default_goal_completions_shared",
+    "default_streak_shared",
     "require_mfa",
     "tileserver_api_key",
     "geocoding_api_key",

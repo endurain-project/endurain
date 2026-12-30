@@ -781,6 +781,21 @@
       "createSuccess": "Obiettivo aggiunto",
       "updateSuccess": "Obiettivo aggiornato",
       "saveError": "Impossibile salvare l'obiettivo. Riprova."
+    },
+    "streak": {
+      "title": "Serie settimanale",
+      "subtitle": "Mantieni la tua serie con abbastanza giorni attivi ogni settimana. Le settimane iniziano dal primo giorno della settimana del tuo profilo.",
+      "minActiveDays": "Giorni attivi a settimana",
+      "minActiveDaysHint": "Giorni con almeno un'attività. Due attività nello stesso giorno contano come un solo giorno.",
+      "minActiveDaysInvalid": "Inserisci un numero intero tra 1 e {max}.",
+      "allTypes": "Conta tutti i tipi di attività",
+      "typesLegend": "Tipi di attività che contano ({count} selezionati)",
+      "typesRequired": "Seleziona almeno un tipo di attività o conta tutti i tipi.",
+      "save": "Salva le impostazioni della serie",
+      "saving": "Salvataggio…",
+      "saveSuccess": "Impostazioni della serie salvate",
+      "saveError": "Impossibile salvare le impostazioni della serie. Riprova.",
+      "loadError": "Impossibile caricare le impostazioni della serie"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Gli altri utenti possono trovarti per nome utente quando cercano. Il tuo profilo resta raggiungibile da un link diretto.",
       "goalCompletionsShared": "Mostra agli altri quando raggiungo un obiettivo",
       "goalCompletionsSharedHint": "Chi può vedere un'attività vede anche quale obiettivo è stato raggiunto. Il valore dell'obiettivo e i progressi restano privati.",
+      "streakShared": "Mostra agli altri la mia serie settimanale",
+      "streakSharedHint": "Chi apre il tuo profilo vede una serie calcolata dalle attività che può vedere.",
       "save": "Salva privacy",
       "saving": "Salvataggio…",
       "saveSuccess": "Impostazioni privacy aggiornate",

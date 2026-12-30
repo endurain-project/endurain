@@ -482,6 +482,40 @@ def get_user_profile_summary(
     return activity_service.user_profile_summary(user_id, requester_user_id, db, anchor=anchor)
 
 
+def count_weekly_active_days(
+    user_id: uuid.UUID,
+    requester_user_id: uuid.UUID,
+    db: Session,
+    *,
+    first_weekday_index: int,
+    activity_types: Sequence[activity_constants.ActivityType],
+    started_by: datetime,
+) -> list[activity_contracts.ActiveWeek]:
+    """Count on how many days of each week a user was active.
+
+    Another user counts only the activities they may see, without the ones that hide their start time.
+
+    Args:
+        user_id: The activities' owner.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+        first_weekday_index: The day weeks start on, Monday being zero and Sunday six.
+        activity_types: The activity types that count; every type when empty.
+        started_by: The latest start that counts.
+
+    Returns:
+        One entry per week with at least one activity that counts, oldest first.
+    """
+    return activity_service.count_weekly_active_days(
+        user_id,
+        requester_user_id,
+        db,
+        first_weekday_index=first_weekday_index,
+        activity_types=activity_types,
+        started_by=started_by,
+    )
+
+
 def ingest_parsed_activity(
     parsed: activity_contracts.ParsedActivity, db: Session, *, allow_recompute: bool = False
 ) -> activity_contracts.IngestResult:

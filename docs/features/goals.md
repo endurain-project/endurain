@@ -64,3 +64,38 @@ The banner is worked out from your activities and goals each time it is shown, s
 Periods that ended before you created the goal show no banner.
 
 Only you see these banners, unless you [share them](sharing-and-privacy.md#completed-goals).
+
+## Weekly streak
+
+The weekly streak counts how many weeks in a row you were active on enough days. It appears on Home, on the Summary page and on your profile page, with your longest streak, the days of this week and the last 12 weeks.
+
+Set it up under **Settings → My goals**:
+
+| Setting | Choices | At the start |
+| ------- | ------- | ------------ |
+| Active days per week | 1 to 7 days | 1 day |
+| Activity types that count | Every type, or the ones you choose | Every type |
+
+A week counts days, not activities: two runs on Monday are one active day. A multisport activity counts for its own type and for the types of its legs. An activity you [hid from everyone](activities.md#visibility-and-hiding-details) does not count.
+
+The current week joins the streak as soon as it reaches your target. Until then your streak stands as it was at the end of last week and shows as at risk; it ends only when the week is over.
+
+### Which day and which week
+
+- **Day:** an activity counts on the date it started, in the activity's own timezone, or UTC when it has none.
+- **Week:** weeks start on the **first day of the week** of your profile, and a new one begins at midnight in the **timezone** of your profile.
+
+### When past weeks change
+
+The streak is worked out from your activities each time it is shown, so it follows every change: an imported, edited or deleted activity, another target or other activity types. Your current and longest streaks can go up or down.
+
+Changing the first day of the week regroups past weeks too. Say you aim for 3 days and were active on a Saturday, the Sunday after it and the Monday after that:
+
+| First day of the week | Weeks | Result |
+| --------------------- | ----- | ------ |
+| Saturday | All three days are in one week | The week reaches the target |
+| Monday | Saturday and Sunday end one week, Monday starts the next | Neither week reaches the target |
+
+Changing it back brings the first result back.
+
+Only you see your streak, unless you [share it](sharing-and-privacy.md#weekly-streak).

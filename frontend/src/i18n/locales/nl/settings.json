@@ -781,6 +781,21 @@
       "createSuccess": "Doel toegevoegd",
       "updateSuccess": "Doel bijgewerkt",
       "saveError": "Doel kon niet worden opgeslagen. Probeer het opnieuw."
+    },
+    "streak": {
+      "title": "Weekreeks",
+      "subtitle": "Behoud je reeks door elke week op genoeg dagen actief te zijn. Weken beginnen op de eerste dag van de week in je profiel.",
+      "minActiveDays": "Actieve dagen per week",
+      "minActiveDaysHint": "Dagen met minstens één activiteit. Twee activiteiten op dezelfde dag tellen als één dag.",
+      "minActiveDaysInvalid": "Voer een geheel getal in tussen 1 en {max}.",
+      "allTypes": "Alle activiteitstypes meetellen",
+      "typesLegend": "Activiteitstypes die meetellen ({count} geselecteerd)",
+      "typesRequired": "Selecteer minstens één activiteitstype of tel alle types mee.",
+      "save": "Reeksinstellingen opslaan",
+      "saving": "Opslaan…",
+      "saveSuccess": "Reeksinstellingen opgeslagen",
+      "saveError": "Reeksinstellingen konden niet worden opgeslagen. Probeer het opnieuw.",
+      "loadError": "Reeksinstellingen konden niet worden geladen"
     }
   },
   "security": {
@@ -1394,6 +1409,8 @@
       "discoverableHint": "Andere gebruikers kunnen je op gebruikersnaam vinden als ze zoeken. Je profiel blijft bereikbaar via een directe link.",
       "goalCompletionsShared": "Laat anderen zien wanneer ik een doel bereik",
       "goalCompletionsSharedHint": "Wie een activiteit kan zien, ziet ook welk doel ermee is bereikt. De streefwaarde en voortgang blijven privé.",
+      "streakShared": "Laat anderen mijn weekreeks zien",
+      "streakSharedHint": "Wie je profiel opent, ziet een reeks op basis van de activiteiten die diegene kan zien.",
       "save": "Privacy opslaan",
       "saving": "Opslaan…",
       "saveSuccess": "Privacy-instellingen bijgewerkt",
