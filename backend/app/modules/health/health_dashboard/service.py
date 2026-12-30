@@ -88,6 +88,7 @@ def get_daily_stats(
         poop_data = health_dashboard_schema.HealthPoopDashboard(count=len(today_poop_records))
 
     return health_dashboard_schema.HealthDashboardResponse(
+        date=local_today,
         sleep=sleep_data,
         weight=weight_data,
         steps=steps_data,

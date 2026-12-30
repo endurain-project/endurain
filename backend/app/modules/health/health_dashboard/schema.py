@@ -177,6 +177,7 @@ class HealthDashboardResponse(BaseModel):
     """Consolidated dashboard response with current health metrics.
 
     Attributes:
+        date: The day the dashboard is of, today in the user's timezone.
         sleep: Latest sleep data.
         weight: Latest weight data.
         steps: Today's step count.
@@ -187,6 +188,10 @@ class HealthDashboardResponse(BaseModel):
             the ``health-targets:read`` scope.
     """
 
+    date: datetime_date = Field(
+        ...,
+        description="The day the dashboard is of: today in the timezone of the user's profile",
+    )
     sleep: HealthSleepDashboard | None = Field(
         default=None,
         description="Latest sleep metrics",

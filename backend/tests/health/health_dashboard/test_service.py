@@ -40,7 +40,7 @@ class TestGetDailyStats:
     def test_a_user_without_data_has_every_metric_empty_and_only_the_empty_targets(self, db, user):
         result = _stats(db, user)
 
-        assert result.model_dump(exclude={"targets"}) == dict.fromkeys(
+        assert result.model_dump(exclude={"date", "targets"}) == dict.fromkeys(
             ("sleep", "weight", "steps", "fasting", "water", "poop")
         )
         assert result.targets is not None
@@ -83,6 +83,17 @@ class TestGetDailyStats:
         )
         assert result.water.amount_ml == 1500.0
         assert result.poop.count == 2
+
+    @pytest.mark.parametrize("timezone", ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    def test_the_dashboard_carries_the_day_it_is_of_in_the_users_timezone(self, db, timezone):
+        # The two zones are 25 hours apart, so at any moment at least one is on another day than UTC.
+        user = make_user(db, timezone=timezone)
+        today = core_timezone.today_in(timezone)
+        make_health_steps(db, user.id, date=today, steps=4321)
+
+        result = _stats(db, user)
+
+        assert (result.date, result.steps.steps) == (today, 4321)
 
     def test_records_of_other_days_are_left_out_except_the_latest_weight(self, db, user):
         today = _today()

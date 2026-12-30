@@ -28,7 +28,7 @@ Every error the API returns is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9
 | `missing_scopes` | The scopes the credential lacks. Present only for a `403` caused by a missing scope. |
 | `errors` | Field-level problems. Present only for a validation failure (`422`). |
 
-Clients that only read `detail` keep working. Some errors carry extra members, such as `code` for a machine-readable subtype. A `409` with `urn:endurain:error:same-effort-exists` carries `activity_id`, the activity of yours that already records the effort.
+Clients that only read `detail` keep working. Some errors carry extra members, such as `code` for a machine-readable subtype. A `409` with `urn:endurain:error:same-effort-exists` carries `activity_id`, the activity of yours that already records the effort. A `400` from [`POST /health/import`](health-and-streams.md#importing-a-batch) carries `record`, the `kind` and `date` of the record that refused the batch.
 
 A `403` for a missing scope also sends `WWW-Authenticate: Bearer error="insufficient_scope", scope="a b"`, with the scopes the route requires separated by spaces ([RFC 6750](https://datatracker.ietf.org/doc/html/rfc6750#section-3.1)). An unknown path under `/api/v1` is `404` for every method; a known path with a method it does not offer is `405` with `Allow`. Every `GET` route also answers `HEAD` with the same headers and no body. `OPTIONS` is answered for CORS preflight only.
 

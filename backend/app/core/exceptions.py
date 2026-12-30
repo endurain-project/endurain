@@ -30,7 +30,7 @@ import http
 import math
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 import jasil.orm as jasil_orm
@@ -221,6 +221,25 @@ class InvalidMfaCodeError(InvalidInputError):
 
     code = "invalid-mfa-code"
     default_detail = "Invalid MFA code"
+
+
+class RefusedRecordError(InvalidInputError):
+    """One record of a batch cannot be stored, so the whole batch is refused.
+
+    Renders as the same ``400`` and ``invalid-input`` problem as :class:`InvalidInputError`, plus a ``record`` member
+    with the ``kind`` and ``date`` of the record, so a client can leave it out and send the rest.
+    """
+
+    def __init__(self, detail: str | None = None, *, kind: str, day: date) -> None:
+        """Initialise the error with the record that is refused.
+
+        Args:
+            detail: Message returned to the client.
+            kind: The batch member the record is in, such as ``sleep``.
+            day: The record's date.
+        """
+        super().__init__(detail)
+        self.extensions = {"record": {"kind": kind, "date": day.isoformat()}}
 
 
 class ProviderScopeInsufficientError(InvalidInputError):

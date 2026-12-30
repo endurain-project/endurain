@@ -379,7 +379,9 @@ def stage_store_health_weight(
     keeps_reported = data_source.kind is health_data_sources_constants.DataSourceKind.PROVIDER
 
     def prepare(
-        stored: health_weight_schema.HealthWeightRead | None, record: health_weight_contracts.HealthWeightImport
+        _day: date,
+        stored: health_weight_schema.HealthWeightRead | None,
+        record: health_weight_contracts.HealthWeightImport,
     ) -> health_weight_contracts.HealthWeightImport:
         """Return a record as it is written, with the BMI of the weight the day ends with."""
         weight_kg = record.weight_kg

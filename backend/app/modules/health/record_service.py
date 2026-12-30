@@ -387,7 +387,7 @@ def store_days[ModelT: health_record_crud.SourcedRow, ReadT: BaseModel, RecordT:
     db: Session,
     *,
     fill: bool,
-    prepare: Callable[[ReadT | None, RecordT], RecordT] | None = None,
+    prepare: Callable[[date, ReadT | None, RecordT], RecordT] | None = None,
 ) -> health_contracts.StoredDays:
     """Stage a data source's records of many days, as a provider sync, an app's batch or an import has them.
 
@@ -402,7 +402,7 @@ def store_days[ModelT: health_record_crud.SourcedRow, ReadT: BaseModel, RecordT:
         records: The record of each day.
         db: Database session.
         fill: Whether a stored value wins over the given one.
-        prepare: Turns a record into what is written, from the day's stored record or ``None``.
+        prepare: Turns a day's record into what is written, from the day's stored record or ``None``.
 
     Returns:
         What was created and updated.

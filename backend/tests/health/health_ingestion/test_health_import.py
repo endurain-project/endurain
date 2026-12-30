@@ -354,6 +354,7 @@ class TestRefusedBatches:
 
         assert response.status_code == 400
         assert "sleep record of 2026-01-02" in response.json()["detail"]
+        assert response.json()["record"] == {"kind": "sleep", "date": "2026-01-02"}
         assert ([rows(kind) for kind in _MODELS], sources()) == ([[], [], [], []], [])
 
     @pytest.mark.parametrize(
@@ -375,6 +376,7 @@ class TestRefusedBatches:
 
         assert response.status_code == 400
         assert f"sleep record of {_DAY}" in response.json()["detail"]
+        assert response.json()["record"] == {"kind": "sleep", "date": _DAY}
         assert [row.version for row in rows("sleep")] == [1]
         assert client.get(f"{_HEALTH}/sleep").status_code == 200
 
@@ -401,7 +403,9 @@ class TestRefusedBatches:
         response = as_app().post(_URL, json=batch)
 
         assert response.status_code == 400
+        assert response.json()["type"] == "urn:endurain:error:invalid-input"
         assert f"water record of {tomorrow}" in response.json()["detail"]
+        assert response.json()["record"] == {"kind": "water", "date": tomorrow.isoformat()}
         assert rows("steps") == []
 
 
@@ -430,5 +434,6 @@ class TestAccountLimits:
 
         assert refused.status_code == 400
         assert f"steps record of {early}" in refused.json()["detail"]
+        assert refused.json()["record"] == {"kind": "steps", "date": early.isoformat()}
         assert rows("steps") == []
         assert client.post(_URL, json=_steps(first)).status_code == 200

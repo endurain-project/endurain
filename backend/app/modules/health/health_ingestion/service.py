@@ -49,7 +49,7 @@ def store_batch(
         What was created and updated.
 
     Raises:
-        InvalidInputError: If a night an app or an API key sends contradicts itself.
+        RefusedRecordError: If a night an app or an API key sends contradicts itself.
     """
     return health_ingestion_contracts.StoredBatch(
         sleep=health_sleep_integration.store_health_sleep(user_id, data_source, batch.sleep, db, fill=fill),
@@ -72,7 +72,7 @@ def _require_importable_days(
         db: Database session.
 
     Raises:
-        InvalidInputError: When a record's day is out of reach; the detail names the record.
+        RefusedRecordError: When a record's day is out of reach.
     """
     limits = users_integration.get_account_limits(user_id, db)
     today = users_integration.local_today(user_id, db)
@@ -87,10 +87,14 @@ def _require_importable_days(
     ):
         for record in records:
             if record.date > today:
-                raise core_exceptions.InvalidInputError(f"The {name} record of {record.date} is in the future")
+                raise core_exceptions.RefusedRecordError(
+                    f"The {name} record of {record.date} is in the future", kind=name, day=record.date
+                )
             if record.date < earliest:
-                raise core_exceptions.InvalidInputError(
-                    f"The {name} record of {record.date} is before {earliest}, the earliest day you can import"
+                raise core_exceptions.RefusedRecordError(
+                    f"The {name} record of {record.date} is before {earliest}, the earliest day you can import",
+                    kind=name,
+                    day=record.date,
                 )
 
 
@@ -141,7 +145,7 @@ def import_batch(
     Raises:
         AppIdentityRequiredError: If the writer is the web app, or a session that names no app.
         HealthDataSourceLimitError: If the data source is new and the user has the most of them.
-        InvalidInputError: If a record's day is out of reach, or a night contradicts itself.
+        RefusedRecordError: If a record's day is out of reach, or a night contradicts itself.
     """
     _require_importable_days(writer.user_id, request, db)
     origin = (

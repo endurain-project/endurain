@@ -79,6 +79,7 @@ describe('health dashboard service', () => {
       poop_count: 1,
     }
     vi.mocked(apiFetch).mockResolvedValueOnce({
+      date: '2026-03-09',
       steps: { steps: 7500 },
       targets,
     })
@@ -102,6 +103,7 @@ describe('health dashboard service', () => {
 
   it('maps the day the latest weight was measured', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({
+      date: '2026-03-09',
       weight: { date: '2026-03-07', weight_kg: 72.5, bmi: 23.1 },
     })
 

@@ -28,7 +28,7 @@ def import_health(
 
     A day your data source already has takes the fields you send and keeps the ones you leave out, so you can send the
     same batch again. It takes no `If-Match`: the last batch received wins. One record that cannot be stored refuses the
-    whole batch, and the answer names it. The web app and a session that names no app are refused with
+    whole batch, and a `400` names it in `record`. The web app and a session that names no app are refused with
     `app-identity-required`: name your app when you sign in, or use an API key. The answer counts records and holds none
     of their values. Access is restricted to users with the 'health:write' scope.
     """

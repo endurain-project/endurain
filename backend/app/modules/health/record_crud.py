@@ -584,7 +584,7 @@ def store_days[ModelT: SourcedRow, ReadT: BaseModel, RecordT: BaseModel](
     db: Session,
     *,
     fill: bool,
-    prepare: Callable[[ReadT | None, RecordT], RecordT] | None = None,
+    prepare: Callable[[date_type, ReadT | None, RecordT], RecordT] | None = None,
 ) -> health_contracts.StoredDays:
     """Stage a data source's records of many days, in one locked read and one write.
 
@@ -599,7 +599,7 @@ def store_days[ModelT: SourcedRow, ReadT: BaseModel, RecordT: BaseModel](
         records: The record of each day.
         db: Database session.
         fill: Whether a stored value wins over the given one.
-        prepare: Turns a record into what is written, from the day's stored record or ``None``.
+        prepare: Turns a day's record into what is written, from the day's stored record or ``None``.
 
     Returns:
         What was created and updated.
@@ -621,7 +621,7 @@ def store_days[ModelT: SourcedRow, ReadT: BaseModel, RecordT: BaseModel](
         record = records[day]
         row = stored.get(day)
         if prepare is not None:
-            record = prepare(health_computation.to_read_schema(spec.read_schema, row) if row else None, record)
+            record = prepare(day, health_computation.to_read_schema(spec.read_schema, row) if row else None, record)
         values = core_stored_enum.to_stored(record.model_dump(exclude_unset=True))
         if row is None:
             created.append(model(**values, user_id=user_id, source=data_source.source, data_source_id=data_source.id))

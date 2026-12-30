@@ -123,8 +123,8 @@ export async function fetchHealthTargets(signal?: AbortSignal): Promise<HealthTa
  * @throws {HttpError} When the request fails.
  */
 export async function fetchHealthDashboard(signal?: AbortSignal): Promise<HealthDashboard> {
-  const dto = await apiFetch<HealthDashboardDto | null>('/health/stats/daily', { signal })
-  return mapDashboard(dto ?? {})
+  const dto = await apiFetch<HealthDashboardDto>('/health/stats/daily', { signal })
+  return mapDashboard(dto)
 }
 
 /** Shared page/filter shape for paginated health-history endpoints. */

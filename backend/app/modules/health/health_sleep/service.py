@@ -473,12 +473,13 @@ def stage_store_health_sleep(
         What was created and updated.
 
     Raises:
-        InvalidInputError: If the stages, the total or the readings of a client's record contradict each other.
+        RefusedRecordError: If the stages, the total, the times or the readings of a client's record contradict each
+            other.
     """
     provider_writes = data_source.kind is health_data_sources_constants.DataSourceKind.PROVIDER
 
     def prepare(
-        stored: health_sleep_schema.HealthSleepRead | None, record: health_sleep_contracts.HealthSleepImport
+        day: date, stored: health_sleep_schema.HealthSleepRead | None, record: health_sleep_contracts.HealthSleepImport
     ) -> health_sleep_contracts.HealthSleepImport:
         """Return a night as it is written: a provider's as given; a client's checked and scored."""
         if provider_writes:
@@ -486,7 +487,9 @@ def stage_store_health_sleep(
         try:
             scored = _checked_and_scored(data_source.kind, stored, record)
         except core_exceptions.InvalidInputError as err:
-            raise core_exceptions.InvalidInputError(f"The sleep record of {record.date}: {err.detail}") from err
+            raise core_exceptions.RefusedRecordError(
+                f"The sleep record of {day}: {err.detail}", kind="sleep", day=day
+            ) from err
         return health_sleep_contracts.HealthSleepImport.model_validate(scored)
 
     days = {record.date: record for record in records if record.date is not None}
