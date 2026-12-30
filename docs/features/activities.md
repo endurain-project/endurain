@@ -41,10 +41,11 @@ While an activity is only a manual entry you can also change its distance, start
 | ------- | ------------- |
 | Header | Name, type, start time, location, owner and, for you, the actions menu and the app you uploaded the activity with |
 | Map | The route, drawn in the colour of its sport as on the global map, when the activity has GPS and its map is not hidden |
-| Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded |
+| Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded, and the average SWOLF of a pool swim with the length of its pool |
 | Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
 | Zones | Time spent in each heart-rate, power and pace zone |
-| Laps | A table of laps |
+| Lengths | The lengths of a pool swim, when its .fit file records them: a bar for each, its seconds and strokes stacked so that its height is its SWOLF, then the number of lengths, the strokes, the strokes per length and the stroke |
+| Laps | A table of laps. A pool swim also shows the SWOLF and the stroke of each lap |
 | Climbs | The climbs of a climbing activity, when its .fit file records them: how many, how many you completed and the hardest completed grade of each scale, then a table with the grade, result, duration and falls of each climb |
 | Workout sets and steps | Sets, and the steps of a structured workout |
 | Gear | The gear used, linking to its page |

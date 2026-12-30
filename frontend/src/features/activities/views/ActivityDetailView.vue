@@ -48,6 +48,7 @@ import {
   useActivityLapsQuery,
   useActivityLegsQuery,
   useActivityLegsStreams,
+  useActivityLengthsQuery,
   useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
@@ -78,6 +79,7 @@ import {
   chartSection,
   extractTrackPoints,
 } from '@/features/activities/utils/streams'
+import { buildLengthsChart, type LengthsChart } from '@/features/activities/utils/swim'
 import { BEST_EFFORTS_ANCHOR } from '@/features/activities/utils/records'
 import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
 import { scrollBehavior } from '@/lib/motion'
@@ -106,6 +108,7 @@ const isMultisport = computed(
 const ownDataLoaded = computed(() => activityLoaded.value && !isMultisport.value)
 const { data: streams } = useActivityStreamsQuery(activityId, ownDataLoaded)
 const { data: laps } = useActivityLapsQuery(activityId, ownDataLoaded)
+const { data: lengths } = useActivityLengthsQuery(activityId, ownDataLoaded)
 
 const currentUserId = computed(() => currentUser.value?.id ?? null)
 
@@ -226,14 +229,16 @@ const hasLockedMap = computed(
 )
 /**
  * Whether a locked activity would have charts: one that was recorded. Its owner can tell by its sources; to anyone
- * else, who is not given them, only a route shows it.
+ * else, who is not given them, only a route or its pool lengths show it.
  */
 const hasLockedCharts = computed(
   () =>
     !!detailLockMessage.value &&
     !!activity.value &&
     !isMultisport.value &&
-    (isOwner.value ? !isManualEntry(activity.value) : !!activity.value.mapThumbnailUrl),
+    (isOwner.value
+      ? !isManualEntry(activity.value)
+      : !!activity.value.mapThumbnailUrl || !!detailLock.value?.lengths),
 )
 /** The titles of the tables a locked activity has below its charts and is not served with; empty when there is none. */
 const lockedTablesTitle = computed(() =>
@@ -378,7 +383,10 @@ interface ZonesPanel {
   zones: ZoneBucket[]
   formatRange: (zone: ZoneBucket) => string
 }
-type ChartGridPanel = { kind: 'chart'; key: string; chart: StreamChart } | ZonesPanel
+type ChartGridPanel =
+  | { kind: 'chart'; key: string; chart: StreamChart }
+  | { kind: 'lengths'; key: string; chart: LengthsChart }
+  | ZonesPanel
 
 // Zones come with the streams; each is gated by the privacy fields of its
 // channel, as its chart is, so a privacy-restricted viewer never sees them.
@@ -427,9 +435,19 @@ const zonesPanels = computed<ZonesPanel[]>(() => {
   return panels
 })
 
+// The server has already left out what the owner hides, so a viewer's lengths hold only what they may see.
+const lengthsChart = computed(() =>
+  activity.value
+    ? buildLengthsChart(lengths.value ?? [], laps.value ?? [], activity.value, units.value, t)
+    : null,
+)
+
 const chartPanels = computed<ChartGridPanel[]>(() => {
   const paired: ChartGridPanel[] = []
-  const unpaired: ChartGridPanel[] = []
+  // The lengths are what a pool swim is about, so they come before its other charts.
+  const unpaired: ChartGridPanel[] = lengthsChart.value
+    ? [{ kind: 'lengths', key: 'lengths', chart: lengthsChart.value }]
+    : []
   const placed = new Set<string>()
   for (const chart of streamCharts.value) {
     const zones = zonesPanels.value.find((panel) => panel.after === chart.metric)
@@ -696,6 +714,15 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
               :stats="panel.chart.stats"
               :section="shownChartSection"
             />
+            <!-- Plotted by length, so a section of the distance or time has no place on it, and as wide as the
+                 grid, as a swim has many bars. -->
+            <ActivityStreamChart
+              v-else-if="panel.kind === 'lengths'"
+              class="lg:col-span-2"
+              :title="t(panel.chart.titleKey)"
+              :render="panel.chart.render"
+              :stats="panel.chart.stats"
+            />
             <Card v-else class="flex min-w-0 flex-col gap-3">
               <div class="flex items-center gap-2">
                 <span :class="[panel.dotClass, 'size-2.5 rounded-full']" aria-hidden="true" />
@@ -730,7 +757,12 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
             <ActivityClimbs :climbs="climbs ?? []" />
           </TabsContent>
           <TabsContent value="laps">
-            <ActivityLapsTable :laps="laps ?? []" :activity="activity" :units="units" />
+            <ActivityLapsTable
+              :laps="laps ?? []"
+              :lengths="lengths ?? []"
+              :activity="activity"
+              :units="units"
+            />
           </TabsContent>
           <TabsContent value="sets">
             <ActivityWorkoutSets
@@ -745,6 +777,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           <ActivityLapsTable
             v-else-if="showLaps"
             :laps="laps ?? []"
+            :lengths="lengths ?? []"
             :activity="activity"
             :units="units"
           />

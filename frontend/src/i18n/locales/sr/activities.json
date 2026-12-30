@@ -121,7 +121,9 @@
     "caloriesFromPower": "Procenjeno na osnovu snage",
     "caloriesFromHeartRate": "Procenjeno na osnovu otkucaja srca",
     "caloriesFromActivity": "Procenjeno na osnovu vrste i trajanja aktivnosti",
-    "jumps": "Skokovi"
+    "jumps": "Skokovi",
+    "swolf": "SWOLF",
+    "poolLength": "Bazen {length}"
   },
   "streams": {
     "title": "Grafikoni",
@@ -225,6 +227,23 @@
       "triceps_extension": "Ekstenzija tricepsa",
       "warm_up": "Zagrevanje"
     }
+  },
+  "lengths": {
+    "title": "Dužine",
+    "length": "Dužina",
+    "strokesPerLength": "Zaveslaji po dužini",
+    "stroke": "Stil",
+    "rest": "Odmor",
+    "swolfAxis": "SWOLF (sekunde + zaveslaji)"
+  },
+  "swimStrokes": {
+    "freestyle": "Slobodno",
+    "backstroke": "Leđno",
+    "breaststroke": "Prsno",
+    "butterfly": "Leptir",
+    "drill": "Vežba",
+    "mixed": "Različiti stilovi",
+    "im": "Mešovito pojedinačno"
   },
   "climbs": {
     "title": "Usponi",

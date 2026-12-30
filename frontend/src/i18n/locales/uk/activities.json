@@ -121,7 +121,9 @@
     "caloriesFromPower": "Оцінено за потужністю",
     "caloriesFromHeartRate": "Оцінено за пульсом",
     "caloriesFromActivity": "Оцінено за типом і тривалістю активності",
-    "jumps": "Стрибки"
+    "jumps": "Стрибки",
+    "swolf": "SWOLF",
+    "poolLength": "Басейн {length}"
   },
   "streams": {
     "title": "Графіки",
@@ -225,6 +227,23 @@
       "triceps_extension": "Розгинання трицепса",
       "warm_up": "Розминка"
     }
+  },
+  "lengths": {
+    "title": "Довжини басейну",
+    "length": "Довжина басейну",
+    "strokesPerLength": "Гребки на довжину",
+    "stroke": "Стиль",
+    "rest": "Відпочинок",
+    "swolfAxis": "SWOLF (секунди + гребки)"
+  },
+  "swimStrokes": {
+    "freestyle": "Вільний стиль",
+    "backstroke": "На спині",
+    "breaststroke": "Брас",
+    "butterfly": "Батерфляй",
+    "drill": "Вправа",
+    "mixed": "Змішаний",
+    "im": "Комплексне плавання"
   },
   "climbs": {
     "title": "Сходження",

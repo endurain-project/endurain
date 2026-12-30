@@ -123,6 +123,88 @@ describe('buildActivityMetrics', () => {
     ])
   })
 
+  describe('of a pool swim', () => {
+    const swim = {
+      activityType: 'lap_swimming',
+      totalTimerTime: 1957,
+      totalCycles: 809,
+      lengthCount: 71,
+      poolLength: 25,
+      poolLengthUnit: 'metres',
+    } as const
+
+    it('gives the SWOLF the room of the maximum heart rate, so there are still six', () => {
+      const tiles = buildActivityMetrics(makeActivity(swim), 'metric', visible)
+
+      expect(tiles.map((tile) => tile.key)).toEqual([
+        'distance',
+        'time',
+        'pace',
+        'swolf',
+        'avgHr',
+        'calories',
+      ])
+      expect(tiles[3]).toMatchObject({
+        value: '39',
+        unit: null,
+        hintLength: { value: '25', unit: 'm' },
+      })
+    })
+
+    it('names a pool in yards in yards, whatever units the viewer uses', () => {
+      const activity = makeActivity({ ...swim, poolLength: 22.86, poolLengthUnit: 'yards' })
+
+      const swolf = buildActivityMetrics(activity, 'metric', visible).find(
+        (tile) => tile.key === 'swolf',
+      )
+
+      expect(swolf?.hintLength).toEqual({ value: '25', unit: 'yd' })
+    })
+
+    it('has no note without a pool length', () => {
+      const activity = makeActivity({ ...swim, poolLength: null, poolLengthUnit: null })
+
+      const swolf = buildActivityMetrics(activity, 'metric', visible).find(
+        (tile) => tile.key === 'swolf',
+      )
+
+      expect(swolf?.value).toBe('39')
+      expect(swolf?.hintKey).toBeUndefined()
+    })
+
+    it.each(['cadence', 'pace', 'speed'] as const)(
+      'leaves the SWOLF out when the %s is hidden, as it would give it away',
+      (field) => {
+        const tiles = buildActivityMetrics(makeActivity(swim), 'metric', {
+          ...visible,
+          [field]: false,
+        })
+
+        expect(tiles.map((tile) => tile.key)).not.toContain('swolf')
+      },
+    )
+
+    it.each(['totalTimerTime', 'totalCycles', 'lengthCount'] as const)(
+      'has no SWOLF without its %s, and shows the maximum heart rate again',
+      (field) => {
+        const tiles = buildActivityMetrics(
+          makeActivity({ ...swim, [field]: null }),
+          'metric',
+          visible,
+        )
+
+        expect(tiles.map((tile) => tile.key)).toEqual([
+          'distance',
+          'time',
+          'pace',
+          'avgHr',
+          'maxHr',
+          'calories',
+        ])
+      },
+    )
+  })
+
   it.each([
     ['walk', 'pace'],
     ['hike', 'pace'],

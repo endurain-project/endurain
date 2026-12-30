@@ -121,7 +121,9 @@
     "caloriesFromPower": "Arvioitu tehosta",
     "caloriesFromHeartRate": "Arvioitu sykkeestä",
     "caloriesFromActivity": "Arvioitu lajin ja keston perusteella",
-    "jumps": "Hypyt"
+    "jumps": "Hypyt",
+    "swolf": "SWOLF",
+    "poolLength": "{length} allas"
   },
   "streams": {
     "title": "Kaaviot",
@@ -225,6 +227,23 @@
       "triceps_extension": "Ojentajapunnerrus",
       "warm_up": "Lämmittely"
     }
+  },
+  "lengths": {
+    "title": "Altaanvälit",
+    "length": "Altaanväli",
+    "strokesPerLength": "Vetoja altaanväliä kohti",
+    "stroke": "Uintityyli",
+    "rest": "Lepo",
+    "swolfAxis": "SWOLF (sekunnit + vedot)"
+  },
+  "swimStrokes": {
+    "freestyle": "Vapaauinti",
+    "backstroke": "Selkäuinti",
+    "breaststroke": "Rintauinti",
+    "butterfly": "Perhosuinti",
+    "drill": "Harjoite",
+    "mixed": "Sekalainen",
+    "im": "Sekauinti"
   },
   "climbs": {
     "title": "Kiipeilyt",

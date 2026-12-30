@@ -121,7 +121,9 @@
     "caloriesFromPower": "Εκτίμηση από την ισχύ",
     "caloriesFromHeartRate": "Εκτίμηση από τον καρδιακό ρυθμό",
     "caloriesFromActivity": "Εκτίμηση από τον τύπο και τη διάρκεια της δραστηριότητας",
-    "jumps": "Πηδήματα"
+    "jumps": "Πηδήματα",
+    "swolf": "SWOLF",
+    "poolLength": "Πισίνα {length}"
   },
   "streams": {
     "title": "Γραφήματα",
@@ -225,6 +227,23 @@
       "triceps_extension": "Έκταση τρικεφάλων",
       "warm_up": "Προθέρμανση"
     }
+  },
+  "lengths": {
+    "title": "Μήκη",
+    "length": "Μήκος",
+    "strokesPerLength": "Κινήσεις ανά μήκος",
+    "stroke": "Στιλ",
+    "rest": "Ξεκούραση",
+    "swolfAxis": "SWOLF (δευτερόλεπτα + κινήσεις)"
+  },
+  "swimStrokes": {
+    "freestyle": "Ελεύθερο",
+    "backstroke": "Ύπτιο",
+    "breaststroke": "Πρόσθιο",
+    "butterfly": "Πεταλούδα",
+    "drill": "Άσκηση",
+    "mixed": "Μικτό",
+    "im": "Μικτή ατομική"
   },
   "climbs": {
     "title": "Αναρριχήσεις",

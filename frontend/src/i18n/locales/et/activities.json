@@ -121,7 +121,9 @@
     "caloriesFromPower": "Hinnatud võimsuse põhjal",
     "caloriesFromHeartRate": "Hinnatud pulsi põhjal",
     "caloriesFromActivity": "Hinnatud tegevuse tüübi ja kestuse põhjal",
-    "jumps": "Hüpped"
+    "jumps": "Hüpped",
+    "swolf": "SWOLF",
+    "poolLength": "Bassein {length}"
   },
   "streams": {
     "title": "Graafikud",
@@ -225,6 +227,23 @@
       "triceps_extension": "Triitsepsi sirutus",
       "warm_up": "Soojendus"
     }
+  },
+  "lengths": {
+    "title": "Basseinipikkused",
+    "length": "Basseinipikkus",
+    "strokesPerLength": "Tõmbeid pikkuse kohta",
+    "stroke": "Ujumisstiil",
+    "rest": "Puhkus",
+    "swolfAxis": "SWOLF (sekundid + tõmbed)"
+  },
+  "swimStrokes": {
+    "freestyle": "Vabaujumine",
+    "backstroke": "Seliliujumine",
+    "breaststroke": "Rinnuliujumine",
+    "butterfly": "Liblikujumine",
+    "drill": "Harjutus",
+    "mixed": "Segastiil",
+    "im": "Kompleksujumine"
   },
   "climbs": {
     "title": "Ronimised",

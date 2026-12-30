@@ -121,7 +121,9 @@
     "caloriesFromPower": "Изчислени по мощността",
     "caloriesFromHeartRate": "Изчислени по пулса",
     "caloriesFromActivity": "Изчислени по вида и продължителността на активността",
-    "jumps": "Скокове"
+    "jumps": "Скокове",
+    "swolf": "SWOLF",
+    "poolLength": "Басейн {length}"
   },
   "streams": {
     "title": "Графики",
@@ -225,6 +227,23 @@
       "triceps_extension": "Разгъване на трицепс",
       "warm_up": "Загрявка"
     }
+  },
+  "lengths": {
+    "title": "Дължини",
+    "length": "Дължина",
+    "strokesPerLength": "Загребвания на дължина",
+    "stroke": "Стил",
+    "rest": "Почивка",
+    "swolfAxis": "SWOLF (секунди + загребвания)"
+  },
+  "swimStrokes": {
+    "freestyle": "Свободен стил",
+    "backstroke": "Гръб",
+    "breaststroke": "Бруст",
+    "butterfly": "Бътерфлай",
+    "drill": "Упражнение",
+    "mixed": "Смесен",
+    "im": "Съчетано плуване"
   },
   "climbs": {
     "title": "Изкачвания",

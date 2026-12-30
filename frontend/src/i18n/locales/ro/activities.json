@@ -121,7 +121,9 @@
     "caloriesFromPower": "Estimate din putere",
     "caloriesFromHeartRate": "Estimate din ritmul cardiac",
     "caloriesFromActivity": "Estimate din tipul și durata activității",
-    "jumps": "Sărituri"
+    "jumps": "Sărituri",
+    "swolf": "SWOLF",
+    "poolLength": "Bazin de {length}"
   },
   "streams": {
     "title": "Grafice",
@@ -225,6 +227,23 @@
       "triceps_extension": "Extensii triceps",
       "warm_up": "Încălzire"
     }
+  },
+  "lengths": {
+    "title": "Lungimi",
+    "length": "Lungime",
+    "strokesPerLength": "Mișcări pe lungime",
+    "stroke": "Procedeu",
+    "rest": "Odihnă",
+    "swolfAxis": "SWOLF (secunde + mișcări)"
+  },
+  "swimStrokes": {
+    "freestyle": "Liber",
+    "backstroke": "Spate",
+    "breaststroke": "Bras",
+    "butterfly": "Fluture",
+    "drill": "Exercițiu",
+    "mixed": "Combinat",
+    "im": "Mixt individual"
   },
   "climbs": {
     "title": "Escalade",

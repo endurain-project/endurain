@@ -121,7 +121,9 @@
     "caloriesFromPower": "Güçten tahmin edildi",
     "caloriesFromHeartRate": "Kalp atış hızından tahmin edildi",
     "caloriesFromActivity": "Aktivite türü ve süresinden tahmin edildi",
-    "jumps": "Atlamalar"
+    "jumps": "Atlamalar",
+    "swolf": "SWOLF",
+    "poolLength": "{length} havuz"
   },
   "streams": {
     "title": "Grafikler",
@@ -225,6 +227,23 @@
       "triceps_extension": "Triceps ekstansiyonu",
       "warm_up": "Isınma"
     }
+  },
+  "lengths": {
+    "title": "Havuz boyları",
+    "length": "Havuz boyu",
+    "strokesPerLength": "Boy başına kulaç",
+    "stroke": "Stil",
+    "rest": "Dinlenme",
+    "swolfAxis": "SWOLF (saniye + kulaç)"
+  },
+  "swimStrokes": {
+    "freestyle": "Serbest",
+    "backstroke": "Sırtüstü",
+    "breaststroke": "Kurbağalama",
+    "butterfly": "Kelebek",
+    "drill": "Alıştırma",
+    "mixed": "Karma",
+    "im": "Bireysel karışık"
   },
   "climbs": {
     "title": "Tırmanışlar",

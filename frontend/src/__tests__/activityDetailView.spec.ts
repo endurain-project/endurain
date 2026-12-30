@@ -24,6 +24,8 @@ import {
 import { makeActivityBestEffortDto, makeActivityRecordDto } from './fixtures/bestEfforts'
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
+import { Card } from '@/components/ui/card'
+import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 
 const { route, session } = vi.hoisted(() => ({
@@ -74,6 +76,7 @@ const unlocked: ActivityDetail['detailLock'] = {
   days: null,
   laps: false,
   workout: false,
+  lengths: false,
   climbs: false,
   bestEfforts: false,
 }
@@ -109,6 +112,7 @@ describe('ActivityDetailView', () => {
             : makeActivity({ id: parentId, activityType: 'multisport' }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -120,6 +124,7 @@ describe('ActivityDetailView', () => {
           days: null,
           laps: false,
           workout: false,
+          lengths: false,
           climbs: false,
           bestEfforts: false,
         },
@@ -148,6 +153,7 @@ describe('ActivityDetailView', () => {
         activity: makeActivity({ id, ...activity }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -159,6 +165,7 @@ describe('ActivityDetailView', () => {
           days: null,
           laps: false,
           workout: false,
+          lengths: false,
           climbs: false,
           bestEfforts: false,
         },
@@ -268,7 +275,7 @@ describe('ActivityDetailView', () => {
     }
 
     async function mountTables(
-      tables: Partial<Pick<ActivityDetail, 'climbs' | 'sets'>>,
+      tables: Partial<Pick<ActivityDetail, 'climbs' | 'lengths' | 'sets'>>,
       activity: Parameters<typeof makeActivity>[0] = {},
     ) {
       const id = activityUuid(1)
@@ -276,6 +283,7 @@ describe('ActivityDetailView', () => {
         activity: makeActivity({ id, activityType: 'bouldering', ...activity }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -287,6 +295,7 @@ describe('ActivityDetailView', () => {
           days: null,
           laps: false,
           workout: false,
+          lengths: false,
           climbs: false,
           bestEfforts: false,
         },
@@ -316,6 +325,28 @@ describe('ActivityDetailView', () => {
       wrapper.unmount()
     })
 
+    it('gives a pool swim a card of its lengths', async () => {
+      const length = {
+        id: activityUuid(22),
+        number: 1,
+        lapNumber: 1,
+        duration: 27.6,
+        strokes: 14,
+        swimStroke: 'freestyle',
+      } as const
+
+      const wrapper = await mountTables(
+        { lengths: [length] },
+        { activityType: 'lap_swimming', swimStroke: 'freestyle' },
+      )
+
+      const [chart] = wrapper.findAllComponents(ActivityStreamChart)
+      expect(chart?.props('title')).toBe('Lengths')
+      expect(chart?.getComponent(Card).classes()).toContain('lg:col-span-2')
+      expect(chart?.get('dl').text()).toMatch(/Lengths\s*1.*Strokes\s*14.*Stroke\s*Freestyle/)
+      wrapper.unmount()
+    })
+
     it("hides the climbs from others with the owner's workout sets", async () => {
       const wrapper = await mountTables(
         { climbs: [climb] },
@@ -336,6 +367,7 @@ describe('ActivityDetailView', () => {
         activity: makeActivity({ id }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts,
         workoutSteps: [],
@@ -391,6 +423,7 @@ describe('ActivityDetailView', () => {
         }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -416,6 +449,7 @@ describe('ActivityDetailView', () => {
         }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [effort],
         workoutSteps: [],
@@ -462,6 +496,7 @@ describe('ActivityDetailView', () => {
       days: 45,
       laps: false,
       workout: false,
+      lengths: false,
       climbs: false,
       bestEfforts: false,
     }
@@ -479,6 +514,7 @@ describe('ActivityDetailView', () => {
         activity: makeActivity({ id, sourceKinds: viewer === owner ? ['file'] : [], ...activity }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -637,6 +673,13 @@ describe('ActivityDetailView', () => {
       wrapper.unmount()
     })
 
+    it('keeps the place of the charts for anyone else when it left pool lengths out', async () => {
+      const wrapper = await mountLocked({ ...forOthers, lengths: true, laps: true }, follower)
+
+      expect(shown(wrapper)).toMatchObject({ map: false, charts: true, tables: true })
+      wrapper.unmount()
+    })
+
     it('titles the card that stands in for the charts', async () => {
       const wrapper = await mountLocked(forOwner, owner)
 
@@ -669,6 +712,7 @@ describe('ActivityDetailView', () => {
           days: null,
           laps: false,
           workout: false,
+          lengths: false,
           climbs: false,
           bestEfforts: false,
         },
@@ -718,6 +762,7 @@ describe('ActivityDetailView', () => {
         activity: makeActivity({ id }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -729,6 +774,7 @@ describe('ActivityDetailView', () => {
           days: null,
           laps: false,
           workout: false,
+          lengths: false,
           climbs: false,
           bestEfforts: false,
         },
@@ -803,6 +849,7 @@ describe('ActivityDetailView', () => {
         activity: makeActivity({ id, ...activity }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -814,6 +861,7 @@ describe('ActivityDetailView', () => {
           days: null,
           laps: false,
           workout: false,
+          lengths: false,
           climbs: false,
           bestEfforts: false,
         },
@@ -948,6 +996,7 @@ describe('ActivityDetailView', () => {
         activity: makeActivity({ id, social: value }),
         laps: [],
         sets: [],
+        lengths: [],
         climbs: [],
         bestEfforts: [],
         workoutSteps: [],
@@ -959,6 +1008,7 @@ describe('ActivityDetailView', () => {
           days: null,
           laps: false,
           workout: false,
+          lengths: false,
           climbs: false,
           bestEfforts: false,
         },

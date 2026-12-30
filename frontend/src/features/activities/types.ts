@@ -20,6 +20,7 @@ export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
 export type ActivityClimbDto = Schemas['ActivityClimbsRead']
+export type ActivityLengthDto = Schemas['ActivityLengthsRead']
 export type RecordEffortDto = Schemas['BestEffortRead'] | Schemas['ActivityRecordEmbedded']
 export type BestEffortDto = Schemas['BestEffortRead']
 export type ActivityBestEffortDto = Schemas['ActivityBestEffortRead']
@@ -141,6 +142,12 @@ export interface BestEffortHistorySlice {
 
 /** The scale a climb's grade is on, as the backend names it. */
 export type ClimbGradeScale = Schemas['ClimbGradeScale']
+
+/** The stroke of a pool length or of a whole pool swim, as the backend names it. */
+export type SwimStroke = Schemas['SwimStroke']
+
+/** The unit a pool is measured in. */
+export type PoolLengthUnit = Schemas['PoolLengthUnit']
 
 /** Where an activity's calories came from: the recording, or an estimate from power, heart rate or MET. */
 export type CaloriesMethod = Schemas['CaloriesMethod']
@@ -319,6 +326,21 @@ export interface ActivityClimb {
   falls: number | null
 }
 
+/** One length of the pool in a pool swim, rests left out. */
+export interface ActivityLength {
+  id: string
+  /** The place of the length in the swim, from 1. */
+  number: number
+  /** The place of its lap in the activity's laps, from 1; `null` when the device recorded no laps. */
+  lapNumber: number | null
+  /** Duration in seconds; `null` when not recorded or hidden. */
+  duration: number | null
+  /** Strokes; `null` when not recorded, as in a drill, or hidden. */
+  strokes: number | null
+  /** The stroke swum; `null` when not recorded. */
+  swimStroke: SwimStroke | null
+}
+
 /**
  * Per-field privacy flags. For non-owners (and unauthenticated viewers) a `true`
  * flag hides the corresponding metric/section; owners always see everything.
@@ -428,6 +450,14 @@ export interface ActivitySummary {
   caloriesMethod: CaloriesMethod | null
   /** Total cycles (e.g. jump-rope jumps, strides, pedal revolutions, or strokes). */
   totalCycles: number | null
+  /** Length of the pool of a pool swim in metres, or `null` when not recorded. */
+  poolLength: number | null
+  /** The unit the pool is measured in, or `null` when not recorded. */
+  poolLengthUnit: PoolLengthUnit | null
+  /** Pool lengths swum, rests left out, or `null` unless the device timed each. */
+  lengthCount: number | null
+  /** The stroke of a pool swim, `mixed` for several, or `null` when not recorded. */
+  swimStroke: SwimStroke | null
 
   stravaActivityId: number | null
   garminActivityId: number | null
@@ -598,12 +628,13 @@ export interface ManualActivityInput {
 
 /**
  * Whether an activity is older than the days its owner's account sees in detail, so its streams,
- * laps, workout sets and steps, climbs, and files are not served.
+ * laps, pool lengths, workout sets and steps, climbs, and files are not served.
  *
  * @property locked - Whether the detail is not served.
  * @property days - How many days back detail is served, for the owner of a locked activity; `null`
  *   otherwise.
  * @property laps - Whether the activity has laps that are left out.
+ * @property lengths - Whether the activity has pool lengths that are left out.
  * @property workout - Whether the activity has workout sets or steps that are left out.
  * @property climbs - Whether the activity has climbs that are left out.
  * @property bestEfforts - Whether the activity has best efforts that are left out.
@@ -612,6 +643,7 @@ export interface ActivityDetailLock {
   locked: boolean
   days: number | null
   laps: boolean
+  lengths: boolean
   workout: boolean
   climbs: boolean
   bestEfforts: boolean
@@ -622,6 +654,7 @@ export interface ActivityDetailLock {
  *
  * @property activity - The activity.
  * @property laps - Every lap, or `null` when the response held only the first page of them.
+ * @property lengths - Every pool length, or `null` when the response held only the first page of them.
  * @property sets - Every performed workout set, or `null` when the response held only the first page.
  * @property climbs - Every climb, or `null` when the response held only the first page of them.
  * @property bestEfforts - Every best effort, or `null` when the response held only the first page of them or, for a
@@ -637,6 +670,7 @@ export interface ActivityDetailLock {
 export interface ActivityDetail {
   activity: Activity
   laps: ActivityLap[] | null
+  lengths: ActivityLength[] | null
   sets: ActivityWorkoutSet[] | null
   climbs: ActivityClimb[] | null
   bestEfforts: ActivityBestEffort[] | null

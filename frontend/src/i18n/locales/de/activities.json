@@ -121,7 +121,9 @@
     "caloriesFromPower": "Geschätzt aus der Leistung",
     "caloriesFromHeartRate": "Geschätzt aus der Herzfrequenz",
     "caloriesFromActivity": "Geschätzt aus Aktivitätstyp und Dauer",
-    "jumps": "Sprünge"
+    "jumps": "Sprünge",
+    "swolf": "SWOLF",
+    "poolLength": "{length}-Becken"
   },
   "streams": {
     "title": "Diagramme",
@@ -225,6 +227,23 @@
       "triceps_extension": "Trizepsstrecken",
       "warm_up": "Aufwärmen"
     }
+  },
+  "lengths": {
+    "title": "Bahnen",
+    "length": "Bahn",
+    "strokesPerLength": "Züge pro Bahn",
+    "stroke": "Schwimmstil",
+    "rest": "Pause",
+    "swolfAxis": "SWOLF (Sekunden + Züge)"
+  },
+  "swimStrokes": {
+    "freestyle": "Freistil",
+    "backstroke": "Rücken",
+    "breaststroke": "Brust",
+    "butterfly": "Schmetterling",
+    "drill": "Übung",
+    "mixed": "Gemischt",
+    "im": "Lagen"
   },
   "climbs": {
     "title": "Kletterrouten",

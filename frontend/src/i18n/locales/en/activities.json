@@ -121,7 +121,9 @@
     "caloriesFromPower": "Estimated from power",
     "caloriesFromHeartRate": "Estimated from heart rate",
     "caloriesFromActivity": "Estimated from activity type and duration",
-    "jumps": "Jumps"
+    "jumps": "Jumps",
+    "swolf": "SWOLF",
+    "poolLength": "{length} pool"
   },
   "streams": {
     "title": "Charts",
@@ -225,6 +227,23 @@
       "triceps_extension": "Triceps extension",
       "warm_up": "Warm-up"
     }
+  },
+  "lengths": {
+    "title": "Lengths",
+    "length": "Length",
+    "strokesPerLength": "Strokes per length",
+    "stroke": "Stroke",
+    "rest": "Rest",
+    "swolfAxis": "SWOLF (seconds + strokes)"
+  },
+  "swimStrokes": {
+    "freestyle": "Freestyle",
+    "backstroke": "Backstroke",
+    "breaststroke": "Breaststroke",
+    "butterfly": "Butterfly",
+    "drill": "Drill",
+    "mixed": "Mixed",
+    "im": "Individual medley"
   },
   "climbs": {
     "title": "Climbs",

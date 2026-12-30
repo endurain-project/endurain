@@ -704,6 +704,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{activity_id}/lengths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Lengths
+         * @description Return one page of the activity's lengths, with the matching total.
+         */
+        get: operations["list_activity_lengths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{activity_id}/likes": {
         parameters: {
             query?: never;
@@ -3910,6 +3930,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/activities/{activity_id}/lengths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public Activity Lengths
+         * @description Return one page of a publicly shared activity's lengths.
+         */
+        get: operations["list_public_activity_lengths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/activities/{activity_id}/owner-photo": {
         parameters: {
             query?: never;
@@ -6239,6 +6279,25 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** ActivityChildPage[ActivityLengthsRead] */
+        ActivityChildPage_ActivityLengthsRead_: {
+            /**
+             * Detail Locked
+             * @description Whether the activity has rows that are left out because it is older than the days its owner's account sees in detail; the page is then empty
+             * @default false
+             */
+            detail_locked: boolean;
+            /** Items */
+            items: components["schemas"]["ActivityLengthsRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /** ActivityChildPage[ActivitySetsRead] */
         ActivityChildPage_ActivitySetsRead_: {
             /**
@@ -6465,13 +6524,15 @@ export interface components {
             detail_days: number | null;
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets, climbs and workout steps are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, pool lengths, workout sets, climbs and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
             laps: components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
+            /** @description The first page of the pool lengths of a lap swim */
+            lengths: components["schemas"]["ActivityChildPage_ActivityLengthsRead_"];
             /**
              * Original File Format
              * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none or `detail_locked` is true, and for anyone else
@@ -7052,6 +7113,48 @@ export interface components {
             total_work?: number | null;
         };
         /**
+         * ActivityLengthsRead
+         * @description A stored pool length, as the API and the owner's profile export carry it.
+         *
+         *     Attributes:
+         *         id: Primary key.
+         *         activity_id: Parent activity ID.
+         */
+        ActivityLengthsRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             */
+            activity_id: string;
+            /**
+             * Duration
+             * @description Duration of the length in seconds; `null` when not recorded or hidden from you with pace or speed
+             */
+            duration?: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Lap Number
+             * @description The place of its lap in the activity's laps, from 1; `null` when the device recorded no laps
+             */
+            lap_number?: number | null;
+            /**
+             * Number
+             * @description The place of the length in the swim, from 1; rests are not counted
+             */
+            number: number;
+            /**
+             * Strokes
+             * @description Strokes the device counted; `null` when not recorded, as in a drill, or hidden from you with cadence. The SWOLF of the length is `duration` plus `strokes`
+             */
+            strokes?: number | null;
+            /** @description The stroke swum; `null` when not recorded */
+            swim_stroke?: components["schemas"]["SwimStroke"] | null;
+        };
+        /**
          * ActivityLikePage
          * @description One keyset slice of the likes on an activity, newest first.
          *
@@ -7331,6 +7434,11 @@ export interface components {
              * @default false
              */
             is_hidden: boolean;
+            /**
+             * Length Count
+             * @description Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, divided by it. Null when the file does not time every length
+             */
+            length_count?: number | null;
             /** Map Thumbnail Url */
             map_thumbnail_url?: string | null;
             /**
@@ -7372,6 +7480,13 @@ export interface components {
             pace?: number | null;
             /** Parent Activity Id */
             parent_activity_id?: string | null;
+            /**
+             * Pool Length
+             * @description Length of the pool of a lap swim, in meters; null when not recorded
+             */
+            pool_length?: number | null;
+            /** @description The unit the pool is measured in, which `pool_length` is converted from: metres or yards */
+            pool_length_unit?: components["schemas"]["PoolLengthUnit"] | null;
             /** Private Notes */
             private_notes?: string | null;
             /**
@@ -7392,6 +7507,8 @@ export interface components {
             strava_activity_id?: number | null;
             /** Strava Gear Id */
             strava_gear_id?: string | null;
+            /** @description The stroke of a lap swim, mixed for several; null when not recorded */
+            swim_stroke?: components["schemas"]["SwimStroke"] | null;
             /** Timezone */
             timezone?: string | null;
             /**
@@ -7962,6 +8079,11 @@ export interface components {
              * @default false
              */
             is_hidden: boolean;
+            /**
+             * Length Count
+             * @description Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, divided by it. Null when the file does not time every length
+             */
+            length_count?: number | null;
             /** Map Thumbnail Url */
             map_thumbnail_url?: string | null;
             /**
@@ -8004,6 +8126,13 @@ export interface components {
             /** Parent Activity Id */
             parent_activity_id?: string | null;
             /**
+             * Pool Length
+             * @description Length of the pool of a lap swim, in meters; null when not recorded
+             */
+            pool_length?: number | null;
+            /** @description The unit the pool is measured in, which `pool_length` is converted from: metres or yards */
+            pool_length_unit?: components["schemas"]["PoolLengthUnit"] | null;
+            /**
              * Records
              * @description The places, 1 to 3, the activity took in its owner's records when it was done, best first and one per record, the best of its legs included; set where `social` is and empty elsewhere, and when its detail is locked
              */
@@ -8016,6 +8145,8 @@ export interface components {
             strava_activity_id?: number | null;
             /** Strava Gear Id */
             strava_gear_id?: string | null;
+            /** @description The stroke of a lap swim, mixed for several; null when not recorded */
+            swim_stroke?: components["schemas"]["SwimStroke"] | null;
             /** Timezone */
             timezone?: string | null;
             /**
@@ -14710,6 +14841,11 @@ export interface components {
              * @default false
              */
             is_hidden: boolean;
+            /**
+             * Length Count
+             * @description Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, divided by it. Null when the file does not time every length
+             */
+            length_count?: number | null;
             /** Map Thumbnail Url */
             map_thumbnail_url?: string | null;
             /**
@@ -14751,6 +14887,13 @@ export interface components {
             pace?: number | null;
             /** Parent Activity Id */
             parent_activity_id?: string | null;
+            /**
+             * Pool Length
+             * @description Length of the pool of a lap swim, in meters; null when not recorded
+             */
+            pool_length?: number | null;
+            /** @description The unit the pool is measured in, which `pool_length` is converted from: metres or yards */
+            pool_length_unit?: components["schemas"]["PoolLengthUnit"] | null;
             /** Private Notes */
             private_notes?: string | null;
             /**
@@ -14771,6 +14914,8 @@ export interface components {
             strava_activity_id?: number | null;
             /** Strava Gear Id */
             strava_gear_id?: string | null;
+            /** @description The stroke of a lap swim, mixed for several; null when not recorded */
+            swim_stroke?: components["schemas"]["SwimStroke"] | null;
             /** Timezone */
             timezone?: string | null;
             /**
@@ -15631,6 +15776,16 @@ export interface components {
             user_id: string;
         };
         /**
+         * PoolLengthUnit
+         * @description The unit a pool is measured in, as its owner set it on the device; ``stored`` is the integer the database keeps.
+         *
+         *     Attributes:
+         *         METRES: A pool of whole metres, such as 25 m.
+         *         YARDS: A pool of whole yards, such as 25 yd (22.86 m).
+         * @enum {string}
+         */
+        PoolLengthUnit: "metres" | "yards";
+        /**
          * ProbeResponse
          * @description The answer of a probe that passes.
          *
@@ -15957,13 +16112,15 @@ export interface components {
             climbs: components["schemas"]["ActivityChildPage_ActivityClimbsRead_"];
             /**
              * Detail Locked
-             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, workout sets, climbs and workout steps are served empty and its files are refused
+             * @description Whether the activity is older than the days its owner's account sees in detail, so its streams, laps, pool lengths, workout sets, climbs and workout steps are served empty and its files are refused
              */
             detail_locked: boolean;
             /** @description The first page of the activity's laps */
             laps: components["schemas"]["ActivityChildPage_ActivityLapsRead_"];
             /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
+            /** @description The first page of the pool lengths of a lap swim */
+            lengths: components["schemas"]["ActivityChildPage_ActivityLengthsRead_"];
             /**
              * Original File Format
              * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none or `detail_locked` is true, and for anyone else
@@ -17246,6 +17403,21 @@ export interface components {
          * @enum {string}
          */
         SummaryPeriod: "week" | "month" | "year" | "lifetime";
+        /**
+         * SwimStroke
+         * @description The stroke of a pool length or of a whole swim; ``stored`` is the FIT ``swim_stroke`` code.
+         *
+         *     Attributes:
+         *         FREESTYLE: Freestyle.
+         *         BACKSTROKE: Backstroke.
+         *         BREASTSTROKE: Breaststroke.
+         *         BUTTERFLY: Butterfly.
+         *         DRILL: A drill, which a device times without counting strokes.
+         *         MIXED: More than one stroke.
+         *         IM: Individual medley.
+         * @enum {string}
+         */
+        SwimStroke: "freestyle" | "backstroke" | "breaststroke" | "butterfly" | "drill" | "mixed" | "im";
         /**
          * SyncPage
          * @description A slice of the changes since a cursor, oldest first.
@@ -23245,6 +23417,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_ActivitySummaryRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activity_lengths: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityLengthsRead_"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -40798,6 +41068,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_ActivitySummaryRead_"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_public_activity_lengths: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityChildPage_ActivityLengthsRead_"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

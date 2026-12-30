@@ -121,7 +121,9 @@
     "caloriesFromPower": "Oszacowane na podstawie mocy",
     "caloriesFromHeartRate": "Oszacowane na podstawie tętna",
     "caloriesFromActivity": "Oszacowane na podstawie rodzaju i czasu trwania aktywności",
-    "jumps": "Skoki"
+    "jumps": "Skoki",
+    "swolf": "SWOLF",
+    "poolLength": "Basen {length}"
   },
   "streams": {
     "title": "Wykresy",
@@ -225,6 +227,23 @@
       "triceps_extension": "Prostowanie tricepsów",
       "warm_up": "Rozgrzewka"
     }
+  },
+  "lengths": {
+    "title": "Długości",
+    "length": "Długość",
+    "strokesPerLength": "Pociągnięcia na długość",
+    "stroke": "Styl",
+    "rest": "Odpoczynek",
+    "swolfAxis": "SWOLF (sekundy + pociągnięcia)"
+  },
+  "swimStrokes": {
+    "freestyle": "Dowolny",
+    "backstroke": "Grzbietowy",
+    "breaststroke": "Klasyczny",
+    "butterfly": "Motylkowy",
+    "drill": "Ćwiczenie",
+    "mixed": "Mieszany",
+    "im": "Zmienny"
   },
   "climbs": {
     "title": "Wspinaczki",

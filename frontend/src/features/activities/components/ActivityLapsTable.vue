@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { Activity, ActivityLap } from '@/features/activities/types'
+import type { Activity, ActivityLap, ActivityLength } from '@/features/activities/types'
 import type { FormattedMetric, Units } from '@/features/activities/utils/format'
 
 import { activityTypeIsSwimming, lapCyclesLabelKey } from '@/features/activities/utils/activityType'
@@ -13,12 +13,15 @@ import {
 } from '@/features/activities/utils/format'
 import { normalizeLaps, summarizeActiveLaps } from '@/features/activities/utils/laps'
 import { formatLapTempo } from '@/features/activities/utils/metrics'
+import { summarizeLapSwims, SWIM_STROKE_LABEL_KEY } from '@/features/activities/utils/swim'
 
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatNumber } from '@/utils/formatNumber'
 
 const props = defineProps<{
   laps: ActivityLap[]
+  /** The pool lengths of a pool swim; empty for any other activity. */
+  lengths: ActivityLength[]
   activity: Activity
   units: Units
 }>()
@@ -38,6 +41,11 @@ const showStrokeRate = computed(() => isSwimming.value)
 // FIT total_cycles means different things per sport (strokes, revolutions,
 // strides, jumps); label the column accordingly.
 const cyclesLabelKey = computed(() => lapCyclesLabelKey(props.activity.activityType))
+
+// What the pool lengths of each lap add up to; a column shows only when a lap has something for it.
+const lapSwims = computed(() => summarizeLapSwims(props.lengths))
+const showSwolf = computed(() => [...lapSwims.value.values()].some((swim) => swim.swolf !== null))
+const showStroke = computed(() => [...lapSwims.value.values()].some((swim) => swim.stroke !== null))
 
 const normalized = computed(() => normalizeLaps(props.laps, props.activity.activityType))
 const hasIntensity = computed(() => normalized.value.some((entry) => entry.lap.intensity !== null))
@@ -79,6 +87,8 @@ interface LapRow {
   elevation: string
   strokeRate: string
   cycles: string
+  swolf: string
+  stroke: string
   hr: string
   isRest: boolean
 }
@@ -86,6 +96,7 @@ interface LapRow {
 const rows = computed<LapRow[]>(() =>
   normalized.value.map((entry, index) => {
     const lap = entry.lap
+    const swim = lapSwims.value.get(index + 1)
     return {
       id: lap.id,
       index: index + 1,
@@ -112,6 +123,8 @@ const rows = computed<LapRow[]>(() =>
           : metricLabel(formatElevation(lap.totalAscent, props.units)),
       strokeRate: lap.avgCadence === null ? '--' : formatNumber(lap.avgCadence),
       cycles: lap.totalCycles === null ? '--' : `${lap.totalCycles}`,
+      swolf: swim?.swolf == null ? '--' : formatNumber(swim.swolf),
+      stroke: swim?.stroke ? t(SWIM_STROKE_LABEL_KEY[swim.stroke]) : '--',
       hr:
         lap.avgHeartRate === null ? '--' : `${formatNumber(lap.avgHeartRate)} ${unitLabel('bpm')}`,
       isRest: entry.isRest,
@@ -146,6 +159,12 @@ const rows = computed<LapRow[]>(() =>
               {{ t('activities.laps.strokeRate') }}
             </th>
             <th class="py-2 pe-3 font-medium">{{ t(cyclesLabelKey) }}</th>
+            <th v-if="showSwolf" class="py-2 pe-3 font-medium">
+              {{ t('activities.metrics.swolf') }}
+            </th>
+            <th v-if="showStroke" class="py-2 pe-3 font-medium">
+              {{ t('activities.lengths.stroke') }}
+            </th>
             <th class="py-2 font-medium">{{ t('activities.laps.hr') }}</th>
           </tr>
         </thead>
@@ -185,6 +204,8 @@ const rows = computed<LapRow[]>(() =>
               {{ row.strokeRate }}
             </td>
             <td class="py-2 pe-3 text-muted-foreground">{{ row.cycles }}</td>
+            <td v-if="showSwolf" class="py-2 pe-3 text-muted-foreground">{{ row.swolf }}</td>
+            <td v-if="showStroke" class="py-2 pe-3 text-muted-foreground">{{ row.stroke }}</td>
             <td class="py-2 text-muted-foreground">{{ row.hr }}</td>
           </tr>
         </tbody>

@@ -1,7 +1,7 @@
 import type { UnitKey } from '@/i18n'
 import type { Schemas } from '@/types'
 
-import type { ActivityType } from '../types'
+import type { ActivityType, PoolLengthUnit } from '../types'
 
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
 import { celsiusToFahrenheit, kmToMiles, milesToKm } from '@/utils/units'
@@ -275,6 +275,25 @@ export function formatDistance(
   return {
     value: activityTypeIsSwimming(activityType) ? formatNumber(value) : formatFixed(value, 2),
     unit,
+  }
+}
+
+/**
+ * Formats the length of a pool in the unit it is measured in, whatever units the viewer uses: a 25 yd pool is never a
+ * 23 m one.
+ *
+ * @param meters - Pool length in metres.
+ * @param unit - The unit the pool is measured in; metres when not recorded.
+ * @returns The split pool length.
+ */
+export function formatPoolLength(meters: number, unit: PoolLengthUnit | null): FormattedMetric {
+  const inYards = unit === 'yards'
+  return {
+    value: formatNumber(inYards ? meters / METERS_PER_YARD : meters, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }),
+    unit: inYards ? 'yd' : 'm',
   }
 }
 

@@ -121,7 +121,9 @@
     "caloriesFromPower": "Uppskattat utifrån effekt",
     "caloriesFromHeartRate": "Uppskattat utifrån puls",
     "caloriesFromActivity": "Uppskattat utifrån aktivitetstyp och längd",
-    "jumps": "Hopp"
+    "jumps": "Hopp",
+    "swolf": "SWOLF",
+    "poolLength": "Bassäng på {length}"
   },
   "streams": {
     "title": "Diagram",
@@ -225,6 +227,23 @@
       "triceps_extension": "Tricepsextension",
       "warm_up": "Uppvärmning"
     }
+  },
+  "lengths": {
+    "title": "Längder",
+    "length": "Längd",
+    "strokesPerLength": "Tag per längd",
+    "stroke": "Simsätt",
+    "rest": "Vila",
+    "swolfAxis": "SWOLF (sekunder + tag)"
+  },
+  "swimStrokes": {
+    "freestyle": "Frisim",
+    "backstroke": "Ryggsim",
+    "breaststroke": "Bröstsim",
+    "butterfly": "Fjärilsim",
+    "drill": "Övning",
+    "mixed": "Blandat",
+    "im": "Individuell medley"
   },
   "climbs": {
     "title": "Klättringar",
