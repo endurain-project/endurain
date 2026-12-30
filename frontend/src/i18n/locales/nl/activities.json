@@ -121,7 +121,9 @@
     "caloriesFromPower": "Geschat op basis van vermogen",
     "caloriesFromHeartRate": "Geschat op basis van hartslag",
     "caloriesFromActivity": "Geschat op basis van activiteitstype en duur",
-    "jumps": "Sprongen"
+    "jumps": "Sprongen",
+    "swolf": "SWOLF",
+    "poolLength": "Bad van {length}"
   },
   "streams": {
     "title": "Grafieken",
@@ -225,6 +227,23 @@
       "triceps_extension": "Triceps-extensie",
       "warm_up": "Warming-up"
     }
+  },
+  "lengths": {
+    "title": "Banen",
+    "length": "Baan",
+    "strokesPerLength": "Slagen per baan",
+    "stroke": "Zwemslag",
+    "rest": "Rust",
+    "swolfAxis": "SWOLF (seconden + slagen)"
+  },
+  "swimStrokes": {
+    "freestyle": "Vrije slag",
+    "backstroke": "Rugslag",
+    "breaststroke": "Schoolslag",
+    "butterfly": "Vlinderslag",
+    "drill": "Oefening",
+    "mixed": "Gemengd",
+    "im": "Wisselslag"
   },
   "climbs": {
     "title": "Beklimmingen",

@@ -35,6 +35,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": null,
         "max_cad": null,
         "max_hr": 149,
         "max_power": null,
@@ -42,12 +43,15 @@
         "name": "Morning Run",
         "normalized_power": null,
         "pace": 0.200312,
+        "pool_length": null,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": 38.7,
         "start_longitude": -9.1,
         "start_time": "2026-06-20T08:00:00Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": null,
         "timezone": "Europe/Lisbon",
         "total_cycles": null,
         "total_elapsed_time": 7259.0,
@@ -84,6 +88,7 @@
           "total_timer_time": 118.0
         }
       ],
+      "lengths": null,
       "samples": {
         "channels": {
           "distance": {

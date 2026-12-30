@@ -279,6 +279,7 @@
     "updating": "Wird mit deinen letzten Änderungen aktualisiert…",
     "activityTitle": "Trainingsbelastung",
     "load": "Belastung",
+    "loadHint": "100 ist eine Stunde an deiner Schwelle",
     "intensityFactor": "Intensitätsfaktor",
     "methodLabel": "Basierend auf",
     "method": {

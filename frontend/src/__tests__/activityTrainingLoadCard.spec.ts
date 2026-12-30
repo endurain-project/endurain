@@ -57,6 +57,11 @@ describe('ActivityTrainingLoadCard', () => {
     expect(text).toContain('From FTP 250 W, entered')
   })
 
+  it('says what a load of 100 stands for', () => {
+    expect(mountCard({ load: 60 }).text()).toContain('100 is one hour at your threshold')
+    expect(mountCard({ missingThresholds: ['ftp'] }).text()).not.toContain('100 is one hour')
+  })
+
   it('shows a placeholder with the message when the load is not served', () => {
     const wrapper = mount(ActivityTrainingLoadCard, {
       props: { load: base, units: 'metric', lockedMessage: 'No detail here.' },

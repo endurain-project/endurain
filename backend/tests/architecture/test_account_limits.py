@@ -71,6 +71,8 @@ _LIMITED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("activities/activity_ingestion/router.py", "refresh_activities"): (_IMPORT, _ACTIVITY),
     ("activities/activity_laps/public_router.py", "list_public_activity_laps"): (_ACTIVITY,),
     ("activities/activity_laps/router.py", "list_activity_laps"): (_ACTIVITY,),
+    ("activities/activity_lengths/public_router.py", "list_public_activity_lengths"): (_ACTIVITY,),
+    ("activities/activity_lengths/router.py", "list_activity_lengths"): (_ACTIVITY,),
     ("activities/activity_media/router.py", "create_activity_media"): (_MEDIA,),
     ("activities/activity_climbs/public_router.py", "list_public_activity_climbs"): (_ACTIVITY,),
     ("activities/activity_climbs/router.py", "list_activity_climbs"): (_ACTIVITY,),

@@ -121,7 +121,9 @@
     "caloriesFromPower": "Stimate dalla potenza",
     "caloriesFromHeartRate": "Stimate dalla frequenza cardiaca",
     "caloriesFromActivity": "Stimate dal tipo e dalla durata dell'attività",
-    "jumps": "Salti"
+    "jumps": "Salti",
+    "swolf": "SWOLF",
+    "poolLength": "Vasca da {length}"
   },
   "streams": {
     "title": "Grafici",
@@ -225,6 +227,23 @@
       "triceps_extension": "Estensione dei tricipiti",
       "warm_up": "Riscaldamento"
     }
+  },
+  "lengths": {
+    "title": "Vasche",
+    "length": "Vasca",
+    "strokesPerLength": "Bracciate per vasca",
+    "stroke": "Stile",
+    "rest": "Recupero",
+    "swolfAxis": "SWOLF (secondi + bracciate)"
+  },
+  "swimStrokes": {
+    "freestyle": "Stile libero",
+    "backstroke": "Dorso",
+    "breaststroke": "Rana",
+    "butterfly": "Farfalla",
+    "drill": "Esercizio",
+    "mixed": "Vari stili",
+    "im": "Misti individuali"
   },
   "climbs": {
     "title": "Salite",

@@ -23,6 +23,7 @@ import core.scheduler as core_scheduler
 import migrations.activity_best_efforts as migrations_activity_best_efforts
 import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_heart_rate_sources as migrations_activity_heart_rate_sources
+import migrations.activity_lengths as migrations_activity_lengths
 import migrations.activity_media_sizes as migrations_activity_media_sizes
 import migrations.activity_peaks as migrations_activity_peaks
 import migrations.activity_reprocess as migrations_activity_reprocess
@@ -55,6 +56,7 @@ import modules.activities.activity_ingestion.integration_service as activity_ing
 import modules.activities.activity_ingestion.scheduled_jobs as activity_ingestion_scheduled_jobs
 import modules.activities.activity_ingestion.subscriber_registry as activity_ingestion_subscriber_registry
 import modules.activities.activity_laps.integration_service as activity_laps_integration
+import modules.activities.activity_lengths.integration_service as activity_lengths_integration
 import modules.activities.activity_media.constants as activity_media_constants
 import modules.activities.activity_media.integration_service as activity_media_integration
 import modules.activities.activity_media.scheduled_jobs as activity_media_scheduled_jobs
@@ -774,6 +776,20 @@ MODULES: tuple[RuntimeModule, ...] = (
         shutdown=migrations_activity_workout_types.shutdown_pool,
     ),
     RuntimeModule(
+        name="migrations_activity_lengths",
+        register_durable=migrations_activity_lengths.register_durable_handlers,
+        nets=migrations_activity_lengths.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_lengths.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_lengths",
+                "Requesting the pool lengths of the lap swims stored before them",
+                migrations_activity_lengths.request_activity_lengths,
+            ),
+        ),
+        shutdown=migrations_activity_lengths.shutdown_pool,
+    ),
+    RuntimeModule(
         name="migrations_activity_best_efforts",
         register_durable=migrations_activity_best_efforts.register_durable_handlers,
         nets=migrations_activity_best_efforts.DURABLE_SUBSCRIBER_NETS,
@@ -817,6 +833,7 @@ def configure_activity_contributors() -> None:
     activities_contributor_registry.clear()
     for ingestion_contributor in (
         activity_laps_integration.ingestion_contributor(),
+        activity_lengths_integration.ingestion_contributor(),
         activity_sets_integration.ingestion_contributor(),
         activity_climbs_integration.ingestion_contributor(),
         activity_streams_integration.samples_ingestion_contributor(),
@@ -825,6 +842,7 @@ def configure_activity_contributors() -> None:
         activities_contributor_registry.register_activity_ingestion(ingestion_contributor)
     for profile_contributor in (
         activity_laps_integration.profile_contributor(),
+        activity_lengths_integration.profile_contributor(),
         activity_sets_integration.profile_contributor(),
         activity_climbs_integration.profile_contributor(),
         activity_streams_integration.profile_contributor(),

@@ -31,6 +31,8 @@ import type {
   ActivityLapDto,
   ActivityClimb,
   ActivityClimbDto,
+  ActivityLength,
+  ActivityLengthDto,
   ActivitySetDto,
   ManualActivityDto,
   ManualActivityInput,
@@ -149,6 +151,10 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     calories: dto.calories ?? null,
     caloriesMethod: dto.calories_method ?? null,
     totalCycles: dto.total_cycles ?? null,
+    poolLength: dto.pool_length ?? null,
+    poolLengthUnit: dto.pool_length_unit ?? null,
+    lengthCount: dto.length_count ?? null,
+    swimStroke: dto.swim_stroke ?? null,
 
     stravaActivityId: dto.strava_activity_id ?? null,
     garminActivityId: dto.garminconnect_activity_id ?? null,
@@ -322,7 +328,7 @@ function completeRows<Dto, T>(page: ChildPage<Dto>, map: (dto: Dto) => T): T[] |
 }
 
 /**
- * Fetches an activity together with its laps, sets, climbs, best efforts, workout steps and legs in
+ * Fetches an activity together with its laps, pool lengths, sets, climbs, best efforts, workout steps and legs in
  * one request (auth or public endpoint; the public one carries no best efforts), so the page needs
  * neither the activity before the collections nor a request for each. Returns `null` when the activity is missing or not publicly shareable.
  *
@@ -352,6 +358,7 @@ export async function fetchActivityDetail(
     return {
       activity: mapActivity(dto.activity),
       laps: completeRows(dto.laps, mapActivityLap),
+      lengths: completeRows(dto.lengths, mapActivityLength),
       sets: completeRows(dto.sets, mapActivitySet),
       climbs: completeRows(dto.climbs, mapActivityClimb),
       bestEfforts: bestEfforts ? completeRows(bestEfforts, mapActivityBestEffort) : null,
@@ -363,6 +370,7 @@ export async function fetchActivityDetail(
         locked: dto.detail_locked,
         days: 'detail_days' in dto ? dto.detail_days : null,
         laps: dto.laps.detail_locked,
+        lengths: dto.lengths.detail_locked,
         workout: dto.sets.detail_locked || dto.workout_steps.detail_locked,
         climbs: dto.climbs.detail_locked,
         bestEfforts: bestEfforts?.detail_locked ?? false,
@@ -903,6 +911,23 @@ export function mapActivitySet(dto: ActivitySetDto): ActivityWorkoutSet {
 }
 
 /**
+ * Maps a pool length DTO to the domain model.
+ *
+ * @param dto - The length wire payload.
+ * @returns The length domain model.
+ */
+export function mapActivityLength(dto: ActivityLengthDto): ActivityLength {
+  return {
+    id: dto.id,
+    number: dto.number,
+    lapNumber: dto.lap_number ?? null,
+    duration: dto.duration ?? null,
+    strokes: dto.strokes ?? null,
+    swimStroke: dto.swim_stroke ?? null,
+  }
+}
+
+/**
  * Maps a climb DTO to the domain model.
  *
  * @param dto - The climb wire payload.
@@ -959,6 +984,26 @@ export async function fetchActivitySets(
   )
   const dtos = await fetchAllChildRows<ActivitySetDto>(path, context)
   return dtos.map(mapActivitySet)
+}
+
+/**
+ * Fetches an activity's pool lengths (auth or public endpoint).
+ *
+ * @param id - Activity identifier.
+ * @param context - Auth + cancellation context.
+ * @returns The activity's lengths, in the order they were swum.
+ */
+export async function fetchActivityLengths(
+  id: string,
+  context: ActivityFetchContext,
+): Promise<ActivityLength[]> {
+  const path = resourcePath(
+    context.authenticated,
+    `/activities/${id}/lengths`,
+    `/public/activities/${id}/lengths`,
+  )
+  const dtos = await fetchAllChildRows<ActivityLengthDto>(path, context)
+  return dtos.map(mapActivityLength)
 }
 
 /**

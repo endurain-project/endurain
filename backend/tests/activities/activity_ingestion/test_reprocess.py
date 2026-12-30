@@ -25,6 +25,7 @@ import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_ingestion.migration_service as migration_service
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
+import modules.activities.activity_lengths.models as length_models
 import modules.activities.activity_sets.models as set_models
 import modules.activities.activity_streams.models as stream_models
 import modules.activities.activity_workout_steps.models as step_models
@@ -68,6 +69,10 @@ _DERIVED = (
     "tracker_model",
     "heart_rate_source",
     "total_cycles",
+    "pool_length",
+    "pool_length_unit",
+    "length_count",
+    "swim_stroke",
     "start_latitude",
     "start_longitude",
 )
@@ -161,6 +166,7 @@ def _children(db: Session, activity_id: uuid.UUID) -> dict[str, list[str]]:
     for name, model in (
         ("samples", stream_models.ActivitySamples),
         ("laps", lap_models.ActivityLaps),
+        ("lengths", length_models.ActivityLengths),
         ("sets", set_models.ActivitySets),
         ("climbs", climb_models.ActivityClimbs),
         ("steps", step_models.ActivityWorkoutSteps),

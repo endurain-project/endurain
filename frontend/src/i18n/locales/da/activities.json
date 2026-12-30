@@ -121,7 +121,9 @@
     "caloriesFromPower": "Anslået ud fra watt",
     "caloriesFromHeartRate": "Anslået ud fra puls",
     "caloriesFromActivity": "Anslået ud fra aktivitetstype og varighed",
-    "jumps": "Hop"
+    "jumps": "Hop",
+    "swolf": "SWOLF",
+    "poolLength": "Bassin på {length}"
   },
   "streams": {
     "title": "Grafer",
@@ -225,6 +227,23 @@
       "triceps_extension": "Tricepsstrækning",
       "warm_up": "Opvarmning"
     }
+  },
+  "lengths": {
+    "title": "Baner",
+    "length": "Bane",
+    "strokesPerLength": "Tag pr. bane",
+    "stroke": "Svømmeart",
+    "rest": "Hvile",
+    "swolfAxis": "SWOLF (sekunder + tag)"
+  },
+  "swimStrokes": {
+    "freestyle": "Crawl",
+    "backstroke": "Rygcrawl",
+    "breaststroke": "Brystsvømning",
+    "butterfly": "Butterfly",
+    "drill": "Øvelse",
+    "mixed": "Blandet",
+    "im": "Individuel medley"
   },
   "climbs": {
     "title": "Klatringer",

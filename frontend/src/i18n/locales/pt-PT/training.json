@@ -279,6 +279,7 @@
     "updating": "A atualizar com as tuas alterações mais recentes…",
     "activityTitle": "Carga de treino",
     "load": "Carga",
+    "loadHint": "100 é uma hora no teu limiar",
     "intensityFactor": "Fator de intensidade",
     "methodLabel": "Com base em",
     "method": {

@@ -48,6 +48,7 @@ import {
   fetchActivityDetail,
   fetchActivityLaps,
   fetchActivityLegs,
+  fetchActivityLengths,
   fetchActivitySets,
   fetchActivityStreams,
   fetchActivityWorkoutSteps,
@@ -71,7 +72,7 @@ function resolveId(id: MaybeRefOrGetter<string | null>): string {
  * the public shareable-link endpoint otherwise, so the same route serves owners
  * and public viewers. Gated on a valid id.
  *
- * The response also carries the activity's laps, sets, climbs, best efforts, workout steps and legs, its media, its
+ * The response also carries the activity's laps, pool lengths, sets, climbs, best efforts, workout steps and legs, its media, its
  * owner, the format of its original file and whether its detail is locked, which are seeded into the caches
  * of their own queries, so those make no request. A collection
  * that did not arrive in full is left to its own query, which reads every page. The media is
@@ -112,6 +113,9 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
       }
       if (detail.sets) {
         client.setQueryData(queryKeys.activities.sets(activityId), detail.sets)
+      }
+      if (detail.lengths) {
+        client.setQueryData(queryKeys.activities.lengths(activityId), detail.lengths)
       }
       if (detail.climbs) {
         client.setQueryData(queryKeys.activities.climbs(activityId), detail.climbs)
@@ -341,6 +345,28 @@ export function useActivitySetsQuery(
     queryKey: computed(() => queryKeys.activities.sets(resolveId(id))),
     queryFn: ({ signal }) =>
       fetchActivitySets(resolveId(id), { authenticated: auth.isAuthenticated, signal }),
+    enabled: computed(() => resolveId(id) !== '' && toValue(enabled)),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/**
+ * Loads an activity's pool lengths. Gated like {@link useActivityStreamsQuery}.
+ *
+ * @param id - Reactive activity id.
+ * @param enabled - Reactive gate (typically "activity loaded").
+ * @returns The TanStack query result for the lengths.
+ */
+export function useActivityLengthsQuery(
+  id: MaybeRefOrGetter<string | null>,
+  enabled: MaybeRefOrGetter<boolean>,
+) {
+  const auth = useAuthStore()
+
+  return useQuery({
+    queryKey: computed(() => queryKeys.activities.lengths(resolveId(id))),
+    queryFn: ({ signal }) =>
+      fetchActivityLengths(resolveId(id), { authenticated: auth.isAuthenticated, signal }),
     enabled: computed(() => resolveId(id) !== '' && toValue(enabled)),
     staleTime: 5 * 60_000,
   })

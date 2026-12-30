@@ -121,7 +121,9 @@
     "caloriesFromPower": "Odhadnuto z výkonu",
     "caloriesFromHeartRate": "Odhadnuto ze srdeční frekvence",
     "caloriesFromActivity": "Odhadnuto z typu a délky aktivity",
-    "jumps": "Skoky"
+    "jumps": "Skoky",
+    "swolf": "SWOLF",
+    "poolLength": "Bazén {length}"
   },
   "streams": {
     "title": "Grafy",
@@ -225,6 +227,23 @@
       "triceps_extension": "Extenze tricepsu",
       "warm_up": "Rozcvičení"
     }
+  },
+  "lengths": {
+    "title": "Délky",
+    "length": "Délka",
+    "strokesPerLength": "Záběry na délku",
+    "stroke": "Plavecký způsob",
+    "rest": "Odpočinek",
+    "swolfAxis": "SWOLF (sekundy + záběry)"
+  },
+  "swimStrokes": {
+    "freestyle": "Volný způsob",
+    "backstroke": "Znak",
+    "breaststroke": "Prsa",
+    "butterfly": "Motýlek",
+    "drill": "Cvičení",
+    "mixed": "Smíšený",
+    "im": "Polohový závod"
   },
   "climbs": {
     "title": "Výstupy",

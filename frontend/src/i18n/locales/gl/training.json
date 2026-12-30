@@ -279,6 +279,7 @@
     "updating": "Actualizando cos teus últimos cambios…",
     "activityTitle": "Carga de adestramento",
     "load": "Carga",
+    "loadHint": "100 é unha hora no teu limiar",
     "intensityFactor": "Factor de intensidade",
     "methodLabel": "Baseado en",
     "method": {

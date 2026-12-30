@@ -279,6 +279,7 @@
     "updating": "正在根据你的最新更改进行更新…",
     "activityTitle": "训练负荷",
     "load": "负荷",
+    "loadHint": "100 相当于以阈值强度运动一小时",
     "intensityFactor": "强度系数",
     "methodLabel": "依据",
     "method": {

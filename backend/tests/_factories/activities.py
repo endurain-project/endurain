@@ -21,6 +21,9 @@ import modules.activities.activity_climbs.crud as activity_climbs_crud
 import modules.activities.activity_climbs.schema as activity_climbs_schema
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
+import modules.activities.activity_lengths.contracts as activity_lengths_contracts
+import modules.activities.activity_lengths.crud as activity_lengths_crud
+import modules.activities.activity_lengths.schema as activity_lengths_schema
 import modules.activities.activity_media.constants as activity_media_constants
 import modules.activities.activity_media.contracts as activity_media_contracts
 import modules.activities.activity_media.crud as activity_media_crud
@@ -233,13 +236,16 @@ def make_multisport(
 
 
 def make_activity_children(db: Session, activity: activity_schema.ActivityRead) -> None:
-    """Stage one lap, set, climb, workout step and heart-rate sample for an activity (flushed, not committed).
+    """Stage one lap, pool length, set, climb, workout step and heart-rate sample (flushed, not committed).
 
     Args:
         db: Database session.
         activity: The parent activity.
     """
     activity_laps_crud.create_activity_laps([{"start_time": DEFAULT_START}], activity.id, db)
+    activity_lengths_crud.create_activity_lengths(
+        [activity_lengths_contracts.ActivityLengthsCreate(number=1)], activity.id, db
+    )
     activity_sets_crud.create_activity_sets(
         [
             activity_sets_contracts.ActivitySetsCreate(
@@ -433,6 +439,25 @@ def make_sets(
         db,
     )
     return activity_sets_crud.get_activity_sets(activity.id, db)
+
+
+def make_lengths(
+    db: Session, activity: activity_schema.ActivityRead, lengths: Sequence[Mapping[str, object]]
+) -> list[activity_lengths_schema.ActivityLengthsRead]:
+    """Stage pool lengths for an activity through the module's create function (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity: The parent activity.
+        lengths: One mapping per length with the fields of ``ActivityLengthsCreate``.
+
+    Returns:
+        The activity's lengths as stored, in the order they were swum.
+    """
+    activity_lengths_crud.create_activity_lengths(
+        [activity_lengths_contracts.ActivityLengthsCreate(**values) for values in lengths], activity.id, db
+    )
+    return activity_lengths_crud.get_activity_lengths(activity.id, db)
 
 
 def make_climbs(

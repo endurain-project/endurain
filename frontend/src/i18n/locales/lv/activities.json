@@ -121,7 +121,9 @@
     "caloriesFromPower": "Aprēķināts pēc jaudas",
     "caloriesFromHeartRate": "Aprēķināts pēc sirdsdarbības",
     "caloriesFromActivity": "Aprēķināts pēc aktivitātes veida un ilguma",
-    "jumps": "Lēcieni"
+    "jumps": "Lēcieni",
+    "swolf": "SWOLF",
+    "poolLength": "{length} baseins"
   },
   "streams": {
     "title": "Diagrammas",
@@ -225,6 +227,23 @@
       "triceps_extension": "Tricepsa izstiepšana",
       "warm_up": "Iesildīšanās"
     }
+  },
+  "lengths": {
+    "title": "Baseina garumi",
+    "length": "Baseina garums",
+    "strokesPerLength": "Vilcieni garumā",
+    "stroke": "Peldēšanas stils",
+    "rest": "Atpūta",
+    "swolfAxis": "SWOLF (sekundes + vilcieni)"
+  },
+  "swimStrokes": {
+    "freestyle": "Brīvais stils",
+    "backstroke": "Uz muguras",
+    "breaststroke": "Brass",
+    "butterfly": "Tauriņstils",
+    "drill": "Vingrinājums",
+    "mixed": "Jaukts",
+    "im": "Kompleksais peldējums"
   },
   "climbs": {
     "title": "Kāpieni",

@@ -14,6 +14,8 @@ import modules.activities.activity_climbs.crud as activity_climbs_crud
 import modules.activities.activity_climbs.integration_service as activity_climbs_integration
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.integration_service as activity_laps_integration
+import modules.activities.activity_lengths.crud as activity_lengths_crud
+import modules.activities.activity_lengths.integration_service as activity_lengths_integration
 import modules.activities.activity_media.crud as activity_media_crud
 import modules.activities.activity_media.integration_service as activity_media_integration
 import modules.activities.activity_sets.crud as activity_sets_crud
@@ -40,6 +42,10 @@ def _stored_laps(db: Session, activity_id: uuid.UUID) -> list[Any]:
 
 def _stored_sets(db: Session, activity_id: uuid.UUID) -> list[Any]:
     return activity_sets_crud.get_activity_sets(activity_id, db)
+
+
+def _stored_lengths(db: Session, activity_id: uuid.UUID) -> list[Any]:
+    return activity_lengths_crud.get_activity_lengths(activity_id, db)
 
 
 def _stored_climbs(db: Session, activity_id: uuid.UUID) -> list[Any]:
@@ -75,6 +81,20 @@ def _stored_workout_steps(db: Session, activity_id: uuid.UUID) -> list[Any]:
                 "start_time": "2024-01-01T00:00:00Z",
             },
             id="sets",
+        ),
+        pytest.param(
+            activity_lengths_integration,
+            _stored_lengths,
+            {
+                "id": str(uuid.UUID(int=15)),
+                "activity_id": str(_OLD_ID),
+                "number": 1,
+                "lap_number": 1,
+                "duration": 25.5,
+                "strokes": 14,
+                "swim_stroke": "freestyle",
+            },
+            id="lengths",
         ),
         pytest.param(
             activity_climbs_integration,

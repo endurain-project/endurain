@@ -1,4 +1,4 @@
-"""The ingestion operations the reprocess, heart-rate source and workout type data migrations need, and nothing else.
+"""The ingestion operations the data migrations that read the retained files need, and nothing else.
 
 Imported only by ``app/migrations``. Each write is a wrapper that owns its commit, which CRUD never performs.
 """
@@ -143,6 +143,59 @@ def fill_heart_rate_source(
         DomainError: When the file cannot be parsed.
     """
     return activity_ingestion_reprocess_service.fill_heart_rate_source(activity_id, storage, isolation)
+
+
+def count_lap_swims_without_lengths_after(after: uuid.UUID | None) -> int:
+    """Count the activities whose retained file is that of a lap swim, theirs or a leg's, not read yet.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+
+    Returns:
+        How many there are.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.count_lap_swims_without_lengths_after(after, db)
+
+
+def list_lap_swims_without_lengths_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """List the activities whose retained file is that of a lap swim, theirs or a leg's, not read yet, in id order.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: The most ids to return.
+
+    Returns:
+        Up to ``limit`` activity ids.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.list_ids_of_lap_swims_without_lengths_after(after, limit, db)
+
+
+def fill_swim_lengths(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Store the pool lengths an activity's retained file records, on it or its legs without a file of their own.
+
+    Opens its own short sessions, so none is held while the file is read or parsed, and commits one transaction. It
+    publishes no event.
+
+    Args:
+        activity_id: The activity that references the file.
+        storage: The blob-storage provider the file is retained in.
+        isolation: The isolation provider the file is parsed on.
+
+    Returns:
+        ``True`` when a swim took its lengths, ``False`` when there was nothing to write.
+
+    Raises:
+        OriginalFileMissingError: When the file's bytes are gone from storage.
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+        DomainError: When the file cannot be parsed.
+    """
+    return activity_ingestion_reprocess_service.fill_swim_lengths(activity_id, storage, isolation)
 
 
 def count_workout_files_after(after: uuid.UUID | None) -> int:

@@ -33,6 +33,8 @@ import modules.activities.activity_climbs.crud as climbs_crud
 import modules.activities.activity_file_storage.constants as activity_file_constants
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.crud as laps_crud
+import modules.activities.activity_lengths.contracts as lengths_contracts
+import modules.activities.activity_lengths.crud as lengths_crud
 import modules.activities.activity_media.constants as media_constants
 import modules.activities.activity_media.contracts as media_contracts
 import modules.activities.activity_media.crud as media_crud
@@ -270,6 +272,16 @@ def _seed_activities(
                     category_subtype=2,
                 )
                 for part in range(2)
+            ],
+            activity_id,
+            db,
+        )
+        lengths_crud.create_activity_lengths(
+            [
+                lengths_contracts.ActivityLengthsCreate(
+                    number=number, lap_number=1, duration=25.5 + number, strokes=14, swim_stroke="breaststroke"
+                )
+                for number in (1, 2)
             ],
             activity_id,
             db,

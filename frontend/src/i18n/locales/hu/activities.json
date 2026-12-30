@@ -121,7 +121,9 @@
     "caloriesFromPower": "Teljesítményből becsülve",
     "caloriesFromHeartRate": "Pulzusból becsülve",
     "caloriesFromActivity": "A tevékenység típusából és időtartamából becsülve",
-    "jumps": "Ugrások"
+    "jumps": "Ugrások",
+    "swolf": "SWOLF",
+    "poolLength": "{length} medence"
   },
   "streams": {
     "title": "Diagramok",
@@ -225,6 +227,23 @@
       "triceps_extension": "Tricepsznyújtás",
       "warm_up": "Bemelegítés"
     }
+  },
+  "lengths": {
+    "title": "Hosszok",
+    "length": "Hossz",
+    "strokesPerLength": "Tempók hosszonként",
+    "stroke": "Úszásnem",
+    "rest": "Pihenő",
+    "swolfAxis": "SWOLF (másodperc + tempó)"
+  },
+  "swimStrokes": {
+    "freestyle": "Gyorsúszás",
+    "backstroke": "Hátúszás",
+    "breaststroke": "Mellúszás",
+    "butterfly": "Pillangóúszás",
+    "drill": "Gyakorlat",
+    "mixed": "Többféle",
+    "im": "Vegyesúszás"
   },
   "climbs": {
     "title": "Mászások",

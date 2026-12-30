@@ -133,6 +133,40 @@ class HeartRateSource(StoredStrEnum):
     MIXED = ("mixed", 3)
 
 
+class PoolLengthUnit(StoredStrEnum):
+    """The unit a pool is measured in, as its owner set it on the device; ``stored`` is the integer the database keeps.
+
+    Attributes:
+        METRES: A pool of whole metres, such as 25 m.
+        YARDS: A pool of whole yards, such as 25 yd (22.86 m).
+    """
+
+    METRES = ("metres", 1)
+    YARDS = ("yards", 2)
+
+
+class SwimStroke(StoredStrEnum):
+    """The stroke of a pool length or of a whole swim; ``stored`` is the FIT ``swim_stroke`` code.
+
+    Attributes:
+        FREESTYLE: Freestyle.
+        BACKSTROKE: Backstroke.
+        BREASTSTROKE: Breaststroke.
+        BUTTERFLY: Butterfly.
+        DRILL: A drill, which a device times without counting strokes.
+        MIXED: More than one stroke.
+        IM: Individual medley.
+    """
+
+    FREESTYLE = ("freestyle", 0)
+    BACKSTROKE = ("backstroke", 1)
+    BREASTSTROKE = ("breaststroke", 2)
+    BUTTERFLY = ("butterfly", 3)
+    DRILL = ("drill", 4)
+    MIXED = ("mixed", 5)
+    IM = ("im", 6)
+
+
 #: The ``hide_*`` flag of the metric each estimate is worked out from. The estimate gives the metric back, so it is
 #: withheld with it.
 CALORIES_METHOD_HIDE_FLAGS: dict[CaloriesMethod, str] = {
@@ -537,9 +571,16 @@ DERIVED_FIELDS = (
     "tracker_model",
     "heart_rate_source",
     "total_cycles",
+    "pool_length",
+    "pool_length_unit",
+    "length_count",
+    "swim_stroke",
     "start_latitude",
     "start_longitude",
 )
+
+#: The derived columns that sum up the pool lengths of a lap swim.
+POOL_SWIM_FIELDS = ("pool_length", "pool_length_unit", "length_count", "swim_stroke")
 
 #: The earliest year a yearly summary may be requested for.
 MIN_SUMMARY_YEAR = 1900

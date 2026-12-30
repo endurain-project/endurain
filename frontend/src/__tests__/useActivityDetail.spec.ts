@@ -67,6 +67,7 @@ const UNAFFECTED_ACTIVITY_KEYS = {
   laps: queryKeys.activities.laps(ACTIVITY_ID),
   workoutSteps: queryKeys.activities.workoutSteps(ACTIVITY_ID),
   sets: queryKeys.activities.sets(ACTIVITY_ID),
+  lengths: queryKeys.activities.lengths(ACTIVITY_ID),
   climbs: queryKeys.activities.climbs(ACTIVITY_ID),
   media: queryKeys.activities.media(ACTIVITY_ID),
   otherDetail: queryKeys.activities.detail(activityUuid(99)),

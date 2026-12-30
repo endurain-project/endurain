@@ -121,7 +121,9 @@
     "caloriesFromPower": "根据功率估算",
     "caloriesFromHeartRate": "根据心率估算",
     "caloriesFromActivity": "根据活动类型和时长估算",
-    "jumps": "跳数"
+    "jumps": "跳数",
+    "swolf": "SWOLF",
+    "poolLength": "{length} 泳池"
   },
   "streams": {
     "title": "图表",
@@ -225,6 +227,23 @@
       "triceps_extension": "肱三头肌伸展",
       "warm_up": "热身"
     }
+  },
+  "lengths": {
+    "title": "趟数",
+    "length": "趟",
+    "strokesPerLength": "每趟划水次数",
+    "stroke": "泳姿",
+    "rest": "休息",
+    "swolfAxis": "SWOLF（秒数 + 划水次数）"
+  },
+  "swimStrokes": {
+    "freestyle": "自由泳",
+    "backstroke": "仰泳",
+    "breaststroke": "蛙泳",
+    "butterfly": "蝶泳",
+    "drill": "技术练习",
+    "mixed": "混合",
+    "im": "个人混合泳"
   },
   "climbs": {
     "title": "攀爬记录",

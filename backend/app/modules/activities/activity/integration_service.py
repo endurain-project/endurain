@@ -1218,6 +1218,55 @@ def fill_heart_rate_source(
     return activity_crud.fill_heart_rate_source(activity_id, file_id, source, db)
 
 
+def count_lap_swims_without_lengths_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities whose retained file is that of a lap swim, theirs or of a leg without one, not read yet.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_lap_swims_without_lengths_after(after, db)
+
+
+def list_ids_of_lap_swims_without_lengths_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities :func:`count_lap_swims_without_lengths_after` counts, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    return activity_crud.list_ids_of_lap_swims_without_lengths_after(after, limit, db)
+
+
+def fill_pool_swims(
+    activity_id: uuid.UUID,
+    file_id: uuid.UUID,
+    swims: Mapping[uuid.UUID, activity_contracts.ActivityCore],
+    db: Session,
+) -> list[uuid.UUID]:
+    """Stage the pool, length count and stroke a retained file records on the lap swims it serves that have none.
+
+    ``version`` does not change, ``updated_at`` moves and no event is published. The caller commits.
+
+    Args:
+        activity_id: The activity whose file was read.
+        file_id: The file row that was read; nothing is written when the activity references another since.
+        swims: What the file yields for each stored lap swim.
+        db: Database session.
+
+    Returns:
+        The swims that took the values.
+    """
+    return activity_crud.fill_pool_swims(activity_id, file_id, swims, db)
+
+
 def count_workout_files_after(after: uuid.UUID | None, db: Session) -> int:
     """Count the activities whose retained file is that of a workout, their own or of a leg without a file of its own.
 

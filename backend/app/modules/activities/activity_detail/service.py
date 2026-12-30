@@ -21,6 +21,7 @@ import modules.activities.activity_detail.schema as activity_detail_schema
 import modules.activities.activity_detail.signing as activity_detail_signing
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.integration_service as activity_laps_integration
+import modules.activities.activity_lengths.integration_service as activity_lengths_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
 import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
@@ -177,6 +178,9 @@ def _children(
     return {
         "activity": activity,
         "laps": activity_laps_integration.list_for_activity(
+            activity, requester_user_id, db, detail_locked=detail_locked
+        ),
+        "lengths": activity_lengths_integration.list_for_activity(
             activity, requester_user_id, db, detail_locked=detail_locked
         ),
         "sets": activity_sets_integration.list_for_activity(

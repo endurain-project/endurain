@@ -69,6 +69,7 @@ async function mountView() {
     }),
     laps: [],
     sets: [],
+    lengths: [],
     climbs: [],
     bestEfforts: [
       makeActivityBestEffortDto({ rank_when_set: 1, ...section }),
@@ -88,6 +89,7 @@ async function mountView() {
       days: null,
       laps: false,
       workout: false,
+      lengths: false,
       climbs: false,
       bestEfforts: false,
     },

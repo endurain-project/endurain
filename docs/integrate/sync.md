@@ -16,7 +16,7 @@ Every one of these records carries `updated_at`, when it last changed. It moves 
 
 A gear's `total_distance` and `total_time` are computed from its activities, so a change to an activity does not report the gear again. Read the gear when its activities changed and you show its totals.
 
-Laps, streams, workout sets, climbs and workout steps are not synced: they are written once with the activity, so read them when a new activity arrives.
+Laps, pool lengths, streams, workout sets, climbs and workout steps are not synced: they are written once with the activity, so read them when a new activity arrives.
 
 Likes and comments are not synced either, and the `social` counts, the `records` and the `completed_goals` are set only on the feed, the activity lists, `GET /activities/{activity_id}` and the detail, not in `/sync`.
 

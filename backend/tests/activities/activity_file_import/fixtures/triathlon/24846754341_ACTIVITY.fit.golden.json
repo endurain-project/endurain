@@ -35,6 +35,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": null,
         "max_cad": 41,
         "max_hr": 148,
         "max_power": null,
@@ -42,12 +43,15 @@
         "name": "Open water swimming",
         "normalized_power": null,
         "pace": 1.079767,
+        "pool_length": null,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": 38.508796,
         "start_longitude": -9.176007,
         "start_time": "2026-10-25T12:04:15Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": null,
         "timezone": "Europe/Lisbon",
         "total_cycles": 202,
         "total_elapsed_time": 351.054,
@@ -99,6 +103,7 @@
           "total_work": null
         }
       ],
+      "lengths": null,
       "samples": {
         "channels": {
           "cadence": {
@@ -203,6 +208,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": null,
         "max_cad": 97,
         "max_hr": 159,
         "max_power": null,
@@ -210,12 +216,15 @@
         "name": "Transition",
         "normalized_power": null,
         "pace": 0.564276,
+        "pool_length": null,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": 38.509806,
         "start_longitude": -9.174066,
         "start_time": "2026-10-25T12:10:05Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": null,
         "timezone": "Europe/Lisbon",
         "total_cycles": 245,
         "total_elapsed_time": 229.982,
@@ -267,6 +276,7 @@
           "total_work": null
         }
       ],
+      "lengths": null,
       "samples": {
         "channels": {
           "cadence": {
@@ -380,6 +390,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": null,
         "max_cad": 113,
         "max_hr": 164,
         "max_power": null,
@@ -387,12 +398,15 @@
         "name": "Ride",
         "normalized_power": null,
         "pace": 0.133774,
+        "pool_length": null,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": 38.508405,
         "start_longitude": -9.175409,
         "start_time": "2026-10-25T12:13:55Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": null,
         "timezone": "Europe/Lisbon",
         "total_cycles": 17,
         "total_elapsed_time": 970.049,
@@ -482,6 +496,7 @@
           "total_work": null
         }
       ],
+      "lengths": null,
       "samples": {
         "channels": {
           "cadence": {
@@ -594,6 +609,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": null,
         "max_cad": 100,
         "max_hr": 160,
         "max_power": null,
@@ -601,12 +617,15 @@
         "name": "Transition",
         "normalized_power": null,
         "pace": 0.376626,
+        "pool_length": null,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": 38.509257,
         "start_longitude": -9.172676,
         "start_time": "2026-10-25T12:30:05Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": null,
         "timezone": "Europe/Lisbon",
         "total_cycles": 54,
         "total_elapsed_time": 11.005,
@@ -658,6 +677,7 @@
           "total_work": null
         }
       ],
+      "lengths": null,
       "samples": {
         "channels": {
           "distance": {
@@ -756,6 +776,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "length_count": null,
         "max_cad": 196,
         "max_hr": 191,
         "max_power": 450,
@@ -763,12 +784,15 @@
         "name": "Run",
         "normalized_power": 323,
         "pace": 0.348275,
+        "pool_length": null,
+        "pool_length_unit": null,
         "private_notes": null,
         "start_latitude": 38.509156,
         "start_longitude": -9.172943,
         "start_time": "2026-10-25T12:30:16Z",
         "strava_activity_id": null,
         "strava_gear_id": null,
+        "swim_stroke": null,
         "timezone": "Europe/Lisbon",
         "total_cycles": 995,
         "total_elapsed_time": 740.458,
@@ -934,6 +958,7 @@
           "total_work": 0
         }
       ],
+      "lengths": null,
       "samples": {
         "channels": {
           "cadence": {
@@ -1047,6 +1072,7 @@
       "hide_start_time": null,
       "hide_workout_sets_steps": null,
       "is_hidden": false,
+      "length_count": null,
       "max_cad": null,
       "max_hr": 191,
       "max_power": 450,
@@ -1054,12 +1080,15 @@
       "name": "Multisport workout",
       "normalized_power": null,
       "pace": null,
+      "pool_length": null,
+      "pool_length_unit": null,
       "private_notes": null,
       "start_latitude": 38.508796,
       "start_longitude": -9.176007,
       "start_time": "2026-10-25T12:04:15Z",
       "strava_activity_id": null,
       "strava_gear_id": null,
+      "swim_stroke": null,
       "timezone": "Europe/Lisbon",
       "total_cycles": null,
       "total_elapsed_time": 2302.548,
@@ -1072,6 +1101,7 @@
       "workout_rpe": null
     },
     "laps": [],
+    "lengths": null,
     "samples": null,
     "sets": null,
     "workout_steps": null

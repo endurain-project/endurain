@@ -260,7 +260,7 @@ selecting a row opens the detail view.
 grid, the personal record banner and the likes and comments bar), then the map and gallery, the legs of a
 multisport activity, the gear card (for the owner, not on a multisport
 activity), the stream charts in a two-column grid with the HR zones beside the
-HR chart, the climbs/laps/sets table and the comments. Each block is hidden when the
+HR chart and the pool lengths across both columns, the climbs/laps/sets table and the comments. Each block is hidden when the
 activity's privacy settings hide it from the viewer.
 
 **Home**, a profile card and week and month distance stats in a side column,
@@ -295,7 +295,9 @@ always follow the accent's domain above:
   HRV) and the user's target as a dashed `goal` line.
 - Activity stream charts are lines: heart rate `hr`, power `effort`, cadence
   `cadence`, elevation `goal`, speed `info`, pace `brand`, temperature
-  `temperature`.
+  `temperature`. The lengths of a pool swim are bars, time `brand` and strokes
+  `cadence` stacked, so a bar's height is its SWOLF, with a dashed line where a
+  lap starts.
 - A line chart is filled below the line with a flat 15% tint of its color,
   never a gradient.
 - Heart-rate, power and pace zones are horizontal bars on a blue → green →

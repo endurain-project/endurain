@@ -279,6 +279,7 @@
     "updating": "Bijwerken met je laatste wijzigingen…",
     "activityTitle": "Trainingsbelasting",
     "load": "Belasting",
+    "loadHint": "100 is één uur op je drempel",
     "intensityFactor": "Intensiteitsfactor",
     "methodLabel": "Gebaseerd op",
     "method": {

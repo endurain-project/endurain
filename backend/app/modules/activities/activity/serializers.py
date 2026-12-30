@@ -326,6 +326,10 @@ def to_orm(
         tracker_model=activity.tracker_model,
         heart_rate_source=activity.heart_rate_source.stored if activity.heart_rate_source is not None else None,
         total_cycles=activity.total_cycles,
+        pool_length=activity.pool_length,
+        pool_length_unit=activity.pool_length_unit.stored if activity.pool_length_unit is not None else None,
+        length_count=activity.length_count,
+        swim_stroke=activity.swim_stroke.stored if activity.swim_stroke is not None else None,
     )
 
     return new_activity

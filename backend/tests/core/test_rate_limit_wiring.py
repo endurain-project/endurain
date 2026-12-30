@@ -51,6 +51,7 @@ import modules.activities.activity_detail.public_router as activity_detail_publi
 import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
+import modules.activities.activity_lengths.public_router as activity_lengths_public_router
 import modules.activities.activity_media.public_router as activity_media_public_router
 import modules.activities.activity_media.router as activity_media_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
@@ -469,6 +470,9 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),
+    pytest.param(
+        activity_lengths_public_router.list_public_activity_lengths, core_rate_limit.PUBLIC_READ, id="public-lengths"
+    ),
     pytest.param(activity_public_router.list_public_activity_legs, core_rate_limit.PUBLIC_READ, id="public-legs"),
     pytest.param(
         activity_detail_public_router.read_public_activity_detail,

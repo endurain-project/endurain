@@ -121,7 +121,9 @@
     "caloriesFromPower": "Įvertinta pagal galią",
     "caloriesFromHeartRate": "Įvertinta pagal pulsą",
     "caloriesFromActivity": "Įvertinta pagal veiklos tipą ir trukmę",
-    "jumps": "Šuoliai"
+    "jumps": "Šuoliai",
+    "swolf": "SWOLF",
+    "poolLength": "{length} baseinas"
   },
   "streams": {
     "title": "Diagramos",
@@ -225,6 +227,23 @@
       "triceps_extension": "Tricepso tiesimas",
       "warm_up": "Apšilimas"
     }
+  },
+  "lengths": {
+    "title": "Baseino ilgiai",
+    "length": "Baseino ilgis",
+    "strokesPerLength": "Mostai per ilgį",
+    "stroke": "Plaukimo būdas",
+    "rest": "Poilsis",
+    "swolfAxis": "SWOLF (sekundės + mostai)"
+  },
+  "swimStrokes": {
+    "freestyle": "Laisvasis stilius",
+    "backstroke": "Nugara",
+    "breaststroke": "Krūtine",
+    "butterfly": "Peteliške",
+    "drill": "Pratimas",
+    "mixed": "Mišrus",
+    "im": "Kompleksinis plaukimas"
   },
   "climbs": {
     "title": "Laipiojimai",

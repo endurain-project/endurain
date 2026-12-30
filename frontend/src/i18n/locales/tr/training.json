@@ -279,6 +279,7 @@
     "updating": "Son değişiklikleriniz ile güncelleniyor…",
     "activityTitle": "Antrenman yükü",
     "load": "Yük",
+    "loadHint": "100, eşiğinizde bir saate karşılık gelir",
     "intensityFactor": "Yoğunluk faktörü",
     "methodLabel": "Dayanak",
     "method": {

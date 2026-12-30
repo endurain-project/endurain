@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import type { ActivitySummary } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
-import type { MetricVisibility } from '@/features/activities/utils/metrics'
+import type { MetricTile, MetricVisibility } from '@/features/activities/utils/metrics'
 
 import { MetricPill } from '@/components/ui/metric-pill'
 import { useUnitFormat } from '@/composables/useUnitFormat'
@@ -17,9 +17,16 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const { unitLabel } = useUnitFormat()
+const { unitLabel, formatMetric } = useUnitFormat()
 
 const tiles = computed(() => buildActivityMetrics(props.activity, props.units, props.visibility))
+
+/** The note under a tile's value, or nothing for a tile without one. */
+function hint(tile: MetricTile): string | undefined {
+  return tile.hintKey
+    ? t(tile.hintKey, { length: tile.hintLength ? formatMetric(tile.hintLength) : '' })
+    : undefined
+}
 </script>
 
 <template>
@@ -31,7 +38,7 @@ const tiles = computed(() => buildActivityMetrics(props.activity, props.units, p
       :value="tile.value"
       :unit="tile.unit ? unitLabel(tile.unit) : undefined"
       :accent="tile.accent"
-      :hint="tile.hintKey ? t(tile.hintKey) : undefined"
+      :hint="hint(tile)"
       class=""
     />
   </div>

@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
@@ -21,12 +22,25 @@ import modules.activities.activity_file_storage.integration_service as file_stor
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
+import modules.activities.activity_ingestion.pipeline_service as pipeline_service
+import modules.activities.activity_lengths.crud as lengths_crud
 import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity
 from tests._factories.gears import make_gear
 from tests._factories.ingestion import fit_file, retained_file, stored_bytes
-from tests._factories.reprocess import RUN, TRIATHLON, degrade, import_fixture, import_legacy_legs, start_ordered
+from tests._factories.reprocess import (
+    POOL_COLUMNS,
+    POOL_SWIM,
+    RUN,
+    TRIATHLON,
+    degrade,
+    forget_pool_lengths,
+    import_fixture,
+    import_legacy_legs,
+    start_ordered,
+)
 from tests._factories.users import audit_rows_of, make_user
+from tests.activities.activity_file_import import synthetic_files
 
 _AREA = file_storage_constants.ACTIVITY_FILE_STORAGE_AREA
 _KIND = activity_constants.SOURCE_KIND_GARMIN
@@ -183,6 +197,20 @@ def _staged(tmp_path: Path, data: bytes, extension: str = ".fit") -> str:
     path = tmp_path / f"{uuid.uuid4().hex}{extension}"
     path.write_bytes(data)
     return str(path)
+
+
+def _lose_blob(db: Session, activity_id: uuid.UUID, storage) -> None:
+    """Remove an activity's file from storage and leave its row, as a storage that was not backed up does."""
+    storage.delete(_AREA, _file_row(db, activity_id).storage_key)
+
+
+def _pool_values(db: Session, activity_id: uuid.UUID) -> tuple[object, ...]:
+    """Return what an activity stores of its pool lengths, and how many lengths."""
+    row = _row(db, activity_id)
+    return (
+        *(getattr(row, column) for column in POOL_COLUMNS),
+        lengths_crud.count_activity_lengths(activity_id, db),
+    )
 
 
 def _restore(activity_id: uuid.UUID, path: str) -> ingestion_constants.RestoreOutcome:
@@ -543,6 +571,110 @@ class TestAFileRowWhoseBlobIsGone:
         assert [file.id for file in _file_rows(db)] == [new.id]
         assert retained_file(activity_id, storage) == (".fit", longer)
         assert _row(db, activity_id).end_time - start == timedelta(seconds=30 * 39)
+
+
+class TestWhatTheActivityLacksOfAFileWrittenBack:
+    """The same bytes come back for an activity stored before the values its file holds were read."""
+
+    @pytest.fixture(params=["fetched_again", "uploaded_again"])
+    def bring_back(self, request, db, owner, storage, tmp_path):
+        """Return a function that brings an activity's own file back, by each way it can come."""
+
+        def bring_back(activity_id: uuid.UUID, data: bytes) -> None:
+            if request.param == "fetched_again":
+                assert _restore(activity_id, _staged(tmp_path, data)) is _Outcome.RESTORED
+            else:
+                assert import_fixture(db, owner.id, _fixture(tmp_path, data), tmp_path, storage) == [activity_id]
+            assert retained_file(activity_id, storage) == (".fit", data)
+
+        return bring_back
+
+    def test_a_swim_takes_its_pool_lengths(self, db, owner, storage, tmp_path, bring_back):
+        [activity_id] = import_fixture(db, owner.id, POOL_SWIM, tmp_path, storage)
+        expected = _pool_values(db, activity_id)
+        forget_pool_lengths(db, activity_id)
+        _lose_blob(db, activity_id, storage)
+        version = _row(db, activity_id).version
+
+        bring_back(activity_id, POOL_SWIM.read_bytes())
+
+        assert expected[-1] > 0
+        assert _pool_values(db, activity_id) == expected
+        assert _row(db, activity_id).version == version
+        assert _row(db, activity_id).updated_at != OLD
+
+    def test_the_swim_leg_of_a_multisport_activity_takes_its_pool_lengths(
+        self, db, owner, storage, tmp_path, bring_back
+    ):
+        data = synthetic_files.fit_swim_and_run()
+        [parent_id] = import_fixture(db, owner.id, _fixture(tmp_path, data), tmp_path, storage)
+        swim_id, run_id = _legs_of(db, parent_id)
+        expected = _pool_values(db, swim_id)
+        forget_pool_lengths(db, swim_id)
+        _lose_blob(db, parent_id, storage)
+
+        bring_back(parent_id, data)
+
+        assert expected[-1] == 2
+        assert _pool_values(db, swim_id) == expected
+        assert _pool_values(db, run_id)[-1] == 0
+
+    def test_an_activity_and_its_legs_take_the_heart_rate_source(self, db, owner, storage, tmp_path, bring_back):
+        [parent_id] = import_fixture(db, owner.id, TRIATHLON, tmp_path, storage)
+        served = [parent_id, *_legs_of(db, parent_id)]
+        expected = [_row(db, activity_id).heart_rate_source for activity_id in served]
+        _set(db, served, heart_rate_source=None)
+        _lose_blob(db, parent_id, storage)
+
+        bring_back(parent_id, TRIATHLON.read_bytes())
+
+        assert any(source is not None for source in expected)
+        assert [_row(db, activity_id).heart_rate_source for activity_id in served] == expected
+
+    def test_values_the_activity_has_stay(self, db, owner, storage, tmp_path, bring_back):
+        [activity_id] = import_fixture(db, owner.id, POOL_SWIM, tmp_path, storage)
+        mixed = activity_constants.HeartRateSource.MIXED.stored
+        _set(db, [activity_id], pool_length=33, heart_rate_source=mixed, updated_at=OLD)
+        _lose_blob(db, activity_id, storage)
+
+        bring_back(activity_id, POOL_SWIM.read_bytes())
+
+        row = _row(db, activity_id)
+        assert (row.pool_length, row.heart_rate_source, row.updated_at) == (33, mixed, OLD)
+
+    def test_a_file_that_no_longer_parses_is_written_back_all_the_same(self, db, owner, storage, tmp_path, monkeypatch):
+        [activity_id] = import_fixture(db, owner.id, POOL_SWIM, tmp_path, storage)
+        forget_pool_lengths(db, activity_id)
+        _lose_blob(db, activity_id, storage)
+
+        def refuse(*_args, **_kwargs):
+            raise core_exceptions.InvalidInputError("The activity file could not be read")
+
+        monkeypatch.setattr(pipeline_service, "parse_file", refuse)
+
+        assert _restore(activity_id, _staged(tmp_path, POOL_SWIM.read_bytes())) is _Outcome.RESTORED
+
+        assert retained_file(activity_id, storage) == (".fit", POOL_SWIM.read_bytes())
+        assert _pool_values(db, activity_id)[-1] == 0
+
+    def test_a_parse_that_could_not_run_leaves_the_file_missing_so_a_retry_reads_it(
+        self, db, owner, storage, tmp_path, monkeypatch
+    ):
+        [activity_id] = import_fixture(db, owner.id, POOL_SWIM, tmp_path, storage)
+        expected = _pool_values(db, activity_id)
+        forget_pool_lengths(db, activity_id)
+        _lose_blob(db, activity_id, storage)
+
+        def unavailable(*_args, **_kwargs):
+            raise core_exceptions.ServiceUnavailableError("The activity file could not be parsed now")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(pipeline_service, "parse_file", unavailable)
+            with pytest.raises(core_exceptions.ServiceUnavailableError):
+                _restore(activity_id, _staged(tmp_path, POOL_SWIM.read_bytes()))
+
+        assert _restore(activity_id, _staged(tmp_path, POOL_SWIM.read_bytes())) is _Outcome.RESTORED
+        assert _pool_values(db, activity_id) == expected
 
 
 class TestTheSourceTheDataComesFrom:

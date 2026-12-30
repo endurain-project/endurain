@@ -17,10 +17,11 @@ import type {
 } from '@/composables/useChartProvider'
 import { numberLocale } from '@/utils/formatNumber'
 
+import { dividersPlugin } from './dividersPlugin'
 import { lockedDaysPlugin } from './lockedDaysPlugin'
 import { sectionPlugin, shadeSection } from './sectionPlugin'
 
-Chart.register(...registerables, zoomPlugin, lockedDaysPlugin, sectionPlugin)
+Chart.register(...registerables, zoomPlugin, dividersPlugin, lockedDaysPlugin, sectionPlugin)
 
 /** Design-token-aligned series palette, brand teal first. */
 export const DEFAULT_CHART_PALETTE: readonly string[] = [
@@ -146,7 +147,9 @@ export function buildChartConfiguration(
   palette: readonly string[] = DEFAULT_CHART_PALETTE,
 ): ChartConfiguration<'line' | 'bar'> {
   const type: 'line' | 'bar' = options.kind === 'bar' ? 'bar' : 'line'
-  const { xValues, xFormat } = options
+  const { xValues, xFormat, stackedTotal } = options
+  const stacked = stackedTotal !== undefined
+  const formatY = (value: number): string => options.valueFormat?.(value) ?? String(value)
   // On a linear x-axis each value is a point at its x; on a category axis it sits at its label.
   const points = (data: number[]): number[] | { x: number; y: number }[] =>
     xValues ? data.map((y, index) => ({ x: xValues[index] ?? Number.NaN, y })) : data
@@ -205,8 +208,11 @@ export function buildChartConfiguration(
       responsive: true,
       maintainAspectRatio: false,
       animation: false,
+      // A stacked bar is read whole, wherever the pointer is on it.
+      ...(stacked && { interaction: { mode: 'index', intersect: false } }),
       plugins: {
         legend: { display: options.series.length > 1 },
+        dividers: { before: options.dividers ?? [] },
         lockedDays: { slots: lockedSlots, message: options.locked?.message ?? '' },
         tooltip: {
           callbacks: {
@@ -227,8 +233,15 @@ export function buildChartConfiguration(
               if (y === null || y === undefined) {
                 return ctx.dataset.label ?? ''
               }
-              const formatted = options.valueFormat?.(y) ?? String(y)
+              const formatted = options.series[ctx.datasetIndex]?.valueFormat?.(y) ?? formatY(y)
               return ctx.dataset.label ? `${ctx.dataset.label}: ${formatted}` : formatted
+            },
+            footer: (items) => {
+              const values = items.map((item) => item.parsed.y ?? Number.NaN)
+              const total = values.reduce((sum, value) => sum + value, 0)
+              return stacked && values.length === options.series.length && Number.isFinite(total)
+                ? `${stackedTotal}: ${formatY(total)}`
+                : ''
             },
           },
         },
@@ -250,6 +263,7 @@ export function buildChartConfiguration(
       scales: {
         x: {
           display: true,
+          stacked,
           title: { display: Boolean(options.xTitle), text: options.xTitle ?? '' },
           // A linear axis spans the data, so it ends at the last sample rather than a round tick.
           ...(xValues
@@ -263,7 +277,9 @@ export function buildChartConfiguration(
         },
         y: {
           display: true,
+          stacked,
           reverse: options.invertY ?? false,
+          title: { display: Boolean(options.yTitle), text: options.yTitle ?? '' },
           ticks: options.valueFormat
             ? { callback: (value) => options.valueFormat?.(Number(value)) ?? String(value) }
             : {},

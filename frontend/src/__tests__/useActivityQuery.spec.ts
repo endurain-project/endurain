@@ -68,6 +68,7 @@ const detail: ActivityDetail = {
   activity: makeActivity({ id: ACTIVITY_ID }),
   laps: [lap],
   sets: [],
+  lengths: [],
   climbs: [],
   bestEfforts: [],
   workoutSteps: [],
@@ -79,6 +80,7 @@ const detail: ActivityDetail = {
     days: null,
     laps: false,
     workout: false,
+    lengths: false,
     climbs: false,
     bestEfforts: false,
   },
@@ -210,6 +212,7 @@ describe('useActivityQuery', () => {
       days: 45,
       laps: true,
       workout: false,
+      lengths: false,
       climbs: false,
       bestEfforts: false,
     }

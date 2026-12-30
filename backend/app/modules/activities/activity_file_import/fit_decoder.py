@@ -684,6 +684,8 @@ def _read_summary(frame: fitdecode.FitDataMessage) -> activity_file_import_recor
         total_ascent=get_value_from_frame(frame, "total_ascent"),
         total_descent=get_value_from_frame(frame, "total_descent"),
         total_cycles=get_value_from_frame(frame, "total_cycles"),
+        pool_length=get_value_from_frame(frame, "pool_length") or None,
+        pool_length_unit=_as_name(get_value_from_frame(frame, "pool_length_unit")),
         workout_feeling=get_value_from_frame(frame, "workout_feel"),
         # Polar writes workout_rpe=0 when no RPE was entered; the field is 10-100.
         workout_rpe=get_value_from_frame(frame, "workout_rpe") or None,

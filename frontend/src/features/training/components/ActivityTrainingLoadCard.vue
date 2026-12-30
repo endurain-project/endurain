@@ -64,6 +64,7 @@ const missingList = computed(() =>
         <MetricPill
           :label="t('training.load.load')"
           :value="formatNumber(load.load, { maximumFractionDigits: 1 })"
+          :hint="t('training.load.loadHint')"
           accent="effort"
         />
         <MetricPill

@@ -74,6 +74,7 @@ _UNAUTHENTICATED_ROUTES = {
         "signed ?t= token in the URL, served only while the activity is shared with user info"
     ),
     "GET /api/v1/public/activities/{activity_id}/laps": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/activities/{activity_id}/lengths": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/legs": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/sets": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/climbs": "readable only when the activity is shared publicly",

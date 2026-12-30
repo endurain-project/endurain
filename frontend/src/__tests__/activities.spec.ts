@@ -353,6 +353,7 @@ describe('fetchActivity', () => {
 describe('fetchActivityDetail', () => {
   const lapDto = { id: activityUuid(1), total_distance: 1000 }
   const setDto = { id: activityUuid(2), duration: 30, set_type: 1 }
+  const lengthDto = { id: activityUuid(4), number: 1, strokes: 14, swim_stroke: 'freestyle' }
   const climbDto = { id: activityUuid(3), grade: 'V5' }
   const stepDto = { duration_type: 1, message_index: 0 }
   const page = (items: unknown[], next: number | null = null) => ({
@@ -367,6 +368,7 @@ describe('fetchActivityDetail', () => {
     activity: activityDto,
     laps: page([lapDto]),
     sets: page([setDto]),
+    lengths: page([lengthDto]),
     climbs: page([climbDto]),
     workout_steps: page([stepDto]),
     legs: page([]),
@@ -414,7 +416,8 @@ describe('fetchActivityDetail', () => {
 
   it.each([
     ['laps', { laps: true, workout: false, climbs: false }],
-    ['sets', { laps: false, workout: true, climbs: false }],
+    ['lengths', { laps: false, lengths: true, workout: false, climbs: false }],
+    ['sets', { laps: false, lengths: false, workout: true, climbs: false }],
     ['workout_steps', { laps: false, workout: true, climbs: false }],
     ['climbs', { laps: false, workout: false, climbs: true }],
     ['best_efforts', { laps: false, workout: false, climbs: false, bestEfforts: true }],
@@ -443,6 +446,16 @@ describe('fetchActivityDetail', () => {
     expect(detail?.laps).toHaveLength(1)
     expect(detail?.laps?.[0]).toMatchObject({ id: activityUuid(1), totalDistance: 1000 })
     expect(detail?.sets?.[0]).toMatchObject({ id: activityUuid(2), duration: 30 })
+    expect(detail?.lengths).toEqual([
+      {
+        id: activityUuid(4),
+        number: 1,
+        lapNumber: null,
+        duration: null,
+        strokes: 14,
+        swimStroke: 'freestyle',
+      },
+    ])
     expect(detail?.climbs?.[0]).toMatchObject({ id: activityUuid(3), grade: 'V5' })
     expect(detail?.workoutSteps?.[0]).toMatchObject({ messageIndex: 0 })
   })

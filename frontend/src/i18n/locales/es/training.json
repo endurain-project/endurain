@@ -279,6 +279,7 @@
     "updating": "Actualizando con tus últimos cambios…",
     "activityTitle": "Carga de entrenamiento",
     "load": "Carga",
+    "loadHint": "100 es una hora en tu umbral",
     "intensityFactor": "Factor de intensidad",
     "methodLabel": "Basado en",
     "method": {

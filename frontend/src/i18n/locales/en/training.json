@@ -279,6 +279,7 @@
     "updating": "Updating with your latest changes…",
     "activityTitle": "Training load",
     "load": "Load",
+    "loadHint": "100 is one hour at your threshold",
     "intensityFactor": "Intensity factor",
     "methodLabel": "Based on",
     "method": {

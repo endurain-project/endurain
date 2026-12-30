@@ -121,7 +121,9 @@
     "caloriesFromPower": "Estimadas a partir de la potencia",
     "caloriesFromHeartRate": "Estimadas a partir de la frecuencia cardíaca",
     "caloriesFromActivity": "Estimadas a partir del tipo y la duración de la actividad",
-    "jumps": "Saltos"
+    "jumps": "Saltos",
+    "swolf": "SWOLF",
+    "poolLength": "Piscina de {length}"
   },
   "streams": {
     "title": "Gráficos",
@@ -225,6 +227,23 @@
       "triceps_extension": "Extensión de tríceps",
       "warm_up": "Calentamiento"
     }
+  },
+  "lengths": {
+    "title": "Largos",
+    "length": "Largo",
+    "strokesPerLength": "Brazadas por largo",
+    "stroke": "Estilo",
+    "rest": "Descanso",
+    "swolfAxis": "SWOLF (segundos + brazadas)"
+  },
+  "swimStrokes": {
+    "freestyle": "Crol",
+    "backstroke": "Espalda",
+    "breaststroke": "Braza",
+    "butterfly": "Mariposa",
+    "drill": "Ejercicio",
+    "mixed": "Mixto",
+    "im": "Estilos individual"
   },
   "climbs": {
     "title": "Escaladas",
