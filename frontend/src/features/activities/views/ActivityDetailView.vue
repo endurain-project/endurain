@@ -571,7 +571,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
     <!-- Not found / not shareable -->
     <Card v-else-if="notFound" class="flex flex-col items-center gap-3 py-12 text-center">
       <p class="text-item-title">{{ t('activities.notFound.title') }}</p>
-      <p class="max-w-sm text-body">
+      <p class="max-w-prose text-body">
         {{ t('activities.notFound.description') }}
       </p>
       <Button as-child variant="outline" size="sm">

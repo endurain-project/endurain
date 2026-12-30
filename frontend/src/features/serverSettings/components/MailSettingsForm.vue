@@ -257,11 +257,7 @@ onBeforeUnmount(() => emit('dirtyChange', false))
       </FormField>
     </div>
 
-    <FormField
-      class="sm:max-w-xs"
-      data-setting="email-security"
-      :label="t('settings.server.email.security')"
-    >
+    <FormField narrow data-setting="email-security" :label="t('settings.server.email.security')">
       <template #default="{ fieldId, describedBy }">
         <Select
           :id="fieldId"
@@ -314,7 +310,7 @@ onBeforeUnmount(() => emit('dirtyChange', false))
     </Switch>
 
     <FormField
-      class="sm:max-w-xs"
+      narrow
       data-setting="email-from-address"
       :label="t('settings.server.email.fromAddress')"
       :hint="t('settings.server.email.fromAddressHint')"

@@ -104,7 +104,7 @@ const HIDE_FIELDS: {
     :description="t('settings.server.privacyDefaults.subtitle')"
   >
     <FormField
-      class="sm:max-w-xs"
+      narrow
       data-setting="privacy-default-visibility"
       :label="t('settings.profile.privacy.defaultVisibility')"
     >

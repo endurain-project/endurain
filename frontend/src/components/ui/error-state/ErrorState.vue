@@ -35,7 +35,7 @@ const emit = defineEmits<{
       </slot>
     </div>
     <p class="text-item-title">{{ title }}</p>
-    <p v-if="description" class="max-w-sm text-body">
+    <p v-if="description" class="max-w-prose text-body">
       {{ description }}
     </p>
     <div v-if="$slots.action || retryLabel" class="mt-1">

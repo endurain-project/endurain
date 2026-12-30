@@ -336,10 +336,11 @@ accessible fallback. It is not a draggable widget grid.
   yet".
 
 **Forms & settings**, labels above inputs (never placeholder-as-label), built
-with `FormField`. A single field is capped at `sm:max-w-xs`; URLs and long text
-take the full width, and related short fields share a grid. Each card saves with
-its own `SubmitButton`, which shows a spinner and keeps its label; only the server
-settings, whose tabs share one form, use the unsaved changes bar.
+with `FormField`. A single field is `narrow`, which caps its control and leaves
+the help and error text under it at full width; URLs and long text take the full
+width, and related short fields share a grid unless their help is long. Each
+card saves with its own `SubmitButton`, which shows a spinner and keeps its label;
+only the server settings, whose tabs share one form, use the unsaved changes bar.
 Destructive settings (delete account, delete activity) always require a
 confirmation dialog. Validation messages use `text-field-error` and
 `aria-live="polite"`.

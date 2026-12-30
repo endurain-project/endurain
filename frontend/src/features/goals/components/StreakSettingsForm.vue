@@ -134,7 +134,7 @@ async function submitForm(form: StreakFormValues): Promise<void> {
     </Switch>
 
     <template v-if="values.enabled">
-      <FormField class="sm:max-w-xs" :label="t('settings.goals.streak.targetUnit')" required>
+      <FormField narrow :label="t('settings.goals.streak.targetUnit')" required>
         <template #default="{ fieldId }">
           <Select :id="fieldId" v-model="values.targetUnit" :disabled="isSubmitting">
             <option value="days">{{ t('settings.goals.streak.days.label') }}</option>
@@ -144,7 +144,7 @@ async function submitForm(form: StreakFormValues): Promise<void> {
       </FormField>
 
       <FormField
-        class="sm:max-w-xs"
+        narrow
         :label="t(`settings.goals.streak.${values.targetUnit}.perWeek`)"
         :hint="t(`settings.goals.streak.${values.targetUnit}.hint`)"
         :error="errors.minPerWeek"

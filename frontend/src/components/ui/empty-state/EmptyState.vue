@@ -43,7 +43,7 @@ const props = withDefaults(defineProps<Props>(), {
       <slot name="icon" />
     </div>
     <p class="text-item-title">{{ title }}</p>
-    <p v-if="description" class="max-w-sm text-body">{{ description }}</p>
+    <p v-if="description" class="max-w-prose text-body">{{ description }}</p>
     <div v-if="$slots.action" class="mt-1">
       <slot name="action" />
     </div>

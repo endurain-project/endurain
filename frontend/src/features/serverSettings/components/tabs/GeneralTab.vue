@@ -87,7 +87,7 @@ function dismissWebpConfirm(): void {
 
     <SectionCard data-setting="section-retention" :title="t('settings.server.retention.title')">
       <FormField
-        class="sm:max-w-xs"
+        narrow
         data-setting="retention-read-notifications"
         :label="t('settings.server.retention.readNotifications')"
         :hint="t('settings.server.retention.readNotificationsHint')"
@@ -108,51 +108,47 @@ function dismissWebpConfirm(): void {
         </template>
       </FormField>
 
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <FormField
-          data-setting="retention-activity-files"
-          :label="t('settings.server.retention.activityFiles')"
-          :hint="t('settings.server.retention.activityFilesHint')"
-        >
-          <template #default="{ fieldId, describedBy }">
-            <Select
-              :id="fieldId"
-              v-model="values.activityFileRetention"
-              :aria-describedby="describedBy"
-              :disabled="isSubmitting"
-            >
-              <option
-                v-for="option in ACTIVITY_FILE_RETENTION_OPTIONS"
-                :key="option"
-                :value="option"
-              >
-                {{ t(`settings.server.retention.activityFilesOptions.${option}`) }}
-              </option>
-            </Select>
-          </template>
-        </FormField>
+      <FormField
+        narrow
+        data-setting="retention-activity-files"
+        :label="t('settings.server.retention.activityFiles')"
+        :hint="t('settings.server.retention.activityFilesHint')"
+      >
+        <template #default="{ fieldId, describedBy }">
+          <Select
+            :id="fieldId"
+            v-model="values.activityFileRetention"
+            :aria-describedby="describedBy"
+            :disabled="isSubmitting"
+          >
+            <option v-for="option in ACTIVITY_FILE_RETENTION_OPTIONS" :key="option" :value="option">
+              {{ t(`settings.server.retention.activityFilesOptions.${option}`) }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
 
-        <FormField
-          data-setting="retention-activity-files-days"
-          :label="t('settings.server.retention.activityFilesDays')"
-          :hint="t('settings.server.retention.activityFilesDaysHint')"
-          :error="errors.activityFileRetentionDays"
-        >
-          <template #default="{ fieldId, describedBy, invalid }">
-            <Input
-              :id="fieldId"
-              v-model="values.activityFileRetentionDays"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              type="text"
-              inputmode="numeric"
-              maxlength="4"
-              :disabled="isSubmitting || values.activityFileRetention !== 'days'"
-              @blur="handleBlur('activityFileRetentionDays')"
-            />
-          </template>
-        </FormField>
-      </div>
+      <FormField
+        narrow
+        data-setting="retention-activity-files-days"
+        :label="t('settings.server.retention.activityFilesDays')"
+        :hint="t('settings.server.retention.activityFilesDaysHint')"
+        :error="errors.activityFileRetentionDays"
+      >
+        <template #default="{ fieldId, describedBy, invalid }">
+          <Input
+            :id="fieldId"
+            v-model="values.activityFileRetentionDays"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            :disabled="isSubmitting || values.activityFileRetention !== 'days'"
+            @blur="handleBlur('activityFileRetentionDays')"
+          />
+        </template>
+      </FormField>
 
       <Alert v-if="values.activityFileRetention !== 'forever'" kind="warning">
         {{ t(`settings.server.retention.activityFilesWarning.${values.activityFileRetention}`) }}

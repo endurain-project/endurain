@@ -15,8 +15,17 @@ const props = withDefaults(
     required?: boolean
     /** Optional helper text shown below the control when there is no error. */
     hint?: string
+    /** Caps the width of the control, for a short value; the text under it keeps the full width. */
+    narrow?: boolean
   }>(),
-  { label: undefined, placeholder: undefined, error: undefined, required: false, hint: undefined },
+  {
+    label: undefined,
+    placeholder: undefined,
+    error: undefined,
+    required: false,
+    hint: undefined,
+    narrow: false,
+  },
 )
 
 // Stable, SSR-safe ids so the label, hint, and error associate with the control
@@ -46,13 +55,15 @@ const describedBy = computed(() => {
       <span v-if="required" class="text-destructive" aria-hidden="true">*</span>
     </Label>
 
-    <slot
-      :field-id="fieldId"
-      :described-by="describedBy"
-      :invalid="invalid"
-      :required="required"
-      :placeholder="props.placeholder"
-    />
+    <div :class="narrow ? 'flex flex-col gap-1 sm:max-w-xs' : 'contents'">
+      <slot
+        :field-id="fieldId"
+        :described-by="describedBy"
+        :invalid="invalid"
+        :required="required"
+        :placeholder="props.placeholder"
+      />
+    </div>
 
     <p v-if="hint && !error" :id="hintId" class="text-hint">{{ hint }}</p>
     <p v-if="error" :id="errorId" class="text-field-error" role="alert" aria-live="polite">

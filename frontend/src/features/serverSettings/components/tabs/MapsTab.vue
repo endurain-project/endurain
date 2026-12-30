@@ -34,11 +34,7 @@ const {
 <template>
   <form class="flex flex-col gap-3" novalidate @submit.prevent="handleSubmit">
     <SectionCard data-setting="section-maps" :title="t('settings.server.maps.title')">
-      <FormField
-        class="sm:max-w-xs"
-        data-setting="maps-template"
-        :label="t('settings.server.maps.template')"
-      >
+      <FormField narrow data-setting="maps-template" :label="t('settings.server.maps.template')">
         <template #default="{ fieldId }">
           <Select
             :id="fieldId"
@@ -99,7 +95,7 @@ const {
       </FormField>
 
       <FormField
-        class="sm:max-w-xs"
+        narrow
         data-setting="maps-api-key"
         :label="t('settings.server.maps.apiKey')"
         :hint="t('settings.server.maps.apiKeyWarning')"
@@ -159,7 +155,7 @@ const {
       :description="t('settings.server.geocoding.description')"
     >
       <FormField
-        class="sm:max-w-xs"
+        narrow
         data-setting="geocoding-service"
         :label="t('settings.server.geocoding.service')"
       >
@@ -230,7 +226,7 @@ const {
       </template>
 
       <FormField
-        class="sm:max-w-xs"
+        narrow
         data-setting="geocoding-rate-limit"
         :label="t('settings.server.geocoding.rateLimit')"
         :hint="t('settings.server.geocoding.rateLimitHint')"

@@ -79,7 +79,7 @@ const REQUIRE_MFA_OPTIONS = ['off', 'administrators', 'everyone'] as const
 
     <SectionCard data-setting="section-mfa" :title="t('settings.server.mfa.title')">
       <FormField
-        class="sm:max-w-xs"
+        narrow
         data-setting="require-mfa"
         :label="t('settings.server.mfa.require')"
         :hint="t('settings.server.mfa.requireHint')"
@@ -246,28 +246,29 @@ const REQUIRE_MFA_OPTIONS = ['off', 'administrators', 'everyone'] as const
             />
           </template>
         </FormField>
-
-        <FormField
-          data-setting="session-api-key-days"
-          :label="t('settings.server.session.apiKeyDays')"
-          :hint="t('settings.server.session.apiKeyDaysHint')"
-          :error="errors.apiKeyMaxLifetimeDays"
-        >
-          <template #default="{ fieldId, describedBy, invalid }">
-            <Input
-              :id="fieldId"
-              v-model="values.apiKeyMaxLifetimeDays"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              type="text"
-              inputmode="numeric"
-              maxlength="4"
-              :disabled="isSubmitting"
-              @blur="handleBlur('apiKeyMaxLifetimeDays')"
-            />
-          </template>
-        </FormField>
       </div>
+
+      <FormField
+        narrow
+        data-setting="session-api-key-days"
+        :label="t('settings.server.session.apiKeyDays')"
+        :hint="t('settings.server.session.apiKeyDaysHint')"
+        :error="errors.apiKeyMaxLifetimeDays"
+      >
+        <template #default="{ fieldId, describedBy, invalid }">
+          <Input
+            :id="fieldId"
+            v-model="values.apiKeyMaxLifetimeDays"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            :disabled="isSubmitting"
+            @blur="handleBlur('apiKeyMaxLifetimeDays')"
+          />
+        </template>
+      </FormField>
     </SectionCard>
 
     <SectionCard data-setting="section-sharing" :title="t('settings.server.sharing.title')">

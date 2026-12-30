@@ -109,7 +109,7 @@ async function submit(): Promise<void> {
     :description="t('settings.security.password.subtitle')"
     @submit.prevent="submit"
   >
-    <FormField class="sm:max-w-xs" :label="t('settings.security.password.current')">
+    <FormField narrow :label="t('settings.security.password.current')">
       <template #default="{ fieldId }">
         <PasswordInput
           :id="fieldId"
@@ -121,7 +121,7 @@ async function submit(): Promise<void> {
     </FormField>
 
     <FormField
-      class="sm:max-w-xs"
+      narrow
       :label="t('settings.security.password.new')"
       :hint="requirementsHint"
       :error="showInvalid ? requirementsHint : undefined"
@@ -139,11 +139,7 @@ async function submit(): Promise<void> {
       </template>
     </FormField>
 
-    <FormField
-      class="sm:max-w-xs"
-      :label="t('settings.security.password.confirm')"
-      :error="confirmError"
-    >
+    <FormField narrow :label="t('settings.security.password.confirm')" :error="confirmError">
       <template #default="{ fieldId, describedBy, invalid }">
         <PasswordInput
           :id="fieldId"

@@ -108,7 +108,7 @@ const { values, isSubmitting, handleSubmit } = useForm<PrivacySettings>({
     @submit.prevent="handleSubmit"
   >
     <FormField
-      class="sm:max-w-xs"
+      narrow
       :label="t('settings.profile.privacy.defaultVisibility')"
       :hint="t('settings.profile.privacy.defaultVisibilityHint')"
     >
@@ -124,7 +124,8 @@ const { values, isSubmitting, handleSubmit } = useForm<PrivacySettings>({
     <div class="rounded-input border border-border bg-muted-foreground/10 p-3">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <FormField
-          class="sm:max-w-xs sm:flex-1"
+          class="sm:flex-1"
+          narrow
           :label="t('settings.profile.privacy.bulkVisibility')"
           :hint="t('settings.profile.privacy.bulkVisibilityHint')"
         >

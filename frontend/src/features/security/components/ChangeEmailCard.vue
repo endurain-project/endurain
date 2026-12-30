@@ -189,7 +189,7 @@ function submit(): void {
     :description="t('settings.security.email.subtitle')"
     @submit.prevent="submit"
   >
-    <FormField class="sm:max-w-xs" :label="t('settings.security.email.current')">
+    <FormField narrow :label="t('settings.security.email.current')">
       <template #default="{ fieldId }">
         <Input :id="fieldId" :model-value="props.email" type="email" disabled readonly />
       </template>
@@ -254,7 +254,7 @@ function submit(): void {
 
     <FormField
       v-if="hasLocalPassword || idpReauth"
-      class="sm:max-w-xs"
+      narrow
       :label="t('settings.security.email.new')"
       :error="emailError"
       :hint="isCurrentEmail ? t('settings.security.email.sameAsCurrent') : undefined"
@@ -273,11 +273,7 @@ function submit(): void {
       </template>
     </FormField>
 
-    <FormField
-      v-if="hasLocalPassword"
-      class="sm:max-w-xs"
-      :label="t('settings.security.password.current')"
-    >
+    <FormField v-if="hasLocalPassword" narrow :label="t('settings.security.password.current')">
       <template #default="{ fieldId }">
         <PasswordInput
           :id="fieldId"
