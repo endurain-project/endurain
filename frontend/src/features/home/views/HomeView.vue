@@ -18,6 +18,8 @@ import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
 import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import HomeActivityCardSkeleton from '@/features/home/components/HomeActivityCardSkeleton.vue'
+import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
+import WeeklyStreakCompactCard from '@/features/home/components/WeeklyStreakCompactCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -47,6 +49,7 @@ import {
   useRefreshActivitiesMutation,
   useUserActivitiesFeed,
 } from '@/features/home/composables/useHome'
+import { useMyWeeklyStreakQuery } from '@/features/streaks/composables/useStreaks'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -63,6 +66,9 @@ const canRefresh = computed(
 // --- Distance stats (left) ---
 const weekStats = useActivityStatsQuery(currentUserId, 'week')
 const monthStats = useActivityStatsQuery(currentUserId, 'month')
+
+// --- Weekly streak (right, or one line above the feed on small screens) ---
+const weeklyStreak = useMyWeeklyStreakQuery()
 
 // --- Goal results (right) ---
 const goalResults = useGoalResultsQuery()
@@ -274,6 +280,13 @@ function onRefresh(): void {
 
     <!-- Center feed -->
     <section class="flex flex-col gap-3 lg:col-span-6">
+      <WeeklyStreakCompactCard
+        class="lg:hidden"
+        :streak="weeklyStreak.data.value"
+        :is-error="weeklyStreak.isError.value"
+        @retry="weeklyStreak.refetch()"
+      />
+
       <!-- Scope toggle -->
       <Tabs v-model="scopeModel">
         <TabsList class="grid w-full grid-cols-2" :aria-label="t('home.feed.scopeLabel')">
@@ -347,6 +360,11 @@ function onRefresh(): void {
 
     <!-- Right sidebar (hidden on small screens). -->
     <aside class="hidden flex-col gap-3 lg:col-span-3 lg:flex">
+      <WeeklyStreakCard
+        :streak="weeklyStreak.data.value"
+        :is-error="weeklyStreak.isError.value"
+        @retry="weeklyStreak.refetch()"
+      />
       <UserGoalResults
         :goals="goalResults.data.value ?? []"
         :units="units"

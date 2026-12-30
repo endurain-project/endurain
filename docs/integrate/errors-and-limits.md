@@ -134,6 +134,7 @@ A list of tags is accepted (`If-Match: "3", "4"`). A weak tag (`W/"3"`) never ma
 | Your profile | `PATCH /profile`, using the profile's `ETag` or `version` |
 | Your privacy settings | `PATCH /profile/privacy`, using the `ETag` of `GET /profile/privacy` (the privacy settings have their own version, also sent as `privacy_settings_version` by `GET /profile`) |
 | Your default gear | `PATCH /profile/default-gear` |
+| Your weekly streak settings | `PUT /profile/streak-settings` |
 | Your goals | `PUT` and `DELETE /profile/goals/{id}` |
 | Users (administrators) | `PATCH /users/{id}` and `POST /users/{id}/delete`, which answers `202` because the account is erased by a [background job](background-operations.md#delete-a-user-administrators) |
 | Identity providers (administrators) | `PATCH /identity-providers/{idp_id}` and `POST /identity-providers/{idp_id}/delete` |

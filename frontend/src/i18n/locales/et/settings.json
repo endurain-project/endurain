@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Haldus",
     "profile": "Minu profiil",
-    "goals": "Minu eesmärgid",
+    "goals": "Minu eesmärgid ja seeria",
     "security": "Turvalisus",
     "integrations": "Integratsioonid",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Minu eesmärgid",
-    "subtitle": "Sea oma tegevustele sihid ja jälgi oma edenemist",
+    "title": "Minu eesmärgid ja seeria",
+    "subtitle": "Sea oma tegevustele sihid, jälgi oma edenemist ja vali, mis hoiab sinu nädalaseeriat",
     "buttonAdd": "Lisa eesmärk",
     "count": "Kokku on {count} eesmärk: | Kokku on {count} eesmärki:",
     "filters": "Filtrid",
@@ -781,6 +781,31 @@
       "createSuccess": "Eesmärk lisatud",
       "updateSuccess": "Eesmärk uuendatud",
       "saveError": "Eesmärki ei õnnestunud salvestada. Palun proovi uuesti."
+    },
+    "streak": {
+      "title": "Nädalaseeria",
+      "subtitle": "Hoia oma seeriat, täites igal nädalal oma eesmärgi. Nädalad algavad sinu profiilis määratud nädala esimesest päevast.",
+      "enabled": "Jälgi minu nädalaseeriat",
+      "targetUnit": "Mis läheb arvesse",
+      "days": {
+        "label": "Aktiivsed päevad",
+        "perWeek": "Aktiivseid päevi nädalas",
+        "hint": "Päevad, kus on vähemalt üks tegevus. Kaks tegevust samal päeval loetakse üheks päevaks."
+      },
+      "activities": {
+        "label": "Tegevused",
+        "perWeek": "Tegevusi nädalas",
+        "hint": "Arvesse läheb iga tegevus, ka mitu samal päeval. Mitmeala tegevus loetakse üheks."
+      },
+      "targetInvalid": "Sisesta täisarv vahemikus 1 kuni {max}.",
+      "allTypes": "Arvesta kõiki tegevuse tüüpe",
+      "typesLegend": "Arvesse minevad tegevuse tüübid (valitud {count})",
+      "typesRequired": "Vali vähemalt üks tegevuse tüüp või arvesta kõiki tüüpe.",
+      "save": "Salvesta seeria seaded",
+      "saving": "Salvestamine…",
+      "saveSuccess": "Seeria seaded salvestatud",
+      "saveError": "Seeria seadeid ei õnnestunud salvestada. Palun proovi uuesti.",
+      "loadError": "Seeria seadeid ei õnnestunud laadida"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Teised kasutajad leiavad sind otsingus kasutajanime järgi. Sinu profiil jääb kättesaadavaks otselingi kaudu.",
       "goalCompletionsShared": "Näita teistele, kui täidan eesmärgi",
       "goalCompletionsSharedHint": "Kes näeb treeningut, näeb ka seda, milline eesmärk sellega täideti. Eesmärgi väärtus ja edenemine jäävad privaatseks.",
+      "streakShared": "Näita teistele minu nädalaseeriat",
+      "streakSharedHint": "Kes avab sinu profiili, näeb seeriat, mis on arvutatud talle nähtavatest tegevustest.",
       "save": "Salvesta privaatsus",
       "saving": "Salvestamine…",
       "saveSuccess": "Privaatsusseaded uuendatud",

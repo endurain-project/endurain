@@ -84,5 +84,39 @@
       "title": "Ei asetettuja tavoitteita",
       "description": "Aseta tavoitteet asetuksista seurataksesi edistymistäsi täällä."
     }
+  },
+  "streak": {
+    "title": "Viikkoputki",
+    "current": "Nykyinen putki",
+    "weeks": "{count} viikko | {count} viikkoa",
+    "personalBest": "Oma ennätys",
+    "loadError": "Putkeasi ei voitu ladata",
+    "day": {
+      "none": "{day}: ei aktiviteetteja",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktiviteetti, viimeisin: {type} | {day}: {count} aktiviteettia, viimeisin: {type}"
+    },
+    "days": {
+      "met": "Tämän viikon tavoite täynnä: {count} aktiivinen päivä | Tämän viikon tavoite täynnä: {count} aktiivista päivää",
+      "progress": "{done}/{target} päivä tällä viikolla | {done}/{target} päivää tällä viikolla",
+      "atRisk": "Putken jatkumiseen tarvitaan vielä tällä viikolla: {remaining} aktiivinen päivä | Putken jatkumiseen tarvitaan vielä tällä viikolla: {remaining} aktiivista päivää",
+      "weekMet": "Viikko alkaen {date}: {count} aktiivinen päivä, tavoite saavutettu | Viikko alkaen {date}: {count} aktiivista päivää, tavoite saavutettu",
+      "weekMissed": "Viikko alkaen {date}: {count} aktiivinen päivä | Viikko alkaen {date}: {count} aktiivista päivää"
+    },
+    "activities": {
+      "met": "Tämän viikon tavoite täynnä: {count} aktiviteetti | Tämän viikon tavoite täynnä: {count} aktiviteettia",
+      "progress": "{done}/{target} aktiviteetti tällä viikolla | {done}/{target} aktiviteettia tällä viikolla",
+      "atRisk": "Putken jatkumiseen tarvitaan vielä tällä viikolla: {remaining} aktiviteetti | Putken jatkumiseen tarvitaan vielä tällä viikolla: {remaining} aktiviteettia",
+      "weekMet": "Viikko alkaen {date}: {count} aktiviteetti, tavoite saavutettu | Viikko alkaen {date}: {count} aktiviteettia, tavoite saavutettu",
+      "weekMissed": "Viikko alkaen {date}: {count} aktiviteetti | Viikko alkaen {date}: {count} aktiviteettia"
+    },
+    "longest": {
+      "none": "Ei vielä putkea. Kirjaa aktiviteetti ja aloita!",
+      "range": "Pisin putki: {weeks} (viikot {start}–{end})"
+    },
+    "history": {
+      "label": "Viime viikot",
+      "weeksAgo": "{count} viikkoa sitten"
+    }
   }
 }

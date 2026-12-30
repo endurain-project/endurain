@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Administration",
     "profile": "Mein Profil",
-    "goals": "Meine Ziele",
+    "goals": "Meine Ziele und Serie",
     "security": "Sicherheit",
     "integrations": "Integrationen",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Meine Ziele",
-    "subtitle": "Lege Ziele für deine Aktivitäten fest und verfolge deinen Fortschritt",
+    "title": "Meine Ziele und Serie",
+    "subtitle": "Lege Ziele für deine Aktivitäten fest, verfolge deinen Fortschritt und bestimme, was deine Wochen-Serie hält",
     "buttonAdd": "Ziel hinzufügen",
     "count": "Es gibt insgesamt {count} Ziel: | Es gibt insgesamt {count} Ziele:",
     "filters": "Filter",
@@ -781,6 +781,31 @@
       "createSuccess": "Ziel hinzugefügt",
       "updateSuccess": "Ziel aktualisiert",
       "saveError": "Ziel konnte nicht gespeichert werden. Bitte versuche es erneut."
+    },
+    "streak": {
+      "title": "Wochen-Serie",
+      "subtitle": "Halte deine Serie, indem du jede Woche dein Ziel erreichst. Wochen beginnen mit dem ersten Wochentag aus deinem Profil.",
+      "enabled": "Meine Wochen-Serie verfolgen",
+      "targetUnit": "Was zählt",
+      "days": {
+        "label": "Aktive Tage",
+        "perWeek": "Aktive Tage pro Woche",
+        "hint": "Tage mit mindestens einer Aktivität. Zwei Aktivitäten am selben Tag zählen als ein Tag."
+      },
+      "activities": {
+        "label": "Aktivitäten",
+        "perWeek": "Aktivitäten pro Woche",
+        "hint": "Jede Aktivität zählt, auch mehrere am selben Tag. Eine Multisport-Aktivität zählt als eine."
+      },
+      "targetInvalid": "Gib eine ganze Zahl zwischen 1 und {max} ein.",
+      "allTypes": "Alle Aktivitätstypen zählen",
+      "typesLegend": "Aktivitätstypen, die zählen ({count} ausgewählt)",
+      "typesRequired": "Wähle mindestens einen Aktivitätstyp oder zähle alle Typen.",
+      "save": "Serien-Einstellungen speichern",
+      "saving": "Speichern…",
+      "saveSuccess": "Serien-Einstellungen gespeichert",
+      "saveError": "Serien-Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
+      "loadError": "Serien-Einstellungen konnten nicht geladen werden"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Andere Nutzer können dich bei der Suche anhand deines Benutzernamens finden. Dein Profil bleibt über einen direkten Link erreichbar.",
       "goalCompletionsShared": "Anderen zeigen, wenn ich ein Ziel erreiche",
       "goalCompletionsSharedHint": "Wer eine Aktivität sehen kann, sieht auch, welches Ziel damit erreicht wurde. Zielwert und Fortschritt bleiben privat.",
+      "streakShared": "Anderen meine Wochen-Serie zeigen",
+      "streakSharedHint": "Wer dein Profil öffnet, sieht eine Serie aus den Aktivitäten, die für diese Person sichtbar sind.",
       "save": "Datenschutz speichern",
       "saving": "Wird gespeichert…",
       "saveSuccess": "Datenschutzeinstellungen aktualisiert",

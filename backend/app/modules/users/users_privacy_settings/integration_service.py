@@ -87,6 +87,7 @@ def create_privacy_settings(user_id: uuid.UUID, db: Session) -> users_privacy_se
         hide_activity_photos=defaults.default_hide_activity_photos,
         discoverable=defaults.default_discoverable,
         goal_completions_shared=defaults.default_goal_completions_shared,
+        streak_shared=defaults.default_streak_shared,
     )
     return users_privacy_settings_crud.create_user_privacy_settings(user_id, privacy_settings, db)
 

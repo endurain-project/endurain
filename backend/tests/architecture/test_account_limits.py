@@ -43,6 +43,7 @@ _OUTSIDE: dict[str, str] = {
     "users/users/": "accounts",
     "users/users_default_gear/": "which gear is preselected",
     "users/users_goals/": "goals, measured on activity totals",
+    "users/users_streaks/": "the weekly streak, calculated from the whole history, and its settings",
     "websocket/": "a ticket to connect",
 }
 

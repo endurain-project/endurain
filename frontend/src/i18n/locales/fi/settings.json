@@ -6,7 +6,7 @@
     "account": "Tili",
     "administration": "Hallinta",
     "profile": "Oma profiili",
-    "goals": "Omat tavoitteet",
+    "goals": "Omat tavoitteet ja putki",
     "security": "Tietoturva",
     "integrations": "Integraatiot",
     "import": "Tuonti",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Omat tavoitteet",
-    "subtitle": "Aseta tavoitteita aktiviteeteillesi ja seuraa edistymistäsi",
+    "title": "Omat tavoitteet ja putki",
+    "subtitle": "Aseta tavoitteita aktiviteeteillesi, seuraa edistymistäsi ja valitse, mikä pitää viikkoputkesi yllä",
     "buttonAdd": "Lisää tavoite",
     "count": "Tavoitteita on yhteensä {count}: | Tavoitteita on yhteensä {count}:",
     "filters": "Suodattimet",
@@ -781,6 +781,31 @@
       "createSuccess": "Tavoite lisätty",
       "updateSuccess": "Tavoite päivitetty",
       "saveError": "Tavoitetta ei voitu tallentaa. Yritä uudelleen."
+    },
+    "streak": {
+      "title": "Viikkoputki",
+      "subtitle": "Pidä putki yllä saavuttamalla viikkotavoitteesi. Viikot alkavat profiilissasi valitusta viikon ensimmäisestä päivästä.",
+      "enabled": "Seuraa viikkoputkeani",
+      "targetUnit": "Mitä lasketaan",
+      "days": {
+        "label": "Aktiiviset päivät",
+        "perWeek": "Aktiivisia päiviä viikossa",
+        "hint": "Päivät, joina on vähintään yksi aktiviteetti. Kaksi aktiviteettia samana päivänä lasketaan yhdeksi päiväksi."
+      },
+      "activities": {
+        "label": "Aktiviteetit",
+        "perWeek": "Aktiviteetteja viikossa",
+        "hint": "Jokainen aktiviteetti lasketaan, myös useat samana päivänä. Monilajiaktiviteetti lasketaan yhdeksi."
+      },
+      "targetInvalid": "Anna kokonaisluku väliltä 1–{max}.",
+      "allTypes": "Laske kaikki aktiviteettityypit",
+      "typesLegend": "Laskettavat aktiviteettityypit ({count} valittu)",
+      "typesRequired": "Valitse vähintään yksi aktiviteettityyppi tai laske kaikki tyypit.",
+      "save": "Tallenna putken asetukset",
+      "saving": "Tallennetaan…",
+      "saveSuccess": "Putken asetukset tallennettu",
+      "saveError": "Putken asetuksia ei voitu tallentaa. Yritä uudelleen.",
+      "loadError": "Putken asetuksia ei voitu ladata"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Muut käyttäjät voivat löytää sinut käyttäjänimellä hakiessaan. Profiilisi on edelleen avattavissa suoralla linkillä.",
       "goalCompletionsShared": "Näytä muille, kun saavutan tavoitteen",
       "goalCompletionsSharedHint": "Ne, jotka näkevät aktiviteetin, näkevät myös, mikä tavoite sillä saavutettiin. Tavoitteen arvo ja edistyminen pysyvät yksityisinä.",
+      "streakShared": "Näytä muille viikkoputkeni",
+      "streakSharedHint": "Ne, jotka avaavat profiilisi, näkevät putken, joka on laskettu heille näkyvistä aktiviteeteista.",
       "save": "Tallenna yksityisyys",
       "saving": "Tallennetaan…",
       "saveSuccess": "Yksityisyysasetukset päivitetty",

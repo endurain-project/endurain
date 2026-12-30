@@ -6,7 +6,7 @@
     "account": "Nalog",
     "administration": "Administracija",
     "profile": "Moj profil",
-    "goals": "Moji ciljevi",
+    "goals": "Moji ciljevi i niz",
     "security": "Bezbednost",
     "integrations": "Integracije",
     "import": "Uvoz",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Moji ciljevi",
-    "subtitle": "Postavite ciljeve za svoje aktivnosti i pratite svoj napredak",
+    "title": "Moji ciljevi i niz",
+    "subtitle": "Postavite ciljeve za svoje aktivnosti, pratite svoj napredak i izaberite šta održava vaš nedeljni niz",
     "buttonAdd": "Dodaj cilj",
     "count": "Ukupno je {count} cilj: | Ukupno su {count} cilja: | Ukupno je {count} ciljeva:",
     "filters": "Filteri",
@@ -781,6 +781,31 @@
       "createSuccess": "Cilj je dodat",
       "updateSuccess": "Cilj je ažuriran",
       "saveError": "Nije moguće sačuvati cilj. Pokušajte ponovo."
+    },
+    "streak": {
+      "title": "Nedeljni niz",
+      "subtitle": "Održite niz tako što ćete svake nedelje ostvariti svoj cilj. Nedelje počinju prvim danom u nedelji iz vašeg profila.",
+      "enabled": "Prati moj nedeljni niz",
+      "targetUnit": "Šta se broji",
+      "days": {
+        "label": "Aktivni dani",
+        "perWeek": "Aktivni dani nedeljno",
+        "hint": "Dani sa bar jednom aktivnošću. Dve aktivnosti istog dana broje se kao jedan dan."
+      },
+      "activities": {
+        "label": "Aktivnosti",
+        "perWeek": "Aktivnosti nedeljno",
+        "hint": "Broji se svaka aktivnost, i više njih istog dana. Multisport aktivnost broji se kao jedna."
+      },
+      "targetInvalid": "Unesite ceo broj od 1 do {max}.",
+      "allTypes": "Broji sve tipove aktivnosti",
+      "typesLegend": "Tipovi aktivnosti koji se broje (izabrano: {count})",
+      "typesRequired": "Izaberite bar jedan tip aktivnosti ili brojte sve tipove.",
+      "save": "Sačuvaj podešavanja niza",
+      "saving": "Čuvanje…",
+      "saveSuccess": "Podešavanja niza su sačuvana",
+      "saveError": "Nije moguće sačuvati podešavanja niza. Pokušajte ponovo.",
+      "loadError": "Nije moguće učitati podešavanja niza"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Drugi korisnici mogu da vas pronađu po korisničkom imenu kada pretražuju. Vaš profil ostaje dostupan preko direktne veze.",
       "goalCompletionsShared": "Prikaži drugima kada ostvarim cilj",
       "goalCompletionsSharedHint": "Ko može da vidi aktivnost, vidi i koji je cilj njome ostvaren. Vrednost cilja i napredak ostaju privatni.",
+      "streakShared": "Prikaži drugima moj nedeljni niz",
+      "streakSharedHint": "Ko otvori vaš profil, vidi niz izračunat iz aktivnosti koje može da vidi.",
       "save": "Sačuvaj privatnost",
       "saving": "Čuvanje…",
       "saveSuccess": "Podešavanja privatnosti su ažurirana",

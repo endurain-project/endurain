@@ -4,11 +4,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { ref } from 'vue'
 
+import type { WeeklyStreakDto } from '@/features/streaks/types'
+
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
 import UserProfileView from '@/features/users/views/UserProfileView.vue'
 import { activityUuid } from './fixtures/activity'
 import { authedPinia } from './fixtures/authedPinia'
+import { streakDto } from './fixtures/streak'
 
 const { OWN_ID, route } = vi.hoisted(() => ({
   OWN_ID: '5f1c9a2e-7b3d-4e8a-9c1f-0a2b3c4d5e6f',
@@ -48,6 +51,53 @@ describe('UserProfileView', () => {
 
     expect(wrapper.text()).toContain(i18n.global.t('userProfile.notFound.title'))
     expect(apiFetch).not.toHaveBeenCalled()
+  })
+
+  describe('weekly streak', () => {
+    const OTHER_ID = '6a2d0b3f-8c4e-4f9b-8d20-1b3c4d5e6f70'
+
+    async function mountWithStreak(userId: string, streak: WeeklyStreakDto | null) {
+      route.params = { id: userId }
+      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
+        path.includes('/overview')
+          ? {
+              user: { id: userId, name: 'Someone', username: 'someone' },
+              week_stats: {},
+              month_stats: {},
+              month_activity_count: 0,
+              streak,
+            }
+          : { items: [], total: 0 }) as never)
+      const wrapper = mount(UserProfileView, {
+        global: {
+          plugins: [i18n, authedPinia(), [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        },
+      })
+      await flushPromises()
+      return wrapper
+    }
+
+    it('shows the streak another user shares, without telling the viewer to keep it', async () => {
+      const wrapper = await mountWithStreak(OTHER_ID, streakDto({ is_at_risk: true }))
+
+      expect(wrapper.find('[data-testid="streak-current"]').text()).toBe('5 weeks')
+      expect(wrapper.find('[data-testid="streak-at-risk"]').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('shows no streak when its owner does not share it', async () => {
+      const wrapper = await mountWithStreak(OTHER_ID, null)
+
+      expect(wrapper.find('[data-testid="weekly-streak"]').exists()).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('tells the owner when their streak is at risk', async () => {
+      const wrapper = await mountWithStreak(OWN_ID, streakDto({ is_at_risk: true }))
+
+      expect(wrapper.find('[data-testid="streak-at-risk"]').exists()).toBe(true)
+      wrapper.unmount()
+    })
   })
 
   describe('records tab', () => {

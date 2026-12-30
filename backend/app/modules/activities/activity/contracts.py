@@ -123,6 +123,36 @@ class CountedActivity:
 
 
 @dataclass(frozen=True)
+class ActiveWeek:
+    """How active a user was in a week.
+
+    Attributes:
+        week_start: The first day of the week.
+        active_day_count: The days of the week with at least one activity, 1 to 7.
+        activity_count: The activities of the week, a multisport activity and its legs counted as one.
+    """
+
+    week_start: date
+    active_day_count: int
+    activity_count: int
+
+
+@dataclass(frozen=True)
+class ActiveDay:
+    """What a user did on a day with at least one activity.
+
+    Attributes:
+        local_date: The day, in the timezone of the activities that started on it.
+        activity_count: The activities of the day, a multisport activity and its legs counted as one.
+        activity_type: The type of the latest one; of a multisport activity its own, unless only legs of it count.
+    """
+
+    local_date: date
+    activity_count: int
+    activity_type: activity_constants.ActivityType
+
+
+@dataclass(frozen=True)
 class UserProfileActivitySummary:
     """Activity aggregates displayed on a user's profile.
 

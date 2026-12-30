@@ -84,5 +84,39 @@
       "title": "Ingen mål sat",
       "description": "Sæt mål i indstillingerne for at følge dine fremskridt her."
     }
+  },
+  "streak": {
+    "title": "Ugentlig stime",
+    "current": "Nuværende stime",
+    "weeks": "{count} uge | {count} uger",
+    "personalBest": "Personlig rekord",
+    "loadError": "Kunne ikke indlæse din stime",
+    "day": {
+      "none": "{day}: ingen aktivitet",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivitet, seneste: {type} | {day}: {count} aktiviteter, seneste: {type}"
+    },
+    "days": {
+      "met": "Klaret for denne uge: {count} aktiv dag | Klaret for denne uge: {count} aktive dage",
+      "progress": "{done} af {target} dag denne uge | {done} af {target} dage denne uge",
+      "atRisk": "For at holde din stime mangler du denne uge: {remaining} aktiv dag | For at holde din stime mangler du denne uge: {remaining} aktive dage",
+      "weekMet": "Ugen fra {date}: {count} aktiv dag, målet er nået | Ugen fra {date}: {count} aktive dage, målet er nået",
+      "weekMissed": "Ugen fra {date}: {count} aktiv dag | Ugen fra {date}: {count} aktive dage"
+    },
+    "activities": {
+      "met": "Klaret for denne uge: {count} aktivitet | Klaret for denne uge: {count} aktiviteter",
+      "progress": "{done} af {target} aktivitet denne uge | {done} af {target} aktiviteter denne uge",
+      "atRisk": "For at holde din stime mangler du denne uge: {remaining} aktivitet | For at holde din stime mangler du denne uge: {remaining} aktiviteter",
+      "weekMet": "Ugen fra {date}: {count} aktivitet, målet er nået | Ugen fra {date}: {count} aktiviteter, målet er nået",
+      "weekMissed": "Ugen fra {date}: {count} aktivitet | Ugen fra {date}: {count} aktiviteter"
+    },
+    "longest": {
+      "none": "Ingen stime endnu. Registrer en aktivitet for at starte en!",
+      "range": "Længste stime: {weeks} (uger fra {start} til {end})"
+    },
+    "history": {
+      "label": "Seneste uger",
+      "weeksAgo": "for {count} uger siden"
+    }
   }
 }

@@ -100,6 +100,7 @@ export type ProfileDto = Schemas['UserMe']
  * @property hideCalories - Hide calories, which can reveal body weight.
  * @property discoverable - Appear in other users' username search.
  * @property goalCompletionsShared - Show others which activities completed a goal.
+ * @property streakShared - Show others the weekly streak on the profile.
  */
 export interface PrivacySettings {
   /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
@@ -121,6 +122,7 @@ export interface PrivacySettings {
   hideCalories: boolean
   discoverable: boolean
   goalCompletionsShared: boolean
+  streakShared: boolean
 }
 
 /**

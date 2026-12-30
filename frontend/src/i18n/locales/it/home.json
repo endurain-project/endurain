@@ -84,5 +84,39 @@
       "title": "Nessun obiettivo impostato",
       "description": "Imposta degli obiettivi nelle impostazioni per monitorare i tuoi progressi qui."
     }
+  },
+  "streak": {
+    "title": "Serie settimanale",
+    "current": "Serie attuale",
+    "weeks": "{count} settimana | {count} settimane",
+    "personalBest": "Record personale",
+    "loadError": "Impossibile caricare la tua serie",
+    "day": {
+      "none": "{day}: nessuna attività",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} attività, ultima: {type} | {day}: {count} attività, ultima: {type}"
+    },
+    "days": {
+      "met": "Fatto per questa settimana: {count} giorno attivo | Fatto per questa settimana: {count} giorni attivi",
+      "progress": "{done} di {target} giorno questa settimana | {done} di {target} giorni questa settimana",
+      "atRisk": "Per mantenere la serie, questa settimana serve ancora: {remaining} giorno attivo | Per mantenere la serie, questa settimana serve ancora: {remaining} giorni attivi",
+      "weekMet": "Settimana del {date}: {count} giorno attivo, obiettivo raggiunto | Settimana del {date}: {count} giorni attivi, obiettivo raggiunto",
+      "weekMissed": "Settimana del {date}: {count} giorno attivo | Settimana del {date}: {count} giorni attivi"
+    },
+    "activities": {
+      "met": "Fatto per questa settimana: {count} attività | Fatto per questa settimana: {count} attività",
+      "progress": "{done} di {target} attività questa settimana | {done} di {target} attività questa settimana",
+      "atRisk": "Per mantenere la serie, questa settimana serve ancora: {remaining} attività | Per mantenere la serie, questa settimana serve ancora: {remaining} attività",
+      "weekMet": "Settimana del {date}: {count} attività, obiettivo raggiunto | Settimana del {date}: {count} attività, obiettivo raggiunto",
+      "weekMissed": "Settimana del {date}: {count} attività | Settimana del {date}: {count} attività"
+    },
+    "longest": {
+      "none": "Ancora nessuna serie. Registra un'attività per iniziarne una!",
+      "range": "Serie più lunga: {weeks} (settimane dal {start} al {end})"
+    },
+    "history": {
+      "label": "Settimane recenti",
+      "weeksAgo": "{count} settimane fa"
+    }
   }
 }

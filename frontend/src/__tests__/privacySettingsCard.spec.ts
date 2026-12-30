@@ -42,6 +42,7 @@ const privacy: PrivacySettings = {
   hideCalories: false,
   discoverable: true,
   goalCompletionsShared: false,
+  streakShared: false,
 }
 
 afterEach(() => {
@@ -52,6 +53,7 @@ describe('PrivacySettingsCard', () => {
   it.each([
     ['the search opt-out', 'find me in search', 'discoverable', true],
     ['sharing completed goals', 'when I complete a goal', 'goalCompletionsShared', false],
+    ['sharing the weekly streak', 'my weekly streak', 'streakShared', false],
   ])('offers %s and saves the choice', async (_name, label, field, initial) => {
     mutateAsync.mockResolvedValue(undefined)
     const wrapper = mount(PrivacySettingsCard, {

@@ -46,6 +46,12 @@ Your [goals](goals.md) are private. Switch on **Show others when I complete a go
 
 Goals are counted for each person among the activities of yours that they can see, so the banner can be on a later activity for them than for you, or on none, and nothing tells them that there is more to see. Activities that hide their start time do not count for them, nor do those that hide calories or elevation towards a goal for that metric.
 
+## Weekly streak
+
+Your [weekly streak](goals.md#weekly-streak) is private. Switch on **Show others my weekly streak** in your privacy settings to let signed-in users who open your profile see it. It is off by default, and shows nothing while you do not track a streak. They see your weekly target and the days of this week you were active on with it, but not which activity types you count.
+
+The streak is counted for each person among the activities of yours that they can see, so it can be shorter for them than for you. Activities that hide their start time do not count for them, and their days show as days without an activity.
+
 ## The heatmap
 
 On the heatmap, any signed-in user can choose **Everyone I can see**, which adds up their own routes and the ones other people let them see. An activity of yours counts there for the people its visibility lets see it: everyone on the server for a public one, your accepted followers for a followers-only one. The map shows how many activities pass a place, never whose they are.

@@ -35,6 +35,12 @@ vi.mock('@/features/activities/composables/useActivities', () => ({
   }),
   useUserActivityTypesQuery: () => ({ data: ref([]) }),
 }))
+vi.mock('@/features/streaks/composables/useStreaks', () => ({
+  useMyWeeklyStreakQuery: () => ({
+    data: ref(undefined),
+    isError: ref(false),
+  }),
+}))
 vi.mock('@/features/summary/composables/useSummary', () => ({
   useActivitySummaryQuery: () => ({
     data: ref(undefined),

@@ -6,7 +6,7 @@
     "account": "Account",
     "administration": "Beheer",
     "profile": "Mijn profiel",
-    "goals": "Mijn doelen",
+    "goals": "Mijn doelen en reeks",
     "security": "Beveiliging",
     "integrations": "Integraties",
     "import": "Importeren",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mijn doelen",
-    "subtitle": "Stel targets in voor je activiteiten en volg je voortgang",
+    "title": "Mijn doelen en reeks",
+    "subtitle": "Stel targets in voor je activiteiten, volg je voortgang en kies wat je weekreeks in stand houdt",
     "buttonAdd": "Doel toevoegen",
     "count": "Er is in totaal {count} doel: | Er zijn in totaal {count} doelen:",
     "filters": "Filters",
@@ -781,6 +781,31 @@
       "createSuccess": "Doel toegevoegd",
       "updateSuccess": "Doel bijgewerkt",
       "saveError": "Doel kon niet worden opgeslagen. Probeer het opnieuw."
+    },
+    "streak": {
+      "title": "Weekreeks",
+      "subtitle": "Behoud je reeks door elke week je doel te halen. Weken beginnen op de eerste dag van de week in je profiel.",
+      "enabled": "Mijn weekreeks bijhouden",
+      "targetUnit": "Wat telt",
+      "days": {
+        "label": "Actieve dagen",
+        "perWeek": "Actieve dagen per week",
+        "hint": "Dagen met minstens één activiteit. Twee activiteiten op dezelfde dag tellen als één dag."
+      },
+      "activities": {
+        "label": "Activiteiten",
+        "perWeek": "Activiteiten per week",
+        "hint": "Elke activiteit telt, ook meerdere op dezelfde dag. Een multisportactiviteit telt als één."
+      },
+      "targetInvalid": "Voer een geheel getal in tussen 1 en {max}.",
+      "allTypes": "Alle activiteitstypes meetellen",
+      "typesLegend": "Activiteitstypes die meetellen ({count} geselecteerd)",
+      "typesRequired": "Selecteer minstens één activiteitstype of tel alle types mee.",
+      "save": "Reeksinstellingen opslaan",
+      "saving": "Opslaan…",
+      "saveSuccess": "Reeksinstellingen opgeslagen",
+      "saveError": "Reeksinstellingen konden niet worden opgeslagen. Probeer het opnieuw.",
+      "loadError": "Reeksinstellingen konden niet worden geladen"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Andere gebruikers kunnen je op gebruikersnaam vinden als ze zoeken. Je profiel blijft bereikbaar via een directe link.",
       "goalCompletionsShared": "Laat anderen zien wanneer ik een doel bereik",
       "goalCompletionsSharedHint": "Wie een activiteit kan zien, ziet ook welk doel ermee is bereikt. De streefwaarde en voortgang blijven privé.",
+      "streakShared": "Laat anderen mijn weekreeks zien",
+      "streakSharedHint": "Wie je profiel opent, ziet een reeks op basis van de activiteiten die diegene kan zien.",
       "save": "Privacy opslaan",
       "saving": "Opslaan…",
       "saveSuccess": "Privacy-instellingen bijgewerkt",

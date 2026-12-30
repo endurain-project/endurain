@@ -165,6 +165,8 @@ import modules.users.users_profile.contracts as users_profile_contracts
 import modules.users.users_profile.integration_service as users_profile_integration
 import modules.users.users_profile.scheduled_jobs as users_profile_scheduled_jobs
 import modules.users.users_profile.subscriber_registry as users_profile_subscriber_registry
+import modules.users.users_streaks.constants as users_streaks_constants
+import modules.users.users_streaks.integration_service as users_streaks_integration
 import modules.websocket.subscriber_registry as websocket_subscriber_registry
 
 logger = core_logger.get_logger(__name__)
@@ -953,6 +955,7 @@ def configure_user_contributors() -> None:
                 garmin_integration.create_garmin_link,
                 training_load_integration.create_settings,
                 training_load_integration.create_computation,
+                users_streaks_integration.create_settings,
             ),
             stage_height_change=health_weight_integration.recalculate_bmi_for_user,
         )
@@ -996,6 +999,13 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_profile_section(training_thresholds_integration.profile_section())
     users_contributor_registry.register_profile_section(training_zones_integration.profile_section())
     users_contributor_registry.register_profile_section(training_load_integration.profile_section())
+    users_contributor_registry.register_profile_section(
+        users_profile_contracts.ProfileRecordsSection(
+            key=users_streaks_constants.PROFILE_ARCHIVE_KEY,
+            export=users_streaks_integration.export_settings,
+            restore=users_streaks_integration.restore_profile_records,
+        )
+    )
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:

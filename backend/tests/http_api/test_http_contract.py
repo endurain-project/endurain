@@ -256,6 +256,13 @@ _VERSIONED = [
         "PUT",
         lambda c: {"heart_rate_first_sports": ["run"]},
     ),
+    Versioned(
+        "streak settings",
+        "/profile/streak-settings",
+        lambda c: "/profile/streak-settings",
+        "PUT",
+        lambda c: {"enabled": True, "target_unit": "days", "min_per_week": 3, "activity_types": ["run"]},
+    ),
     Versioned("profile", "/profile", lambda c: "/profile", "PATCH", lambda c: {"name": "Renamed"}),
     Versioned(
         "privacy settings",

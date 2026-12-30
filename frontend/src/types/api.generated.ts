@@ -3796,6 +3796,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/streak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Profile Streak
+         * @description Return the authenticated user's weekly streak, or null while it is off.
+         *
+         *     The streak is the number of weeks in a row that reached the user's weekly target, which counts days with an
+         *     activity or activities. The answer has the current and the longest streak, the progress of the current week and
+         *     the last 12 weeks.
+         */
+        get: operations["read_profile_streak"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/streak-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Profile Streak Settings
+         * @description Return what a week needs to keep the authenticated user's streak, and whether they keep one.
+         */
+        get: operations["read_profile_streak_settings"];
+        /**
+         * Edit Profile Streak Settings
+         * @description Replace what a week needs to keep the authenticated user's streak.
+         *
+         *     The streak is off until `enabled` is set. The new settings apply to past weeks too. An empty list of activity
+         *     types counts every type.
+         */
+        put: operations["edit_profile_streak_settings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/username/change": {
         parameters: {
             query?: never;
@@ -16448,6 +16499,11 @@ export interface components {
              */
             default_hide_activity_workout_sets_steps: boolean;
             /**
+             * Default Streak Shared
+             * @description Does a new account show others its weekly streak. Kept as stored when a change omits it
+             */
+            default_streak_shared: boolean;
+            /**
              * Event Log Retention Days
              * @description Days after which the records of the event log, kept for diagnostics, are pruned: 0 keeps everything
              */
@@ -16784,6 +16840,11 @@ export interface components {
              * @description Does a new account hide workout sets, steps and climbs from others. Kept as stored when a change omits it
              */
             default_hide_activity_workout_sets_steps?: boolean;
+            /**
+             * Default Streak Shared
+             * @description Does a new account show others its weekly streak. Kept as stored when a change omits it
+             */
+            default_streak_shared?: boolean;
             /**
              * Event Log Retention Days
              * @description Days after which the records of the event log, kept for diagnostics, are pruned: 0 keeps everything. Omit to keep the stored value
@@ -17479,6 +17540,16 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * StreakTargetUnit
+         * @description What a weekly target counts.
+         *
+         *     Attributes:
+         *         DAYS: Days with at least one activity.
+         *         ACTIVITIES: Activities, also several on a day.
+         * @enum {string}
+         */
+        StreakTargetUnit: "days" | "activities";
         /**
          * SummaryPeriod
          * @description The periods an activity summary covers.
@@ -19130,6 +19201,7 @@ export interface components {
          *         hide_activity_photos: Hide photos setting.
          *         discoverable: Whether other users can find the user in username search.
          *         goal_completions_shared: Whether others see which activities completed a goal.
+         *         streak_shared: Whether others see the weekly streak on the profile.
          *         has_local_password: Whether the account has a local
          *             password (False for an account with no password).
          */
@@ -19376,6 +19448,11 @@ export interface components {
              * @description When Strava access ended because the user revoked it on Strava
              */
             strava_revoked_at?: string | null;
+            /**
+             * Streak Shared
+             * @description Show others the weekly streak on the profile
+             */
+            streak_shared?: boolean | null;
             /** @description Time format (12_hour, 24_hour), follows the language when null */
             time_format?: components["schemas"]["TimeFormat"] | null;
             /**
@@ -19533,6 +19610,12 @@ export interface components {
              */
             readonly id: string;
             /**
+             * Streak Shared
+             * @description Show others the weekly streak on the profile
+             * @default false
+             */
+            streak_shared: boolean | null;
+            /**
              * User Id
              * Format: uuid
              * @description Foreign key reference to the user
@@ -19654,6 +19737,12 @@ export interface components {
              * @default false
              */
             hide_activity_workout_sets_steps: boolean | null;
+            /**
+             * Streak Shared
+             * @description Show others the weekly streak on the profile
+             * @default false
+             */
+            streak_shared: boolean | null;
         };
         /**
          * UserProfileOverviewRead
@@ -19666,6 +19755,7 @@ export interface components {
          *         month_activity_count: Visible activity count for the current month.
          *         followers_count: Accepted followers, or None when the viewer cannot see the network.
          *         following_count: Accepted followees, or None when the viewer cannot see the network.
+         *         streak: The weekly streak, or None when the owner keeps none or does not share it with the viewer.
          */
         UserProfileOverviewRead: {
             /** Followers Count */
@@ -19675,6 +19765,8 @@ export interface components {
             /** Month Activity Count */
             month_activity_count: number;
             month_stats: components["schemas"]["ActivityStatsRead"];
+            /** @description The weekly streak over the activities the viewer may see; null when the owner keeps none or does not share it */
+            streak?: components["schemas"]["UserStreakRead"] | null;
             user: components["schemas"]["UserPublicRead"];
             week_stats: components["schemas"]["ActivityStatsRead"];
         };
@@ -20123,6 +20215,218 @@ export interface components {
              * @description Unique username (alphanumeric, dots, hyphen, underscore)
              */
             username: string;
+        };
+        /**
+         * UserStreakDayRead
+         * @description One day of a streak's current week.
+         *
+         *     Attributes:
+         *         local_date: The day.
+         *         activity_count: The activities of the day that count towards the streak.
+         *         activity_type: The type of the latest one, or None without any.
+         */
+        UserStreakDayRead: {
+            /**
+             * Activity Count
+             * @description Activities of the day that count towards the streak; a multisport activity counts as one
+             */
+            activity_count: number;
+            /** @description Type of the latest of these activities, or null on a day without any */
+            activity_type: components["schemas"]["ActivityType"] | null;
+            /**
+             * Local Date
+             * Format: date
+             * @description The day, in the timezone of the activities that started on it
+             */
+            local_date: string;
+        };
+        /**
+         * UserStreakRead
+         * @description A user's weekly streak.
+         *
+         *     Attributes:
+         *         current_streak_weeks: Weeks in a row that reached the target, up to now.
+         *         current_streak_start_date: First day of the current streak, or None without one.
+         *         longest_streak_weeks: The longest run of weeks that reached the target.
+         *         longest_streak_start_date: First day of the longest streak's first week, or None without one.
+         *         longest_streak_end_date: First day of the longest streak's last week, or None without one.
+         *         today: The current date of the streak's owner.
+         *         current_week_start_date: First day of the current week.
+         *         current_week_count: Days with an activity, or activities, of the current week, as the target counts them.
+         *         current_week_days: The seven days of the current week, in order.
+         *         is_current_week_met: Whether the current week reached the target.
+         *         is_at_risk: Whether a streak is running and needs every day the current week has left.
+         *         target_unit: What the owner's weekly target counts, days with an activity or activities.
+         *         min_per_week: The owner's weekly target.
+         *         recent_weeks: The latest weeks, oldest first, ending with the current one.
+         */
+        UserStreakRead: {
+            /**
+             * Current Streak Start Date
+             * @description First day of the current streak's first week, or null without a streak
+             */
+            current_streak_start_date: string | null;
+            /**
+             * Current Streak Weeks
+             * @description Weeks in a row that reached the weekly target; the current week counts once it reaches it
+             */
+            current_streak_weeks: number;
+            /**
+             * Current Week Count
+             * @description Days with an activity, or activities, of the current week, as the target counts them
+             */
+            current_week_count: number;
+            /**
+             * Current Week Days
+             * @description The seven days of the current week, in order, and the activities of each that count
+             */
+            current_week_days: components["schemas"]["UserStreakDayRead"][];
+            /**
+             * Current Week Start Date
+             * Format: date
+             * @description First day of the current week, in the owner's calendar
+             */
+            current_week_start_date: string;
+            /**
+             * Is At Risk
+             * @description Whether a streak is running and the current week needs at least one more active day or activity for every day it has left: today, unless it has an activity that counts, and the days after it
+             */
+            is_at_risk: boolean;
+            /**
+             * Is Current Week Met
+             * @description Whether the current week reached the weekly target
+             */
+            is_current_week_met: boolean;
+            /**
+             * Longest Streak End Date
+             * @description First day of the longest streak's last week, or null without one
+             */
+            longest_streak_end_date: string | null;
+            /**
+             * Longest Streak Start Date
+             * @description First day of the longest streak's first week, or null without one
+             */
+            longest_streak_start_date: string | null;
+            /**
+             * Longest Streak Weeks
+             * @description Weeks of the longest run that reached the weekly target
+             */
+            longest_streak_weeks: number;
+            /**
+             * Min Per Week
+             * @description Days or activities a week needs to keep the streak; at most 7 days or 21 activities
+             */
+            min_per_week: number;
+            /**
+             * Recent Weeks
+             * @description The latest weeks, oldest first, ending with the current week
+             */
+            recent_weeks: components["schemas"]["UserStreakWeekRead"][];
+            /** @description What the weekly target counts: days with at least one activity, or activities */
+            target_unit: components["schemas"]["StreakTargetUnit"];
+            /**
+             * Today
+             * Format: date
+             * @description The current date in the owner's timezone
+             */
+            today: string;
+        };
+        /**
+         * UserStreakSettingsRead
+         * @description Schema for reading a user's streak settings.
+         *
+         *     Attributes:
+         *         id: Unique identifier of the settings.
+         *         user_id: The user the settings belong to.
+         *         version: Optimistic-concurrency counter, also sent as the ETag.
+         */
+        UserStreakSettingsRead: {
+            /**
+             * Activity Types
+             * @description Activity types that count towards the streak; every type counts when the list is empty
+             */
+            activity_types: components["schemas"]["ActivityType"][];
+            /**
+             * Enabled
+             * @description Whether the user keeps a streak; the other settings are kept while it is off
+             */
+            enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique identifier of the streak settings
+             */
+            readonly id: string;
+            /**
+             * Min Per Week
+             * @description Days or activities a week needs to keep the streak; at most 7 days or 21 activities
+             */
+            min_per_week: number;
+            /** @description What the weekly target counts: days with at least one activity, or activities */
+            target_unit: components["schemas"]["StreakTargetUnit"];
+            /**
+             * User Id
+             * Format: uuid
+             * @description The user the settings belong to
+             */
+            user_id: string;
+            /**
+             * Version
+             * @description Optimistic-concurrency counter, also sent as the ETag
+             */
+            readonly version: number;
+        };
+        /**
+         * UserStreakSettingsUpdate
+         * @description Schema for replacing a user's streak settings.
+         *
+         *     Inherits all attributes from UserStreakSettingsBase.
+         */
+        UserStreakSettingsUpdate: {
+            /**
+             * Activity Types
+             * @description Activity types that count towards the streak; every type counts when the list is empty
+             */
+            activity_types: components["schemas"]["ActivityType"][];
+            /**
+             * Enabled
+             * @description Whether the user keeps a streak; the other settings are kept while it is off
+             */
+            enabled: boolean;
+            /**
+             * Min Per Week
+             * @description Days or activities a week needs to keep the streak; at most 7 days or 21 activities
+             */
+            min_per_week: number;
+            /** @description What the weekly target counts: days with at least one activity, or activities */
+            target_unit: components["schemas"]["StreakTargetUnit"];
+        };
+        /**
+         * UserStreakWeekRead
+         * @description One week of a streak's history.
+         *
+         *     Attributes:
+         *         start_date: First day of the week.
+         *         count: Days with an activity, or activities, of the week, as the target counts them.
+         *         is_met: Whether the week reached the weekly target.
+         */
+        UserStreakWeekRead: {
+            /**
+             * Count
+             * @description Days with an activity, or activities, of the week, as the target counts them
+             */
+            count: number;
+            /**
+             * Is Met
+             * @description Whether the week reached the weekly target
+             */
+            is_met: boolean;
+            /**
+             * Start Date
+             * Format: date
+             * @description First day of the week, in the owner's calendar
+             */
+            start_date: string;
         };
         /**
          * UsernameChange
@@ -40695,6 +40999,295 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_profile_streak: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserStreakRead"] | null;
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_profile_streak_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserStreakSettingsRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    edit_profile_streak_settings: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserStreakSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserStreakSettingsRead"];
+                };
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

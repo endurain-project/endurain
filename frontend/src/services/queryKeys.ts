@@ -169,6 +169,8 @@ export const queryKeys = {
     profileOverviews: () => ['activities', 'profile-overview'] as const,
     /** The profile overview depends on this user's visible activity aggregates. */
     profileOverview: (userId: string) => ['activities', 'profile-overview', userId] as const,
+    /** The viewer's own weekly streak, counted from their activities. */
+    streak: () => ['activities', 'streak'] as const,
     lists: () => ['activities', 'list'] as const,
     /**
      * @param filters - Serializable list filters (paging, type, etc.).
@@ -559,6 +561,8 @@ export const queryKeys = {
     defaultGear: () => ['profile', 'default-gear'] as const,
     /** The limits that apply to the user's account. */
     limits: () => ['profile', 'limits'] as const,
+    /** What a week needs to keep the user's weekly streak. */
+    streakSettings: () => ['profile', 'streak-settings'] as const,
   },
 
   /**

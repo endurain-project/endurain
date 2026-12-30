@@ -91,6 +91,7 @@ function makeSettings(overrides: Partial<ServerSettingsDto>) {
     default_hide_activity_calories: false,
     default_discoverable: true,
     default_goal_completions_shared: false,
+    default_streak_shared: false,
     activity_file_retention: 'forever',
     activity_file_retention_days: 365,
     audit_retention_days: 90,

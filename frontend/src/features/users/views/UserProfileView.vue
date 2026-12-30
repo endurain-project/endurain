@@ -11,6 +11,7 @@ import FollowButton from '@/features/followers/components/FollowButton.vue'
 import FollowerListItem from '@/features/followers/components/FollowerListItem.vue'
 import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
 import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
+import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -231,6 +232,12 @@ function refetchFollowers(): void {
         :month-stats="monthStats"
         :units="units"
         :is-loading="userQuery.isLoading.value"
+      />
+
+      <WeeklyStreakCard
+        v-if="overview?.streak"
+        :streak="overview.streak"
+        :is-other-user="!isSelf"
       />
 
       <UserGoalResults

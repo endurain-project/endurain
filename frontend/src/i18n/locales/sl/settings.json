@@ -6,7 +6,7 @@
     "account": "Račun",
     "administration": "Administracija",
     "profile": "Moj profil",
-    "goals": "Moji cilji",
+    "goals": "Moji cilji in niz",
     "security": "Varnost",
     "integrations": "Integracije",
     "import": "Uvoz",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Moji cilji",
-    "subtitle": "Nastavi cilje za aktivnosti in sledi napredku",
+    "title": "Moji cilji in niz",
+    "subtitle": "Nastavi cilje za aktivnosti, sledi napredku in izberi, kaj ohranja tvoj tedenski niz",
     "buttonAdd": "Dodaj cilj",
     "count": "Skupaj je {count} cilj: | Skupaj sta {count} cilja: | Skupaj so {count} cilji: | Skupaj je {count} ciljev:",
     "filters": "Filtri",
@@ -781,6 +781,31 @@
       "createSuccess": "Cilj dodan",
       "updateSuccess": "Cilj posodobljen",
       "saveError": "Cilja ni bilo mogoče shraniti. Prosim, poskusi znova."
+    },
+    "streak": {
+      "title": "Tedenski niz",
+      "subtitle": "Ohrani niz tako, da vsak teden dosežeš svoj cilj. Tedni se začnejo s prvim dnem v tednu iz tvojega profila.",
+      "enabled": "Spremljaj moj tedenski niz",
+      "targetUnit": "Kaj šteje",
+      "days": {
+        "label": "Aktivni dnevi",
+        "perWeek": "Aktivni dnevi na teden",
+        "hint": "Dnevi z vsaj eno aktivnostjo. Dve aktivnosti na isti dan štejeta kot en dan."
+      },
+      "activities": {
+        "label": "Aktivnosti",
+        "perWeek": "Aktivnosti na teden",
+        "hint": "Šteje vsaka aktivnost, tudi več na isti dan. Multišport aktivnost šteje kot ena."
+      },
+      "targetInvalid": "Vnesi celo število med 1 in {max}.",
+      "allTypes": "Upoštevaj vse vrste aktivnosti",
+      "typesLegend": "Vrste aktivnosti, ki štejejo (izbrano: {count})",
+      "typesRequired": "Izberi vsaj eno vrsto aktivnosti ali upoštevaj vse vrste.",
+      "save": "Shrani nastavitve niza",
+      "saving": "Shranjevanje…",
+      "saveSuccess": "Nastavitve niza so shranjene",
+      "saveError": "Nastavitev niza ni bilo mogoče shraniti. Prosim, poskusi znova.",
+      "loadError": "Nastavitev niza ni bilo mogoče naložiti"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Drugi uporabniki vas lahko pri iskanju najdejo po uporabniškem imenu. Vaš profil ostane dosegljiv prek neposredne povezave.",
       "goalCompletionsShared": "Pokaži drugim, ko dosežem cilj",
       "goalCompletionsSharedHint": "Kdor lahko vidi dejavnost, vidi tudi, kateri cilj je bil z njo dosežen. Vrednost cilja in napredek ostaneta zasebna.",
+      "streakShared": "Pokaži drugim moj tedenski niz",
+      "streakSharedHint": "Kdor odpre tvoj profil, vidi niz, izračunan iz aktivnosti, ki jih lahko vidi.",
       "save": "Shrani zasebnost",
       "saving": "Shranjevanje…",
       "saveSuccess": "Nastavitve zasebnosti posodobljene",

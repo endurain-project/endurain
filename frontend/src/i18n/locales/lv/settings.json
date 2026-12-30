@@ -6,7 +6,7 @@
     "account": "Konts",
     "administration": "Administrēšana",
     "profile": "Mans profils",
-    "goals": "Mani mērķi",
+    "goals": "Mani mērķi un sērija",
     "security": "Drošība",
     "integrations": "Integrācijas",
     "import": "Imports",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mani mērķi",
-    "subtitle": "Iestatiet mērķus savām aktivitātēm un izsekojiet savu progresu",
+    "title": "Mani mērķi un sērija",
+    "subtitle": "Iestatiet mērķus savām aktivitātēm, izsekojiet savu progresu un izvēlieties, kas uztur jūsu nedēļas sēriju",
     "buttonAdd": "Pievienot mērķi",
     "count": "Kopā ir {count} mērķi: | Kopā ir {count} mērķis: | Kopā ir {count} mērķi:",
     "filters": "Filtri",
@@ -781,6 +781,31 @@
       "createSuccess": "Mērķis pievienots",
       "updateSuccess": "Mērķis atjaunināts",
       "saveError": "Neizdevās saglabāt mērķi. Lūdzu, mēģiniet vēlreiz."
+    },
+    "streak": {
+      "title": "Nedēļas sērija",
+      "subtitle": "Saglabājiet sēriju, katru nedēļu sasniedzot savu mērķi. Nedēļas sākas ar jūsu profilā norādīto nedēļas pirmo dienu.",
+      "enabled": "Izsekot manu nedēļas sēriju",
+      "targetUnit": "Kas tiek skaitīts",
+      "days": {
+        "label": "Aktīvas dienas",
+        "perWeek": "Aktīvas dienas nedēļā",
+        "hint": "Dienas ar vismaz vienu aktivitāti. Divas aktivitātes vienā dienā tiek skaitītas kā viena diena."
+      },
+      "activities": {
+        "label": "Aktivitātes",
+        "perWeek": "Aktivitātes nedēļā",
+        "hint": "Tiek skaitīta katra aktivitāte, arī vairākas vienā dienā. Multisporta aktivitāte tiek skaitīta kā viena."
+      },
+      "targetInvalid": "Ievadiet veselu skaitli no 1 līdz {max}.",
+      "allTypes": "Skaitīt visus aktivitāšu veidus",
+      "typesLegend": "Aktivitāšu veidi, kas tiek skaitīti (atlasīti: {count})",
+      "typesRequired": "Atlasiet vismaz vienu aktivitātes veidu vai skaitiet visus veidus.",
+      "save": "Saglabāt sērijas iestatījumus",
+      "saving": "Notiek saglabāšana…",
+      "saveSuccess": "Sērijas iestatījumi saglabāti",
+      "saveError": "Neizdevās saglabāt sērijas iestatījumus. Lūdzu, mēģiniet vēlreiz.",
+      "loadError": "Neizdevās ielādēt sērijas iestatījumus"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Citi lietotāji var jūs atrast pēc lietotājvārda, meklējot. Jūsu profils joprojām ir pieejams, izmantojot tiešo saiti.",
       "goalCompletionsShared": "Rādīt citiem, kad sasniedzu mērķi",
       "goalCompletionsSharedHint": "Kas var redzēt aktivitāti, redz arī to, kurš mērķis ar to sasniegts. Mērķa vērtība un progress paliek privāti.",
+      "streakShared": "Rādīt citiem manu nedēļas sēriju",
+      "streakSharedHint": "Tie, kas atver jūsu profilu, redz sēriju, kas aprēķināta no viņiem redzamajām aktivitātēm.",
       "save": "Saglabāt privātumu",
       "saving": "Notiek saglabāšana…",
       "saveSuccess": "Privātuma iestatījumi atjaunināti",

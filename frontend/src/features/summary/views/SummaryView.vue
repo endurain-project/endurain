@@ -33,6 +33,7 @@ import {
 import SummaryBreakdownTable from '@/features/summary/components/SummaryBreakdownTable.vue'
 import SummaryTotals from '@/features/summary/components/SummaryTotals.vue'
 import SummaryTypeBreakdownTable from '@/features/summary/components/SummaryTypeBreakdownTable.vue'
+import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -56,6 +57,7 @@ import {
   useUserActivityTypesQuery,
 } from '@/features/activities/composables/useActivities'
 import { useActivitySummaryQuery } from '@/features/summary/composables/useSummary'
+import { useMyWeeklyStreakQuery } from '@/features/streaks/composables/useStreaks'
 import { SUMMARY_ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import { parseActivityTypeFilterQuery } from '@/features/activities/utils/activityType'
 import { currentMonth, currentWeekAnchor, currentYear } from '@/features/summary/utils/period'
@@ -158,6 +160,7 @@ const yearModel = computed<string>({
 
 // Type filter (the empty string = all types), limited to the types the user owns.
 const typeFilter = ref(parseActivityTypeFilterQuery(route.query.type))
+const weeklyStreak = useMyWeeklyStreakQuery()
 const typesQuery = useUserActivityTypesQuery()
 const typeOptions = computed(() => typesQuery.data.value ?? [])
 const selectedType = computed(() => typeFilter.value || null)
@@ -352,6 +355,12 @@ function refetchList(): void {
       <h1 class="text-page-title">{{ t('summary.title') }}</h1>
       <p class="text-body">{{ t('summary.subtitle') }}</p>
     </header>
+
+    <WeeklyStreakCard
+      :streak="weeklyStreak.data.value"
+      :is-error="weeklyStreak.isError.value"
+      @retry="weeklyStreak.refetch()"
+    />
 
     <!-- Controls: view-type switch, type filter, and period navigation. -->
     <Card class="flex flex-col gap-3">

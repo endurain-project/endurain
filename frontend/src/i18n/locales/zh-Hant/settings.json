@@ -6,7 +6,7 @@
     "account": "帳戶",
     "administration": "管理",
     "profile": "我的個人資料",
-    "goals": "我的目標",
+    "goals": "我的目標與連續紀錄",
     "security": "安全性",
     "integrations": "整合",
     "import": "匯入",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "我的目標",
-    "subtitle": "設定活動目標並追蹤您的進度",
+    "title": "我的目標與連續紀錄",
+    "subtitle": "設定活動目標、追蹤您的進度，並選擇如何保持每週連續紀錄",
     "buttonAdd": "新增目標",
     "count": "共有 {count} 個目標：",
     "filters": "篩選條件",
@@ -781,6 +781,31 @@
       "createSuccess": "目標已新增",
       "updateSuccess": "目標已更新",
       "saveError": "無法儲存目標，請再試一次。"
+    },
+    "streak": {
+      "title": "每週連續紀錄",
+      "subtitle": "每週達成目標，即可延續連續紀錄。每週從你個人檔案中設定的每週第一天開始。",
+      "enabled": "追蹤我的每週連續紀錄",
+      "targetUnit": "計算方式",
+      "days": {
+        "label": "活躍天數",
+        "perWeek": "每週活躍天數",
+        "hint": "至少有一項活動的日子。同一天的兩項活動只算一天。"
+      },
+      "activities": {
+        "label": "活動數量",
+        "perWeek": "每週活動數",
+        "hint": "每項活動都計入，同一天的多項活動也分別計算。多項運動活動只算一筆。"
+      },
+      "targetInvalid": "請輸入 1 到 {max} 之間的整數。",
+      "allTypes": "計入所有活動類型",
+      "typesLegend": "計入的活動類型（已選 {count} 個）",
+      "typesRequired": "請至少選擇一種活動類型，或計入所有類型。",
+      "save": "儲存連續紀錄設定",
+      "saving": "儲存中…",
+      "saveSuccess": "連續紀錄設定已儲存",
+      "saveError": "無法儲存連續紀錄設定，請再試一次。",
+      "loadError": "無法載入連續紀錄設定"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "其他使用者搜尋時可以透過使用者名稱找到你。你的個人檔案仍可透過直接連結存取。",
       "goalCompletionsShared": "完成目標時向他人顯示",
       "goalCompletionsSharedHint": "能查看某項活動的人也會看到它完成了哪個目標。目標值和進度仍保持私密。",
+      "streakShared": "向他人顯示我的每週連續紀錄",
+      "streakSharedHint": "開啟你個人檔案的人會看到根據其可見活動計算的連續紀錄。",
       "save": "儲存隱私設定",
       "saving": "儲存中…",
       "saveSuccess": "隱私設定已更新",

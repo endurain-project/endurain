@@ -6,7 +6,7 @@
     "account": "Compte",
     "administration": "Administració",
     "profile": "El meu perfil",
-    "goals": "Els meus objectius",
+    "goals": "Els meus objectius i ratxa",
     "security": "Seguretat",
     "integrations": "Integracions",
     "import": "Importa",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Els meus objectius",
-    "subtitle": "Estableix objectius per a les teves activitats i fes el seguiment del teu progrés",
+    "title": "Els meus objectius i ratxa",
+    "subtitle": "Estableix objectius per a les teves activitats, fes el seguiment del teu progrés i tria què manté la teva ratxa setmanal",
     "buttonAdd": "Afegeix objectiu",
     "count": "Hi ha un total de {count} objectiu: | Hi ha un total de {count} objectius:",
     "filters": "Filtres",
@@ -781,6 +781,31 @@
       "createSuccess": "Objectiu afegit",
       "updateSuccess": "Objectiu actualitzat",
       "saveError": "No s'ha pogut desar l'objectiu. Torna-ho a intentar."
+    },
+    "streak": {
+      "title": "Ratxa setmanal",
+      "subtitle": "Mantén la ratxa assolint el teu objectiu setmanal. Les setmanes comencen el primer dia de la setmana del teu perfil.",
+      "enabled": "Fes el seguiment de la meva ratxa setmanal",
+      "targetUnit": "Què compta",
+      "days": {
+        "label": "Dies actius",
+        "perWeek": "Dies actius per setmana",
+        "hint": "Dies amb almenys una activitat. Dues activitats el mateix dia compten com un sol dia."
+      },
+      "activities": {
+        "label": "Activitats",
+        "perWeek": "Activitats per setmana",
+        "hint": "Compta cada activitat, també si n'hi ha diverses el mateix dia. Una activitat multiesport compta com una."
+      },
+      "targetInvalid": "Introdueix un nombre enter entre 1 i {max}.",
+      "allTypes": "Compta tots els tipus d'activitat",
+      "typesLegend": "Tipus d'activitat que compten ({count} seleccionats)",
+      "typesRequired": "Selecciona almenys un tipus d'activitat o compta'ls tots.",
+      "save": "Desa la configuració de la ratxa",
+      "saving": "Desant…",
+      "saveSuccess": "S'ha desat la configuració de la ratxa",
+      "saveError": "No s'ha pogut desar la configuració de la ratxa. Torna-ho a intentar.",
+      "loadError": "No s'ha pogut carregar la configuració de la ratxa"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Els altres usuaris poden trobar-te pel nom d'usuari quan cerquen. El teu perfil continua accessible des d'un enllaç directe.",
       "goalCompletionsShared": "Mostra als altres quan assoleixo un objectiu",
       "goalCompletionsSharedHint": "Qui pot veure una activitat també veu quin objectiu s'hi ha assolit. El valor de l'objectiu i el progrés continuen sent privats.",
+      "streakShared": "Mostra als altres la meva ratxa setmanal",
+      "streakSharedHint": "Qui obre el teu perfil veu una ratxa calculada amb les activitats que pot veure.",
       "save": "Desa la privadesa",
       "saving": "Desant…",
       "saveSuccess": "Configuració de privadesa actualitzada",

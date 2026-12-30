@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Administracja",
     "profile": "Mój profil",
-    "goals": "Moje cele",
+    "goals": "Moje cele i seria",
     "security": "Bezpieczeństwo",
     "integrations": "Integracje",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Moje cele",
-    "subtitle": "Ustaw cele dla swoich aktywności i śledź swoje postępy",
+    "title": "Moje cele i seria",
+    "subtitle": "Ustaw cele dla swoich aktywności, śledź swoje postępy i wybierz, co podtrzymuje Twoją serię tygodniową",
     "buttonAdd": "Dodaj cel",
     "count": "Łącznie jest {count} cel: | Łącznie są {count} cele: | Łącznie jest {count} celów:",
     "filters": "Filtry",
@@ -781,6 +781,31 @@
       "createSuccess": "Dodano cel",
       "updateSuccess": "Zaktualizowano cel",
       "saveError": "Nie udało się zapisać celu. Spróbuj ponownie."
+    },
+    "streak": {
+      "title": "Seria tygodniowa",
+      "subtitle": "Utrzymuj serię, osiągając swój cel w każdym tygodniu. Tygodnie zaczynają się od pierwszego dnia tygodnia z Twojego profilu.",
+      "enabled": "Śledź moją serię tygodniową",
+      "targetUnit": "Co się liczy",
+      "days": {
+        "label": "Aktywne dni",
+        "perWeek": "Aktywne dni w tygodniu",
+        "hint": "Dni z co najmniej jedną aktywnością. Dwie aktywności tego samego dnia liczą się jako jeden dzień."
+      },
+      "activities": {
+        "label": "Aktywności",
+        "perWeek": "Aktywności w tygodniu",
+        "hint": "Liczy się każda aktywność, także kilka tego samego dnia. Aktywność multisport liczy się jako jedna."
+      },
+      "targetInvalid": "Podaj liczbę całkowitą od 1 do {max}.",
+      "allTypes": "Licz wszystkie typy aktywności",
+      "typesLegend": "Typy aktywności, które się liczą (wybrano: {count})",
+      "typesRequired": "Wybierz co najmniej jeden typ aktywności lub licz wszystkie typy.",
+      "save": "Zapisz ustawienia serii",
+      "saving": "Zapisywanie…",
+      "saveSuccess": "Ustawienia serii zapisane",
+      "saveError": "Nie udało się zapisać ustawień serii. Spróbuj ponownie.",
+      "loadError": "Nie udało się wczytać ustawień serii"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Inni użytkownicy mogą znaleźć Cię po nazwie użytkownika podczas wyszukiwania. Twój profil pozostaje dostępny przez bezpośredni link.",
       "goalCompletionsShared": "Pokazuj innym, gdy osiągnę cel",
       "goalCompletionsSharedHint": "Kto widzi aktywność, widzi też, jaki cel został dzięki niej osiągnięty. Wartość celu i postępy pozostają prywatne.",
+      "streakShared": "Pokazuj innym moją serię tygodniową",
+      "streakSharedHint": "Kto otworzy Twój profil, zobaczy serię obliczoną z aktywności, które może zobaczyć.",
       "save": "Zapisz prywatność",
       "saving": "Zapisywanie…",
       "saveSuccess": "Zaktualizowano ustawienia prywatności",

@@ -43,6 +43,7 @@ class UserPrivacySettingsBase(BaseModel):
         hide_activity_photos: Hide photos from activities.
         discoverable: Appear in other users' username search.
         goal_completions_shared: Show others which activities completed a goal.
+        streak_shared: Show others the weekly streak on the profile.
     """
 
     default_activity_visibility: activity_constants.ActivityVisibility | None = Field(
@@ -69,6 +70,7 @@ class UserPrivacySettingsBase(BaseModel):
     goal_completions_shared: StrictBool | None = Field(
         default=False, description="Show others which activities completed a goal"
     )
+    streak_shared: StrictBool | None = Field(default=False, description="Show others the weekly streak on the profile")
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -110,6 +112,7 @@ class UserPrivacySettingsUpdate(core_partial_update.NotClearable, UserPrivacySet
         "hide_activity_photos",
         "discoverable",
         "goal_completions_shared",
+        "streak_shared",
     )
 
 

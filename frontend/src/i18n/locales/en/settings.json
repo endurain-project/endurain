@@ -6,7 +6,7 @@
     "account": "Account",
     "administration": "Administration",
     "profile": "My profile",
-    "goals": "My goals",
+    "goals": "My goals and streak",
     "security": "Security",
     "integrations": "Integrations",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "My goals",
-    "subtitle": "Set targets for your activities and track your progress",
+    "title": "My goals and streak",
+    "subtitle": "Set targets for your activities, track your progress and choose what keeps your weekly streak",
     "buttonAdd": "Add goal",
     "count": "There is a total of {count} goal: | There is a total of {count} goals:",
     "filters": "Filters",
@@ -781,6 +781,31 @@
       "createSuccess": "Goal added",
       "updateSuccess": "Goal updated",
       "saveError": "Couldn't save the goal. Please try again."
+    },
+    "streak": {
+      "title": "Weekly streak",
+      "subtitle": "Keep your streak by reaching your weekly target. Weeks start on the first day of the week in your profile.",
+      "enabled": "Track my weekly streak",
+      "targetUnit": "What counts",
+      "days": {
+        "label": "Active days",
+        "perWeek": "Active days per week",
+        "hint": "Days with at least one activity. Two activities on the same day count as one day."
+      },
+      "activities": {
+        "label": "Activities",
+        "perWeek": "Activities per week",
+        "hint": "Every activity counts, also several on the same day. A multisport activity counts as one."
+      },
+      "targetInvalid": "Enter a whole number between 1 and {max}.",
+      "allTypes": "Count every activity type",
+      "typesLegend": "Activity types that count ({count} selected)",
+      "typesRequired": "Select at least one activity type, or count every type.",
+      "save": "Save streak settings",
+      "saving": "Saving…",
+      "saveSuccess": "Streak settings saved",
+      "saveError": "Couldn't save the streak settings. Please try again.",
+      "loadError": "Couldn't load the streak settings"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Other users can find you by username when they search. Your profile stays reachable from a direct link.",
       "goalCompletionsShared": "Show others when I complete a goal",
       "goalCompletionsSharedHint": "People who can see an activity also see which goal it completed. The target and your progress stay private.",
+      "streakShared": "Show others my weekly streak",
+      "streakSharedHint": "People who open your profile see a streak counted from the activities they can see.",
       "save": "Save privacy",
       "saving": "Saving…",
       "saveSuccess": "Privacy settings updated",

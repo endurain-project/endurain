@@ -6,7 +6,7 @@
     "account": "Účet",
     "administration": "Administrace",
     "profile": "Můj profil",
-    "goals": "Moje cíle",
+    "goals": "Moje cíle a série",
     "security": "Zabezpečení",
     "integrations": "Integrace",
     "import": "Import",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Moje cíle",
-    "subtitle": "Nastavte si cíle pro své aktivity a sledujte svůj pokrok",
+    "title": "Moje cíle a série",
+    "subtitle": "Nastavte si cíle pro své aktivity, sledujte svůj pokrok a zvolte, co udrží vaši týdenní sérii",
     "buttonAdd": "Přidat cíl",
     "count": "Celkem je {count} cíl: | Celkem jsou {count} cíle: | Celkem je {count} cílů:",
     "filters": "Filtry",
@@ -781,6 +781,31 @@
       "createSuccess": "Cíl přidán",
       "updateSuccess": "Cíl aktualizován",
       "saveError": "Nepodařilo se uložit cíl. Zkuste to prosím znovu."
+    },
+    "streak": {
+      "title": "Týdenní série",
+      "subtitle": "Udržte sérii tím, že každý týden splníte svůj cíl. Týdny začínají prvním dnem týdne z vašeho profilu.",
+      "enabled": "Sledovat mou týdenní sérii",
+      "targetUnit": "Co se počítá",
+      "days": {
+        "label": "Aktivní dny",
+        "perWeek": "Aktivní dny v týdnu",
+        "hint": "Dny s alespoň jednou aktivitou. Dvě aktivity ve stejný den se počítají jako jeden den."
+      },
+      "activities": {
+        "label": "Aktivity",
+        "perWeek": "Aktivity za týden",
+        "hint": "Počítá se každá aktivita, i několik v jeden den. Multisportovní aktivita se počítá jako jedna."
+      },
+      "targetInvalid": "Zadejte celé číslo od 1 do {max}.",
+      "allTypes": "Počítat všechny typy aktivit",
+      "typesLegend": "Typy aktivit, které se počítají (vybráno: {count})",
+      "typesRequired": "Vyberte alespoň jeden typ aktivity, nebo počítejte všechny typy.",
+      "save": "Uložit nastavení série",
+      "saving": "Ukládání…",
+      "saveSuccess": "Nastavení série uloženo",
+      "saveError": "Nastavení série se nepodařilo uložit. Zkuste to prosím znovu.",
+      "loadError": "Nastavení série se nepodařilo načíst"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Ostatní uživatelé vás mohou při hledání najít podle uživatelského jména. Váš profil zůstává dostupný přes přímý odkaz.",
       "goalCompletionsShared": "Ukázat ostatním, když splním cíl",
       "goalCompletionsSharedHint": "Kdo vidí aktivitu, uvidí i to, který cíl se jí splnil. Hodnota cíle a průběh zůstávají soukromé.",
+      "streakShared": "Ukázat ostatním mou týdenní sérii",
+      "streakSharedHint": "Kdo otevře váš profil, uvidí sérii spočítanou z aktivit, které může vidět.",
       "save": "Uložit soukromí",
       "saving": "Ukládání…",
       "saveSuccess": "Nastavení soukromí aktualizováno",

@@ -84,5 +84,39 @@
       "title": "Eesmärke pole seatud",
       "description": "Sea seadetes eesmärgid, et oma edenemist siin jälgida."
     }
+  },
+  "streak": {
+    "title": "Nädalaseeria",
+    "current": "Praegune seeria",
+    "weeks": "{count} nädal | {count} nädalat",
+    "personalBest": "Isiklik rekord",
+    "loadError": "Sinu seeriat ei õnnestunud laadida",
+    "day": {
+      "none": "{day}: tegevusi pole",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} tegevus, viimane: {type} | {day}: {count} tegevust, viimane: {type}"
+    },
+    "days": {
+      "met": "Selle nädala eesmärk on täidetud: {count} aktiivne päev | Selle nädala eesmärk on täidetud: {count} aktiivset päeva",
+      "progress": "{done}/{target} päev sel nädalal | {done}/{target} päeva sel nädalal",
+      "atRisk": "Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivne päev | Seeria hoidmiseks on sel nädalal veel vaja: {remaining} aktiivset päeva",
+      "weekMet": "Nädal alates {date}: {count} aktiivne päev, eesmärk täidetud | Nädal alates {date}: {count} aktiivset päeva, eesmärk täidetud",
+      "weekMissed": "Nädal alates {date}: {count} aktiivne päev | Nädal alates {date}: {count} aktiivset päeva"
+    },
+    "activities": {
+      "met": "Selle nädala eesmärk on täidetud: {count} tegevus | Selle nädala eesmärk on täidetud: {count} tegevust",
+      "progress": "{done}/{target} tegevus sel nädalal | {done}/{target} tegevust sel nädalal",
+      "atRisk": "Seeria hoidmiseks on sel nädalal veel vaja: {remaining} tegevus | Seeria hoidmiseks on sel nädalal veel vaja: {remaining} tegevust",
+      "weekMet": "Nädal alates {date}: {count} tegevus, eesmärk täidetud | Nädal alates {date}: {count} tegevust, eesmärk täidetud",
+      "weekMissed": "Nädal alates {date}: {count} tegevus | Nädal alates {date}: {count} tegevust"
+    },
+    "longest": {
+      "none": "Seeriat veel pole. Lisa tegevus, et seda alustada!",
+      "range": "Pikim seeria: {weeks} (nädalad {start} kuni {end})"
+    },
+    "history": {
+      "label": "Viimased nädalad",
+      "weeksAgo": "{count} nädalat tagasi"
+    }
   }
 }

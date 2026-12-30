@@ -6,7 +6,7 @@
     "account": "Cuenta",
     "administration": "Administración",
     "profile": "Mi perfil",
-    "goals": "Mis objetivos",
+    "goals": "Mis objetivos y racha",
     "security": "Seguridad",
     "integrations": "Integraciones",
     "import": "Importar",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mis objetivos",
-    "subtitle": "Establece objetivos para tus actividades y sigue tu progreso",
+    "title": "Mis objetivos y racha",
+    "subtitle": "Establece objetivos para tus actividades, sigue tu progreso y elige qué mantiene tu racha semanal",
     "buttonAdd": "Añadir objetivo",
     "count": "Hay un total de {count} objetivo: | Hay un total de {count} objetivos:",
     "filters": "Filtros",
@@ -781,6 +781,31 @@
       "createSuccess": "Objetivo añadido",
       "updateSuccess": "Objetivo actualizado",
       "saveError": "No se pudo guardar el objetivo. Inténtalo de nuevo."
+    },
+    "streak": {
+      "title": "Racha semanal",
+      "subtitle": "Mantén tu racha alcanzando tu objetivo semanal. Las semanas empiezan el primer día de la semana de tu perfil.",
+      "enabled": "Llevar la cuenta de mi racha semanal",
+      "targetUnit": "Qué cuenta",
+      "days": {
+        "label": "Días activos",
+        "perWeek": "Días activos por semana",
+        "hint": "Días con al menos una actividad. Dos actividades el mismo día cuentan como un solo día."
+      },
+      "activities": {
+        "label": "Actividades",
+        "perWeek": "Actividades por semana",
+        "hint": "Cuenta cada actividad, también varias el mismo día. Una actividad multideporte cuenta como una."
+      },
+      "targetInvalid": "Introduce un número entero entre 1 y {max}.",
+      "allTypes": "Contar todos los tipos de actividad",
+      "typesLegend": "Tipos de actividad que cuentan ({count} seleccionados)",
+      "typesRequired": "Selecciona al menos un tipo de actividad o cuenta todos los tipos.",
+      "save": "Guardar ajustes de la racha",
+      "saving": "Guardando…",
+      "saveSuccess": "Ajustes de la racha guardados",
+      "saveError": "No se pudieron guardar los ajustes de la racha. Inténtalo de nuevo.",
+      "loadError": "No se pudieron cargar los ajustes de la racha"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Otros usuarios pueden encontrarte por nombre de usuario al buscar. Tu perfil sigue siendo accesible desde un enlace directo.",
       "goalCompletionsShared": "Mostrar a otros cuando cumplo un objetivo",
       "goalCompletionsSharedHint": "Quien puede ver una actividad también ve qué objetivo se cumplió con ella. El valor del objetivo y el progreso siguen siendo privados.",
+      "streakShared": "Mostrar a otros mi racha semanal",
+      "streakSharedHint": "Quien abre tu perfil ve una racha calculada con las actividades que puede ver.",
       "save": "Guardar privacidad",
       "saving": "Guardando…",
       "saveSuccess": "Ajustes de privacidad actualizados",

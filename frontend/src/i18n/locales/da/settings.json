@@ -6,7 +6,7 @@
     "account": "Konto",
     "administration": "Administration",
     "profile": "Min profil",
-    "goals": "Mine mål",
+    "goals": "Mine mål og stime",
     "security": "Sikkerhed",
     "integrations": "Integrationer",
     "import": "Importér",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mine mål",
-    "subtitle": "Sæt mål for dine aktiviteter, og følg dine fremskridt",
+    "title": "Mine mål og stime",
+    "subtitle": "Sæt mål for dine aktiviteter, følg dine fremskridt, og vælg, hvad der holder din ugentlige stime",
     "buttonAdd": "Tilføj mål",
     "count": "Der er i alt {count} mål: | Der er i alt {count} mål:",
     "filters": "Filtre",
@@ -781,6 +781,31 @@
       "createSuccess": "Mål tilføjet",
       "updateSuccess": "Mål opdateret",
       "saveError": "Kunne ikke gemme målet. Prøv venligst igen."
+    },
+    "streak": {
+      "title": "Ugentlig stime",
+      "subtitle": "Hold din stime ved at nå dit ugentlige mål. Uger begynder på den første ugedag i din profil.",
+      "enabled": "Følg min ugentlige stime",
+      "targetUnit": "Hvad der tæller",
+      "days": {
+        "label": "Aktive dage",
+        "perWeek": "Aktive dage pr. uge",
+        "hint": "Dage med mindst én aktivitet. To aktiviteter samme dag tæller som én dag."
+      },
+      "activities": {
+        "label": "Aktiviteter",
+        "perWeek": "Aktiviteter pr. uge",
+        "hint": "Hver aktivitet tæller, også flere på samme dag. En multisportaktivitet tæller som én."
+      },
+      "targetInvalid": "Indtast et helt tal mellem 1 og {max}.",
+      "allTypes": "Tæl alle aktivitetstyper",
+      "typesLegend": "Aktivitetstyper, der tæller ({count} valgt)",
+      "typesRequired": "Vælg mindst én aktivitetstype, eller tæl alle typer.",
+      "save": "Gem indstillinger for stime",
+      "saving": "Gemmer…",
+      "saveSuccess": "Indstillinger for stime gemt",
+      "saveError": "Kunne ikke gemme indstillingerne for stime. Prøv venligst igen.",
+      "loadError": "Kunne ikke indlæse indstillingerne for stime"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Andre brugere kan finde dig på brugernavn, når de søger. Din profil kan stadig åbnes via et direkte link.",
       "goalCompletionsShared": "Vis andre, når jeg når et mål",
       "goalCompletionsSharedHint": "Alle, der kan se en aktivitet, ser også, hvilket mål den fuldførte. Målets størrelse og din fremgang forbliver private.",
+      "streakShared": "Vis andre min ugentlige stime",
+      "streakSharedHint": "Alle, der åbner din profil, ser en stime beregnet ud fra de aktiviteter, de kan se.",
       "save": "Gem privatliv",
       "saving": "Gemmer…",
       "saveSuccess": "Privatlivsindstillinger opdateret",

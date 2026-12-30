@@ -6,7 +6,7 @@
     "account": "Hesap",
     "administration": "Yönetim",
     "profile": "Profilim",
-    "goals": "Hedeflerim",
+    "goals": "Hedeflerim ve serim",
     "security": "Güvenlik",
     "integrations": "Entegrasyonlar",
     "import": "İçe aktar",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Hedeflerim",
-    "subtitle": "Etkinlikleriniz için hedefler belirleyin ve ilerlemenizi takip edin",
+    "title": "Hedeflerim ve serim",
+    "subtitle": "Etkinlikleriniz için hedefler belirleyin, ilerlemenizi takip edin ve haftalık serinizi neyin koruyacağını seçin",
     "buttonAdd": "Hedef ekle",
     "count": "Toplam {count} hedef var: | Toplam {count} hedef var:",
     "filters": "Filtreler",
@@ -781,6 +781,31 @@
       "createSuccess": "Hedef eklendi",
       "updateSuccess": "Hedef güncellendi",
       "saveError": "Hedef kaydedilemedi. Lütfen tekrar deneyin."
+    },
+    "streak": {
+      "title": "Haftalık seri",
+      "subtitle": "Haftalık hedefinize ulaşarak serinizi koruyun. Haftalar, profilinizdeki haftanın ilk gününde başlar.",
+      "enabled": "Haftalık serimi takip et",
+      "targetUnit": "Ne sayılır",
+      "days": {
+        "label": "Aktif günler",
+        "perWeek": "Haftalık aktif gün",
+        "hint": "En az bir etkinlik olan günler. Aynı gündeki iki etkinlik bir gün sayılır."
+      },
+      "activities": {
+        "label": "Etkinlikler",
+        "perWeek": "Haftalık etkinlik",
+        "hint": "Aynı gün birden fazla olsa da her etkinlik sayılır. Çoklu spor etkinliği bir etkinlik sayılır."
+      },
+      "targetInvalid": "1 ile {max} arasında bir tam sayı girin.",
+      "allTypes": "Tüm etkinlik türlerini say",
+      "typesLegend": "Sayılan etkinlik türleri ({count} seçili)",
+      "typesRequired": "En az bir etkinlik türü seçin veya tüm türleri sayın.",
+      "save": "Seri ayarlarını kaydet",
+      "saving": "Kaydediliyor…",
+      "saveSuccess": "Seri ayarları kaydedildi",
+      "saveError": "Seri ayarları kaydedilemedi. Lütfen tekrar deneyin.",
+      "loadError": "Seri ayarları yüklenemedi"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Diğer kullanıcılar arama yaparken sizi kullanıcı adınızla bulabilir. Profiliniz doğrudan bağlantıyla erişilebilir kalır.",
       "goalCompletionsShared": "Bir hedefi tamamladığımda başkalarına göster",
       "goalCompletionsSharedHint": "Bir aktiviteyi görebilenler, onunla hangi hedefin tamamlandığını da görür. Hedef değeri ve ilerleme gizli kalır.",
+      "streakShared": "Haftalık serimi başkalarına göster",
+      "streakSharedHint": "Profilinizi açanlar, görebildikleri etkinliklerden hesaplanan bir seri görür.",
       "save": "Gizliliği kaydet",
       "saving": "Kaydediliyor…",
       "saveSuccess": "Gizlilik ayarları güncellendi",

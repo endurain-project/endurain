@@ -84,5 +84,39 @@
       "title": "Geen doelen ingesteld",
       "description": "Stel doelen in via instellingen om hier je voortgang bij te houden."
     }
+  },
+  "streak": {
+    "title": "Weekreeks",
+    "current": "Huidige reeks",
+    "weeks": "{count} week | {count} weken",
+    "personalBest": "Persoonlijk record",
+    "loadError": "Je reeks kon niet worden geladen",
+    "day": {
+      "none": "{day}: geen activiteit",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activiteit, laatste: {type} | {day}: {count} activiteiten, laatste: {type}"
+    },
+    "days": {
+      "met": "Gehaald voor deze week: {count} actieve dag | Gehaald voor deze week: {count} actieve dagen",
+      "progress": "{done} van {target} dag deze week | {done} van {target} dagen deze week",
+      "atRisk": "Nog nodig deze week om je reeks te behouden: {remaining} actieve dag | Nog nodig deze week om je reeks te behouden: {remaining} actieve dagen",
+      "weekMet": "Week van {date}: {count} actieve dag, doel bereikt | Week van {date}: {count} actieve dagen, doel bereikt",
+      "weekMissed": "Week van {date}: {count} actieve dag | Week van {date}: {count} actieve dagen"
+    },
+    "activities": {
+      "met": "Gehaald voor deze week: {count} activiteit | Gehaald voor deze week: {count} activiteiten",
+      "progress": "{done} van {target} activiteit deze week | {done} van {target} activiteiten deze week",
+      "atRisk": "Nog nodig deze week om je reeks te behouden: {remaining} activiteit | Nog nodig deze week om je reeks te behouden: {remaining} activiteiten",
+      "weekMet": "Week van {date}: {count} activiteit, doel bereikt | Week van {date}: {count} activiteiten, doel bereikt",
+      "weekMissed": "Week van {date}: {count} activiteit | Week van {date}: {count} activiteiten"
+    },
+    "longest": {
+      "none": "Nog geen reeks. Leg een activiteit vast om er een te beginnen!",
+      "range": "Langste reeks: {weeks} (weken van {start} tot {end})"
+    },
+    "history": {
+      "label": "Recente weken",
+      "weeksAgo": "{count} weken geleden"
+    }
   }
 }

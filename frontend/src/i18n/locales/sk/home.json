@@ -84,5 +84,39 @@
       "title": "Žiadne nastavené ciele",
       "description": "Nastavte ciele v nastaveniach a sledujte tu svoj pokrok."
     }
+  },
+  "streak": {
+    "title": "Týždenná séria",
+    "current": "Aktuálna séria",
+    "weeks": "{count} týždeň | {count} týždne | {count} týždňov",
+    "personalBest": "Osobný rekord",
+    "loadError": "Vašu sériu sa nepodarilo načítať",
+    "day": {
+      "none": "{day}: žiadna aktivita",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivita, posledná: {type} | {day}: {count} aktivity, posledná: {type} | {day}: {count} aktivít, posledná: {type}"
+    },
+    "days": {
+      "met": "Tento týždeň splnené: {count} aktívny deň | Tento týždeň splnené: {count} aktívne dni | Tento týždeň splnené: {count} aktívnych dní",
+      "progress": "{done} z {target} dňa tento týždeň | {done} z {target} dní tento týždeň | {done} z {target} dní tento týždeň",
+      "atRisk": "Na udržanie série tento týždeň ešte treba: {remaining} aktívny deň | Na udržanie série tento týždeň ešte treba: {remaining} aktívne dni | Na udržanie série tento týždeň ešte treba: {remaining} aktívnych dní",
+      "weekMet": "Týždeň od {date}: {count} aktívny deň, cieľ splnený | Týždeň od {date}: {count} aktívne dni, cieľ splnený | Týždeň od {date}: {count} aktívnych dní, cieľ splnený",
+      "weekMissed": "Týždeň od {date}: {count} aktívny deň | Týždeň od {date}: {count} aktívne dni | Týždeň od {date}: {count} aktívnych dní"
+    },
+    "activities": {
+      "met": "Tento týždeň splnené: {count} aktivita | Tento týždeň splnené: {count} aktivity | Tento týždeň splnené: {count} aktivít",
+      "progress": "{done} z {target} aktivity tento týždeň | {done} z {target} aktivít tento týždeň | {done} z {target} aktivít tento týždeň",
+      "atRisk": "Na udržanie série tento týždeň ešte treba: {remaining} aktivita | Na udržanie série tento týždeň ešte treba: {remaining} aktivity | Na udržanie série tento týždeň ešte treba: {remaining} aktivít",
+      "weekMet": "Týždeň od {date}: {count} aktivita, cieľ splnený | Týždeň od {date}: {count} aktivity, cieľ splnený | Týždeň od {date}: {count} aktivít, cieľ splnený",
+      "weekMissed": "Týždeň od {date}: {count} aktivita | Týždeň od {date}: {count} aktivity | Týždeň od {date}: {count} aktivít"
+    },
+    "longest": {
+      "none": "Zatiaľ žiadna séria. Zaznamenajte aktivitu a začnite!",
+      "range": "Najdlhšia séria: {weeks} (týždne od {start} do {end})"
+    },
+    "history": {
+      "label": "Posledné týždne",
+      "weeksAgo": "pred {count} týždňami"
+    }
   }
 }

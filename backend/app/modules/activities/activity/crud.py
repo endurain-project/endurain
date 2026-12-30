@@ -20,6 +20,7 @@ from sqlalchemy import (
     any_,
     case,
     cast,
+    distinct,
     exists,
     func,
     literal,
@@ -332,6 +333,138 @@ def count_user_activities(
         stmt = stmt.where(activity_models.Activity.is_hidden.is_(False))
     count = db.execute(stmt).scalar()
     return count or 0
+
+
+def count_activity_per_local_week(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    first_weekday_index: int,
+    activity_types: Sequence[activity_constants.ActivityType],
+    started_by: datetime,
+    user_is_owner: bool,
+    followee_ids: Sequence[uuid.UUID] | None,
+) -> list[activity_contracts.ActiveWeek]:
+    """Count the activities a user started in each week and the days they started them on, in the database.
+
+    The day of an activity is the one it started on in its own timezone. A multisport activity counts under its own
+    type and under the types of its legs, and as one activity however many of them match. An activity hidden from
+    everyone counts for nobody, its owner included.
+
+    Args:
+        user_id: Owner user ID.
+        db: Database session.
+        first_weekday_index: The day weeks start on, Monday being zero and Sunday six.
+        activity_types: The activity types that count; every type when empty.
+        started_by: The latest start that counts.
+        user_is_owner: When False, only the activities visible to the requester count, without the ones that hide
+            their start time.
+        followee_ids: The requester's accepted-followee user ids, resolved by the caller; ``None`` for an
+            owner-only or anonymous read.
+
+    Returns:
+        One entry per week with at least one matching activity, oldest first.
+    """
+    activity = activity_models.Activity
+    shift = timedelta(days=first_weekday_index)
+    local_start = activity_query.local_start_time_expression()
+    # date_trunc starts a week on Monday, so the days are moved back to put the first weekday there, and forth again.
+    week_start = func.date(func.date_trunc("week", local_start - shift) + shift).label("week_start")
+    stmt = select(
+        week_start,
+        func.count(distinct(func.date(local_start))),
+        func.count(distinct(func.coalesce(activity.parent_activity_id, activity.id))),
+    )
+    stmt = _where_counts_as_active(
+        stmt,
+        user_id,
+        activity_types=activity_types,
+        started_by=started_by,
+        user_is_owner=user_is_owner,
+        followee_ids=followee_ids,
+    )
+    stmt = stmt.group_by(week_start).order_by(week_start)
+    return [activity_contracts.ActiveWeek(*row) for row in db.execute(stmt).all()]
+
+
+def list_active_days(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    start_date: date,
+    end_date: date,
+    activity_types: Sequence[activity_constants.ActivityType],
+    started_by: datetime,
+    user_is_owner: bool,
+    followee_ids: Sequence[uuid.UUID] | None,
+) -> list[activity_contracts.ActiveDay]:
+    """Return the days of a range a user was active on, by the rules of :func:`count_activity_per_local_week`.
+
+    Args:
+        user_id: Owner user ID.
+        db: Database session.
+        start_date: The first day.
+        end_date: The last day.
+        activity_types: The activity types that count; every type when empty.
+        started_by: The latest start that counts.
+        user_is_owner: When False, only the activities visible to the requester count, without the ones that hide
+            their start time.
+        followee_ids: The requester's accepted-followee user ids, resolved by the caller; ``None`` for an
+            owner-only or anonymous read.
+
+    Returns:
+        One entry per day with at least one matching activity, oldest first.
+    """
+    activity = activity_models.Activity
+    local_date = func.date(activity_query.local_start_time_expression()).label("local_date")
+    # A leg gives the day its type only when no activity of its own does.
+    types = func.array_agg(activity.activity_type).aggregate_order_by(
+        activity.parent_activity_id.is_not(None), activity.start_time.desc(), activity.id
+    )
+    stmt = select(
+        local_date, func.count(distinct(func.coalesce(activity.parent_activity_id, activity.id))), types
+    ).where(*activity_query.local_date_range_conditions(start_date, end_date, end_exclusive=False))
+    stmt = _where_counts_as_active(
+        stmt,
+        user_id,
+        activity_types=activity_types,
+        started_by=started_by,
+        user_is_owner=user_is_owner,
+        followee_ids=followee_ids,
+    )
+    return [
+        activity_contracts.ActiveDay(
+            local_date=row[0],
+            activity_count=row[1],
+            activity_type=activity_constants.ActivityType.from_stored(row[2][0]),
+        )
+        for row in db.execute(stmt.group_by(local_date).order_by(local_date))
+    ]
+
+
+def _where_counts_as_active[*Ts](
+    stmt: Select[*Ts],
+    user_id: uuid.UUID,
+    *,
+    activity_types: Sequence[activity_constants.ActivityType],
+    started_by: datetime,
+    user_is_owner: bool,
+    followee_ids: Sequence[uuid.UUID] | None,
+) -> Select[*Ts]:
+    """Keep the activities that make a user active in the eyes of the requester."""
+    activity = activity_models.Activity
+    stmt = stmt.where(
+        activity.user_id == user_id,
+        activity.is_hidden.is_(False),
+        activity.start_time <= started_by,
+    )
+    if activity_types:
+        stmt = stmt.where(activity.activity_type.in_([activity_type.stored for activity_type in activity_types]))
+    stmt = _apply_activity_visibility_filter(stmt, user_is_owner=user_is_owner, followee_ids=followee_ids)
+    if not user_is_owner:
+        # Counting an activity whose start time is hidden would reveal its day.
+        stmt = stmt.where(activity.hide_start_time.is_(False))
+    return stmt
 
 
 def get_garminconnect_gear_activity_refs(

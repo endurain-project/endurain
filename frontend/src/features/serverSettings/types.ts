@@ -114,6 +114,7 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property defaultHideActivityCalories - Whether a new account starts with calories hidden from others.
  * @property defaultDiscoverable - Whether a new account starts findable in other users' username search.
  * @property defaultGoalCompletionsShared - Whether a new account starts showing others which activities completed a goal.
+ * @property defaultStreakShared - Whether a new account starts showing others its weekly streak.
  * @property geocodingApiKeyHeader - Header a Nominatim or Photon service reads the API key from, or null.
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
@@ -179,6 +180,7 @@ export interface ServerSettings {
   defaultHideActivityCalories: boolean
   defaultDiscoverable: boolean
   defaultGoalCompletionsShared: boolean
+  defaultStreakShared: boolean
   geocodingApiKeySet: boolean
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean

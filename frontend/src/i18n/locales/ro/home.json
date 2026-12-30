@@ -84,5 +84,39 @@
       "title": "Niciun obiectiv setat",
       "description": "Setează obiective în setări pentru a-ți urmări progresul aici."
     }
+  },
+  "streak": {
+    "title": "Serie săptămânală",
+    "current": "Serie curentă",
+    "weeks": "{count} săptămână | {count} săptămâni | {count} de săptămâni",
+    "personalBest": "Record personal",
+    "loadError": "Nu am putut încărca seria ta",
+    "day": {
+      "none": "{day}: nicio activitate",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activitate, ultima: {type} | {day}: {count} activități, ultima: {type} | {day}: {count} de activități, ultima: {type}"
+    },
+    "days": {
+      "met": "Gata pentru săptămâna aceasta: {count} zi activă | Gata pentru săptămâna aceasta: {count} zile active | Gata pentru săptămâna aceasta: {count} de zile active",
+      "progress": "{done} din {target} zi săptămâna aceasta | {done} din {target} zile săptămâna aceasta | {done} din {target} de zile săptămâna aceasta",
+      "atRisk": "Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} zi activă | Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} zile active | Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} de zile active",
+      "weekMet": "Săptămâna din {date}: {count} zi activă, obiectiv atins | Săptămâna din {date}: {count} zile active, obiectiv atins | Săptămâna din {date}: {count} de zile active, obiectiv atins",
+      "weekMissed": "Săptămâna din {date}: {count} zi activă | Săptămâna din {date}: {count} zile active | Săptămâna din {date}: {count} de zile active"
+    },
+    "activities": {
+      "met": "Gata pentru săptămâna aceasta: {count} activitate | Gata pentru săptămâna aceasta: {count} activități | Gata pentru săptămâna aceasta: {count} de activități",
+      "progress": "{done} din {target} activitate săptămâna aceasta | {done} din {target} activități săptămâna aceasta | {done} din {target} de activități săptămâna aceasta",
+      "atRisk": "Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} activitate | Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} activități | Ca să-ți păstrezi seria, săptămâna aceasta mai ai nevoie de: {remaining} de activități",
+      "weekMet": "Săptămâna din {date}: {count} activitate, obiectiv atins | Săptămâna din {date}: {count} activități, obiectiv atins | Săptămâna din {date}: {count} de activități, obiectiv atins",
+      "weekMissed": "Săptămâna din {date}: {count} activitate | Săptămâna din {date}: {count} activități | Săptămâna din {date}: {count} de activități"
+    },
+    "longest": {
+      "none": "Nicio serie încă. Înregistrează o activitate ca să începi una!",
+      "range": "Cea mai lungă serie: {weeks} (săptămânile de la {start} la {end})"
+    },
+    "history": {
+      "label": "Săptămâni recente",
+      "weeksAgo": "acum {count} săptămâni"
+    }
   }
 }

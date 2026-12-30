@@ -33,6 +33,7 @@ class UsersPrivacySettings(Base):
         hide_activity_photos: Hide activity photos.
         discoverable: Appear in other users' username search.
         goal_completions_shared: Show others which activities completed a goal.
+        streak_shared: Show others the weekly streak on the profile.
     """
 
     __tablename__ = "users_privacy_settings"
@@ -132,6 +133,12 @@ class UsersPrivacySettings(Base):
         server_default=false(),
         nullable=False,
         comment="Show others which activities completed a goal",
+    )
+    streak_shared: Mapped[bool] = mapped_column(
+        default=False,
+        server_default=false(),
+        nullable=False,
+        comment="Show others the weekly streak on the profile",
     )
 
     version: Mapped[int] = mapped_column(

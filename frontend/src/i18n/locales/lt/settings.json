@@ -6,7 +6,7 @@
     "account": "Paskyra",
     "administration": "Administravimas",
     "profile": "Mano profilis",
-    "goals": "Mano tikslai",
+    "goals": "Mano tikslai ir serija",
     "security": "Saugumas",
     "integrations": "Integracijos",
     "import": "Importavimas",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Mano tikslai",
-    "subtitle": "Nustatykite savo veiklų tikslus ir stebėkite pažangą",
+    "title": "Mano tikslai ir serija",
+    "subtitle": "Nustatykite savo veiklų tikslus, stebėkite pažangą ir pasirinkite, kas išlaiko jūsų savaitinę seriją",
     "buttonAdd": "Pridėti tikslą",
     "count": "Iš viso yra {count} tikslas: | Iš viso yra {count} tikslai: | Iš viso yra {count} tikslų:",
     "filters": "Filtrai",
@@ -781,6 +781,31 @@
       "createSuccess": "Tikslas pridėtas",
       "updateSuccess": "Tikslas atnaujintas",
       "saveError": "Nepavyko išsaugoti tikslo. Bandykite dar kartą."
+    },
+    "streak": {
+      "title": "Savaitinė serija",
+      "subtitle": "Išlaikykite seriją kiekvieną savaitę pasiekdami savo tikslą. Savaitės prasideda pirmąja savaitės diena iš jūsų profilio.",
+      "enabled": "Sekti mano savaitinę seriją",
+      "targetUnit": "Kas skaičiuojama",
+      "days": {
+        "label": "Aktyvios dienos",
+        "perWeek": "Aktyvios dienos per savaitę",
+        "hint": "Dienos, kai yra bent viena veikla. Dvi veiklos tą pačią dieną skaičiuojamos kaip viena diena."
+      },
+      "activities": {
+        "label": "Veiklos",
+        "perWeek": "Veiklos per savaitę",
+        "hint": "Skaičiuojama kiekviena veikla, net kelios tą pačią dieną. Kelių sporto šakų veikla skaičiuojama kaip viena."
+      },
+      "targetInvalid": "Įveskite sveikąjį skaičių nuo 1 iki {max}.",
+      "allTypes": "Skaičiuoti visus veiklos tipus",
+      "typesLegend": "Skaičiuojami veiklos tipai (pasirinkta: {count})",
+      "typesRequired": "Pasirinkite bent vieną veiklos tipą arba skaičiuokite visus.",
+      "save": "Išsaugoti serijos nustatymus",
+      "saving": "Išsaugoma…",
+      "saveSuccess": "Serijos nustatymai išsaugoti",
+      "saveError": "Nepavyko išsaugoti serijos nustatymų. Bandykite dar kartą.",
+      "loadError": "Nepavyko įkelti serijos nustatymų"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Kiti naudotojai gali rasti jus pagal naudotojo vardą ieškodami. Jūsų profilis išlieka pasiekiamas tiesioginiu saitu.",
       "goalCompletionsShared": "Rodyti kitiems, kai pasiekiu tikslą",
       "goalCompletionsSharedHint": "Kas gali matyti veiklą, mato ir tai, kuris tikslas ja pasiektas. Tikslo reikšmė ir pažanga lieka privačios.",
+      "streakShared": "Rodyti kitiems mano savaitinę seriją",
+      "streakSharedHint": "Kas atidaro jūsų profilį, mato seriją, apskaičiuotą iš veiklų, kurias gali matyti.",
       "save": "Išsaugoti privatumą",
       "saving": "Išsaugoma…",
       "saveSuccess": "Privatumo nustatymai atnaujinti",

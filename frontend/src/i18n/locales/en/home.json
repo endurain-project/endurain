@@ -84,5 +84,39 @@
       "title": "No goals set",
       "description": "Set goals in settings to track your progress here."
     }
+  },
+  "streak": {
+    "title": "Weekly streak",
+    "current": "Current streak",
+    "weeks": "{count} week | {count} weeks",
+    "personalBest": "Personal best",
+    "loadError": "Couldn't load your streak",
+    "day": {
+      "none": "{day}: no activity",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activity, latest: {type} | {day}: {count} activities, latest: {type}"
+    },
+    "days": {
+      "met": "Done for this week: {count} active day | Done for this week: {count} active days",
+      "progress": "{done} of {target} day this week | {done} of {target} days this week",
+      "atRisk": "{remaining} more active day this week keeps your streak | {remaining} more active days this week keep your streak",
+      "weekMet": "Week of {date}: {count} active day, target reached | Week of {date}: {count} active days, target reached",
+      "weekMissed": "Week of {date}: {count} active day | Week of {date}: {count} active days"
+    },
+    "activities": {
+      "met": "Done for this week: {count} activity | Done for this week: {count} activities",
+      "progress": "{done} of {target} activity this week | {done} of {target} activities this week",
+      "atRisk": "{remaining} more activity this week keeps your streak | {remaining} more activities this week keep your streak",
+      "weekMet": "Week of {date}: {count} activity, target reached | Week of {date}: {count} activities, target reached",
+      "weekMissed": "Week of {date}: {count} activity | Week of {date}: {count} activities"
+    },
+    "longest": {
+      "none": "No streak yet. Log an activity to start one!",
+      "range": "Longest streak: {weeks} (weeks of {start} to {end})"
+    },
+    "history": {
+      "label": "Recent weeks",
+      "weeksAgo": "{count} weeks ago"
+    }
   }
 }

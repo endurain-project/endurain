@@ -84,5 +84,39 @@
       "title": "Nema postavljenih ciljeva",
       "description": "Postavite ciljeve u postavkama kako biste ovdje pratili svoj napredak."
     }
+  },
+  "streak": {
+    "title": "Tjedni niz",
+    "current": "Trenutni niz",
+    "weeks": "{count} tjedan | {count} tjedna | {count} tjedana",
+    "personalBest": "Osobni rekord",
+    "loadError": "Vaš niz se nije mogao učitati",
+    "day": {
+      "none": "{day}: nema aktivnosti",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivnost, zadnja: {type} | {day}: {count} aktivnosti, zadnja: {type} | {day}: {count} aktivnosti, zadnja: {type}"
+    },
+    "days": {
+      "met": "Ispunjeno za ovaj tjedan: {count} aktivan dan | Ispunjeno za ovaj tjedan: {count} aktivna dana | Ispunjeno za ovaj tjedan: {count} aktivnih dana",
+      "progress": "{done} od {target} dana ovaj tjedan | {done} od {target} dana ovaj tjedan | {done} od {target} dana ovaj tjedan",
+      "atRisk": "Za održavanje niza ovaj tjedan još treba: {remaining} aktivan dan | Za održavanje niza ovaj tjedan još treba: {remaining} aktivna dana | Za održavanje niza ovaj tjedan još treba: {remaining} aktivnih dana",
+      "weekMet": "Tjedan od {date}: {count} aktivan dan, cilj je ostvaren | Tjedan od {date}: {count} aktivna dana, cilj je ostvaren | Tjedan od {date}: {count} aktivnih dana, cilj je ostvaren",
+      "weekMissed": "Tjedan od {date}: {count} aktivan dan | Tjedan od {date}: {count} aktivna dana | Tjedan od {date}: {count} aktivnih dana"
+    },
+    "activities": {
+      "met": "Ispunjeno za ovaj tjedan: {count} aktivnost | Ispunjeno za ovaj tjedan: {count} aktivnosti | Ispunjeno za ovaj tjedan: {count} aktivnosti",
+      "progress": "{done} od {target} aktivnosti ovaj tjedan | {done} od {target} aktivnosti ovaj tjedan | {done} od {target} aktivnosti ovaj tjedan",
+      "atRisk": "Za održavanje niza ovaj tjedan još treba: {remaining} aktivnost | Za održavanje niza ovaj tjedan još treba: {remaining} aktivnosti | Za održavanje niza ovaj tjedan još treba: {remaining} aktivnosti",
+      "weekMet": "Tjedan od {date}: {count} aktivnost, cilj je ostvaren | Tjedan od {date}: {count} aktivnosti, cilj je ostvaren | Tjedan od {date}: {count} aktivnosti, cilj je ostvaren",
+      "weekMissed": "Tjedan od {date}: {count} aktivnost | Tjedan od {date}: {count} aktivnosti | Tjedan od {date}: {count} aktivnosti"
+    },
+    "longest": {
+      "none": "Još nema niza. Zabilježite aktivnost i započnite ga!",
+      "range": "Najduži niz: {weeks} (tjedni od {start} do {end})"
+    },
+    "history": {
+      "label": "Nedavni tjedni",
+      "weeksAgo": "prije {count} tjedana"
+    }
   }
 }

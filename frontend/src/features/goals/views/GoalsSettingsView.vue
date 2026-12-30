@@ -13,10 +13,13 @@ import type {
 
 import GoalFormDialog from '@/features/goals/components/GoalFormDialog.vue'
 import GoalListItem from '@/features/goals/components/GoalListItem.vue'
+import StreakSettingsCard from '@/features/goals/components/StreakSettingsCard.vue'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CountBadge } from '@/components/ui/count-badge'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { FormField } from '@/components/ui/form-field'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -34,6 +37,7 @@ import {
   INTERVAL_LABEL_KEYS,
 } from '@/features/goals/utils/goalFormat'
 import { useDeleteGoalMutation, useGoalsQuery } from '@/features/goals/composables/useGoals'
+import { useStreakSettingsQuery } from '@/features/streaks/composables/useStreaks'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -71,6 +75,7 @@ function clearFilters(): void {
 
 const goalsQuery = useGoalsQuery(filters)
 const deleteMutation = useDeleteGoalMutation()
+const streakSettingsQuery = useStreakSettingsQuery()
 
 const goals = computed(() => goalsQuery.data.value ?? [])
 const isEmpty = computed(
@@ -251,6 +256,25 @@ function confirmDelete(): void {
         </li>
       </ul>
     </ListPanel>
+
+    <StreakSettingsCard
+      v-if="streakSettingsQuery.data.value"
+      :key="streakSettingsQuery.data.value.version"
+      :settings="streakSettingsQuery.data.value"
+    />
+    <Card v-else-if="streakSettingsQuery.isError.value">
+      <ErrorState
+        :title="t('settings.goals.streak.loadError')"
+        @retry="streakSettingsQuery.refetch()"
+      >
+        <template #action="{ retry }">
+          <Button variant="outline" @click="retry">{{ t('settings.goals.error.retry') }}</Button>
+        </template>
+      </ErrorState>
+    </Card>
+    <Card v-else aria-busy="true">
+      <Skeleton class="h-32 rounded-input" />
+    </Card>
 
     <GoalFormDialog
       v-model:open="isFormOpen"

@@ -26,6 +26,7 @@ class TestDefaults:
         assert settings.default_activity_visibility == activity_constants.ActivityVisibility.PRIVATE
         assert settings.discoverable is True
         assert settings.goal_completions_shared is False
+        assert settings.streak_shared is False
         assert settings.version == 1
         hidden = [name for name, value in settings.model_dump().items() if name.startswith("hide_") and value]
         assert hidden == []

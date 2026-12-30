@@ -68,6 +68,7 @@ export const FIELD_TABS: Record<keyof ServerSettingsFormValues, SettingsTab> = {
   defaultHideActivityCalories: 'access',
   defaultDiscoverable: 'access',
   defaultGoalCompletionsShared: 'access',
+  defaultStreakShared: 'access',
   tileserverUrl: 'maps',
   tileserverAttribution: 'maps',
   tileserverApiKey: 'maps',

@@ -6,7 +6,7 @@
     "account": "Conta",
     "administration": "Administração",
     "profile": "O meu perfil",
-    "goals": "Os meus objetivos",
+    "goals": "Os meus objetivos e série",
     "security": "Segurança",
     "integrations": "Integrações",
     "import": "Importar",
@@ -705,8 +705,8 @@
     }
   },
   "goals": {
-    "title": "Os meus objetivos",
-    "subtitle": "Define metas para as tuas atividades e acompanha o progresso",
+    "title": "Os meus objetivos e série",
+    "subtitle": "Define metas para as tuas atividades, acompanha o progresso e escolhe o que mantém a tua série semanal",
     "buttonAdd": "Adicionar objetivo",
     "count": "Há um total de {count} objetivo: | Há um total de {count} objetivos:",
     "filters": "Filtros",
@@ -781,6 +781,31 @@
       "createSuccess": "Objetivo adicionado",
       "updateSuccess": "Objetivo atualizado",
       "saveError": "Não foi possível guardar o objetivo. Tenta novamente."
+    },
+    "streak": {
+      "title": "Série semanal",
+      "subtitle": "Mantém a tua série atingindo o teu objetivo semanal. As semanas começam no primeiro dia da semana do teu perfil.",
+      "enabled": "Acompanhar a minha série semanal",
+      "targetUnit": "O que conta",
+      "days": {
+        "label": "Dias ativos",
+        "perWeek": "Dias ativos por semana",
+        "hint": "Dias com pelo menos uma atividade. Duas atividades no mesmo dia contam como um só dia."
+      },
+      "activities": {
+        "label": "Atividades",
+        "perWeek": "Atividades por semana",
+        "hint": "Cada atividade conta, mesmo várias no mesmo dia. Uma atividade multidesporto conta como uma."
+      },
+      "targetInvalid": "Introduz um número inteiro entre 1 e {max}.",
+      "allTypes": "Contar todos os tipos de atividade",
+      "typesLegend": "Tipos de atividade que contam ({count} selecionados)",
+      "typesRequired": "Seleciona pelo menos um tipo de atividade ou conta todos os tipos.",
+      "save": "Guardar definições da série",
+      "saving": "A guardar…",
+      "saveSuccess": "Definições da série guardadas",
+      "saveError": "Não foi possível guardar as definições da série. Tenta novamente.",
+      "loadError": "Não foi possível carregar as definições da série"
     }
   },
   "security": {
@@ -1394,6 +1419,8 @@
       "discoverableHint": "Outros utilizadores podem encontrá-lo pelo nome de utilizador quando pesquisam. O seu perfil continua acessível através de uma ligação direta.",
       "goalCompletionsShared": "Mostrar aos outros quando cumpro um objetivo",
       "goalCompletionsSharedHint": "Quem pode ver uma atividade também vê que objetivo foi cumprido com ela. O valor do objetivo e o progresso continuam privados.",
+      "streakShared": "Mostrar aos outros a minha série semanal",
+      "streakSharedHint": "Quem abre o teu perfil vê uma série calculada com as atividades que pode ver.",
       "save": "Guardar privacidade",
       "saving": "A guardar…",
       "saveSuccess": "Definições de privacidade atualizadas",

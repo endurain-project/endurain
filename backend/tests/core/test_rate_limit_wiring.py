@@ -109,7 +109,9 @@ import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as users_default_gear_router
 import modules.users.users_goals.router as users_goals_router
+import modules.users.users_profile.overview_router as users_profile_overview_router
 import modules.users.users_profile.router as users_profile_router
+import modules.users.users_streaks.router as users_streaks_router
 import modules.websocket.router as websocket_router
 from tests._factories.users import make_user
 
@@ -272,6 +274,7 @@ _TIERED_ENDPOINTS = [
     pytest.param(users_goals_router.update_user_goal, core_rate_limit.WRITE, id="goal-update"),
     pytest.param(users_goals_router.delete_user_goal, core_rate_limit.WRITE, id="goal-delete"),
     pytest.param(users_default_gear_router.edit_user_default_gear, core_rate_limit.WRITE, id="default-gear-edit"),
+    pytest.param(users_streaks_router.edit_profile_streak_settings, core_rate_limit.WRITE, id="streak-settings-edit"),
     pytest.param(ingestion_router.create_manual_activity, core_rate_limit.WRITE, id="activity-manual-create"),
     pytest.param(
         ingestion_router.create_activity_with_uploaded_file,
@@ -453,6 +456,10 @@ _TIERED_ENDPOINTS = [
         health_weight_router.read_health_weight_chart, core_rate_limit.EXPENSIVE_READ, id="health-weight-chart"
     ),
     pytest.param(users_goals_router.get_user_goals_results, core_rate_limit.EXPENSIVE_READ, id="goals-results"),
+    pytest.param(users_streaks_router.read_profile_streak, core_rate_limit.EXPENSIVE_READ, id="streak-read"),
+    pytest.param(
+        users_profile_overview_router.read_user_profile_overview, core_rate_limit.EXPENSIVE_READ, id="profile-overview"
+    ),
     pytest.param(
         training_thresholds_router.get_effective_training_thresholds,
         core_rate_limit.EXPENSIVE_READ,

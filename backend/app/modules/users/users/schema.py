@@ -514,6 +514,7 @@ class UserMe(UserRead):
         hide_activity_photos: Hide photos setting.
         discoverable: Whether other users can find the user in username search.
         goal_completions_shared: Whether others see which activities completed a goal.
+        streak_shared: Whether others see the weekly streak on the profile.
         has_local_password: Whether the account has a local
             password (False for an account with no password).
     """
@@ -555,6 +556,7 @@ class UserMe(UserRead):
     goal_completions_shared: StrictBool | None = Field(
         default=None, description="Show others which activities completed a goal"
     )
+    streak_shared: StrictBool | None = Field(default=None, description="Show others the weekly streak on the profile")
     has_local_password: StrictBool = Field(
         ...,
         description=(

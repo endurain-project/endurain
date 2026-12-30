@@ -92,6 +92,7 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "default_hide_activity_photos",
         "default_discoverable",
         "default_goal_completions_shared",
+        "default_streak_shared",
     }
 )
 

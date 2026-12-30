@@ -11,7 +11,7 @@ from tests._helpers import alembic_chain
 #: The head of a v0.21.x install, which v2027.1 no longer upgrades from.
 _V0_21_HEAD = "e95a7c1d4b36"
 _DATA_MIGRATIONS_RETIREMENT_REVISION = "b068c7658534"
-_HEAD_REVISION = "a3d94f7c1b28"
+_HEAD_REVISION = "9e4c1a7f3d52"
 #: The revision before the one that builds ``ix_training_thresholds_user_id``.
 _BEFORE_THRESHOLDS = "5e8b2c7d1f40"
 _THRESHOLDS_INDEX = "ix_training_thresholds_user_id"
@@ -135,6 +135,7 @@ _HEAD_SERVER_SETTINGS_SEED = {
     "default_hide_activity_photos": False,
     "default_discoverable": True,
     "default_goal_completions_shared": False,
+    "default_streak_shared": False,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -239,6 +240,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_table", "activity_best_efforts"),
         # v2027.1 adds the pool lengths of lap swims.
         ("add_table", "activity_lengths"),
+        # v2027.1 adds the weekly streak settings.
+        ("add_table", "users_streak_settings"),
     }
     assert indexes == {
         ("remove_index", "ix_users_integrations_user_id"),
@@ -287,6 +290,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_activity_climbs_activity_id"),
         # v2027.1 adds the pool lengths of lap swims.
         ("add_index", "ix_activity_lengths_activity_id"),
+        # v2027.1 adds the weekly streak settings.
+        ("add_index", "ix_users_streak_settings_user_id"),
     }
     # The gear columns that v2027.1 replaces with tables reference ``gear``; a health row references its data source.
     assert foreign_keys == {
@@ -363,6 +368,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "default_hide_activity_photos"),
         ("add_column", "server_settings", "default_discoverable"),
         ("add_column", "server_settings", "default_goal_completions_shared"),
+        ("add_column", "server_settings", "default_streak_shared"),
         ("add_column", "users", "activity_detail_days"),
         ("add_column", "users", "health_detail_days"),
         ("add_column", "users", "media_quota_bytes"),
@@ -370,6 +376,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "users", "date_format"),
         ("add_column", "users", "time_format"),
         ("add_column", "users_privacy_settings", "goal_completions_shared"),
+        ("add_column", "users_privacy_settings", "streak_shared"),
         ("add_column", "users_privacy_settings", "hide_activity_photos"),
         ("add_column", "health_steps", "data_source_id"),
         ("add_column", "health_weight", "data_source_id"),
