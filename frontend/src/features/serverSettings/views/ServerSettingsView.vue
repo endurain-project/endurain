@@ -3,9 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import ServerSettingsForm from '@/features/serverSettings/components/ServerSettingsForm.vue'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { consumeIdpStepUpReturn } from '@/features/security/composables/useIdpStepUp'
@@ -73,10 +73,7 @@ function onPhotoChanged(): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('settings.server.title') }}</h1>
-      <p class="text-body">{{ t('settings.server.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('settings.server.title')" :description="t('settings.server.subtitle')" />
 
     <div v-if="isLoading" class="flex flex-col gap-3" aria-busy="true">
       <Card v-for="section in 3" :key="section" class="flex flex-col gap-3">
@@ -91,13 +88,9 @@ function onPhotoChanged(): void {
       <ErrorState
         :title="t('settings.server.loadError.title')"
         :description="t('settings.server.loadError.description')"
-      >
-        <template #action>
-          <Button variant="outline" @click="settingsQuery.refetch()">
-            {{ t('settings.server.loadError.retry') }}
-          </Button>
-        </template>
-      </ErrorState>
+        :retry-label="t('settings.server.loadError.retry')"
+        @retry="settingsQuery.refetch()"
+      />
     </Card>
 
     <template v-else-if="settings">

@@ -12,6 +12,7 @@ import GearDeleteDialog from '@/features/gears/components/GearDeleteDialog.vue'
 import { CountBadge } from '@/components/ui/count-badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SearchInput } from '@/components/ui/search-input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -196,16 +197,14 @@ function confirmDelete(): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('gears.title') }}</h1>
-        <p class="text-body">{{ t('gears.subtitle') }}</p>
-      </div>
-      <Button class="w-full sm:w-auto" @click="openAdd">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('gears.buttonAddGear') }}
-      </Button>
-    </div>
+    <PageHeader :title="t('gears.title')" :description="t('gears.subtitle')">
+      <template #actions>
+        <Button @click="openAdd">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ t('gears.buttonAddGear') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <SearchInput
       v-model="searchTerm"

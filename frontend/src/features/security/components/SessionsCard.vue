@@ -7,8 +7,10 @@ import type { SecuritySession } from '@/features/security/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { clientAppLabel } from '@/utils/clientApp'
@@ -94,26 +96,23 @@ function confirmSignOutEverywhere(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('settings.security.sessions.title') }}</h2>
-        <p class="text-hint">{{ t('settings.security.sessions.subtitle') }}</p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button
-          v-if="otherSessionsCount > 0"
-          variant="outline"
-          size="sm"
-          @click="isRevokeOthersOpen = true"
-        >
-          {{ t('settings.security.sessions.revokeOthers') }}
-        </Button>
-        <Button variant="outline" size="sm" @click="isSignOutEverywhereOpen = true">
-          {{ t('settings.security.sessions.signOutEverywhere') }}
-        </Button>
-      </div>
-    </div>
+  <SectionCard
+    :title="t('settings.security.sessions.title')"
+    :description="t('settings.security.sessions.subtitle')"
+  >
+    <template #actions>
+      <Button
+        v-if="otherSessionsCount > 0"
+        variant="outlineDestructive"
+        size="sm"
+        @click="isRevokeOthersOpen = true"
+      >
+        {{ t('settings.security.sessions.revokeOthers') }}
+      </Button>
+      <Button variant="outlineDestructive" size="sm" @click="isSignOutEverywhereOpen = true">
+        {{ t('settings.security.sessions.signOutEverywhere') }}
+      </Button>
+    </template>
 
     <!-- Loading -->
     <div v-if="isPending" class="flex flex-col gap-2" aria-busy="true">
@@ -121,17 +120,19 @@ function confirmSignOutEverywhere(): void {
     </div>
 
     <!-- Error -->
-    <div v-else-if="isError" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.security.sessions.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => refetch()">
-        {{ t('settings.security.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="isError"
+      :title="t('settings.security.sessions.error')"
+      :retry-label="t('settings.security.retry')"
+      @retry="refetch()"
+    />
 
     <!-- Empty -->
-    <p v-else-if="sessions.length === 0" class="text-hint">
-      {{ t('settings.security.sessions.empty') }}
-    </p>
+    <EmptyState
+      v-else-if="sessions.length === 0"
+      variant="filtered"
+      :title="t('settings.security.sessions.empty')"
+    />
 
     <!-- List -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
@@ -209,5 +210,5 @@ function confirmSignOutEverywhere(): void {
       :pending="signOutEverywhereMutation.isPending.value"
       @confirm="confirmSignOutEverywhere"
     />
-  </Card>
+  </SectionCard>
 </template>

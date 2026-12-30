@@ -289,7 +289,7 @@ function onSubmitMfa(): void {
             :disabled="busy"
             :placeholder="t('settings.integrations.garmin.apiKey')"
           />
-          <p v-if="apiKeyInvalid" class="text-hint text-destructive" role="alert">
+          <p v-if="apiKeyInvalid" class="text-field-error" role="alert">
             {{ t('settings.integrations.garmin.apiKeyInvalidCharacters') }}
           </p>
         </div>

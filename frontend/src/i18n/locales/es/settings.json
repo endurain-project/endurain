@@ -571,7 +571,6 @@
       "configured": "El correo electrónico está configurado.",
       "notConfigured": "El correo electrónico no está configurado:",
       "send": "Enviar correo de prueba",
-      "sending": "Enviando…",
       "sendHint": "El correo de prueba se envía a tu propia dirección.",
       "sent": "Correo de prueba enviado",
       "failed": "No se pudo enviar el correo de prueba",
@@ -1422,7 +1421,6 @@
       "streakShared": "Mostrar a otros mi racha semanal",
       "streakSharedHint": "Quien abre tu perfil ve una racha calculada con las actividades que puede ver.",
       "save": "Guardar privacidad",
-      "saving": "Guardando…",
       "saveSuccess": "Ajustes de privacidad actualizados",
       "saveError": "No se pudieron actualizar los ajustes de privacidad. Inténtalo de nuevo."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Sin definir",
       "unavailable": "El equipamiento predeterminado no está disponible para tu cuenta todavía.",
       "save": "Guardar equipamiento predeterminado",
-      "saving": "Guardando…",
       "saveSuccess": "Equipamiento predeterminado actualizado",
       "saveError": "No se pudo actualizar el equipamiento predeterminado. Inténtalo de nuevo.",
       "error": {

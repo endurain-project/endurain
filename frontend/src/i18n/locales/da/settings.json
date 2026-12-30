@@ -571,7 +571,6 @@
       "configured": "E-mail er konfigureret.",
       "notConfigured": "E-mail er ikke konfigureret:",
       "send": "Send test-e-mail",
-      "sending": "Sender…",
       "sendHint": "Test-e-mailen sendes til din egen adresse.",
       "sent": "Test-e-mail sendt",
       "failed": "Test-e-mailen kunne ikke sendes",
@@ -1422,7 +1421,6 @@
       "streakShared": "Vis andre min ugentlige stime",
       "streakSharedHint": "Alle, der åbner din profil, ser en stime beregnet ud fra de aktiviteter, de kan se.",
       "save": "Gem privatliv",
-      "saving": "Gemmer…",
       "saveSuccess": "Privatlivsindstillinger opdateret",
       "saveError": "Kunne ikke opdatere privatlivsindstillingerne. Prøv venligst igen."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Ikke defineret",
       "unavailable": "Standardudstyr er ikke tilgængeligt for din konto endnu.",
       "save": "Gem standardudstyr",
-      "saving": "Gemmer…",
       "saveSuccess": "Standardudstyr opdateret",
       "saveError": "Kunne ikke opdatere standardudstyret. Prøv venligst igen.",
       "error": {

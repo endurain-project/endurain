@@ -571,7 +571,6 @@
       "configured": "L'e-mail est configuré.",
       "notConfigured": "L'e-mail n'est pas configuré :",
       "send": "Envoyer un e-mail de test",
-      "sending": "Envoi en cours…",
       "sendHint": "L'e-mail de test est envoyé à votre propre adresse.",
       "sent": "E-mail de test envoyé",
       "failed": "L'e-mail de test n'a pas pu être envoyé",
@@ -1422,7 +1421,6 @@
       "streakShared": "Montrer aux autres ma série hebdomadaire",
       "streakSharedHint": "Les personnes qui ouvrent votre profil voient une série calculée à partir des activités qu'elles peuvent voir.",
       "save": "Enregistrer la confidentialité",
-      "saving": "Enregistrement…",
       "saveSuccess": "Paramètres de confidentialité mis à jour",
       "saveError": "Impossible de mettre à jour les paramètres de confidentialité. Veuillez réessayer."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Non défini",
       "unavailable": "L'équipement par défaut n'est pas encore disponible pour votre compte.",
       "save": "Enregistrer l'équipement par défaut",
-      "saving": "Enregistrement…",
       "saveSuccess": "Équipement par défaut mis à jour",
       "saveError": "Impossible de mettre à jour l'équipement par défaut. Veuillez réessayer.",
       "error": {

@@ -571,7 +571,6 @@
       "configured": "E-pošta je podešena.",
       "notConfigured": "E-pošta nije podešena:",
       "send": "Pošalji probnu e-poruku",
-      "sending": "Slanje…",
       "sendHint": "Probna e-poruka se šalje na vašu sopstvenu adresu.",
       "sent": "Probna e-poruka poslata",
       "failed": "Probna e-poruka nije mogla da se pošalje",
@@ -1422,7 +1421,6 @@
       "streakShared": "Prikaži drugima moj nedeljni niz",
       "streakSharedHint": "Ko otvori vaš profil, vidi niz izračunat iz aktivnosti koje može da vidi.",
       "save": "Sačuvaj privatnost",
-      "saving": "Čuvanje…",
       "saveSuccess": "Podešavanja privatnosti su ažurirana",
       "saveError": "Nije moguće ažurirati podešavanja privatnosti. Pokušajte ponovo."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nije definisano",
       "unavailable": "Podrazumevana oprema još nije dostupna za vaš nalog.",
       "save": "Sačuvaj podrazumevanu opremu",
-      "saving": "Čuvanje…",
       "saveSuccess": "Podrazumevana oprema je ažurirana",
       "saveError": "Nije moguće ažurirati podrazumevanu opremu. Pokušajte ponovo.",
       "error": {

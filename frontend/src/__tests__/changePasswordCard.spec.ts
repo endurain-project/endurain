@@ -6,6 +6,7 @@ import i18n from '@/i18n'
 import ChangePasswordCard from '@/features/security/components/ChangePasswordCard.vue'
 import type { PasswordChangeInput } from '@/features/security/types'
 import { HttpError } from '@/services/http'
+import { fieldByLabel } from './fixtures/field'
 
 const { mutateAsync, toastError } = vi.hoisted(() => ({
   toastError: vi.fn<(message: string) => void>(),
@@ -50,15 +51,18 @@ describe('ChangePasswordCard', () => {
       props: { mfaEnabled: false, accessType: 'regular' },
       global: { plugins: [i18n] },
     })
-    const hint = wrapper.get('#security-new-password-hint')
+    const field = fieldByLabel(wrapper, 'New password')!
+    const requirements = () => wrapper.get(`#${CSS.escape(field.attributes('aria-describedby')!)}`)
 
-    expect(hint.classes()).toContain('text-hint')
-    expect(hint.classes()).not.toContain('text-field-error')
+    expect(requirements().classes()).toContain('text-hint')
+    expect(field.attributes('aria-invalid')).toBe('false')
+    const text = requirements().text()
 
-    await wrapper.get('#security-new-password').setValue('short')
+    await field.setValue('short')
 
-    expect(hint.classes()).toContain('text-field-error')
-    expect(hint.classes()).not.toContain('text-hint')
+    expect(requirements().classes()).toContain('text-field-error')
+    expect(requirements().text()).toBe(text)
+    expect(field.attributes('aria-invalid')).toBe('true')
   })
 
   it('labels the authentication code field with a translated string', () => {
@@ -67,9 +71,7 @@ describe('ChangePasswordCard', () => {
       global: { plugins: [i18n] },
     })
 
-    expect(wrapper.get('label[for="security-password-mfa"]').text()).toBe(
-      i18n.global.t('settings.security.mfaCode'),
-    )
+    expect(fieldByLabel(wrapper, i18n.global.t('settings.security.mfaCode'))!.exists()).toBe(true)
   })
 
   it('renders the sign-out-of-other-devices switch checked by default', () => {
@@ -87,9 +89,9 @@ describe('ChangePasswordCard', () => {
       global: { plugins: [i18n] },
     })
 
-    await wrapper.get('#security-current-password').setValue('CurrentPassw0rd!')
-    await wrapper.get('#security-new-password').setValue('Str0ng!Passw0rd')
-    await wrapper.get('#security-confirm-password').setValue('Str0ng!Passw0rd')
+    await fieldByLabel(wrapper, 'Current password')!.setValue('CurrentPassw0rd!')
+    await fieldByLabel(wrapper, 'New password')!.setValue('Str0ng!Passw0rd')
+    await fieldByLabel(wrapper, 'Confirm new password')!.setValue('Str0ng!Passw0rd')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
@@ -102,9 +104,9 @@ describe('ChangePasswordCard', () => {
       global: { plugins: [i18n] },
     })
 
-    await wrapper.get('#security-current-password').setValue('CurrentPassw0rd!')
-    await wrapper.get('#security-new-password').setValue('Str0ng!Passw0rd')
-    await wrapper.get('#security-confirm-password').setValue('Str0ng!Passw0rd')
+    await fieldByLabel(wrapper, 'Current password')!.setValue('CurrentPassw0rd!')
+    await fieldByLabel(wrapper, 'New password')!.setValue('Str0ng!Passw0rd')
+    await fieldByLabel(wrapper, 'Confirm new password')!.setValue('Str0ng!Passw0rd')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
@@ -119,9 +121,9 @@ describe('ChangePasswordCard server refusals', () => {
       props: { mfaEnabled: false, accessType: 'regular' },
       global: { plugins: [i18n] },
     })
-    await wrapper.get('#security-current-password').setValue('CurrentPassw0rd!')
-    await wrapper.get('#security-new-password').setValue('Str0ng!Passw0rd')
-    await wrapper.get('#security-confirm-password').setValue('Str0ng!Passw0rd')
+    await fieldByLabel(wrapper, 'Current password')!.setValue('CurrentPassw0rd!')
+    await fieldByLabel(wrapper, 'New password')!.setValue('Str0ng!Passw0rd')
+    await fieldByLabel(wrapper, 'Confirm new password')!.setValue('Str0ng!Passw0rd')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
   }

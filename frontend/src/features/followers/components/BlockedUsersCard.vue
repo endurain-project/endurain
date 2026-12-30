@@ -3,9 +3,9 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useToasts } from '@/composables/useToasts'
@@ -33,12 +33,10 @@ function unblock(userId: string): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.profile.blockedUsers.title') }}</h2>
-      <p class="text-body">{{ t('settings.profile.blockedUsers.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.profile.blockedUsers.title')"
+    :description="t('settings.profile.blockedUsers.subtitle')"
+  >
     <div v-if="blockedQuery.isPending.value" class="flex flex-col gap-2" aria-busy="true">
       <Skeleton v-for="n in 2" :key="n" class="h-11 w-full" />
     </div>
@@ -46,13 +44,9 @@ function unblock(userId: string): void {
     <ErrorState
       v-else-if="blockedQuery.isError.value"
       :title="t('settings.profile.blockedUsers.loadError')"
-    >
-      <template #action>
-        <Button variant="outline" @click="blockedQuery.refetch()">
-          {{ t('settings.profile.blockedUsers.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+      :retry-label="t('settings.profile.blockedUsers.retry')"
+      @retry="blockedQuery.refetch()"
+    />
 
     <EmptyState
       v-else-if="!blockedQuery.data.value?.length"
@@ -60,8 +54,12 @@ function unblock(userId: string): void {
       :title="t('settings.profile.blockedUsers.empty')"
     />
 
-    <ul v-else class="flex flex-col gap-2">
-      <li v-for="user in blockedQuery.data.value" :key="user.id" class="flex items-center gap-3">
+    <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
+      <li
+        v-for="user in blockedQuery.data.value"
+        :key="user.id"
+        class="flex items-center gap-3 px-4 py-3"
+      >
         <RouterLink
           :to="{ name: 'user', params: { id: user.id } }"
           class="flex min-w-0 flex-1 items-center gap-3 hover:underline"
@@ -90,5 +88,5 @@ function unblock(userId: string): void {
         </Button>
       </li>
     </ul>
-  </Card>
+  </SectionCard>
 </template>

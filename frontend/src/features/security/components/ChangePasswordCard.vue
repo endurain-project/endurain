@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LoaderCircle } from '@lucide/vue'
 
 import PasswordInput from '@/features/security/components/PasswordInput.vue'
 import PasswordStrengthMeter from '@/features/security/components/PasswordStrengthMeter.vue'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { FormField } from '@/components/ui/form-field'
 import { Label } from '@/components/ui/label'
+import { SectionCard } from '@/components/ui/section-card'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
 import MfaCodeInput from '@/features/auth/components/MfaCodeInput.vue'
@@ -102,52 +102,59 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" as="form" novalidate @submit.prevent="submit">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.security.password.title') }}</h2>
-      <p class="text-hint">{{ t('settings.security.password.subtitle') }}</p>
-    </div>
+  <SectionCard
+    as="form"
+    novalidate
+    :title="t('settings.security.password.title')"
+    :description="t('settings.security.password.subtitle')"
+    @submit.prevent="submit"
+  >
+    <FormField class="sm:max-w-xs" :label="t('settings.security.password.current')">
+      <template #default="{ fieldId }">
+        <PasswordInput
+          :id="fieldId"
+          v-model="currentPassword"
+          autocomplete="current-password"
+          :disabled="mutation.isPending.value"
+        />
+      </template>
+    </FormField>
 
-    <div class="flex flex-col gap-1.5">
-      <Label for="security-current-password">{{ t('settings.security.password.current') }}</Label>
-      <PasswordInput
-        id="security-current-password"
-        v-model="currentPassword"
-        autocomplete="current-password"
-        :disabled="mutation.isPending.value"
-      />
-    </div>
+    <FormField
+      class="sm:max-w-xs"
+      :label="t('settings.security.password.new')"
+      :hint="requirementsHint"
+      :error="showInvalid ? requirementsHint : undefined"
+    >
+      <template #default="{ fieldId, describedBy, invalid }">
+        <PasswordInput
+          :id="fieldId"
+          v-model="newPassword"
+          autocomplete="new-password"
+          :disabled="mutation.isPending.value"
+          :aria-invalid="invalid"
+          :aria-describedby="describedBy"
+        />
+        <PasswordStrengthMeter :password="newPassword" />
+      </template>
+    </FormField>
 
-    <div class="flex flex-col gap-1.5">
-      <Label for="security-new-password">{{ t('settings.security.password.new') }}</Label>
-      <PasswordInput
-        id="security-new-password"
-        v-model="newPassword"
-        autocomplete="new-password"
-        :disabled="mutation.isPending.value"
-        :aria-invalid="showInvalid"
-        aria-describedby="security-new-password-hint"
-      />
-      <PasswordStrengthMeter :password="newPassword" />
-      <p id="security-new-password-hint" :class="showInvalid ? 'text-field-error' : 'text-hint'">
-        {{ requirementsHint }}
-      </p>
-    </div>
-
-    <div class="flex flex-col gap-1.5">
-      <Label for="security-confirm-password">{{ t('settings.security.password.confirm') }}</Label>
-      <PasswordInput
-        id="security-confirm-password"
-        v-model="confirmPassword"
-        autocomplete="new-password"
-        :disabled="mutation.isPending.value"
-        :aria-invalid="confirmError !== undefined"
-        aria-describedby="security-confirm-password-error"
-      />
-      <p v-if="confirmError" id="security-confirm-password-error" class="text-field-error">
-        {{ confirmError }}
-      </p>
-    </div>
+    <FormField
+      class="sm:max-w-xs"
+      :label="t('settings.security.password.confirm')"
+      :error="confirmError"
+    >
+      <template #default="{ fieldId, describedBy, invalid }">
+        <PasswordInput
+          :id="fieldId"
+          v-model="confirmPassword"
+          autocomplete="new-password"
+          :disabled="mutation.isPending.value"
+          :aria-invalid="invalid"
+          :aria-describedby="describedBy"
+        />
+      </template>
+    </FormField>
 
     <Switch v-model="revokeOtherSessions" :disabled="mutation.isPending.value">
       {{ t('settings.security.password.revokeOthers') }}
@@ -162,15 +169,8 @@ async function submit(): Promise<void> {
       />
     </div>
 
-    <div class="flex justify-begin">
-      <Button type="submit" class="w-full sm:w-auto" :disabled="!canSubmit">
-        <LoaderCircle
-          v-if="mutation.isPending.value"
-          class="size-4 animate-spin"
-          aria-hidden="true"
-        />
-        {{ t('settings.security.password.submit') }}
-      </Button>
-    </div>
-  </Card>
+    <SubmitButton :pending="mutation.isPending.value" :disabled="!canSubmit">
+      {{ t('settings.security.password.submit') }}
+    </SubmitButton>
+  </SectionCard>
 </template>

@@ -10,7 +10,9 @@ import ApiKeyDetails from '@/features/security/components/ApiKeyDetails.vue'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { isProblem } from '@/services/problems'
@@ -146,21 +148,20 @@ function confirmRevokeAll(stepUp: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('settings.users.apiKeys.title') }}</h2>
-        <p class="text-hint">{{ t('settings.users.apiKeys.subtitle') }}</p>
-      </div>
+  <SectionCard
+    :title="t('settings.users.apiKeys.title')"
+    :description="t('settings.users.apiKeys.subtitle')"
+  >
+    <template #actions>
       <Button
-        variant="outline"
+        variant="outlineDestructive"
         size="sm"
         :disabled="!hasActiveKeys"
         @click="isRevokeAllOpen = true"
       >
         {{ t('settings.users.apiKeys.revokeAll') }}
       </Button>
-    </div>
+    </template>
 
     <!-- Loading -->
     <div v-if="isPending" class="flex flex-col gap-2" aria-busy="true">
@@ -168,17 +169,19 @@ function confirmRevokeAll(stepUp: StepUpInput): void {
     </div>
 
     <!-- Error -->
-    <div v-else-if="isError" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.users.apiKeys.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => refetch()">
-        {{ t('settings.users.apiKeys.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="isError"
+      :title="t('settings.users.apiKeys.error')"
+      :retry-label="t('settings.users.apiKeys.retry')"
+      @retry="refetch()"
+    />
 
     <!-- Empty -->
-    <p v-else-if="apiKeys.length === 0" class="text-hint">
-      {{ t('settings.users.apiKeys.empty') }}
-    </p>
+    <EmptyState
+      v-else-if="apiKeys.length === 0"
+      variant="filtered"
+      :title="t('settings.users.apiKeys.empty')"
+    />
 
     <!-- List -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
@@ -190,7 +193,7 @@ function confirmRevokeAll(stepUp: StepUpInput): void {
         <ApiKeyDetails :api-key="key" />
         <Button
           v-if="key.isActive"
-          variant="ghost"
+          variant="ghostDestructive"
           size="icon-sm"
           class="shrink-0"
           :aria-label="t('settings.users.apiKeys.revoke')"
@@ -230,5 +233,5 @@ function confirmRevokeAll(stepUp: StepUpInput): void {
       :pending="revokeAllMutation.isPending.value"
       @confirm="confirmRevokeAll"
     />
-  </Card>
+  </SectionCard>
 </template>

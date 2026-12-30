@@ -274,7 +274,7 @@ Every page starts with a `PageHeader`. Below it, a page follows one of these:
 |---|---|---|
 | One list | The page manages one kind of thing (users, gear) | Main action in the `PageHeader`, then a `ListPanel` |
 | Several sections | The page has more than one subject (goals and streak, security) | One `SectionCard` per subject, each with its own actions; tabs when there are too many to scan |
-| Connections | The page links outside services (integrations, import) | One card per service: logo, title, description, action on the right |
+| Connections | The page links outside services (integrations, import) | One `SectionCard` per service: logo (`media`), title, state (`badge`), description, action on the right |
 
 Home, activity detail, user profile, calendar and the maps have a layout of
 their own. They still follow the rules below.

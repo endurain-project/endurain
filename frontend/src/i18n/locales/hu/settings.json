@@ -571,7 +571,6 @@
       "configured": "Az e-mail be van állítva.",
       "notConfigured": "Az e-mail nincs beállítva:",
       "send": "Teszt e-mail küldése",
-      "sending": "Küldés…",
       "sendHint": "A teszt e-mail a saját címedre megy.",
       "sent": "A teszt e-mail elküldve",
       "failed": "A teszt e-mailt nem sikerült elküldeni",
@@ -1422,7 +1421,6 @@
       "streakShared": "Mások is lássák a heti sorozatomat",
       "streakSharedHint": "Aki megnyitja a profilodat, a számára látható tevékenységekből számolt sorozatot látja.",
       "save": "Adatvédelem mentése",
-      "saving": "Mentés…",
       "saveSuccess": "Adatvédelmi beállítások frissítve",
       "saveError": "Nem sikerült frissíteni az adatvédelmi beállításokat. Kérjük, próbáld újra."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nincs megadva",
       "unavailable": "Az alapértelmezett felszerelés még nem érhető el a fiókodhoz.",
       "save": "Alapértelmezett felszerelés mentése",
-      "saving": "Mentés…",
       "saveSuccess": "Alapértelmezett felszerelés frissítve",
       "saveError": "Nem sikerült frissíteni az alapértelmezett felszerelést. Kérjük, próbáld újra.",
       "error": {

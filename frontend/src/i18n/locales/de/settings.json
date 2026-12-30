@@ -571,7 +571,6 @@
       "configured": "E-Mail ist konfiguriert.",
       "notConfigured": "E-Mail ist nicht konfiguriert:",
       "send": "Test-E-Mail senden",
-      "sending": "Wird gesendet…",
       "sendHint": "Die Test-E-Mail wird an deine eigene Adresse gesendet.",
       "sent": "Test-E-Mail gesendet",
       "failed": "Die Test-E-Mail konnte nicht gesendet werden",
@@ -1422,7 +1421,6 @@
       "streakShared": "Anderen meine Wochen-Serie zeigen",
       "streakSharedHint": "Wer dein Profil öffnet, sieht eine Serie aus den Aktivitäten, die für diese Person sichtbar sind.",
       "save": "Datenschutz speichern",
-      "saving": "Wird gespeichert…",
       "saveSuccess": "Datenschutzeinstellungen aktualisiert",
       "saveError": "Datenschutzeinstellungen konnten nicht aktualisiert werden. Bitte versuche es erneut."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nicht definiert",
       "unavailable": "Standard-Ausrüstung ist für dein Konto noch nicht verfügbar.",
       "save": "Standard-Ausrüstung speichern",
-      "saving": "Wird gespeichert…",
       "saveSuccess": "Standard-Ausrüstung aktualisiert",
       "saveError": "Standard-Ausrüstung konnte nicht aktualisiert werden. Bitte versuche es erneut.",
       "error": {

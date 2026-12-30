@@ -12,7 +12,9 @@ import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { clientAppLabel } from '@/utils/clientApp'
@@ -158,21 +160,20 @@ function confirmRevokeOthers(stepUp: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('settings.users.sessions.title') }}</h2>
-        <p class="text-hint">{{ t('settings.users.sessions.subtitle') }}</p>
-      </div>
+  <SectionCard
+    :title="t('settings.users.sessions.title')"
+    :description="t('settings.users.sessions.subtitle')"
+  >
+    <template #actions>
       <Button
         v-if="otherSessionsCount > 0"
-        variant="outline"
+        variant="outlineDestructive"
         size="sm"
         @click="isRevokeOthersOpen = true"
       >
         {{ t('settings.users.sessions.revokeOthers') }}
       </Button>
-    </div>
+    </template>
 
     <!-- Loading -->
     <div v-if="isPending" class="flex flex-col gap-2" aria-busy="true">
@@ -180,17 +181,19 @@ function confirmRevokeOthers(stepUp: StepUpInput): void {
     </div>
 
     <!-- Error -->
-    <div v-else-if="isError" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.users.sessions.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => refetch()">
-        {{ t('settings.users.sessions.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="isError"
+      :title="t('settings.users.sessions.error')"
+      :retry-label="t('settings.users.sessions.retry')"
+      @retry="refetch()"
+    />
 
     <!-- Empty -->
-    <p v-else-if="sessions.length === 0" class="text-hint">
-      {{ t('settings.users.sessions.empty') }}
-    </p>
+    <EmptyState
+      v-else-if="sessions.length === 0"
+      variant="filtered"
+      :title="t('settings.users.sessions.empty')"
+    />
 
     <!-- List -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
@@ -225,7 +228,7 @@ function confirmRevokeOthers(stepUp: StepUpInput): void {
           </div>
         </div>
         <Button
-          variant="ghost"
+          variant="ghostDestructive"
           size="icon-sm"
           :disabled="session.isCurrent"
           :aria-label="t('settings.users.sessions.revoke')"
@@ -265,5 +268,5 @@ function confirmRevokeOthers(stepUp: StepUpInput): void {
       :pending="revokeOthersMutation.isPending.value"
       @confirm="confirmRevokeOthers"
     />
-  </Card>
+  </SectionCard>
 </template>

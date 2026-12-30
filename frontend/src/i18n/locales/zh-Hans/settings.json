@@ -571,7 +571,6 @@
       "configured": "邮件已配置。",
       "notConfigured": "邮件未配置：",
       "send": "发送测试邮件",
-      "sending": "发送中…",
       "sendHint": "测试邮件将发送到您自己的邮箱地址。",
       "sent": "测试邮件已发送",
       "failed": "无法发送测试邮件",
@@ -1422,7 +1421,6 @@
       "streakShared": "向他人显示我的每周连续记录",
       "streakSharedHint": "打开你个人资料的人会看到根据其可见活动计算的连续记录。",
       "save": "保存隐私设置",
-      "saving": "保存中…",
       "saveSuccess": "隐私设置已更新",
       "saveError": "无法更新隐私设置，请重试。"
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "未定义",
       "unavailable": "您的账户尚无默认装备功能。",
       "save": "保存默认装备",
-      "saving": "保存中…",
       "saveSuccess": "默认装备已更新",
       "saveError": "无法更新默认装备，请重试。",
       "error": {

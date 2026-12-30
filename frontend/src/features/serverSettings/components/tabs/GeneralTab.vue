@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Alert } from '@/components/ui/alert'
-import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import LoginPhotoCard from '@/features/serverSettings/components/LoginPhotoCard.vue'
@@ -49,8 +49,7 @@ function dismissWebpConfirm(): void {
 
 <template>
   <form class="flex flex-col gap-3" novalidate @submit.prevent="handleSubmit">
-    <Card class="flex flex-col gap-3" data-setting="section-general">
-      <h2 class="text-card-heading">{{ t('settings.server.general.title') }}</h2>
+    <SectionCard data-setting="section-general" :title="t('settings.server.general.title')">
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <FormField data-setting="general-units" :label="t('settings.server.general.units')">
           <template #default="{ fieldId }">
@@ -84,11 +83,11 @@ function dismissWebpConfirm(): void {
           </template>
         </FormField>
       </div>
-    </Card>
+    </SectionCard>
 
-    <Card class="flex flex-col gap-3" data-setting="section-retention">
-      <h2 class="text-card-heading">{{ t('settings.server.retention.title') }}</h2>
+    <SectionCard data-setting="section-retention" :title="t('settings.server.retention.title')">
       <FormField
+        class="sm:max-w-xs"
         data-setting="retention-read-notifications"
         :label="t('settings.server.retention.readNotifications')"
         :hint="t('settings.server.retention.readNotificationsHint')"
@@ -109,81 +108,92 @@ function dismissWebpConfirm(): void {
         </template>
       </FormField>
 
-      <FormField
-        data-setting="retention-activity-files"
-        :label="t('settings.server.retention.activityFiles')"
-        :hint="t('settings.server.retention.activityFilesHint')"
-      >
-        <template #default="{ fieldId, describedBy }">
-          <Select
-            :id="fieldId"
-            v-model="values.activityFileRetention"
-            :aria-describedby="describedBy"
-            :disabled="isSubmitting"
-          >
-            <option v-for="option in ACTIVITY_FILE_RETENTION_OPTIONS" :key="option" :value="option">
-              {{ t(`settings.server.retention.activityFilesOptions.${option}`) }}
-            </option>
-          </Select>
-        </template>
-      </FormField>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FormField
+          data-setting="retention-activity-files"
+          :label="t('settings.server.retention.activityFiles')"
+          :hint="t('settings.server.retention.activityFilesHint')"
+        >
+          <template #default="{ fieldId, describedBy }">
+            <Select
+              :id="fieldId"
+              v-model="values.activityFileRetention"
+              :aria-describedby="describedBy"
+              :disabled="isSubmitting"
+            >
+              <option
+                v-for="option in ACTIVITY_FILE_RETENTION_OPTIONS"
+                :key="option"
+                :value="option"
+              >
+                {{ t(`settings.server.retention.activityFilesOptions.${option}`) }}
+              </option>
+            </Select>
+          </template>
+        </FormField>
 
-      <FormField
-        data-setting="retention-activity-files-days"
-        :label="t('settings.server.retention.activityFilesDays')"
-        :hint="t('settings.server.retention.activityFilesDaysHint')"
-        :error="errors.activityFileRetentionDays"
-      >
-        <template #default="{ fieldId, describedBy, invalid }">
-          <Input
-            :id="fieldId"
-            v-model="values.activityFileRetentionDays"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-            type="text"
-            inputmode="numeric"
-            maxlength="4"
-            :disabled="isSubmitting || values.activityFileRetention !== 'days'"
-            @blur="handleBlur('activityFileRetentionDays')"
-          />
-        </template>
-      </FormField>
+        <FormField
+          data-setting="retention-activity-files-days"
+          :label="t('settings.server.retention.activityFilesDays')"
+          :hint="t('settings.server.retention.activityFilesDaysHint')"
+          :error="errors.activityFileRetentionDays"
+        >
+          <template #default="{ fieldId, describedBy, invalid }">
+            <Input
+              :id="fieldId"
+              v-model="values.activityFileRetentionDays"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              type="text"
+              inputmode="numeric"
+              maxlength="4"
+              :disabled="isSubmitting || values.activityFileRetention !== 'days'"
+              @blur="handleBlur('activityFileRetentionDays')"
+            />
+          </template>
+        </FormField>
+      </div>
 
       <Alert v-if="values.activityFileRetention !== 'forever'" kind="warning">
         {{ t(`settings.server.retention.activityFilesWarning.${values.activityFileRetention}`) }}
       </Alert>
-    </Card>
+    </SectionCard>
 
-    <Card class="flex flex-col gap-3" data-setting="section-bulk-import">
-      <h2 class="text-card-heading">{{ t('settings.import.bulk.title') }}</h2>
-      <Switch
-        v-model="values.bulkImportFolderScanEnabled"
-        data-setting="bulk-import-folder-scan"
-        :disabled="isSubmitting"
-      >
-        {{ t('settings.server.bulkImport.folderScan') }}
-      </Switch>
-      <Alert kind="info">{{ t('settings.server.bulkImport.folderScanHint') }}</Alert>
-    </Card>
+    <SectionCard data-setting="section-bulk-import" :title="t('settings.import.bulk.title')">
+      <div class="flex flex-col gap-1">
+        <Switch
+          v-model="values.bulkImportFolderScanEnabled"
+          data-setting="bulk-import-folder-scan"
+          :disabled="isSubmitting"
+        >
+          {{ t('settings.server.bulkImport.folderScan') }}
+        </Switch>
+        <p class="text-hint">{{ t('settings.server.bulkImport.folderScanHint') }}</p>
+      </div>
+    </SectionCard>
 
-    <Card class="flex flex-col gap-3" data-setting="section-activity-photos">
-      <h2 class="text-card-heading">{{ t('settings.server.activityPhotos.title') }}</h2>
-      <Switch
-        :model-value="values.activityPhotosWebpEnabled"
-        data-setting="activity-photos-webp"
-        :disabled="isSubmitting || settings.activityPhotosWebpEnabled"
-        @update:model-value="changeActivityPhotosWebp"
-      >
-        {{ t('settings.server.activityPhotos.webp') }}
-      </Switch>
-      <Alert kind="info">
-        {{
-          settings.activityPhotosWebpEnabled
-            ? t('settings.server.activityPhotos.webpEnabledHint')
-            : t('settings.server.activityPhotos.webpHint')
-        }}
-      </Alert>
-    </Card>
+    <SectionCard
+      data-setting="section-activity-photos"
+      :title="t('settings.server.activityPhotos.title')"
+    >
+      <div class="flex flex-col gap-1">
+        <Switch
+          :model-value="values.activityPhotosWebpEnabled"
+          data-setting="activity-photos-webp"
+          :disabled="isSubmitting || settings.activityPhotosWebpEnabled"
+          @update:model-value="changeActivityPhotosWebp"
+        >
+          {{ t('settings.server.activityPhotos.webp') }}
+        </Switch>
+        <p class="text-hint">
+          {{
+            settings.activityPhotosWebpEnabled
+              ? t('settings.server.activityPhotos.webpEnabledHint')
+              : t('settings.server.activityPhotos.webpHint')
+          }}
+        </p>
+      </div>
+    </SectionCard>
 
     <ConfirmDialog
       :open="isWebpConfirmOpen"

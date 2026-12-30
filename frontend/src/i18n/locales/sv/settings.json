@@ -571,7 +571,6 @@
       "configured": "E-post är konfigurerad.",
       "notConfigured": "E-post är inte konfigurerad:",
       "send": "Skicka test-e-post",
-      "sending": "Skickar…",
       "sendHint": "Test-e-posten skickas till din egen adress.",
       "sent": "Test-e-post skickad",
       "failed": "Test-e-posten kunde inte skickas",
@@ -1422,7 +1421,6 @@
       "streakShared": "Visa andra min veckosvit",
       "streakSharedHint": "De som öppnar din profil ser en svit som räknas från de aktiviteter de kan se.",
       "save": "Spara sekretess",
-      "saving": "Sparar…",
       "saveSuccess": "Sekretessinställningar uppdaterade",
       "saveError": "Kunde inte uppdatera sekretessinställningar. Försök igen."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Inte definierat",
       "unavailable": "Standardutrustning är inte tillgänglig för ditt konto ännu.",
       "save": "Spara standardutrustning",
-      "saving": "Sparar…",
       "saveSuccess": "Standardutrustning uppdaterad",
       "saveError": "Kunde inte uppdatera standardutrustning. Försök igen.",
       "error": {

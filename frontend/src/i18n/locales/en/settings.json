@@ -571,7 +571,6 @@
       "configured": "Email is configured.",
       "notConfigured": "Email is not configured:",
       "send": "Send test email",
-      "sending": "Sending…",
       "sendHint": "The test email is sent to your own address.",
       "sent": "Test email sent",
       "failed": "The test email could not be sent",
@@ -1422,7 +1421,6 @@
       "streakShared": "Show others my weekly streak",
       "streakSharedHint": "People who open your profile see a streak counted from the activities they can see.",
       "save": "Save privacy",
-      "saving": "Saving…",
       "saveSuccess": "Privacy settings updated",
       "saveError": "Couldn't update privacy settings. Please try again."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Not defined",
       "unavailable": "Default gear isn't available for your account yet.",
       "save": "Save default gear",
-      "saving": "Saving…",
       "saveSuccess": "Default gear updated",
       "saveError": "Couldn't update default gear. Please try again.",
       "error": {

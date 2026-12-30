@@ -6,7 +6,6 @@ import { RouterLink } from 'vue-router'
 
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { SectionCard } from '@/components/ui/section-card'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { Spinner } from '@/components/ui/spinner'
 import UploadProgress from '@/components/UploadProgress.vue'
@@ -119,22 +119,18 @@ function onFileChosen(event: Event): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex min-w-0 items-center gap-3">
-        <img
-          :src="INTEGRATION_LOGOS.stravaMark"
-          :alt="t('settings.import.strava.title')"
-          class="size-10 shrink-0 object-contain rounded"
-        />
-        <div class="min-w-0">
-          <h2 class="text-card-heading">{{ t('settings.import.strava.title') }}</h2>
-          <p class="text-hint">{{ t('settings.import.strava.subtitle') }}</p>
-        </div>
-      </div>
-
-      <input ref="fileInput" type="file" :accept="accept" class="hidden" @change="onFileChosen" />
-
+  <SectionCard
+    :title="t('settings.import.strava.title')"
+    :description="t('settings.import.strava.subtitle')"
+  >
+    <template #media>
+      <img
+        :src="INTEGRATION_LOGOS.stravaMark"
+        :alt="t('settings.import.strava.title')"
+        class="size-10 shrink-0 object-contain rounded"
+      />
+    </template>
+    <template #actions>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="outline" size="sm" :disabled="isPending">
@@ -161,7 +157,9 @@ function onFileChosen(event: Event): void {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </template>
+
+    <input ref="fileInput" type="file" :accept="accept" class="hidden" @change="onFileChosen" />
 
     <Alert kind="info">
       {{ t('settings.import.strava.privacyNotice') }}
@@ -179,5 +177,5 @@ function onFileChosen(event: Event): void {
     </p>
     <UploadProgress v-if="percent !== null" :percent="percent" />
     <BulkImportProgress v-else-if="job" :job="job" />
-  </Card>
+  </SectionCard>
 </template>

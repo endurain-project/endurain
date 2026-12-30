@@ -571,7 +571,6 @@
       "configured": "E-post er konfigurert.",
       "notConfigured": "E-post er ikke konfigurert:",
       "send": "Send test-e-post",
-      "sending": "Sender…",
       "sendHint": "Test-e-posten sendes til din egen adresse.",
       "sent": "Test-e-post sendt",
       "failed": "Test-e-posten kunne ikke sendes",
@@ -1422,7 +1421,6 @@
       "streakShared": "Vis andre den ukentlige rekken min",
       "streakSharedHint": "De som åpner profilen din, ser en rekke beregnet ut fra aktivitetene de kan se.",
       "save": "Lagre personvern",
-      "saving": "Lagrer…",
       "saveSuccess": "Personverninnstillinger oppdatert",
       "saveError": "Kunne ikke oppdatere personverninnstillinger. Vennligst prøv igjen."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Ikke definert",
       "unavailable": "Standardutstyr er ikke tilgjengelig for kontoen din ennå.",
       "save": "Lagre standardutstyr",
-      "saving": "Lagrer…",
       "saveSuccess": "Standardutstyr oppdatert",
       "saveError": "Kunne ikke oppdatere standardutstyr. Vennligst prøv igjen.",
       "error": {

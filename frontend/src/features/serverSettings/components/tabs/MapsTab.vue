@@ -2,10 +2,10 @@
 import { useI18n } from 'vue-i18n'
 
 import { Alert } from '@/components/ui/alert'
-import { Card } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -33,10 +33,12 @@ const {
 
 <template>
   <form class="flex flex-col gap-3" novalidate @submit.prevent="handleSubmit">
-    <Card class="flex flex-col gap-3" data-setting="section-maps">
-      <h2 class="text-card-heading">{{ t('settings.server.maps.title') }}</h2>
-
-      <FormField data-setting="maps-template" :label="t('settings.server.maps.template')">
+    <SectionCard data-setting="section-maps" :title="t('settings.server.maps.title')">
+      <FormField
+        class="sm:max-w-xs"
+        data-setting="maps-template"
+        :label="t('settings.server.maps.template')"
+      >
         <template #default="{ fieldId }">
           <Select
             :id="fieldId"
@@ -97,8 +99,10 @@ const {
       </FormField>
 
       <FormField
+        class="sm:max-w-xs"
         data-setting="maps-api-key"
         :label="t('settings.server.maps.apiKey')"
+        :hint="t('settings.server.maps.apiKeyWarning')"
         :error="errors.tileserverApiKey"
       >
         <template #default="{ fieldId, describedBy, invalid }">
@@ -125,7 +129,6 @@ const {
       >
         {{ t('settings.server.maps.apiKeyRemove') }}
       </Switch>
-      <Alert kind="warning">{{ t('settings.server.maps.apiKeyWarning') }}</Alert>
 
       <div class="flex flex-col gap-1" data-setting="maps-background-color">
         <Label for="server-map-bg-color">{{ t('settings.server.maps.backgroundColor') }}</Label>
@@ -148,15 +151,18 @@ const {
       >
         {{ t('settings.server.maps.regenerateThumbnails') }}
       </Switch>
-    </Card>
+    </SectionCard>
 
-    <Card class="flex flex-col gap-3" data-setting="section-geocoding">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('settings.server.geocoding.title') }}</h2>
-        <p class="text-body">{{ t('settings.server.geocoding.description') }}</p>
-      </div>
-
-      <FormField data-setting="geocoding-service" :label="t('settings.server.geocoding.service')">
+    <SectionCard
+      data-setting="section-geocoding"
+      :title="t('settings.server.geocoding.title')"
+      :description="t('settings.server.geocoding.description')"
+    >
+      <FormField
+        class="sm:max-w-xs"
+        data-setting="geocoding-service"
+        :label="t('settings.server.geocoding.service')"
+      >
         <template #default="{ fieldId, describedBy }">
           <Select
             :id="fieldId"
@@ -172,45 +178,47 @@ const {
       </FormField>
 
       <template v-if="!isGeocodeService">
-        <FormField
-          data-setting="geocoding-host"
-          :label="t('settings.server.geocoding.host')"
-          :hint="t('settings.server.geocoding.hostHint')"
-        >
-          <template #default="{ fieldId, describedBy }">
-            <Input
-              :id="fieldId"
-              v-model="values.geocodingHost"
-              :aria-describedby="describedBy"
-              type="text"
-              maxlength="253"
-              autocomplete="off"
-              :placeholder="geocodingHostPlaceholder"
-              :disabled="isSubmitting"
-            />
-          </template>
-        </FormField>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FormField
+            data-setting="geocoding-host"
+            :label="t('settings.server.geocoding.host')"
+            :hint="t('settings.server.geocoding.hostHint')"
+          >
+            <template #default="{ fieldId, describedBy }">
+              <Input
+                :id="fieldId"
+                v-model="values.geocodingHost"
+                :aria-describedby="describedBy"
+                type="text"
+                maxlength="253"
+                autocomplete="off"
+                :placeholder="geocodingHostPlaceholder"
+                :disabled="isSubmitting"
+              />
+            </template>
+          </FormField>
 
-        <FormField
-          data-setting="geocoding-path"
-          :label="t('settings.server.geocoding.path')"
-          :hint="t('settings.server.geocoding.pathHint')"
-          :error="errors.geocodingPath"
-        >
-          <template #default="{ fieldId, describedBy, invalid }">
-            <Input
-              :id="fieldId"
-              v-model="values.geocodingPath"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              type="text"
-              maxlength="255"
-              autocomplete="off"
-              :disabled="isSubmitting"
-              @blur="handleBlur('geocodingPath')"
-            />
-          </template>
-        </FormField>
+          <FormField
+            data-setting="geocoding-path"
+            :label="t('settings.server.geocoding.path')"
+            :hint="t('settings.server.geocoding.pathHint')"
+            :error="errors.geocodingPath"
+          >
+            <template #default="{ fieldId, describedBy, invalid }">
+              <Input
+                :id="fieldId"
+                v-model="values.geocodingPath"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+                type="text"
+                maxlength="255"
+                autocomplete="off"
+                :disabled="isSubmitting"
+                @blur="handleBlur('geocodingPath')"
+              />
+            </template>
+          </FormField>
+        </div>
 
         <Switch
           v-model="values.geocodingUseHttps"
@@ -222,6 +230,7 @@ const {
       </template>
 
       <FormField
+        class="sm:max-w-xs"
         data-setting="geocoding-rate-limit"
         :label="t('settings.server.geocoding.rateLimit')"
         :hint="t('settings.server.geocoding.rateLimitHint')"
@@ -242,28 +251,52 @@ const {
         </template>
       </FormField>
 
-      <FormField
-        data-setting="geocoding-api-key"
-        :label="t('settings.server.geocoding.apiKey')"
-        :error="errors.geocodingApiKey"
-      >
-        <template #default="{ fieldId, describedBy, invalid }">
-          <Input
-            :id="fieldId"
-            v-model="values.geocodingApiKey"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-            type="password"
-            maxlength="256"
-            autocomplete="off"
-            :placeholder="
-              settings.geocodingApiKeySet ? t('settings.server.geocoding.apiKeyStored') : ''
-            "
-            :disabled="isSubmitting || values.removeGeocodingApiKey"
-            @blur="handleBlur('geocodingApiKey')"
-          />
-        </template>
-      </FormField>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FormField
+          data-setting="geocoding-api-key"
+          :label="t('settings.server.geocoding.apiKey')"
+          :error="errors.geocodingApiKey"
+        >
+          <template #default="{ fieldId, describedBy, invalid }">
+            <Input
+              :id="fieldId"
+              v-model="values.geocodingApiKey"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              type="password"
+              maxlength="256"
+              autocomplete="off"
+              :placeholder="
+                settings.geocodingApiKeySet ? t('settings.server.geocoding.apiKeyStored') : ''
+              "
+              :disabled="isSubmitting || values.removeGeocodingApiKey"
+              @blur="handleBlur('geocodingApiKey')"
+            />
+          </template>
+        </FormField>
+
+        <FormField
+          v-if="!isGeocodeService"
+          data-setting="geocoding-api-key-header"
+          :label="t('settings.server.geocoding.apiKeyHeader')"
+          :hint="t('settings.server.geocoding.apiKeyHeaderHint')"
+          :error="errors.geocodingApiKeyHeader"
+        >
+          <template #default="{ fieldId, describedBy, invalid }">
+            <Input
+              :id="fieldId"
+              v-model="values.geocodingApiKeyHeader"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              type="text"
+              maxlength="100"
+              autocomplete="off"
+              :disabled="isSubmitting"
+              @blur="handleBlur('geocodingApiKeyHeader')"
+            />
+          </template>
+        </FormField>
+      </div>
       <Switch
         v-if="settings.geocodingApiKeySet"
         v-model="values.removeGeocodingApiKey"
@@ -271,28 +304,6 @@ const {
       >
         {{ t('settings.server.geocoding.apiKeyRemove') }}
       </Switch>
-
-      <FormField
-        v-if="!isGeocodeService"
-        data-setting="geocoding-api-key-header"
-        :label="t('settings.server.geocoding.apiKeyHeader')"
-        :hint="t('settings.server.geocoding.apiKeyHeaderHint')"
-        :error="errors.geocodingApiKeyHeader"
-      >
-        <template #default="{ fieldId, describedBy, invalid }">
-          <Input
-            :id="fieldId"
-            v-model="values.geocodingApiKeyHeader"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-            type="text"
-            maxlength="100"
-            autocomplete="off"
-            :disabled="isSubmitting"
-            @blur="handleBlur('geocodingApiKeyHeader')"
-          />
-        </template>
-      </FormField>
-    </Card>
+    </SectionCard>
   </form>
 </template>

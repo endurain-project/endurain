@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { CountBadge } from '@/components/ui/count-badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SearchInput } from '@/components/ui/search-input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -270,16 +271,14 @@ watch(
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('settings.users.title') }}</h1>
-        <p class="text-body">{{ t('settings.users.subtitle') }}</p>
-      </div>
-      <Button class="w-full sm:w-auto" @click="openAdd">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('settings.users.buttonAddUser') }}
-      </Button>
-    </div>
+    <PageHeader :title="t('settings.users.title')" :description="t('settings.users.subtitle')">
+      <template #actions>
+        <Button @click="openAdd">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ t('settings.users.buttonAddUser') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <SearchInput
       v-model="searchTerm"

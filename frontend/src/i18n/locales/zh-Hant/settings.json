@@ -571,7 +571,6 @@
       "configured": "電子郵件已設定。",
       "notConfigured": "電子郵件尚未設定：",
       "send": "寄送測試郵件",
-      "sending": "寄送中…",
       "sendHint": "測試郵件將寄到您自己的電子郵件地址。",
       "sent": "測試郵件已寄出",
       "failed": "無法寄出測試郵件",
@@ -1422,7 +1421,6 @@
       "streakShared": "向他人顯示我的每週連續紀錄",
       "streakSharedHint": "開啟你個人檔案的人會看到根據其可見活動計算的連續紀錄。",
       "save": "儲存隱私設定",
-      "saving": "儲存中…",
       "saveSuccess": "隱私設定已更新",
       "saveError": "無法更新隱私設定，請再試一次。"
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "未定義",
       "unavailable": "您的帳戶目前無法使用預設裝備功能。",
       "save": "儲存預設裝備",
-      "saving": "儲存中…",
       "saveSuccess": "預設裝備已更新",
       "saveError": "無法更新預設裝備，請再試一次。",
       "error": {

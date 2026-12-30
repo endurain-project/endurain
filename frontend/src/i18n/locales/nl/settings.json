@@ -571,7 +571,6 @@
       "configured": "E-mail is geconfigureerd.",
       "notConfigured": "E-mail is niet geconfigureerd:",
       "send": "Test-e-mail verzenden",
-      "sending": "Verzenden…",
       "sendHint": "De test-e-mail wordt naar je eigen adres gestuurd.",
       "sent": "Test-e-mail verzonden",
       "failed": "De test-e-mail kon niet worden verzonden",
@@ -1422,7 +1421,6 @@
       "streakShared": "Laat anderen mijn weekreeks zien",
       "streakSharedHint": "Wie je profiel opent, ziet een reeks op basis van de activiteiten die diegene kan zien.",
       "save": "Privacy opslaan",
-      "saving": "Opslaan…",
       "saveSuccess": "Privacy-instellingen bijgewerkt",
       "saveError": "Privacy-instellingen konden niet worden bijgewerkt. Probeer het opnieuw."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Niet gedefinieerd",
       "unavailable": "Standaarduitrusting is nog niet beschikbaar voor je account.",
       "save": "Standaarduitrusting opslaan",
-      "saving": "Opslaan…",
       "saveSuccess": "Standaarduitrusting bijgewerkt",
       "saveError": "Standaarduitrusting kon niet worden bijgewerkt. Probeer het opnieuw.",
       "error": {

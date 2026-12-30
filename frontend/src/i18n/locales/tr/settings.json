@@ -571,7 +571,6 @@
       "configured": "E-posta yapılandırılmış.",
       "notConfigured": "E-posta yapılandırılmamış:",
       "send": "Test e-postası gönder",
-      "sending": "Gönderiliyor…",
       "sendHint": "Test e-postası kendi adresinize gönderilir.",
       "sent": "Test e-postası gönderildi",
       "failed": "Test e-postası gönderilemedi",
@@ -1422,7 +1421,6 @@
       "streakShared": "Haftalık serimi başkalarına göster",
       "streakSharedHint": "Profilinizi açanlar, görebildikleri etkinliklerden hesaplanan bir seri görür.",
       "save": "Gizliliği kaydet",
-      "saving": "Kaydediliyor…",
       "saveSuccess": "Gizlilik ayarları güncellendi",
       "saveError": "Gizlilik ayarları güncellenemedi. Lütfen tekrar deneyin."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Tanımlanmadı",
       "unavailable": "Varsayılan ekipman henüz hesabınız için kullanılamıyor.",
       "save": "Varsayılan ekipmanı kaydet",
-      "saving": "Kaydediliyor…",
       "saveSuccess": "Varsayılan ekipman güncellendi",
       "saveError": "Varsayılan ekipman güncellenemedi. Lütfen tekrar deneyin.",
       "error": {

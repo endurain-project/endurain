@@ -9,7 +9,9 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { isProblem } from '@/services/problems'
@@ -170,26 +172,23 @@ function onConfirmAll(input: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('settings.security.devices.title') }}</h2>
-        <p class="text-hint">{{ t('settings.security.devices.subtitle') }}</p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Button
-          v-if="otherDevicesCount > 0"
-          variant="outline"
-          size="sm"
-          @click="isForgetOthersOpen = true"
-        >
-          {{ t('settings.security.devices.forgetOthers') }}
-        </Button>
-        <Button variant="outline" size="sm" @click="isForgetAllOpen = true">
-          {{ t('settings.security.devices.forgetAll') }}
-        </Button>
-      </div>
-    </div>
+  <SectionCard
+    :title="t('settings.security.devices.title')"
+    :description="t('settings.security.devices.subtitle')"
+  >
+    <template #actions>
+      <Button
+        v-if="otherDevicesCount > 0"
+        variant="outlineDestructive"
+        size="sm"
+        @click="isForgetOthersOpen = true"
+      >
+        {{ t('settings.security.devices.forgetOthers') }}
+      </Button>
+      <Button variant="outlineDestructive" size="sm" @click="isForgetAllOpen = true">
+        {{ t('settings.security.devices.forgetAll') }}
+      </Button>
+    </template>
 
     <!-- Loading -->
     <div v-if="isPending" class="flex flex-col gap-2" aria-busy="true">
@@ -197,17 +196,19 @@ function onConfirmAll(input: StepUpInput): void {
     </div>
 
     <!-- Error -->
-    <div v-else-if="isError" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.security.devices.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => refetch()">
-        {{ t('settings.security.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="isError"
+      :title="t('settings.security.devices.error')"
+      :retry-label="t('settings.security.retry')"
+      @retry="refetch()"
+    />
 
     <!-- Empty -->
-    <p v-else-if="devices.length === 0" class="text-hint">
-      {{ t('settings.security.devices.empty') }}
-    </p>
+    <EmptyState
+      v-else-if="devices.length === 0"
+      variant="filtered"
+      :title="t('settings.security.devices.empty')"
+    />
 
     <!-- List -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
@@ -288,5 +289,5 @@ function onConfirmAll(input: StepUpInput): void {
       :pending="forgetAllMutation.isPending.value"
       @confirm="onConfirmAll"
     />
-  </Card>
+  </SectionCard>
 </template>

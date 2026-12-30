@@ -5,8 +5,8 @@ import { ImageUp, Trash2 } from '@lucide/vue'
 
 import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { SectionCard } from '@/components/ui/section-card'
 import { useToasts } from '@/composables/useToasts'
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
 import {
@@ -102,12 +102,10 @@ function confirmDelete(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.server.photo.title') }}</h2>
-      <p class="text-body">{{ t('settings.server.photo.description') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.server.photo.title')"
+    :description="t('settings.server.photo.description')"
+  >
     <!-- Mirrors the photo column of AuthScreenLayout: square crop, scrim and taglines. -->
     <div
       v-if="props.loginPhotoSet"
@@ -180,5 +178,5 @@ function confirmDelete(): void {
       :pending="deleteMutation.isPending.value"
       @confirm="confirmDelete"
     />
-  </Card>
+  </SectionCard>
 </template>

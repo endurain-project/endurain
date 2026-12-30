@@ -7,10 +7,11 @@ import type { PrivacySettings } from '@/features/auth/types'
 import type { ActivityVisibility } from '@/features/profile/types'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { FormField } from '@/components/ui/form-field'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { Switch } from '@/components/ui/switch'
 import { useForm } from '@/composables/useForm'
 import { isStaleWrite } from '@/services/ifMatch'
@@ -100,12 +101,12 @@ const { values, isSubmitting, handleSubmit } = useForm<PrivacySettings>({
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" as="form" @submit.prevent="handleSubmit">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.profile.privacy.title') }}</h2>
-      <p class="text-body">{{ t('settings.profile.privacy.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    as="form"
+    :title="t('settings.profile.privacy.title')"
+    :description="t('settings.profile.privacy.subtitle')"
+    @submit.prevent="handleSubmit"
+  >
     <FormField
       class="sm:max-w-xs"
       :label="t('settings.profile.privacy.defaultVisibility')"
@@ -198,15 +199,10 @@ const { values, isSubmitting, handleSubmit } = useForm<PrivacySettings>({
       <p class="text-hint">{{ t('settings.profile.privacy.streakSharedHint') }}</p>
     </div>
 
-    <div class="flex justify-begin">
-      <Button type="submit" class="w-full sm:w-auto" :disabled="isSubmitting">
-        <LoaderCircle v-if="isSubmitting" class="size-4 animate-spin" aria-hidden="true" />
-        {{
-          isSubmitting ? t('settings.profile.privacy.saving') : t('settings.profile.privacy.save')
-        }}
-      </Button>
-    </div>
-  </Card>
+    <SubmitButton :pending="isSubmitting">
+      {{ t('settings.profile.privacy.save') }}
+    </SubmitButton>
+  </SectionCard>
 
   <ConfirmDialog
     v-model:open="isBulkConfirmOpen"

@@ -571,7 +571,6 @@
       "configured": "E-mailul este configurat.",
       "notConfigured": "E-mailul nu este configurat:",
       "send": "Trimite e-mail de test",
-      "sending": "Se trimite…",
       "sendHint": "E-mailul de test este trimis la propria ta adresă.",
       "sent": "E-mail de test trimis",
       "failed": "E-mailul de test nu a putut fi trimis",
@@ -1422,7 +1421,6 @@
       "streakShared": "Arată altora seria mea săptămânală",
       "streakSharedHint": "Cine îți deschide profilul vede o serie calculată din activitățile pe care le poate vedea.",
       "save": "Salvează confidențialitatea",
-      "saving": "Se salvează…",
       "saveSuccess": "Setările de confidențialitate au fost actualizate",
       "saveError": "Nu am putut actualiza setările de confidențialitate. Te rugăm să încerci din nou."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nedefinit",
       "unavailable": "Echipamentul implicit nu este încă disponibil pentru contul tău.",
       "save": "Salvează echipamentul implicit",
-      "saving": "Se salvează…",
       "saveSuccess": "Echipament implicit actualizat",
       "saveError": "Nu am putut actualiza echipamentul implicit. Te rugăm să încerci din nou.",
       "error": {

@@ -571,7 +571,6 @@
       "configured": "E-pasts ir konfigurēts.",
       "notConfigured": "E-pasts nav konfigurēts:",
       "send": "Nosūtīt testa e-pastu",
-      "sending": "Sūta…",
       "sendHint": "Testa e-pasts tiek nosūtīts uz jūsu pašu adresi.",
       "sent": "Testa e-pasts nosūtīts",
       "failed": "Testa e-pastu neizdevās nosūtīt",
@@ -1422,7 +1421,6 @@
       "streakShared": "Rādīt citiem manu nedēļas sēriju",
       "streakSharedHint": "Tie, kas atver jūsu profilu, redz sēriju, kas aprēķināta no viņiem redzamajām aktivitātēm.",
       "save": "Saglabāt privātumu",
-      "saving": "Notiek saglabāšana…",
       "saveSuccess": "Privātuma iestatījumi atjaunināti",
       "saveError": "Neizdevās atjaunināt privātuma iestatījumus. Lūdzu, mēģiniet vēlreiz."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nav definēts",
       "unavailable": "Noklusējuma inventārs vēl nav pieejams jūsu kontam.",
       "save": "Saglabāt noklusējuma inventāru",
-      "saving": "Notiek saglabāšana…",
       "saveSuccess": "Noklusējuma inventārs atjaunināts",
       "saveError": "Neizdevās atjaunināt noklusējuma inventāru. Lūdzu, mēģiniet vēlreiz.",
       "error": {

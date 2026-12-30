@@ -7,6 +7,7 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 import i18n from '@/i18n'
 import { HttpError } from '@/services/http'
 import ChangeUsernameCard from '@/features/security/components/ChangeUsernameCard.vue'
+import { fieldByLabel } from './fixtures/field'
 
 const start = vi.fn<(...args: unknown[]) => Promise<void>>()
 
@@ -88,34 +89,37 @@ describe('ChangeUsernameCard', () => {
     const wrapper = mountCard({ ...resumed, pending: { revokeOtherSessions: true } })
     await nextTick()
     expect(wrapper.find<HTMLInputElement>('[role="switch"]').element.checked).toBe(true)
-    expect(wrapper.find<HTMLInputElement>('#security-new-username').element.value).toBe('')
+    expect(fieldByLabel(wrapper, 'New username')!.element.value).toBe('')
   })
 
   it('does not submit the current username, whatever its case, as a change', async () => {
     const wrapper = mountCard(resumed)
     await nextTick()
-    await wrapper.find('#security-new-username').setValue(' Joao ')
+    await fieldByLabel(wrapper, 'New username')!.setValue(' Joao ')
     expect(wrapper.text()).toContain('This is already your username.')
     expect(wrapper.find<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(true)
 
-    await wrapper.find('#security-new-username').setValue('other')
+    await fieldByLabel(wrapper, 'New username')!.setValue('other')
     expect(wrapper.find<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(false)
   })
 
   it('refuses characters the server does not accept', async () => {
     const wrapper = mountCard(resumed)
     await nextTick()
-    await wrapper.find('#security-new-username').setValue('not valid!')
-    expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.usernameInvalid'))
+    await fieldByLabel(wrapper, 'New username')!.setValue('not valid!')
+    const error = fieldByLabel(wrapper, 'New username')!.attributes('aria-describedby')!
+    expect(wrapper.get(`#${CSS.escape(error)}`).text()).toBe(
+      i18n.global.t('settings.users.form.usernameInvalid'),
+    )
     expect(wrapper.find<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(true)
   })
 
   it('asks for the password with a local password, and submits it with the new username', async () => {
     const wrapper = mountCard(null, { hasLocalPassword: true })
-    await wrapper.find('#security-new-username').setValue('  other  ')
+    await fieldByLabel(wrapper, 'New username')!.setValue('  other  ')
     expect(wrapper.find<HTMLButtonElement>('button[type="submit"]').element.disabled).toBe(true)
 
-    await wrapper.find('#security-username-password').setValue('secret')
+    await fieldByLabel(wrapper, 'Current password')!.setValue('secret')
     await wrapper.find('form').trigger('submit')
 
     expect(change).toHaveBeenCalledWith(
@@ -134,11 +138,11 @@ describe('ChangeUsernameCard', () => {
     )
     const wrapper = mountCard(resumed)
     await nextTick()
-    await wrapper.find('#security-new-username').setValue('other')
+    await fieldByLabel(wrapper, 'New username')!.setValue('other')
     await wrapper.find('form').trigger('submit')
 
     expect(toastSuccess).toHaveBeenCalledWith('Username changed.')
-    expect(wrapper.find('#security-new-username').exists()).toBe(false)
+    expect(fieldByLabel(wrapper, 'New username')).toBeUndefined()
   })
 
   it('says so when the username is already taken (409)', async () => {
@@ -149,7 +153,7 @@ describe('ChangeUsernameCard', () => {
     )
     const wrapper = mountCard(resumed)
     await nextTick()
-    await wrapper.find('#security-new-username').setValue('other')
+    await fieldByLabel(wrapper, 'New username')!.setValue('other')
     await wrapper.find('form').trigger('submit')
 
     expect(toastError).toHaveBeenCalledWith('That username is already in use.')
@@ -170,13 +174,13 @@ describe('ChangeUsernameCard', () => {
     )
     const wrapper = mountCard(resumed)
     await nextTick()
-    await wrapper.find('#security-new-username').setValue('other')
+    await fieldByLabel(wrapper, 'New username')!.setValue('other')
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.text()).toContain(i18n.global.t('app.fieldError.tooShort'))
     expect(toastError).not.toHaveBeenCalled()
 
-    await wrapper.find('#security-new-username').setValue('another')
+    await fieldByLabel(wrapper, 'New username')!.setValue('another')
 
     expect(wrapper.text()).not.toContain(i18n.global.t('app.fieldError.tooShort'))
   })

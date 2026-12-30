@@ -571,7 +571,6 @@
       "configured": "Sähköposti on määritetty.",
       "notConfigured": "Sähköpostia ei ole määritetty:",
       "send": "Lähetä testisähköposti",
-      "sending": "Lähetetään…",
       "sendHint": "Testisähköposti lähetetään omaan osoitteeseesi.",
       "sent": "Testisähköposti lähetetty",
       "failed": "Testisähköpostia ei voitu lähettää",
@@ -1422,7 +1421,6 @@
       "streakShared": "Näytä muille viikkoputkeni",
       "streakSharedHint": "Ne, jotka avaavat profiilisi, näkevät putken, joka on laskettu heille näkyvistä aktiviteeteista.",
       "save": "Tallenna yksityisyys",
-      "saving": "Tallennetaan…",
       "saveSuccess": "Yksityisyysasetukset päivitetty",
       "saveError": "Yksityisyysasetuksia ei voitu päivittää. Yritä uudelleen."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Ei määritetty",
       "unavailable": "Oletusvaruste ei ole vielä käytettävissä tililläsi.",
       "save": "Tallenna oletusvaruste",
-      "saving": "Tallennetaan…",
       "saveSuccess": "Oletusvaruste päivitetty",
       "saveError": "Oletusvarustetta ei voitu päivittää. Yritä uudelleen.",
       "error": {

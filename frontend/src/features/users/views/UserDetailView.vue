@@ -29,7 +29,9 @@ import UserStatusBadges from '@/features/users/components/UserStatusBadges.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePublicServerSettings } from '@/features/config/composables/usePublicServerSettings'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
@@ -276,23 +278,21 @@ function approve(): void {
     </template>
 
     <!-- Error -->
-    <ErrorState
-      v-else-if="isError"
-      :title="t('settings.users.detail.error.title')"
-      :description="t('settings.users.detail.error.description')"
-      @retry="() => refetch()"
-    >
-      <template #action="{ retry }">
-        <Button variant="outline" @click="retry">
-          {{ t('settings.users.detail.error.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+    <Card v-else-if="isError" padding="none">
+      <ErrorState
+        :title="t('settings.users.detail.error.title')"
+        :description="t('settings.users.detail.error.description')"
+        :retry-label="t('settings.users.detail.error.retry')"
+        @retry="refetch()"
+      />
+    </Card>
 
     <!-- Not found (bad id or deleted) -->
-    <Card v-else-if="!user" class="text-center">
-      <p class="text-card-heading">{{ t('settings.users.detail.notFoundTitle') }}</p>
-      <p class="mt-1 text-hint">{{ t('settings.users.detail.notFoundDescription') }}</p>
+    <Card v-else-if="!user" padding="none">
+      <EmptyState
+        :title="t('settings.users.detail.notFoundTitle')"
+        :description="t('settings.users.detail.notFoundDescription')"
+      />
     </Card>
 
     <!-- Loaded -->
@@ -363,11 +363,11 @@ function approve(): void {
       </Card>
 
       <!-- Pending sign-up moderation -->
-      <Card v-if="user.pendingAdminApproval" class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <h2 class="text-card-heading">{{ t('settings.users.approval.title') }}</h2>
-          <p class="text-hint">{{ t('settings.users.approval.subtitle') }}</p>
-        </div>
+      <SectionCard
+        v-if="user.pendingAdminApproval"
+        :title="t('settings.users.approval.title')"
+        :description="t('settings.users.approval.subtitle')"
+      >
         <div class="flex flex-wrap gap-2">
           <Button :disabled="approveMutation.isPending.value || approveBlocked" @click="approve">
             <Check class="size-4" aria-hidden="true" />
@@ -381,13 +381,12 @@ function approve(): void {
         <p v-if="approveBlocked" class="text-hint">
           {{ t('settings.users.approval.emailUnverifiedHint') }}
         </p>
-      </Card>
+      </SectionCard>
 
-      <Card class="flex flex-col gap-3">
-        <div class="flex flex-col gap-1">
-          <h2 class="text-card-heading">{{ t('settings.users.detail.securityTitle') }}</h2>
-          <p class="text-hint">{{ t('settings.users.detail.securitySubtitle') }}</p>
-        </div>
+      <SectionCard
+        :title="t('settings.users.detail.securityTitle')"
+        :description="t('settings.users.detail.securitySubtitle')"
+      >
         <!-- The server refuses these on the administrator's own account, whose settings verify the current password. -->
         <p v-if="isSelf" class="text-hint">
           {{ t('settings.users.detail.ownSecurityManagedIn') }}
@@ -409,7 +408,7 @@ function approve(): void {
             {{ t('settings.users.mfaReset.button') }}
           </Button>
         </div>
-      </Card>
+      </SectionCard>
 
       <UserIdentityProvidersList :user-id="user.id" :resume="resume" />
 

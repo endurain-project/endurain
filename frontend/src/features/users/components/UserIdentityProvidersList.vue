@@ -10,7 +10,9 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { HttpError } from '@/services/http'
@@ -117,29 +119,29 @@ function confirmUnlink(stepUp: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.users.identityProviders.title') }}</h2>
-      <p class="text-hint">{{ t('settings.users.identityProviders.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.users.identityProviders.title')"
+    :description="t('settings.users.identityProviders.subtitle')"
+  >
     <!-- Loading -->
     <div v-if="isPending" class="flex flex-col gap-2" aria-busy="true">
       <Skeleton v-for="n in 2" :key="n" class="h-14 w-full rounded-input" />
     </div>
 
     <!-- Error -->
-    <div v-else-if="isError" class="flex flex-col items-start gap-2">
-      <p class="text-hint">{{ t('settings.users.identityProviders.error') }}</p>
-      <Button variant="outline" size="sm" @click="() => refetch()">
-        {{ t('settings.users.identityProviders.retry') }}
-      </Button>
-    </div>
+    <ErrorState
+      v-else-if="isError"
+      :title="t('settings.users.identityProviders.error')"
+      :retry-label="t('settings.users.identityProviders.retry')"
+      @retry="refetch()"
+    />
 
     <!-- Empty -->
-    <p v-else-if="providers.length === 0" class="text-hint">
-      {{ t('settings.users.identityProviders.empty') }}
-    </p>
+    <EmptyState
+      v-else-if="providers.length === 0"
+      variant="filtered"
+      :title="t('settings.users.identityProviders.empty')"
+    />
 
     <!-- List -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
@@ -168,7 +170,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
           </div>
         </div>
         <Button
-          variant="ghost"
+          variant="ghostDestructive"
           size="icon-sm"
           :aria-label="t('settings.users.identityProviders.unlink')"
           @click="openUnlink(provider)"
@@ -196,5 +198,5 @@ function confirmUnlink(stepUp: StepUpInput): void {
       :pending="unlinkMutation.isPending.value"
       @confirm="confirmUnlink"
     />
-  </Card>
+  </SectionCard>
 </template>

@@ -571,7 +571,6 @@
       "configured": "El. paštas sukonfigūruotas.",
       "notConfigured": "El. paštas nesukonfigūruotas:",
       "send": "Siųsti bandomąjį laišką",
-      "sending": "Siunčiama…",
       "sendHint": "Bandomasis laiškas siunčiamas jūsų pačių adresu.",
       "sent": "Bandomasis laiškas išsiųstas",
       "failed": "Bandomojo laiško nepavyko išsiųsti",
@@ -1422,7 +1421,6 @@
       "streakShared": "Rodyti kitiems mano savaitinę seriją",
       "streakSharedHint": "Kas atidaro jūsų profilį, mato seriją, apskaičiuotą iš veiklų, kurias gali matyti.",
       "save": "Išsaugoti privatumą",
-      "saving": "Išsaugoma…",
       "saveSuccess": "Privatumo nustatymai atnaujinti",
       "saveError": "Nepavyko atnaujinti privatumo nustatymų. Bandykite dar kartą."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nenustatyta",
       "unavailable": "Numatytoji įranga jūsų paskyrai dar neprieinama.",
       "save": "Išsaugoti numatytąją įrangą",
-      "saving": "Išsaugoma…",
       "saveSuccess": "Numatytoji įranga atnaujinta",
       "saveError": "Nepavyko atnaujinti numatytosios įrangos. Bandykite dar kartą.",
       "error": {

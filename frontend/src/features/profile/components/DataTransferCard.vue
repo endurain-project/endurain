@@ -8,7 +8,7 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import UploadProgress from '@/components/UploadProgress.vue'
 import { useToasts } from '@/composables/useToasts'
 import { isProblem } from '@/services/problems'
@@ -184,12 +184,10 @@ function onArchiveChange(event: Event): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.profile.dataTransfer.title') }}</h2>
-      <p class="text-body">{{ t('settings.profile.dataTransfer.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.profile.dataTransfer.title')"
+    :description="t('settings.profile.dataTransfer.subtitle')"
+  >
     <input
       ref="fileInput"
       type="file"
@@ -266,5 +264,5 @@ function onArchiveChange(event: Event): void {
       :pending="exportMutation.isPending.value"
       @confirm="handleExport"
     />
-  </Card>
+  </SectionCard>
 </template>

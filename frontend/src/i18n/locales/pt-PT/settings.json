@@ -571,7 +571,6 @@
       "configured": "O e-mail está configurado.",
       "notConfigured": "O e-mail não está configurado:",
       "send": "Enviar e-mail de teste",
-      "sending": "A enviar…",
       "sendHint": "O e-mail de teste é enviado para o teu próprio endereço.",
       "sent": "E-mail de teste enviado",
       "failed": "Não foi possível enviar o e-mail de teste",
@@ -1422,7 +1421,6 @@
       "streakShared": "Mostrar aos outros a minha série semanal",
       "streakSharedHint": "Quem abre o teu perfil vê uma série calculada com as atividades que pode ver.",
       "save": "Guardar privacidade",
-      "saving": "A guardar…",
       "saveSuccess": "Definições de privacidade atualizadas",
       "saveError": "Não foi possível atualizar as definições de privacidade. Tenta novamente."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Não definido",
       "unavailable": "O equipamento predefinido ainda não está disponível para a tua conta.",
       "save": "Guardar equipamento predefinido",
-      "saving": "A guardar…",
       "saveSuccess": "Equipamento predefinido atualizado",
       "saveError": "Não foi possível atualizar o equipamento predefinido. Tenta novamente.",
       "error": {

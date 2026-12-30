@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LoaderCircle } from '@lucide/vue'
 
 import type { MailSettings, MailSettingsFormValues } from '@/features/serverSettings/types'
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
@@ -9,10 +8,10 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 import type { Validator } from '@/utils/validators'
 
 import { Alert } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { Switch } from '@/components/ui/switch'
 import { useForm } from '@/composables/useForm'
 import { applyServerFieldErrors } from '@/services/fieldErrors'
@@ -258,7 +257,11 @@ onBeforeUnmount(() => emit('dirtyChange', false))
       </FormField>
     </div>
 
-    <FormField data-setting="email-security" :label="t('settings.server.email.security')">
+    <FormField
+      class="sm:max-w-xs"
+      data-setting="email-security"
+      :label="t('settings.server.email.security')"
+    >
       <template #default="{ fieldId, describedBy }">
         <Select
           :id="fieldId"
@@ -311,6 +314,7 @@ onBeforeUnmount(() => emit('dirtyChange', false))
     </Switch>
 
     <FormField
+      class="sm:max-w-xs"
       data-setting="email-from-address"
       :label="t('settings.server.email.fromAddress')"
       :hint="t('settings.server.email.fromAddressHint')"
@@ -329,12 +333,9 @@ onBeforeUnmount(() => emit('dirtyChange', false))
       </template>
     </FormField>
 
-    <div class="flex justify-begin">
-      <Button type="submit" class="w-full sm:w-auto" :disabled="!isValid || isSubmitting">
-        <LoaderCircle v-if="isSubmitting" class="size-4 animate-spin" aria-hidden="true" />
-        {{ isSubmitting ? t('settings.server.saving') : t('settings.server.email.save') }}
-      </Button>
-    </div>
+    <SubmitButton :pending="isSubmitting" :disabled="!isValid">
+      {{ t('settings.server.email.save') }}
+    </SubmitButton>
   </form>
 
   <StepUpDialog

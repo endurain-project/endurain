@@ -571,7 +571,6 @@
       "configured": "El correu electrònic està configurat.",
       "notConfigured": "El correu electrònic no està configurat:",
       "send": "Envia un correu de prova",
-      "sending": "Enviant…",
       "sendHint": "El correu de prova s'envia a la teva pròpia adreça.",
       "sent": "Correu de prova enviat",
       "failed": "No s'ha pogut enviar el correu de prova",
@@ -1422,7 +1421,6 @@
       "streakShared": "Mostra als altres la meva ratxa setmanal",
       "streakSharedHint": "Qui obre el teu perfil veu una ratxa calculada amb les activitats que pot veure.",
       "save": "Desa la privadesa",
-      "saving": "Desant…",
       "saveSuccess": "Configuració de privadesa actualitzada",
       "saveError": "No s'ha pogut actualitzar la configuració de privadesa. Torna-ho a intentar."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "No definit",
       "unavailable": "L'equipament predeterminat encara no està disponible per al teu compte.",
       "save": "Desa l'equipament predeterminat",
-      "saving": "Desant…",
       "saveSuccess": "Equipament predeterminat actualitzat",
       "saveError": "No s'ha pogut actualitzar l'equipament predeterminat. Torna-ho a intentar.",
       "error": {

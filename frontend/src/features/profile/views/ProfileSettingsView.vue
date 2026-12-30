@@ -8,9 +8,9 @@ import DefaultGearCard from '@/features/profile/components/DefaultGearCard.vue'
 import BlockedUsersCard from '@/features/followers/components/BlockedUsersCard.vue'
 import DataTransferCard from '@/features/profile/components/DataTransferCard.vue'
 import SectionTabsBar from '@/components/SectionTabsBar.vue'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { useProfileQuery } from '@/features/auth/composables/useProfileQuery'
@@ -49,10 +49,10 @@ const mfaEnabled = computed(() => profile.value?.mfaEnabled ?? false)
 
 <template>
   <div class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('settings.profile.title') }}</h1>
-      <p class="text-body">{{ t('settings.profile.subtitle') }}</p>
-    </header>
+    <PageHeader
+      :title="t('settings.profile.title')"
+      :description="t('settings.profile.subtitle')"
+    />
 
     <!-- Loading: mirror the stacked cards (profile info + default gear, privacy,
          data transfer) so the placeholder matches the loaded layout. -->
@@ -82,13 +82,9 @@ const mfaEnabled = computed(() => profile.value?.mfaEnabled ?? false)
       <ErrorState
         :title="t('settings.profile.error.title')"
         :description="t('settings.profile.error.description')"
-      >
-        <template #action>
-          <Button variant="outline" @click="profileQuery.refetch()">
-            {{ t('settings.profile.error.retry') }}
-          </Button>
-        </template>
-      </ErrorState>
+        :retry-label="t('settings.profile.error.retry')"
+        @retry="profileQuery.refetch()"
+      />
     </Card>
 
     <Tabs

@@ -13,7 +13,6 @@ import OpenRangeSyncs from '@/features/integrations/components/OpenRangeSyncs.vu
 import RetrieveRangeDialog from '@/features/integrations/components/RetrieveRangeDialog.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import {
   DropdownMenu,
@@ -22,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { SectionCard } from '@/components/ui/section-card'
 import { useAdminStepUp } from '@/features/security/composables/useAdminStepUp'
 import {
   isStepUpFailed,
@@ -141,66 +141,67 @@ function confirmUnlink(stepUp: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-wrap items-center justify-between gap-3">
-    <div class="flex min-w-0 items-center gap-3">
+  <SectionCard
+    :title="t('settings.integrations.garmin.title')"
+    :description="t('settings.integrations.garmin.subtitle')"
+  >
+    <template #media>
       <img
         :src="INTEGRATION_LOGOS.garminApp"
         :alt="t('settings.integrations.garmin.title')"
         class="size-10 shrink-0 rounded object-contain"
       />
-      <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h2 class="text-card-heading">{{ t('settings.integrations.garmin.title') }}</h2>
-          <Badge v-if="props.linked" variant="secondary">
-            {{ t('settings.integrations.connected') }}
-          </Badge>
-        </div>
-        <p class="text-hint">{{ t('settings.integrations.garmin.subtitle') }}</p>
-        <template v-if="props.linked && props.linkMethod">
-          <p class="text-hint" data-testid="garmin-link-method">
-            {{
-              props.linkMethod === 'personal_api_key'
-                ? t('settings.integrations.garmin.linkedWithApiKey')
-                : t('settings.integrations.garmin.linkedWithPassword')
-            }}
-          </p>
-          <p v-if="props.linkMethod === 'personal_api_key'" class="text-hint">
-            {{ t('settings.integrations.garmin.unavailableWithKey') }}
-          </p>
-        </template>
-      </div>
+    </template>
+    <template #badge>
+      <Badge v-if="props.linked" variant="secondary">
+        {{ t('settings.integrations.connected') }}
+      </Badge>
+    </template>
+    <template #actions>
+      <Button v-if="!props.linked" size="sm" @click="isConnectOpen = true">
+        {{ t('settings.integrations.connect') }}
+      </Button>
+
+      <DropdownMenu v-else>
+        <DropdownMenuTrigger as-child>
+          <Button variant="outline" size="sm">
+            {{ t('settings.integrations.options') }}
+            <ChevronDown class="size-4" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" class="w-56">
+          <DropdownMenuItem @select="isActivitiesOpen = true">
+            {{ t('settings.integrations.retrieveActivities') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem v-if="props.linkMethod !== 'personal_api_key'" @select="retrieveGear">
+            {{ t('settings.integrations.retrieveGear') }}
+          </DropdownMenuItem>
+          <DropdownMenuItem @select="isHealthOpen = true">
+            {{ t('settings.integrations.garmin.retrieveHealth') }}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            class="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
+            @select="isUnlinkOpen = true"
+          >
+            {{ t('settings.integrations.unlink') }}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </template>
+
+    <div v-if="props.linked && props.linkMethod" class="flex flex-col gap-1">
+      <p class="text-hint" data-testid="garmin-link-method">
+        {{
+          props.linkMethod === 'personal_api_key'
+            ? t('settings.integrations.garmin.linkedWithApiKey')
+            : t('settings.integrations.garmin.linkedWithPassword')
+        }}
+      </p>
+      <p v-if="props.linkMethod === 'personal_api_key'" class="text-hint">
+        {{ t('settings.integrations.garmin.unavailableWithKey') }}
+      </p>
     </div>
-
-    <Button v-if="!props.linked" size="sm" @click="isConnectOpen = true">
-      {{ t('settings.integrations.connect') }}
-    </Button>
-
-    <DropdownMenu v-else>
-      <DropdownMenuTrigger as-child>
-        <Button variant="outline" size="sm">
-          {{ t('settings.integrations.options') }}
-          <ChevronDown class="size-4" aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" class="w-56">
-        <DropdownMenuItem @select="isActivitiesOpen = true">
-          {{ t('settings.integrations.retrieveActivities') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem v-if="props.linkMethod !== 'personal_api_key'" @select="retrieveGear">
-          {{ t('settings.integrations.retrieveGear') }}
-        </DropdownMenuItem>
-        <DropdownMenuItem @select="isHealthOpen = true">
-          {{ t('settings.integrations.garmin.retrieveHealth') }}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          class="text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
-          @select="isUnlinkOpen = true"
-        >
-          {{ t('settings.integrations.unlink') }}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
 
     <OpenRangeSyncs
       provider="garmin"
@@ -244,5 +245,5 @@ function confirmUnlink(stepUp: StepUpInput): void {
       :pending="unlinkMutation.isPending.value"
       @confirm="confirmUnlink"
     />
-  </Card>
+  </SectionCard>
 </template>

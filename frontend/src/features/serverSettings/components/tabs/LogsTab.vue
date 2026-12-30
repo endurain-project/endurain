@@ -6,12 +6,12 @@ import { Download, RefreshCw, Trash2 } from '@lucide/vue'
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 import type { LogFilters, LogLevel } from '@/features/serverSettings/types'
 
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -118,11 +118,38 @@ function handleClear(stepUp: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" data-setting="section-logs">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.server.logs.title') }}</h2>
-      <p class="text-body">{{ t('settings.server.logs.description') }}</p>
-    </div>
+  <SectionCard
+    data-setting="section-logs"
+    :title="t('settings.server.logs.title')"
+    :description="t('settings.server.logs.description')"
+  >
+    <template #actions>
+      <Button
+        variant="outline"
+        size="sm"
+        :disabled="logsQuery.isFetching.value"
+        @click="logsQuery.refetch()"
+      >
+        <RefreshCw
+          :class="cn('size-4', logsQuery.isFetching.value && 'animate-spin')"
+          aria-hidden="true"
+        />
+        {{ t('settings.server.logs.refresh') }}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        :disabled="downloadMutation.isPending.value"
+        @click="handleDownload"
+      >
+        <Download class="size-4" aria-hidden="true" />
+        {{ t('settings.server.logs.download') }}
+      </Button>
+      <Button variant="outlineDestructive" size="sm" @click="confirmClearOpen = true">
+        <Trash2 class="size-4" aria-hidden="true" />
+        {{ t('settings.server.logs.clear') }}
+      </Button>
+    </template>
 
     <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       <FormField :label="t('settings.server.logs.level')">
@@ -151,38 +178,15 @@ function handleClear(stepUp: StepUpInput): void {
       <Switch v-model="live" :aria-label="t('settings.server.logs.live')">
         {{ t('settings.server.logs.live') }}
       </Switch>
-
-      <div class="flex gap-2">
-        <Button
-          variant="outline"
-          :disabled="logsQuery.isFetching.value"
-          @click="logsQuery.refetch()"
-        >
-          <RefreshCw
-            :class="cn('size-4', logsQuery.isFetching.value && 'animate-spin')"
-            aria-hidden="true"
-          />
-          {{ t('settings.server.logs.refresh') }}
-        </Button>
-        <Button
-          variant="outline"
-          :disabled="downloadMutation.isPending.value"
-          @click="handleDownload"
-        >
-          <Download class="size-4" aria-hidden="true" />
-          {{ t('settings.server.logs.download') }}
-        </Button>
-        <Button variant="outline" @click="confirmClearOpen = true">
-          <Trash2 class="size-4" aria-hidden="true" />
-          {{ t('settings.server.logs.clear') }}
-        </Button>
-      </div>
     </div>
 
     <Skeleton v-if="logsQuery.isPending.value" class="h-48 w-full" />
-    <Alert v-else-if="logsQuery.isError.value" kind="error">
-      {{ t('settings.server.logs.loadError') }}
-    </Alert>
+    <ErrorState
+      v-else-if="logsQuery.isError.value"
+      :title="t('settings.server.logs.loadError')"
+      :retry-label="t('settings.server.loadError.retry')"
+      @retry="logsQuery.refetch()"
+    />
     <EmptyState
       v-else-if="entries.length === 0"
       variant="filtered"
@@ -219,5 +223,5 @@ function handleClear(stepUp: StepUpInput): void {
       :pending="clearMutation.isPending.value"
       @confirm="handleClear"
     />
-  </Card>
+  </SectionCard>
 </template>

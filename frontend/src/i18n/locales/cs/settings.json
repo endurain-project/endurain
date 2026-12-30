@@ -571,7 +571,6 @@
       "configured": "E-mail je nakonfigurován.",
       "notConfigured": "E-mail není nakonfigurován:",
       "send": "Odeslat testovací e-mail",
-      "sending": "Odesílání…",
       "sendHint": "Testovací e-mail se odešle na vaši vlastní adresu.",
       "sent": "Testovací e-mail odeslán",
       "failed": "Testovací e-mail se nepodařilo odeslat",
@@ -1422,7 +1421,6 @@
       "streakShared": "Ukázat ostatním mou týdenní sérii",
       "streakSharedHint": "Kdo otevře váš profil, uvidí sérii spočítanou z aktivit, které může vidět.",
       "save": "Uložit soukromí",
-      "saving": "Ukládání…",
       "saveSuccess": "Nastavení soukromí aktualizováno",
       "saveError": "Nepodařilo se aktualizovat nastavení soukromí. Zkuste to prosím znovu."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nedefinováno",
       "unavailable": "Výchozí vybavení zatím není pro váš účet dostupné.",
       "save": "Uložit výchozí vybavení",
-      "saving": "Ukládání…",
       "saveSuccess": "Výchozí vybavení aktualizováno",
       "saveError": "Nepodařilo se aktualizovat výchozí vybavení. Zkuste to prosím znovu.",
       "error": {

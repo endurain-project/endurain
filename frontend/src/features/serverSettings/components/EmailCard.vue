@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Mail } from '@lucide/vue'
+import { LoaderCircle, Mail } from '@lucide/vue'
 
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import MailSettingsForm from '@/features/serverSettings/components/MailSettingsForm.vue'
@@ -45,16 +46,18 @@ function sendTest(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" data-setting="section-email">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.server.email.title') }}</h2>
-      <p class="text-body">{{ t('settings.server.email.description') }}</p>
-    </div>
-
+  <SectionCard
+    data-setting="section-email"
+    :title="t('settings.server.email.title')"
+    :description="t('settings.server.email.description')"
+  >
     <Skeleton v-if="settingsQuery.isPending.value" class="h-9 w-full" />
-    <Alert v-else-if="settingsQuery.isError.value" kind="error">
-      {{ t('settings.server.email.settingsLoadError') }}
-    </Alert>
+    <ErrorState
+      v-else-if="settingsQuery.isError.value"
+      :title="t('settings.server.email.settingsLoadError')"
+      :retry-label="t('settings.server.loadError.retry')"
+      @retry="settingsQuery.refetch()"
+    />
     <!-- Keyed on the version: a refetch that changes it rebuilds the form, so its If-Match is the one it shows. -->
     <MailSettingsForm
       v-else-if="settingsQuery.data.value"
@@ -82,12 +85,13 @@ function sendTest(): void {
           :disabled="!emailStatus.configured || testMutation.isPending.value"
           @click="sendTest"
         >
-          <Mail class="size-4" aria-hidden="true" />
-          {{
-            testMutation.isPending.value
-              ? t('settings.server.email.sending')
-              : t('settings.server.email.send')
-          }}
+          <LoaderCircle
+            v-if="testMutation.isPending.value"
+            class="size-4 animate-spin"
+            aria-hidden="true"
+          />
+          <Mail v-else class="size-4" aria-hidden="true" />
+          {{ t('settings.server.email.send') }}
         </Button>
         <p class="text-hint">{{ t('settings.server.email.sendHint') }}</p>
       </div>
@@ -97,5 +101,5 @@ function sendTest(): void {
         {{ failureDetail ?? t('settings.server.email.failedUnknown') }}
       </Alert>
     </template>
-  </Card>
+  </SectionCard>
 </template>

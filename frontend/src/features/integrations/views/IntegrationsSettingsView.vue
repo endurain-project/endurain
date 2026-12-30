@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n'
 
 import GarminCard from '@/features/integrations/components/GarminCard.vue'
 import StravaCard from '@/features/integrations/components/StravaCard.vue'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { useProfileQuery } from '@/features/auth/composables/useProfileQuery'
@@ -35,10 +35,10 @@ const profile = computed(() => profileQuery.data.value ?? null)
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('settings.integrations.title') }}</h1>
-      <p class="text-body">{{ t('settings.integrations.subtitle') }}</p>
-    </div>
+    <PageHeader
+      :title="t('settings.integrations.title')"
+      :description="t('settings.integrations.subtitle')"
+    />
 
     <!-- Loading -->
     <div v-if="profileQuery.isPending.value" class="flex flex-col gap-3" aria-busy="true">
@@ -55,17 +55,14 @@ const profile = computed(() => profileQuery.data.value ?? null)
     </div>
 
     <!-- Error -->
-    <ErrorState
-      v-else-if="profileQuery.isError.value"
-      :title="t('settings.integrations.loadError.title')"
-      :description="t('settings.integrations.loadError.description')"
-    >
-      <template #action>
-        <Button variant="outline" @click="() => profileQuery.refetch()">
-          {{ t('settings.integrations.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+    <Card v-else-if="profileQuery.isError.value" padding="none">
+      <ErrorState
+        :title="t('settings.integrations.loadError.title')"
+        :description="t('settings.integrations.loadError.description')"
+        :retry-label="t('settings.integrations.retry')"
+        @retry="profileQuery.refetch()"
+      />
+    </Card>
 
     <!-- Loaded -->
     <template v-else-if="profile">

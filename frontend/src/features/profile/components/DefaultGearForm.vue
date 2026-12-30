@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { LoaderCircle } from '@lucide/vue'
 
 import type { DefaultGear, DefaultGearValues } from '@/features/profile/types'
 import type { GearOptionsByType } from '@/features/profile/composables/useDefaultGear'
 import type { ActivityType } from '@/features/activities/types'
 import type { Gear, GearType } from '@/features/gears/types'
 
-import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Select } from '@/components/ui/select'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { useForm } from '@/composables/useForm'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useToasts } from '@/composables/useToasts'
@@ -139,15 +138,8 @@ function pickGear(activityType: ActivityType, gearType: GearType, gearId: string
       </div>
     </div>
 
-    <div class="flex justify-begin">
-      <Button type="submit" class="w-full sm:w-auto" :disabled="isSubmitting">
-        <LoaderCircle v-if="isSubmitting" class="size-4 animate-spin" aria-hidden="true" />
-        {{
-          isSubmitting
-            ? t('settings.profile.defaultGear.saving')
-            : t('settings.profile.defaultGear.save')
-        }}
-      </Button>
-    </div>
+    <SubmitButton :pending="isSubmitting">
+      {{ t('settings.profile.defaultGear.save') }}
+    </SubmitButton>
   </form>
 </template>

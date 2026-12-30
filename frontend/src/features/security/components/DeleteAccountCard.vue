@@ -8,7 +8,7 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import { useToasts } from '@/composables/useToasts'
 import { HttpError } from '@/services/http'
 import { isProblem } from '@/services/problems'
@@ -71,12 +71,10 @@ function onConfirm(input: StepUpInput): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.security.deleteAccount.title') }}</h2>
-      <p class="text-hint">{{ t('settings.security.deleteAccount.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    :title="t('settings.security.deleteAccount.title')"
+    :description="t('settings.security.deleteAccount.subtitle')"
+  >
     <div>
       <Button variant="destructive" @click="isDialogOpen = true">
         <Trash2 class="size-4" aria-hidden="true" />
@@ -101,5 +99,5 @@ function onConfirm(input: StepUpInput): void {
       :pending="deleteMutation.isPending.value"
       @confirm="onConfirm"
     />
-  </Card>
+  </SectionCard>
 </template>

@@ -273,6 +273,16 @@ describe('SectionCard', () => {
     expect(wrapper.find('[data-test="list"]').exists()).toBe(true)
   })
 
+  it('shows a logo before the title and a badge beside it', () => {
+    const wrapper = mount(SectionCard, {
+      props: { title: 'Strava' },
+      slots: { media: '<img alt="logo" />', badge: '<span data-test="badge">Connected</span>' },
+    })
+    expect(wrapper.find('img').exists()).toBe(true)
+    expect(wrapper.get('h2').element.parentElement?.textContent).toContain('Connected')
+    expect(wrapper.get('h2').text()).toBe('Strava')
+  })
+
   it('renders no description when there is none', () => {
     const wrapper = mount(SectionCard, { props: { title: 'Goals' } })
     expect(wrapper.find('p').exists()).toBe(false)

@@ -571,7 +571,6 @@
       "configured": "E-post on seadistatud.",
       "notConfigured": "E-post ei ole seadistatud:",
       "send": "Saada test-e-kiri",
-      "sending": "Saatmine…",
       "sendHint": "Test-e-kiri saadetakse sinu enda aadressile.",
       "sent": "Test-e-kiri saadetud",
       "failed": "Test-e-kirja saatmine ebaõnnestus",
@@ -1422,7 +1421,6 @@
       "streakShared": "Näita teistele minu nädalaseeriat",
       "streakSharedHint": "Kes avab sinu profiili, näeb seeriat, mis on arvutatud talle nähtavatest tegevustest.",
       "save": "Salvesta privaatsus",
-      "saving": "Salvestamine…",
       "saveSuccess": "Privaatsusseaded uuendatud",
       "saveError": "Privaatsusseadeid ei õnnestunud uuendada. Palun proovi uuesti."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Määramata",
       "unavailable": "Vaikevarustus pole sinu kontol veel saadaval.",
       "save": "Salvesta vaikevarustus",
-      "saving": "Salvestamine…",
       "saveSuccess": "Vaikevarustus uuendatud",
       "saveError": "Vaikevarustust ei õnnestunud uuendada. Palun proovi uuesti.",
       "error": {

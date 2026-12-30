@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LoaderCircle, Mail, RefreshCw, X } from '@lucide/vue'
+import { LoaderCircle, RefreshCw, X } from '@lucide/vue'
 
 import type { IdpReauth } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
@@ -9,9 +9,11 @@ import type { IdpStepUpResume } from '@/features/security/composables/useIdpStep
 import IdpStepUpSection from '@/features/security/components/IdpStepUpSection.vue'
 import PasswordInput from '@/features/security/components/PasswordInput.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { SectionCard } from '@/components/ui/section-card'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
 import { applyServerFieldErrors } from '@/services/fieldErrors'
@@ -77,7 +79,12 @@ onMounted(() => {
 
 const trimmedEmail = computed(() => newEmail.value.trim())
 const isEmailValid = computed(() => isValidEmail(trimmedEmail.value))
-const showInvalid = computed(() => trimmedEmail.value.length > 0 && !isEmailValid.value)
+/** What is wrong with the typed value: its form first, then the server's refusal. */
+const emailError = computed(() =>
+  trimmedEmail.value.length > 0 && !isEmailValid.value
+    ? t('settings.security.email.invalid')
+    : (emailServerError.value ?? undefined),
+)
 // The current address is not a change; a pending change is dropped with its own Cancel button.
 const isCurrentEmail = computed(
   () => trimmedEmail.value.toLowerCase() === props.email.toLowerCase(),
@@ -175,22 +182,18 @@ function submit(): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" as="form" novalidate @submit.prevent="submit">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.security.email.title') }}</h2>
-      <p class="text-hint">{{ t('settings.security.email.subtitle') }}</p>
-    </div>
-
-    <div class="flex flex-col gap-1.5">
-      <Label for="security-current-email">{{ t('settings.security.email.current') }}</Label>
-      <Input
-        id="security-current-email"
-        :model-value="props.email"
-        type="email"
-        disabled
-        readonly
-      />
-    </div>
+  <SectionCard
+    as="form"
+    novalidate
+    :title="t('settings.security.email.title')"
+    :description="t('settings.security.email.subtitle')"
+    @submit.prevent="submit"
+  >
+    <FormField class="sm:max-w-xs" :label="t('settings.security.email.current')">
+      <template #default="{ fieldId }">
+        <Input :id="fieldId" :model-value="props.email" type="email" disabled readonly />
+      </template>
+    </FormField>
 
     <div
       v-if="props.pendingEmail"
@@ -249,38 +252,41 @@ function submit(): void {
       :disabled="changeMutation.isPending.value"
     />
 
-    <div v-if="hasLocalPassword || idpReauth" class="flex flex-col gap-1.5">
-      <Label for="security-new-email">{{ t('settings.security.email.new') }}</Label>
-      <Input
-        id="security-new-email"
-        v-model="newEmail"
-        type="email"
-        maxlength="250"
-        autocomplete="email"
-        :aria-invalid="showInvalid || emailServerError !== null"
-        :disabled="changeMutation.isPending.value"
-        class="w-full"
-      />
-      <p v-if="showInvalid" class="text-hint text-destructive">
-        {{ t('settings.security.email.invalid') }}
-      </p>
-      <p v-else-if="emailServerError" class="text-hint text-destructive">
-        {{ emailServerError }}
-      </p>
-      <p v-else-if="isCurrentEmail" class="text-hint">
-        {{ t('settings.security.email.sameAsCurrent') }}
-      </p>
-    </div>
+    <FormField
+      v-if="hasLocalPassword || idpReauth"
+      class="sm:max-w-xs"
+      :label="t('settings.security.email.new')"
+      :error="emailError"
+      :hint="isCurrentEmail ? t('settings.security.email.sameAsCurrent') : undefined"
+    >
+      <template #default="{ fieldId, describedBy, invalid }">
+        <Input
+          :id="fieldId"
+          v-model="newEmail"
+          type="email"
+          maxlength="250"
+          autocomplete="email"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          :disabled="changeMutation.isPending.value"
+        />
+      </template>
+    </FormField>
 
-    <div v-if="hasLocalPassword" class="flex flex-col gap-1.5">
-      <Label for="security-email-password">{{ t('settings.security.password.current') }}</Label>
-      <PasswordInput
-        id="security-email-password"
-        v-model="currentPassword"
-        autocomplete="current-password"
-        :disabled="changeMutation.isPending.value"
-      />
-    </div>
+    <FormField
+      v-if="hasLocalPassword"
+      class="sm:max-w-xs"
+      :label="t('settings.security.password.current')"
+    >
+      <template #default="{ fieldId }">
+        <PasswordInput
+          :id="fieldId"
+          v-model="currentPassword"
+          autocomplete="current-password"
+          :disabled="changeMutation.isPending.value"
+        />
+      </template>
+    </FormField>
 
     <Switch v-model="revokeOtherSessions" :disabled="changeMutation.isPending.value">
       {{ t('settings.security.password.revokeOthers') }}
@@ -295,16 +301,8 @@ function submit(): void {
       />
     </div>
 
-    <div class="flex justify-begin">
-      <Button type="submit" class="w-full sm:w-auto" :disabled="!canSubmit">
-        <LoaderCircle
-          v-if="changeMutation.isPending.value"
-          class="size-4 animate-spin"
-          aria-hidden="true"
-        />
-        <Mail v-else class="size-4" aria-hidden="true" />
-        <span>{{ t('settings.security.email.action') }}</span>
-      </Button>
-    </div>
-  </Card>
+    <SubmitButton :pending="changeMutation.isPending.value" :disabled="!canSubmit">
+      {{ t('settings.security.email.action') }}
+    </SubmitButton>
+  </SectionCard>
 </template>

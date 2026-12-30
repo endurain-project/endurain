@@ -4,13 +4,13 @@ import { useI18n } from 'vue-i18n'
 import { ChevronDown, FolderInput } from '@lucide/vue'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { SectionCard } from '@/components/ui/section-card'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import UploadProgress from '@/components/UploadProgress.vue'
 import { useToasts } from '@/composables/useToasts'
@@ -103,36 +103,22 @@ function onArchiveChosen(event: Event): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex min-w-0 items-center gap-3">
-        <img
-          v-if="source === 'garmin'"
-          :src="INTEGRATION_LOGOS.garminApp"
-          :alt="t(texts.title)"
-          class="size-10 shrink-0 object-contain rounded"
-        />
-        <div
-          v-else
-          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted-foreground/15 text-muted-foreground"
-        >
-          <FolderInput class="size-5" aria-hidden="true" />
-        </div>
-        <div class="min-w-0">
-          <h2 class="text-card-heading">{{ t(texts.title) }}</h2>
-          <p class="text-hint">{{ t(texts.subtitle) }}</p>
-        </div>
-      </div>
-
-      <input
-        ref="archiveInput"
-        type="file"
-        accept=".zip,application/zip"
-        class="hidden"
-        :aria-label="t(texts.upload)"
-        @change="onArchiveChosen"
+  <SectionCard :title="t(texts.title)" :description="t(texts.subtitle)">
+    <template #media>
+      <img
+        v-if="source === 'garmin'"
+        :src="INTEGRATION_LOGOS.garminApp"
+        :alt="t(texts.title)"
+        class="size-10 shrink-0 object-contain rounded"
       />
-
+      <div
+        v-else
+        class="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted-foreground/15 text-muted-foreground"
+      >
+        <FolderInput class="size-5" aria-hidden="true" />
+      </div>
+    </template>
+    <template #actions>
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="outline" size="sm" :disabled="running">
@@ -149,9 +135,18 @@ function onArchiveChosen(event: Event): void {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </template>
+
+    <input
+      ref="archiveInput"
+      type="file"
+      accept=".zip,application/zip"
+      class="hidden"
+      :aria-label="t(texts.upload)"
+      @change="onArchiveChosen"
+    />
 
     <UploadProgress v-if="percent !== null" :percent="percent" />
     <BulkImportProgress v-else-if="job" :job="job" />
-  </Card>
+  </SectionCard>
 </template>

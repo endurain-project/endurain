@@ -571,7 +571,6 @@
       "configured": "E-mail jest skonfigurowany.",
       "notConfigured": "E-mail nie jest skonfigurowany:",
       "send": "Wyślij wiadomość testową",
-      "sending": "Wysyłanie…",
       "sendHint": "Wiadomość testowa jest wysyłana na Twój własny adres.",
       "sent": "Wiadomość testowa wysłana",
       "failed": "Nie udało się wysłać wiadomości testowej",
@@ -1422,7 +1421,6 @@
       "streakShared": "Pokazuj innym moją serię tygodniową",
       "streakSharedHint": "Kto otworzy Twój profil, zobaczy serię obliczoną z aktywności, które może zobaczyć.",
       "save": "Zapisz prywatność",
-      "saving": "Zapisywanie…",
       "saveSuccess": "Zaktualizowano ustawienia prywatności",
       "saveError": "Nie udało się zaktualizować ustawień prywatności. Spróbuj ponownie."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nie zdefiniowano",
       "unavailable": "Domyślny sprzęt nie jest jeszcze dostępny dla Twojego konta.",
       "save": "Zapisz domyślny sprzęt",
-      "saving": "Zapisywanie…",
       "saveSuccess": "Zaktualizowano domyślny sprzęt",
       "saveError": "Nie udało się zaktualizować domyślnego sprzętu. Spróbuj ponownie.",
       "error": {

@@ -571,7 +571,6 @@
       "configured": "L'e-mail è configurata.",
       "notConfigured": "L'e-mail non è configurata:",
       "send": "Invia e-mail di prova",
-      "sending": "Invio in corso…",
       "sendHint": "L'e-mail di prova viene inviata al tuo indirizzo.",
       "sent": "E-mail di prova inviata",
       "failed": "Impossibile inviare l'e-mail di prova",
@@ -1422,7 +1421,6 @@
       "streakShared": "Mostra agli altri la mia serie settimanale",
       "streakSharedHint": "Chi apre il tuo profilo vede una serie calcolata dalle attività che può vedere.",
       "save": "Salva privacy",
-      "saving": "Salvataggio…",
       "saveSuccess": "Impostazioni privacy aggiornate",
       "saveError": "Impossibile aggiornare le impostazioni privacy. Riprova."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Non definita",
       "unavailable": "L'attrezzatura predefinita non è ancora disponibile per il tuo account.",
       "save": "Salva attrezzatura predefinita",
-      "saving": "Salvataggio…",
       "saveSuccess": "Attrezzatura predefinita aggiornata",
       "saveError": "Impossibile aggiornare l'attrezzatura predefinita. Riprova.",
       "error": {

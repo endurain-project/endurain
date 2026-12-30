@@ -156,7 +156,7 @@ function onSubmit(): void {
         </div>
       </div>
 
-      <p v-if="startsBeforeFloor" class="text-hint text-destructive">
+      <p v-if="startsBeforeFloor" class="text-field-error">
         {{ t('settings.integrations.retrieve.startBeforeFloor', { date: earliestLabel }) }}
       </p>
     </div>

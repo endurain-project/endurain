@@ -6,7 +6,9 @@ import { ChevronDown } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ListPanel } from '@/components/ui/list-panel'
+import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
+import { Skeleton } from '@/components/ui/skeleton'
 import BulkImportDetails from '@/features/import/components/BulkImportDetails.vue'
 import { useBulkImportsQuery } from '@/features/import/composables/useImportHistory'
 import { type ActivityIngestionJob, isTerminalIngestionJob } from '@/features/upload/types'
@@ -35,26 +37,29 @@ function sourceLabel(job: ActivityIngestionJob): string {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-section-heading">{{ t('settings.import.history.title') }}</h2>
-      <p class="text-hint">{{ t('settings.import.history.subtitle') }}</p>
+  <SectionCard
+    :title="t('settings.import.history.title')"
+    :description="t('settings.import.history.subtitle')"
+  >
+    <div v-if="query.isPending.value" class="flex flex-col gap-2" aria-busy="true">
+      <Skeleton v-for="n in 3" :key="n" class="h-14 w-full rounded-input" />
     </div>
 
-    <ListPanel
-      :is-loading="query.isPending.value"
-      :is-error="query.isError.value"
-      :is-empty="imports.length === 0"
-      :error-title="t('settings.import.history.error')"
+    <ErrorState
+      v-else-if="query.isError.value"
+      :title="t('settings.import.history.error')"
       :retry-label="t('settings.import.history.retry')"
-      :loading-rows="3"
       @retry="query.refetch()"
-    >
-      <template #empty>
-        <EmptyState variant="filtered" :title="t('settings.import.history.empty')" />
-      </template>
+    />
 
-      <ul class="divide-y divide-border">
+    <EmptyState
+      v-else-if="imports.length === 0"
+      variant="filtered"
+      :title="t('settings.import.history.empty')"
+    />
+
+    <template v-else>
+      <ul class="divide-y divide-border overflow-hidden rounded-card border border-border">
         <li v-for="job in imports" :key="job.id">
           <button
             type="button"
@@ -86,16 +91,16 @@ function sourceLabel(job: ActivityIngestionJob): string {
           <BulkImportDetails v-if="openId === job.id" :id="`import-${job.id}`" :job="job" />
         </li>
       </ul>
-      <div v-if="query.hasNextPage.value" class="flex justify-center px-4 py-3">
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="query.isFetchingNextPage.value"
-          @click="query.fetchNextPage()"
-        >
-          {{ t('settings.import.history.loadMore') }}
-        </Button>
-      </div>
-    </ListPanel>
-  </section>
+      <Button
+        v-if="query.hasNextPage.value"
+        class="self-start"
+        variant="outline"
+        size="sm"
+        :disabled="query.isFetchingNextPage.value"
+        @click="query.fetchNextPage()"
+      >
+        {{ t('settings.import.history.loadMore') }}
+      </Button>
+    </template>
+  </SectionCard>
 </template>

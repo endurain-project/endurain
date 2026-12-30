@@ -3,8 +3,8 @@ import { useI18n } from 'vue-i18n'
 
 import type { ActivityVisibility, ServerSettingsFormValues } from '@/features/serverSettings/types'
 
-import { Card } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useServerSettingsFormContext } from '@/features/serverSettings/composables/useServerSettingsForm'
@@ -98,12 +98,11 @@ const HIDE_FIELDS: {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" data-setting="section-privacy-defaults">
-    <div class="flex flex-col gap-1">
-      <h2 class="text-card-heading">{{ t('settings.server.privacyDefaults.title') }}</h2>
-      <p class="text-body">{{ t('settings.server.privacyDefaults.subtitle') }}</p>
-    </div>
-
+  <SectionCard
+    data-setting="section-privacy-defaults"
+    :title="t('settings.server.privacyDefaults.title')"
+    :description="t('settings.server.privacyDefaults.subtitle')"
+  >
     <FormField
       class="sm:max-w-xs"
       data-setting="privacy-default-visibility"
@@ -158,5 +157,5 @@ const HIDE_FIELDS: {
     >
       {{ t('settings.profile.privacy.streakShared') }}
     </Switch>
-  </Card>
+  </SectionCard>
 </template>

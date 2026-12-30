@@ -571,7 +571,6 @@
       "configured": "E-pošta je nastavljena.",
       "notConfigured": "E-pošta ni nastavljena:",
       "send": "Pošlji testno e-pošto",
-      "sending": "Pošiljanje …",
       "sendHint": "Testna e-pošta se pošlje na tvoj lastni naslov.",
       "sent": "Testna e-pošta poslana",
       "failed": "Testne e-pošte ni bilo mogoče poslati",
@@ -1422,7 +1421,6 @@
       "streakShared": "Pokaži drugim moj tedenski niz",
       "streakSharedHint": "Kdor odpre tvoj profil, vidi niz, izračunan iz aktivnosti, ki jih lahko vidi.",
       "save": "Shrani zasebnost",
-      "saving": "Shranjevanje…",
       "saveSuccess": "Nastavitve zasebnosti posodobljene",
       "saveError": "Nastavitev zasebnosti ni bilo mogoče posodobiti. Prosim, poskusi znova."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Ni določeno",
       "unavailable": "Privzeta oprema za tvoj račun še ni na voljo.",
       "save": "Shrani privzeto opremo",
-      "saving": "Shranjevanje…",
       "saveSuccess": "Privzeta oprema posodobljena",
       "saveError": "Privzete opreme ni bilo mogoče posodobiti. Prosim, poskusi znova.",
       "error": {

@@ -571,7 +571,6 @@
       "configured": "E-mail je nakonfigurovaný.",
       "notConfigured": "E-mail nie je nakonfigurovaný:",
       "send": "Odoslať testovací e-mail",
-      "sending": "Odosiela sa…",
       "sendHint": "Testovací e-mail sa odošle na vašu vlastnú adresu.",
       "sent": "Testovací e-mail odoslaný",
       "failed": "Testovací e-mail sa nepodarilo odoslať",
@@ -1422,7 +1421,6 @@
       "streakShared": "Ukázať ostatným moju týždennú sériu",
       "streakSharedHint": "Kto otvorí váš profil, uvidí sériu vypočítanú z aktivít, ktoré môže vidieť.",
       "save": "Uložiť súkromie",
-      "saving": "Ukladanie…",
       "saveSuccess": "Nastavenia súkromia aktualizované",
       "saveError": "Nastavenia súkromia sa nepodarilo aktualizovať. Skúste to znova."
     },
@@ -1432,7 +1430,6 @@
       "notDefined": "Nedefinované",
       "unavailable": "Predvolené vybavenie ešte nie je pre váš účet dostupné.",
       "save": "Uložiť predvolené vybavenie",
-      "saving": "Ukladanie…",
       "saveSuccess": "Predvolené vybavenie aktualizované",
       "saveError": "Predvolené vybavenie sa nepodarilo aktualizovať. Skúste to znova.",
       "error": {
