@@ -12,9 +12,12 @@ import { Label } from '@/components/ui/label'
 import { ListPanel } from '@/components/ui/list-panel'
 import { LoadingState } from '@/components/ui/loading-state'
 import { MetricPill } from '@/components/ui/metric-pill'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
+import { SubmitButton } from '@/components/ui/submit-button'
 
 describe('Input', () => {
   it('updates the v-model on input', async () => {
@@ -226,6 +229,77 @@ describe('ErrorState', () => {
     })
     await wrapper.find('button').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+
+  it('renders its own retry button when given a label', async () => {
+    const wrapper = mount(ErrorState, { props: { title: 'Failed', retryLabel: 'Try again' } })
+    const button = wrapper.get('button')
+    expect(button.text()).toBe('Try again')
+    await button.trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+
+  it('renders no button without a label or an action', () => {
+    const wrapper = mount(ErrorState, { props: { title: 'Failed' } })
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+})
+
+describe('PageHeader', () => {
+  it('titles the page with its only h1, and describes it', () => {
+    const wrapper = mount(PageHeader, { props: { title: 'Goals', description: 'Your targets' } })
+    expect(wrapper.findAll('h1').map((heading) => heading.text())).toEqual(['Goals'])
+    expect(wrapper.get('p').text()).toBe('Your targets')
+  })
+
+  it('renders the actions beside the title, and nothing in their place without any', () => {
+    const props = { title: 'Goals' }
+    const withActions = mount(PageHeader, { props, slots: { actions: '<button>Add</button>' } })
+    expect(withActions.get('button').text()).toBe('Add')
+    expect(mount(PageHeader, { props }).element.childElementCount).toBe(1)
+  })
+})
+
+describe('SectionCard', () => {
+  it('titles the card with an h2, and renders its description, actions and content', () => {
+    const wrapper = mount(SectionCard, {
+      props: { title: 'Goals', description: 'Your targets' },
+      slots: { actions: '<button>Add</button>', default: '<ul data-test="list" />' },
+    })
+    expect(wrapper.attributes('data-slot')).toBe('card')
+    expect(wrapper.get('h2').text()).toBe('Goals')
+    expect(wrapper.get('p').text()).toBe('Your targets')
+    expect(wrapper.get('button').text()).toBe('Add')
+    expect(wrapper.find('[data-test="list"]').exists()).toBe(true)
+  })
+
+  it('renders no description when there is none', () => {
+    const wrapper = mount(SectionCard, { props: { title: 'Goals' } })
+    expect(wrapper.find('p').exists()).toBe(false)
+  })
+})
+
+describe('SubmitButton', () => {
+  const slots = { default: 'Save' }
+
+  it('submits its form', () => {
+    const button = mount(SubmitButton, { slots })
+    expect(button.attributes('type')).toBe('submit')
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.find('svg').exists()).toBe(false)
+  })
+
+  it('keeps its label, shows a spinner and cannot be pressed while pending', () => {
+    const button = mount(SubmitButton, { props: { pending: true }, slots })
+    expect(button.text()).toBe('Save')
+    expect(button.find('svg').exists()).toBe(true)
+    expect(button.attributes('disabled')).toBeDefined()
+  })
+
+  it('cannot be pressed while the form is invalid', () => {
+    const button = mount(SubmitButton, { props: { disabled: true }, slots })
+    expect(button.attributes('disabled')).toBeDefined()
+    expect(button.find('svg').exists()).toBe(false)
   })
 })
 

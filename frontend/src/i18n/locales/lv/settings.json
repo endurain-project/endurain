@@ -708,7 +708,6 @@
     "title": "Mērķi un sērija",
     "subtitle": "Iestatiet mērķus savām aktivitātēm, izsekojiet savu progresu un izvēlieties, kas uztur jūsu nedēļas sēriju",
     "buttonAdd": "Pievienot mērķi",
-    "count": "Kopā ir {count} mērķi: | Kopā ir {count} mērķis: | Kopā ir {count} mērķi:",
     "filters": "Filtri",
     "filter": {
       "all": "Visi",
@@ -743,6 +742,8 @@
       "duration": "Ilgums"
     },
     "list": {
+      "title": "Mērķi",
+      "subtitle": "Dienas, nedēļas, mēneša vai gada mērķi jūsu aktivitātēm",
       "edit": "Rediģēt mērķi {name}",
       "delete": "Dzēst mērķi {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Aktivitāšu veidi, kas tiek skaitīti (atlasīti: {count})",
       "typesRequired": "Atlasiet vismaz vienu aktivitātes veidu vai skaitiet visus veidus.",
       "save": "Saglabāt sērijas iestatījumus",
-      "saving": "Notiek saglabāšana…",
       "saveSuccess": "Sērijas iestatījumi saglabāti",
       "saveError": "Neizdevās saglabāt sērijas iestatījumus. Lūdzu, mēģiniet vēlreiz.",
       "loadError": "Neizdevās ielādēt sērijas iestatījumus"

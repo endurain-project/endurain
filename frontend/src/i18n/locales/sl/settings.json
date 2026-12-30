@@ -708,7 +708,6 @@
     "title": "Cilji in niz",
     "subtitle": "Nastavi cilje za aktivnosti, sledi napredku in izberi, kaj ohranja tvoj tedenski niz",
     "buttonAdd": "Dodaj cilj",
-    "count": "Skupaj je {count} cilj: | Skupaj sta {count} cilja: | Skupaj so {count} cilji: | Skupaj je {count} ciljev:",
     "filters": "Filtri",
     "filter": {
       "all": "Vsi",
@@ -743,6 +742,8 @@
       "duration": "Trajanje"
     },
     "list": {
+      "title": "Cilji",
+      "subtitle": "Dnevni, tedenski, mesečni ali letni cilji za tvoje aktivnosti",
       "edit": "Uredi cilj {name}",
       "delete": "Izbriši cilj {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Vrste aktivnosti, ki štejejo (izbrano: {count})",
       "typesRequired": "Izberi vsaj eno vrsto aktivnosti ali upoštevaj vse vrste.",
       "save": "Shrani nastavitve niza",
-      "saving": "Shranjevanje…",
       "saveSuccess": "Nastavitve niza so shranjene",
       "saveError": "Nastavitev niza ni bilo mogoče shraniti. Prosim, poskusi znova.",
       "loadError": "Nastavitev niza ni bilo mogoče naložiti"

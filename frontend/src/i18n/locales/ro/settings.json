@@ -708,7 +708,6 @@
     "title": "Obiective și serie",
     "subtitle": "Setează ținte pentru activitățile tale, urmărește-ți progresul și alege ce îți menține seria săptămânală",
     "buttonAdd": "Adaugă obiectiv",
-    "count": "Există un total de {count} obiectiv: | Există un total de {count} obiective: | Există un total de {count} de obiective:",
     "filters": "Filtre",
     "filter": {
       "all": "Toate",
@@ -743,6 +742,8 @@
       "duration": "Durată"
     },
     "list": {
+      "title": "Obiective",
+      "subtitle": "Ținte zilnice, săptămânale, lunare sau anuale pentru activitățile tale",
       "edit": "Editează obiectivul {name}",
       "delete": "Șterge obiectivul {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Tipuri de activitate luate în calcul ({count} selectate)",
       "typesRequired": "Selectează cel puțin un tip de activitate sau ia în calcul toate tipurile.",
       "save": "Salvează setările seriei",
-      "saving": "Se salvează…",
       "saveSuccess": "Setările seriei au fost salvate",
       "saveError": "Nu am putut salva setările seriei. Te rugăm să încerci din nou.",
       "loadError": "Nu am putut încărca setările seriei"

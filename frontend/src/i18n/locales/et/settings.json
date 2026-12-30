@@ -708,7 +708,6 @@
     "title": "Eesmärgid ja seeria",
     "subtitle": "Sea oma tegevustele sihid, jälgi oma edenemist ja vali, mis hoiab sinu nädalaseeriat",
     "buttonAdd": "Lisa eesmärk",
-    "count": "Kokku on {count} eesmärk: | Kokku on {count} eesmärki:",
     "filters": "Filtrid",
     "filter": {
       "all": "Kõik",
@@ -743,6 +742,8 @@
       "duration": "Kestus"
     },
     "list": {
+      "title": "Eesmärgid",
+      "subtitle": "Päevased, nädalased, kuised või aastased sihid sinu tegevustele",
       "edit": "Muuda eesmärki {name}",
       "delete": "Kustuta eesmärk {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Arvesse minevad tegevuse tüübid (valitud {count})",
       "typesRequired": "Vali vähemalt üks tegevuse tüüp või arvesta kõiki tüüpe.",
       "save": "Salvesta seeria seaded",
-      "saving": "Salvestamine…",
       "saveSuccess": "Seeria seaded salvestatud",
       "saveError": "Seeria seadeid ei õnnestunud salvestada. Palun proovi uuesti.",
       "loadError": "Seeria seadeid ei õnnestunud laadida"

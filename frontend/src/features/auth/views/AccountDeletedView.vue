@@ -14,7 +14,7 @@ const { t } = useI18n()
       <AppLogo width="40" height="40" class="mx-auto mb-3 size-10" />
 
       <div class="flex flex-col items-center text-center">
-        <h1 class="text-card-heading">{{ t('login.accountDeleted.title') }}</h1>
+        <h1 class="text-page-title">{{ t('login.accountDeleted.title') }}</h1>
         <p class="mt-2 text-body">{{ t('login.accountDeleted.body') }}</p>
         <Button as-child class="mt-6">
           <RouterLink :to="{ name: 'login' }">{{

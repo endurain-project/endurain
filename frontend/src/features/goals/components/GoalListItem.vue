@@ -86,7 +86,7 @@ const summary = computed(
 
     <div class="min-w-0 flex-1">
       <p class="truncate font-medium text-foreground">{{ activityLabel }}</p>
-      <p class="truncate text-hint">{{ summary }}</p>
+      <p class="text-hint">{{ summary }}</p>
     </div>
 
     <div class="flex shrink-0 items-center gap-1">

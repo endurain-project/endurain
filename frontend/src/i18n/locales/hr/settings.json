@@ -708,7 +708,6 @@
     "title": "Ciljevi i niz",
     "subtitle": "Postavite ciljeve za svoje aktivnosti, pratite svoj napredak i odaberite što održava vaš tjedni niz",
     "buttonAdd": "Dodaj cilj",
-    "count": "Ukupno je {count} cilj: | Ukupno su {count} cilja: | Ukupno je {count} ciljeva:",
     "filters": "Filtri",
     "filter": {
       "all": "Svi",
@@ -743,6 +742,8 @@
       "duration": "Trajanje"
     },
     "list": {
+      "title": "Ciljevi",
+      "subtitle": "Dnevni, tjedni, mjesečni ili godišnji ciljevi za vaše aktivnosti",
       "edit": "Uredi cilj {name}",
       "delete": "Izbriši cilj {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Vrste aktivnosti koje se broje (odabrano: {count})",
       "typesRequired": "Odaberite barem jednu vrstu aktivnosti ili brojite sve vrste.",
       "save": "Spremi postavke niza",
-      "saving": "Spremanje…",
       "saveSuccess": "Postavke niza su spremljene",
       "saveError": "Nije moguće spremiti postavke niza. Pokušajte ponovno.",
       "loadError": "Postavke niza nisu se mogle učitati"

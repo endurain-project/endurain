@@ -708,7 +708,6 @@
     "title": "目標與連續紀錄",
     "subtitle": "設定活動目標、追蹤您的進度，並選擇如何保持每週連續紀錄",
     "buttonAdd": "新增目標",
-    "count": "共有 {count} 個目標：",
     "filters": "篩選條件",
     "filter": {
       "all": "全部",
@@ -743,6 +742,8 @@
       "duration": "時長"
     },
     "list": {
+      "title": "目標",
+      "subtitle": "為您的活動設定每日、每週、每月或每年目標",
       "edit": "編輯 {name} 目標",
       "delete": "刪除 {name} 目標"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "計入的活動類型（已選 {count} 個）",
       "typesRequired": "請至少選擇一種活動類型，或計入所有類型。",
       "save": "儲存連續紀錄設定",
-      "saving": "儲存中…",
       "saveSuccess": "連續紀錄設定已儲存",
       "saveError": "無法儲存連續紀錄設定，請再試一次。",
       "loadError": "無法載入連續紀錄設定"

@@ -253,7 +253,7 @@ function goToToday(): void {
         :units="units"
       />
       <Card class="flex flex-col gap-2 lg:hidden">
-        <h2 class="text-section-heading">{{ t('calendar.week') }}</h2>
+        <h2 class="text-card-heading">{{ t('calendar.week') }}</h2>
         <CalendarWeekTotals :week="selectedWeek" :days="activitiesByDay" :metrics="metrics" />
       </Card>
     </template>

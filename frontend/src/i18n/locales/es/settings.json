@@ -708,7 +708,6 @@
     "title": "Objetivos y racha",
     "subtitle": "Establece objetivos para tus actividades, sigue tu progreso y elige qué mantiene tu racha semanal",
     "buttonAdd": "Añadir objetivo",
-    "count": "Hay un total de {count} objetivo: | Hay un total de {count} objetivos:",
     "filters": "Filtros",
     "filter": {
       "all": "Todos",
@@ -743,6 +742,8 @@
       "duration": "Duración"
     },
     "list": {
+      "title": "Objetivos",
+      "subtitle": "Objetivos diarios, semanales, mensuales o anuales para tus actividades",
       "edit": "Editar objetivo {name}",
       "delete": "Eliminar objetivo {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Tipos de actividad que cuentan ({count} seleccionados)",
       "typesRequired": "Selecciona al menos un tipo de actividad o cuenta todos los tipos.",
       "save": "Guardar ajustes de la racha",
-      "saving": "Guardando…",
       "saveSuccess": "Ajustes de la racha guardados",
       "saveError": "No se pudieron guardar los ajustes de la racha. Inténtalo de nuevo.",
       "loadError": "No se pudieron cargar los ajustes de la racha"

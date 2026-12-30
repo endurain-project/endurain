@@ -37,7 +37,7 @@ const linkClass =
     <div class="mx-auto flex w-full max-w-7xl flex-col gap-6 px-3 py-6 lg:py-8">
       <div class="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-[2fr_1fr_1fr] lg:gap-8">
         <div class="col-span-2 flex flex-col items-start gap-2 lg:col-span-1">
-          <span class="text-section-heading">{{ config.branding.appName }}</span>
+          <span class="text-card-heading">{{ config.branding.appName }}</span>
           <p class="max-w-xs text-sm text-muted-foreground">
             {{ t('login.tagline1') }}<br />{{ t('login.tagline2') }}
           </p>

@@ -708,7 +708,6 @@
     "title": "Mål og stime",
     "subtitle": "Sæt mål for dine aktiviteter, følg dine fremskridt, og vælg, hvad der holder din ugentlige stime",
     "buttonAdd": "Tilføj mål",
-    "count": "Der er i alt {count} mål: | Der er i alt {count} mål:",
     "filters": "Filtre",
     "filter": {
       "all": "Alle",
@@ -743,6 +742,8 @@
       "duration": "Varighed"
     },
     "list": {
+      "title": "Mål",
+      "subtitle": "Daglige, ugentlige, månedlige eller årlige mål for dine aktiviteter",
       "edit": "Redigér {name}-mål",
       "delete": "Slet {name}-mål"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Aktivitetstyper, der tæller ({count} valgt)",
       "typesRequired": "Vælg mindst én aktivitetstype, eller tæl alle typer.",
       "save": "Gem indstillinger for stime",
-      "saving": "Gemmer…",
       "saveSuccess": "Indstillinger for stime gemt",
       "saveError": "Kunne ikke gemme indstillingerne for stime. Prøv venligst igen.",
       "loadError": "Kunne ikke indlæse indstillingerne for stime"

@@ -708,7 +708,6 @@
     "title": "Ciele a séria",
     "subtitle": "Nastavte ciele pre svoje aktivity, sledujte svoj pokrok a vyberte, čo udrží vašu týždennú sériu",
     "buttonAdd": "Pridať cieľ",
-    "count": "Celkovo je {count} cieľ: | Celkovo sú {count} ciele: | Celkovo je {count} cieľov:",
     "filters": "Filtre",
     "filter": {
       "all": "Všetko",
@@ -743,6 +742,8 @@
       "duration": "Trvanie"
     },
     "list": {
+      "title": "Ciele",
+      "subtitle": "Denné, týždenné, mesačné alebo ročné ciele pre vaše aktivity",
       "edit": "Upraviť cieľ {name}",
       "delete": "Odstrániť cieľ {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Typy aktivít, ktoré sa počítajú (vybrané: {count})",
       "typesRequired": "Vyberte aspoň jeden typ aktivity alebo počítajte všetky typy.",
       "save": "Uložiť nastavenia série",
-      "saving": "Ukladanie…",
       "saveSuccess": "Nastavenia série uložené",
       "saveError": "Nastavenia série sa nepodarilo uložiť. Skúste to znova.",
       "loadError": "Nastavenia série sa nepodarilo načítať"

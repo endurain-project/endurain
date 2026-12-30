@@ -708,7 +708,6 @@
     "title": "Tavoitteet ja putki",
     "subtitle": "Aseta tavoitteita aktiviteeteillesi, seuraa edistymistäsi ja valitse, mikä pitää viikkoputkesi yllä",
     "buttonAdd": "Lisää tavoite",
-    "count": "Tavoitteita on yhteensä {count}: | Tavoitteita on yhteensä {count}:",
     "filters": "Suodattimet",
     "filter": {
       "all": "Kaikki",
@@ -743,6 +742,8 @@
       "duration": "Kesto"
     },
     "list": {
+      "title": "Tavoitteet",
+      "subtitle": "Päivä-, viikko-, kuukausi- tai vuositavoitteet aktiviteeteillesi",
       "edit": "Muokkaa tavoitetta {name}",
       "delete": "Poista tavoite {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Laskettavat aktiviteettityypit ({count} valittu)",
       "typesRequired": "Valitse vähintään yksi aktiviteettityyppi tai laske kaikki tyypit.",
       "save": "Tallenna putken asetukset",
-      "saving": "Tallennetaan…",
       "saveSuccess": "Putken asetukset tallennettu",
       "saveError": "Putken asetuksia ei voitu tallentaa. Yritä uudelleen.",
       "loadError": "Putken asetuksia ei voitu ladata"

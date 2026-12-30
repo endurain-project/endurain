@@ -708,7 +708,6 @@
     "title": "Obiettivi e serie",
     "subtitle": "Imposta obiettivi per le tue attività, monitora i progressi e scegli cosa mantiene la tua serie settimanale",
     "buttonAdd": "Aggiungi obiettivo",
-    "count": "C'è un totale di {count} obiettivo: | Ci sono in totale {count} obiettivi:",
     "filters": "Filtri",
     "filter": {
       "all": "Tutti",
@@ -743,6 +742,8 @@
       "duration": "Durata"
     },
     "list": {
+      "title": "Obiettivi",
+      "subtitle": "Obiettivi giornalieri, settimanali, mensili o annuali per le tue attività",
       "edit": "Modifica obiettivo {name}",
       "delete": "Elimina obiettivo {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Tipi di attività che contano ({count} selezionati)",
       "typesRequired": "Seleziona almeno un tipo di attività o conta tutti i tipi.",
       "save": "Salva le impostazioni della serie",
-      "saving": "Salvataggio…",
       "saveSuccess": "Impostazioni della serie salvate",
       "saveError": "Impossibile salvare le impostazioni della serie. Riprova.",
       "loadError": "Impossibile caricare le impostazioni della serie"

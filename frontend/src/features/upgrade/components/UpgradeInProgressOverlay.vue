@@ -53,7 +53,7 @@ watch(
             aria-hidden="true"
           />
         </div>
-        <h1 class="mb-3 text-section-heading">{{ t('app.upgrade.title') }}</h1>
+        <h1 class="mb-3 text-card-heading">{{ t('app.upgrade.title') }}</h1>
         <p class="text-body">{{ t('app.upgrade.message') }}</p>
         <p v-if="progress" class="mt-4 text-body font-medium" data-testid="upgrade-progress">
           {{ progress }}

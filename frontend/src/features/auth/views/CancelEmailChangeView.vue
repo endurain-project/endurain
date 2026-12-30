@@ -55,7 +55,7 @@ async function cancel(): Promise<void> {
         v-if="status === 'confirm' || status === 'working' || status === 'error'"
         class="flex flex-col items-center text-center"
       >
-        <h1 class="text-card-heading">{{ t('verifyEmail.cancelTitle') }}</h1>
+        <h1 class="text-page-title">{{ t('verifyEmail.cancelTitle') }}</h1>
         <p class="mt-2 text-body">{{ t('verifyEmail.cancelBody') }}</p>
         <Alert v-if="status === 'error'" kind="error" class="mt-5 w-full">
           {{ t('verifyEmail.cancelError') }}
@@ -81,7 +81,7 @@ async function cancel(): Promise<void> {
         v-else-if="status === 'cancelled' || status === 'restored' || status === 'notRestored'"
         class="flex flex-col items-center text-center"
       >
-        <h1 class="text-card-heading">{{ t(outcomes[status].title) }}</h1>
+        <h1 class="text-page-title">{{ t(outcomes[status].title) }}</h1>
         <p class="mt-2 text-body">{{ t(outcomes[status].body) }}</p>
         <Button as-child class="mt-6">
           <RouterLink :to="{ name: 'login' }">{{ t('verifyEmail.continueButton') }}</RouterLink>
@@ -89,7 +89,7 @@ async function cancel(): Promise<void> {
       </div>
 
       <div v-else class="flex flex-col items-center text-center">
-        <h1 class="text-card-heading">{{ t('verifyEmail.cancelInvalidTitle') }}</h1>
+        <h1 class="text-page-title">{{ t('verifyEmail.cancelInvalidTitle') }}</h1>
         <p class="mt-2 text-body">{{ t('verifyEmail.cancelInvalidBody') }}</p>
         <Button as-child variant="ghost" class="mt-6">
           <RouterLink :to="{ name: 'login' }">{{ t('verifyEmail.backToLogin') }}</RouterLink>

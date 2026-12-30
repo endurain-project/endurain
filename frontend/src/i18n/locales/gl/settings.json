@@ -708,7 +708,6 @@
     "title": "Obxectivos e racha",
     "subtitle": "Establece obxectivos para as túas actividades, rexistra o teu progreso e escolle que mantén a túa racha semanal",
     "buttonAdd": "Engadir obxectivo",
-    "count": "Hai un total de {count} obxectivo: | Hai un total de {count} obxectivos:",
     "filters": "Filtros",
     "filter": {
       "all": "Todos",
@@ -743,6 +742,8 @@
       "duration": "Duración"
     },
     "list": {
+      "title": "Obxectivos",
+      "subtitle": "Obxectivos diarios, semanais, mensuais ou anuais para as túas actividades",
       "edit": "Editar obxectivo {name}",
       "delete": "Eliminar obxectivo {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Tipos de actividade que contan ({count} seleccionados)",
       "typesRequired": "Selecciona polo menos un tipo de actividade ou conta todos os tipos.",
       "save": "Gardar a configuración da racha",
-      "saving": "Gardando…",
       "saveSuccess": "Configuración da racha gardada",
       "saveError": "Non se puido gardar a configuración da racha. Por favor, téntao de novo.",
       "loadError": "Non se puido cargar a configuración da racha"

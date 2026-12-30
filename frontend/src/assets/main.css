@@ -85,11 +85,11 @@
   @apply text-[26px] font-medium text-foreground;
 }
 
-@utility text-card-heading {
+@utility text-section-heading {
   @apply text-[22px] font-medium text-foreground;
 }
 
-@utility text-section-heading {
+@utility text-card-heading {
   @apply text-[18px] font-medium text-foreground;
 }
 

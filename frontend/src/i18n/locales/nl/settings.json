@@ -708,7 +708,6 @@
     "title": "Doelen en reeks",
     "subtitle": "Stel targets in voor je activiteiten, volg je voortgang en kies wat je weekreeks in stand houdt",
     "buttonAdd": "Doel toevoegen",
-    "count": "Er is in totaal {count} doel: | Er zijn in totaal {count} doelen:",
     "filters": "Filters",
     "filter": {
       "all": "Alle",
@@ -743,6 +742,8 @@
       "duration": "Duur"
     },
     "list": {
+      "title": "Doelen",
+      "subtitle": "Dagelijkse, wekelijkse, maandelijkse of jaarlijkse targets voor je activiteiten",
       "edit": "Doel {name} bewerken",
       "delete": "Doel {name} verwijderen"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Activiteitstypes die meetellen ({count} geselecteerd)",
       "typesRequired": "Selecteer minstens één activiteitstype of tel alle types mee.",
       "save": "Reeksinstellingen opslaan",
-      "saving": "Opslaan…",
       "saveSuccess": "Reeksinstellingen opgeslagen",
       "saveError": "Reeksinstellingen konden niet worden opgeslagen. Probeer het opnieuw.",
       "loadError": "Reeksinstellingen konden niet worden geladen"

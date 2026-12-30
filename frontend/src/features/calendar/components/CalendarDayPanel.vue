@@ -81,7 +81,7 @@ const notes = computed(() => [
     :aria-label="title"
   >
     <div class="flex flex-col gap-3">
-      <h2 class="text-section-heading" aria-live="polite">{{ title }}</h2>
+      <h2 class="text-card-heading" aria-live="polite">{{ title }}</h2>
       <ul v-if="activities.length" class="flex flex-col gap-3">
         <CalendarActivityRow
           v-for="activity in activities"
@@ -100,7 +100,7 @@ const notes = computed(() => [
       <dl v-if="tiles.length" class="grid grid-cols-3 gap-3 lg:grid-cols-5">
         <div v-for="tile in tiles" :key="tile.id" class="min-w-0">
           <dt class="truncate text-hint" :title="tile.label">{{ tile.label }}</dt>
-          <dd class="text-section-heading">
+          <dd class="text-card-heading">
             <Skeleton v-if="tile.isPending" class="h-6 w-12" />
             <template v-else>
               {{ tile.text.value }}

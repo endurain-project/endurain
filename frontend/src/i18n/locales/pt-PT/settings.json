@@ -708,7 +708,6 @@
     "title": "Objetivos e série",
     "subtitle": "Define metas para as tuas atividades, acompanha o progresso e escolhe o que mantém a tua série semanal",
     "buttonAdd": "Adicionar objetivo",
-    "count": "Há um total de {count} objetivo: | Há um total de {count} objetivos:",
     "filters": "Filtros",
     "filter": {
       "all": "Todos",
@@ -743,6 +742,8 @@
       "duration": "Duração"
     },
     "list": {
+      "title": "Objetivos",
+      "subtitle": "Metas diárias, semanais, mensais ou anuais para as tuas atividades",
       "edit": "Editar objetivo {name}",
       "delete": "Eliminar objetivo {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Tipos de atividade que contam ({count} selecionados)",
       "typesRequired": "Seleciona pelo menos um tipo de atividade ou conta todos os tipos.",
       "save": "Guardar definições da série",
-      "saving": "A guardar…",
       "saveSuccess": "Definições da série guardadas",
       "saveError": "Não foi possível guardar as definições da série. Tenta novamente.",
       "loadError": "Não foi possível carregar as definições da série"

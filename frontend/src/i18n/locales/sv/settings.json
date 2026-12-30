@@ -708,7 +708,6 @@
     "title": "Mål och svit",
     "subtitle": "Sätt mål för dina aktiviteter, spåra dina framsteg och välj vad som håller din veckosvit vid liv",
     "buttonAdd": "Lägg till mål",
-    "count": "Det finns totalt {count} mål: | Det finns totalt {count} mål:",
     "filters": "Filter",
     "filter": {
       "all": "Alla",
@@ -743,6 +742,8 @@
       "duration": "Varaktighet"
     },
     "list": {
+      "title": "Mål",
+      "subtitle": "Dagliga, veckovisa, månatliga eller årliga mål för dina aktiviteter",
       "edit": "Redigera {name}-mål",
       "delete": "Ta bort {name}-mål"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Aktivitetstyper som räknas ({count} valda)",
       "typesRequired": "Välj minst en aktivitetstyp eller räkna alla typer.",
       "save": "Spara inställningar för sviten",
-      "saving": "Sparar…",
       "saveSuccess": "Inställningarna för sviten har sparats",
       "saveError": "Kunde inte spara inställningarna för sviten. Försök igen.",
       "loadError": "Kunde inte ladda inställningarna för sviten"

@@ -708,7 +708,6 @@
     "title": "Mål og rekke",
     "subtitle": "Sett mål for aktivitetene dine, følg fremgangen din og velg hva som holder den ukentlige rekken din i gang",
     "buttonAdd": "Legg til mål",
-    "count": "Det er totalt {count} mål: | Det er totalt {count} mål:",
     "filters": "Filtre",
     "filter": {
       "all": "Alle",
@@ -743,6 +742,8 @@
       "duration": "Varighet"
     },
     "list": {
+      "title": "Mål",
+      "subtitle": "Daglige, ukentlige, månedlige eller årlige mål for aktivitetene dine",
       "edit": "Rediger {name}-mål",
       "delete": "Slett {name}-mål"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Aktivitetstyper som teller ({count} valgt)",
       "typesRequired": "Velg minst én aktivitetstype, eller tell alle typer.",
       "save": "Lagre innstillinger for rekken",
-      "saving": "Lagrer…",
       "saveSuccess": "Innstillingene for rekken er lagret",
       "saveError": "Kunne ikke lagre innstillingene for rekken. Vennligst prøv igjen.",
       "loadError": "Kunne ikke laste innstillingene for rekken"

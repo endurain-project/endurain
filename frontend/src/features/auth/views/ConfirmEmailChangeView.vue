@@ -63,7 +63,7 @@ async function confirm(): Promise<void> {
       <AppLogo width="40" height="40" class="mx-auto mb-3 size-10" />
 
       <div v-if="status === 'confirm'" class="flex flex-col items-center text-center">
-        <h1 class="text-card-heading">{{ t('verifyEmail.confirmChangeTitle') }}</h1>
+        <h1 class="text-page-title">{{ t('verifyEmail.confirmChangeTitle') }}</h1>
         <p class="mt-2 text-body">{{ t('verifyEmail.confirmChangeBody') }}</p>
         <Button class="mt-6 w-full" @click="confirm">
           {{ t('verifyEmail.confirmChangeButton') }}
@@ -77,7 +77,7 @@ async function confirm(): Promise<void> {
       />
 
       <div v-else-if="status === 'success'" class="flex flex-col items-center text-center">
-        <h1 class="text-card-heading">{{ t('verifyEmail.emailChangeSuccessTitle') }}</h1>
+        <h1 class="text-page-title">{{ t('verifyEmail.emailChangeSuccessTitle') }}</h1>
         <p class="mt-2 text-body">{{ t('verifyEmail.emailChangeSuccessBody') }}</p>
         <Button as-child class="mt-6">
           <RouterLink :to="{ name: 'login' }">{{ t('verifyEmail.continueButton') }}</RouterLink>

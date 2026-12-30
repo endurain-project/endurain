@@ -147,9 +147,9 @@ correct token color, so they stay dark-aware:
 | Utility | Size / weight | Role |
 |---|---|---|
 | `text-page-title` | 26px / 500 | Page title |
-| `text-card-heading` | 22px / 500 | Card heading |
-| `text-section-heading` | 18px / 500 | Section heading |
-| `text-item-title` | 15px / 500 | List item / card title |
+| `text-section-heading` | 22px / 500 | Heading above a group of cards |
+| `text-card-heading` | 18px / 500 | Card and dialog title |
+| `text-item-title` | 15px / 500 | List item title |
 | `text-body` | 14px / 400, muted | Body / metadata |
 | `text-caption` | 11px / 500, uppercase, tracked, muted | Section labels, metric captions |
 | `text-hint` | 12px / 400, muted | Unit labels, hints |
@@ -170,13 +170,14 @@ across multiple colors:
 - Metric values are the hero, make them visually dominant.
 - Unit labels (km, bpm, min/km) never compete with the number, keep them
   small and muted (`text-hint`).
+- A heading is never smaller than the headings under it: page, then group, then card.
 - Use `text-caption` for metadata sections (date, sync source, zone label).
 - Sentence case everywhere, never Title Case or ALL CAPS in headings.
 
 ## Spacing, radii & borders
 
-- **Vertical rhythm** between sections uses `rem` (`1rem`, `1.5rem`, `2rem`);
-  component-internal gaps use `px` (`8px`, `12px`, `16px`).
+- **Vertical rhythm:** the blocks of a page, and the blocks inside a card, are
+  `12px` apart (`gap-3`).
 - **Card padding:** `16px` standard, `20px` for detail views.
 - **Radii** come from tokens: `rounded-card` (12px), `rounded-input` (8px,
   inputs & buttons), `rounded-badge` (20px). shadcn primitives also use the
@@ -223,7 +224,16 @@ specific primitives below.
 <ActivityTypeBadge type="running">Running</ActivityTypeBadge>
 ```
 
-**`EmptyState`**, first-time and filtered empty states (see UX patterns).
+### Page primitives
+
+| Primitive | Use |
+|---|---|
+| `PageHeader` | The page title (its only `h1`), description and main action |
+| `SectionCard` | A titled card: title, description and the section's own actions |
+| `ListPanel` | A page's one list: header, loading, error and empty states, paging |
+| `SubmitButton` | The save button of a form on a page; `FormDialog` has its own |
+| `ErrorState` | A failed read, with a retry button (`retry-label`) |
+| `EmptyState` | First-time and filtered empty states (see UX patterns) |
 
 ### Buttons
 
@@ -255,6 +265,42 @@ composable (`@custom-variant dark` in `main.css`).
   `dark:bg-brand-dark-surface` (the base `#1D9E75` is too dark to read there).
 - Semantic accents (`hr`, `effort`, `info`, `goal`) keep the same hex in both
   modes, they're designed to work on either background.
+
+## Page layouts
+
+Every page starts with a `PageHeader`. Below it, a page follows one of these:
+
+| Layout | When | Structure |
+|---|---|---|
+| One list | The page manages one kind of thing (users, gear) | Main action in the `PageHeader`, then a `ListPanel` |
+| Several sections | The page has more than one subject (goals and streak, security) | One `SectionCard` per subject, each with its own actions; tabs when there are too many to scan |
+| Connections | The page links outside services (integrations, import) | One card per service: logo, title, description, action on the right |
+
+Home, activity detail, user profile, calendar and the maps have a layout of
+their own. They still follow the rules below.
+
+**Headings and actions**
+
+- One `h1` per page. A section's title is always inside its card; only a group of
+  several cards has a heading above it (`text-section-heading`).
+- An action sits with what it acts on: in the `PageHeader` when that is the whole
+  page, else in the header of its `SectionCard` (`variant="outline"`, `size="sm"`).
+- A time range or filter sits next to the content it changes: a card of visible
+  filters on pages for browsing, a popover on lists for managing.
+- An action that deletes, clears or disconnects uses a destructive variant.
+
+**Text**
+
+- Page and card descriptions use `text-body`. `text-hint` is for help under a
+  field or switch and for details in a row.
+- An `Alert` is for a warning or an outcome, not for explaining a setting.
+
+**Loading, errors and lists**
+
+- The title stays in place while a section loads or fails; its `Skeleton`,
+  `ErrorState` or `EmptyState` goes in the card, below the title.
+- An error is shown inside a card and always offers a retry.
+- A list inside a `SectionCard` has a hairline border and dividers.
 
 ## UX patterns
 
@@ -288,7 +334,11 @@ accessible fallback. It is not a draggable widget grid.
 - Filtered: muted text only, no illustration, e.g. "No running activities
   yet".
 
-**Forms & settings**, labels above inputs (never placeholder-as-label).
+**Forms & settings**, labels above inputs (never placeholder-as-label), built
+with `FormField`. A single field is capped at `sm:max-w-xs`; URLs and long text
+take the full width, and related short fields share a grid. Each card saves with
+its own `SubmitButton`, which shows a spinner and keeps its label; only the server
+settings, whose tabs share one form, use the unsaved changes bar.
 Destructive settings (delete account, delete activity) always require a
 confirmation dialog. Validation messages use `text-field-error` and
 `aria-live="polite"`.
@@ -331,7 +381,7 @@ guidance below applies to any stack (native, Flutter, React Native).
 | Brand teal + accents (`hr`/`effort`/`info`/`goal`) | A theme-token file + a brand color helper. Accents identical in both modes; base teal → `#5DCAA5` on dark surfaces. (Flutter: `AppThemeTokens` + `BrandColors`.) |
 | shadcn semantic layer | Native color roles (Material `ColorScheme` / iOS semantic colors). Pin dialogs/sheets/menus to the card surface color. |
 | Warm neutrals, dark mode | Light/dark themes that follow the system setting. |
-| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, card 22, section 18, item 15, body 14, hint 12, caption 11. |
+| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, section 22, card 18, item 15, body 14, hint 12, caption 11. |
 | Radii (card 12 / input 8 / badge 20) | Same radii on cards, inputs, buttons. |
 | Hairline borders | Thin card borders; cards stay flat. |
 

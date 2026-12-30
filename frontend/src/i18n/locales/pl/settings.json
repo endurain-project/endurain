@@ -708,7 +708,6 @@
     "title": "Cele i seria",
     "subtitle": "Ustaw cele dla swoich aktywności, śledź swoje postępy i wybierz, co podtrzymuje Twoją serię tygodniową",
     "buttonAdd": "Dodaj cel",
-    "count": "Łącznie jest {count} cel: | Łącznie są {count} cele: | Łącznie jest {count} celów:",
     "filters": "Filtry",
     "filter": {
       "all": "Wszystkie",
@@ -743,6 +742,8 @@
       "duration": "Czas trwania"
     },
     "list": {
+      "title": "Cele",
+      "subtitle": "Dzienne, tygodniowe, miesięczne lub roczne cele dla Twoich aktywności",
       "edit": "Edytuj cel {name}",
       "delete": "Usuń cel {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Typy aktywności, które się liczą (wybrano: {count})",
       "typesRequired": "Wybierz co najmniej jeden typ aktywności lub licz wszystkie typy.",
       "save": "Zapisz ustawienia serii",
-      "saving": "Zapisywanie…",
       "saveSuccess": "Ustawienia serii zapisane",
       "saveError": "Nie udało się zapisać ustawień serii. Spróbuj ponownie.",
       "loadError": "Nie udało się wczytać ustawień serii"

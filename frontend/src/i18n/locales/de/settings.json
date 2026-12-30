@@ -708,7 +708,6 @@
     "title": "Ziele und Serie",
     "subtitle": "Lege Ziele für deine Aktivitäten fest, verfolge deinen Fortschritt und bestimme, was deine Wochen-Serie hält",
     "buttonAdd": "Ziel hinzufügen",
-    "count": "Es gibt insgesamt {count} Ziel: | Es gibt insgesamt {count} Ziele:",
     "filters": "Filter",
     "filter": {
       "all": "Alle",
@@ -743,6 +742,8 @@
       "duration": "Dauer"
     },
     "list": {
+      "title": "Ziele",
+      "subtitle": "Tägliche, wöchentliche, monatliche oder jährliche Ziele für deine Aktivitäten",
       "edit": "Ziel {name} bearbeiten",
       "delete": "Ziel {name} löschen"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Aktivitätstypen, die zählen ({count} ausgewählt)",
       "typesRequired": "Wähle mindestens einen Aktivitätstyp oder zähle alle Typen.",
       "save": "Serien-Einstellungen speichern",
-      "saving": "Speichern…",
       "saveSuccess": "Serien-Einstellungen gespeichert",
       "saveError": "Serien-Einstellungen konnten nicht gespeichert werden. Bitte versuche es erneut.",
       "loadError": "Serien-Einstellungen konnten nicht geladen werden"

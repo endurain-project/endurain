@@ -708,7 +708,6 @@
     "title": "目标与连续记录",
     "subtitle": "设置活动目标、跟踪进度，并选择如何保持每周连续记录",
     "buttonAdd": "添加目标",
-    "count": "共有 {count} 个目标：",
     "filters": "筛选",
     "filter": {
       "all": "全部",
@@ -743,6 +742,8 @@
       "duration": "时长"
     },
     "list": {
+      "title": "目标",
+      "subtitle": "为您的活动设置每日、每周、每月或每年目标",
       "edit": "编辑 {name} 目标",
       "delete": "删除 {name} 目标"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "计入的活动类型（已选 {count} 个）",
       "typesRequired": "请至少选择一种活动类型，或计入所有类型。",
       "save": "保存连续记录设置",
-      "saving": "保存中…",
       "saveSuccess": "连续记录设置已保存",
       "saveError": "无法保存连续记录设置，请重试。",
       "loadError": "无法加载连续记录设置"

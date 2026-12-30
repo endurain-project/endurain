@@ -37,7 +37,7 @@ function reloadPage(): void {
         <div class="mb-4 flex justify-center text-destructive">
           <TriangleAlert class="size-10" aria-hidden="true" />
         </div>
-        <h1 class="mb-3 text-section-heading">{{ t('app.configError.title') }}</h1>
+        <h1 class="mb-3 text-card-heading">{{ t('app.configError.title') }}</h1>
         <p class="mb-4 text-body">{{ t('app.configError.message') }}</p>
         <div
           v-if="configuredHost"

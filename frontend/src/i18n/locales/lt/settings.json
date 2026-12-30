@@ -708,7 +708,6 @@
     "title": "Tikslai ir serija",
     "subtitle": "Nustatykite savo veiklų tikslus, stebėkite pažangą ir pasirinkite, kas išlaiko jūsų savaitinę seriją",
     "buttonAdd": "Pridėti tikslą",
-    "count": "Iš viso yra {count} tikslas: | Iš viso yra {count} tikslai: | Iš viso yra {count} tikslų:",
     "filters": "Filtrai",
     "filter": {
       "all": "Visi",
@@ -743,6 +742,8 @@
       "duration": "Trukmė"
     },
     "list": {
+      "title": "Tikslai",
+      "subtitle": "Dienos, savaitės, mėnesio arba metų tikslai jūsų veikloms",
       "edit": "Redaguoti tikslą {name}",
       "delete": "Ištrinti tikslą {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Skaičiuojami veiklos tipai (pasirinkta: {count})",
       "typesRequired": "Pasirinkite bent vieną veiklos tipą arba skaičiuokite visus.",
       "save": "Išsaugoti serijos nustatymus",
-      "saving": "Išsaugoma…",
       "saveSuccess": "Serijos nustatymai išsaugoti",
       "saveError": "Nepavyko išsaugoti serijos nustatymų. Bandykite dar kartą.",
       "loadError": "Nepavyko įkelti serijos nustatymų"

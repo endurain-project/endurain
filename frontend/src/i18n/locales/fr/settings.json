@@ -708,7 +708,6 @@
     "title": "Objectifs et série",
     "subtitle": "Définissez des cibles pour vos activités, suivez votre progression et choisissez ce qui maintient votre série hebdomadaire",
     "buttonAdd": "Ajouter un objectif",
-    "count": "Il y a un total de {count} objectif : | Il y a un total de {count} objectifs :",
     "filters": "Filtres",
     "filter": {
       "all": "Tous",
@@ -743,6 +742,8 @@
       "duration": "Durée"
     },
     "list": {
+      "title": "Objectifs",
+      "subtitle": "Cibles quotidiennes, hebdomadaires, mensuelles ou annuelles pour vos activités",
       "edit": "Modifier l'objectif {name}",
       "delete": "Supprimer l'objectif {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Types d'activité qui comptent ({count} sélectionnés)",
       "typesRequired": "Sélectionnez au moins un type d'activité ou comptez-les tous.",
       "save": "Enregistrer les paramètres de la série",
-      "saving": "Enregistrement…",
       "saveSuccess": "Paramètres de la série enregistrés",
       "saveError": "Impossible d'enregistrer les paramètres de la série. Veuillez réessayer.",
       "loadError": "Impossible de charger les paramètres de la série"

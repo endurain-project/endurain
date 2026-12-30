@@ -708,7 +708,6 @@
     "title": "Objectius i ratxa",
     "subtitle": "Estableix objectius per a les teves activitats, fes el seguiment del teu progrés i tria què manté la teva ratxa setmanal",
     "buttonAdd": "Afegeix objectiu",
-    "count": "Hi ha un total de {count} objectiu: | Hi ha un total de {count} objectius:",
     "filters": "Filtres",
     "filter": {
       "all": "Tots",
@@ -743,6 +742,8 @@
       "duration": "Durada"
     },
     "list": {
+      "title": "Objectius",
+      "subtitle": "Objectius diaris, setmanals, mensuals o anuals per a les teves activitats",
       "edit": "Edita l'objectiu {name}",
       "delete": "Elimina l'objectiu {name}"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Tipus d'activitat que compten ({count} seleccionats)",
       "typesRequired": "Selecciona almenys un tipus d'activitat o compta'ls tots.",
       "save": "Desa la configuració de la ratxa",
-      "saving": "Desant…",
       "saveSuccess": "S'ha desat la configuració de la ratxa",
       "saveError": "No s'ha pogut desar la configuració de la ratxa. Torna-ho a intentar.",
       "loadError": "No s'ha pogut carregar la configuració de la ratxa"

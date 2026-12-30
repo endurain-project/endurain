@@ -708,7 +708,6 @@
     "title": "Hedefler ve seri",
     "subtitle": "Etkinlikleriniz için hedefler belirleyin, ilerlemenizi takip edin ve haftalık serinizi neyin koruyacağını seçin",
     "buttonAdd": "Hedef ekle",
-    "count": "Toplam {count} hedef var: | Toplam {count} hedef var:",
     "filters": "Filtreler",
     "filter": {
       "all": "Tümü",
@@ -743,6 +742,8 @@
       "duration": "Süre"
     },
     "list": {
+      "title": "Hedefler",
+      "subtitle": "Etkinlikleriniz için günlük, haftalık, aylık veya yıllık hedefler",
       "edit": "{name} hedefini düzenle",
       "delete": "{name} hedefini sil"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Sayılan etkinlik türleri ({count} seçili)",
       "typesRequired": "En az bir etkinlik türü seçin veya tüm türleri sayın.",
       "save": "Seri ayarlarını kaydet",
-      "saving": "Kaydediliyor…",
       "saveSuccess": "Seri ayarları kaydedildi",
       "saveError": "Seri ayarları kaydedilemedi. Lütfen tekrar deneyin.",
       "loadError": "Seri ayarları yüklenemedi"

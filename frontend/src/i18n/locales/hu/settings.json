@@ -708,7 +708,6 @@
     "title": "Célok és sorozat",
     "subtitle": "Állíts be célokat a tevékenységeidhez, kövesd nyomon a haladásodat, és válaszd ki, mi tartja meg a heti sorozatodat",
     "buttonAdd": "Cél hozzáadása",
-    "count": "Összesen {count} cél van: | Összesen {count} cél van:",
     "filters": "Szűrők",
     "filter": {
       "all": "Mind",
@@ -743,6 +742,8 @@
       "duration": "Időtartam"
     },
     "list": {
+      "title": "Célok",
+      "subtitle": "Napi, heti, havi vagy éves célok a tevékenységeidhez",
       "edit": "A(z) {name} cél szerkesztése",
       "delete": "A(z) {name} cél törlése"
     },
@@ -802,7 +803,6 @@
       "typesLegend": "Beszámító tevékenységtípusok ({count} kiválasztva)",
       "typesRequired": "Válassz legalább egy tevékenységtípust, vagy számíts be minden típust.",
       "save": "Sorozat beállításainak mentése",
-      "saving": "Mentés…",
       "saveSuccess": "A sorozat beállításai mentve",
       "saveError": "Nem sikerült menteni a sorozat beállításait. Kérjük, próbáld újra.",
       "loadError": "Nem sikerült betölteni a sorozat beállításait"

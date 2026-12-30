@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
 import { Pagination } from '@/components/ui/pagination'
@@ -86,12 +85,9 @@ const showPagination = computed(
       v-else-if="isError"
       :title="errorTitle"
       :description="errorDescription"
+      :retry-label="retryLabel"
       @retry="emit('retry')"
-    >
-      <template #action="{ retry }">
-        <Button variant="outline" @click="retry">{{ retryLabel }}</Button>
-      </template>
-    </ErrorState>
+    />
 
     <!-- Empty -->
     <slot v-else-if="isEmpty" name="empty" />

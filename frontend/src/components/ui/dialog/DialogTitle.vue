@@ -12,7 +12,7 @@ const props = defineProps<DialogTitleProps & { class?: HTMLAttributes['class'] }
     data-slot="dialog-title"
     :as="props.as"
     :as-child="props.asChild"
-    :class="cn('text-section-heading', props.class)"
+    :class="cn('text-card-heading', props.class)"
   >
     <slot />
   </DialogTitle>
