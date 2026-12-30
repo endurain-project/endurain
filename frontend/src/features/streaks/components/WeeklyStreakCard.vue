@@ -8,13 +8,12 @@ import type { StreakTargetUnit, StreakWeek, WeeklyStreak } from '@/features/stre
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
-import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 import { useStreakStatus } from '@/features/streaks/composables/useStreakStatus'
 
 const props = defineProps<{
-  /** The streak to show; `null` or `undefined` until it is read. */
+  /** The streak to show; `undefined` until it is read, and `null` when the user keeps none. */
   streak: WeeklyStreak | null | undefined
   /** Whether the streak could not be read. */
   isError?: boolean
@@ -82,7 +81,12 @@ function weekClass(week: StreakWeek): string {
 </script>
 
 <template>
-  <Card class="@container flex flex-col gap-3" data-testid="weekly-streak">
+  <!-- Shown only once there is a streak, so a user who keeps none never sees a placeholder disappear. -->
+  <Card
+    v-if="streak || (streak === undefined && isError)"
+    class="@container flex flex-col gap-3"
+    data-testid="weekly-streak"
+  >
     <h2 class="text-card-heading">{{ t('home.streak.title') }}</h2>
 
     <template v-if="streak">
@@ -170,21 +174,10 @@ function weekClass(week: StreakWeek): string {
       <p class="border-t border-border pt-3 text-hint">{{ longestText }}</p>
     </template>
 
-    <ErrorState
-      v-else-if="isError"
-      class="py-4"
-      :title="t('home.streak.loadError')"
-      @retry="emit('retry')"
-    >
+    <ErrorState v-else class="py-4" :title="t('home.streak.loadError')" @retry="emit('retry')">
       <template #action="{ retry }">
         <Button variant="outline" @click="retry">{{ t('home.feed.error.retry') }}</Button>
       </template>
     </ErrorState>
-
-    <div v-else class="space-y-3" aria-busy="true">
-      <Skeleton class="h-12 w-32" />
-      <Skeleton class="h-2 w-full" />
-      <Skeleton class="h-4 w-full" />
-    </div>
   </Card>
 </template>

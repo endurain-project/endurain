@@ -67,12 +67,13 @@ Only you see these banners, unless you [share them](sharing-and-privacy.md#compl
 
 ## Weekly streak
 
-The weekly streak counts how many weeks in a row you reached your weekly target, in active days or in activities. It appears on Home, on the Summary page and on your profile page, with your longest streak, the progress of this week and the last 12 weeks.
+The weekly streak counts how many weeks in a row you reached your weekly target, in active days or in activities. It is off until you turn it on. Then it appears on Home, on the Summary page and on your profile page, with your longest streak, the progress of this week and the last 12 weeks. Only you see it, unless you [share it](sharing-and-privacy.md#weekly-streak).
 
 Set it up under **Settings → My goals and streak**:
 
 | Setting | Choices | At the start |
 | ------- | ------- | ------------ |
+| Track my weekly streak | On or off | Off |
 | What counts | Active days, or activities | Active days |
 | Active days or activities per week | 1 to 7 days, or 1 to 21 activities | 1 |
 | Activity types that count | Every type, or the ones you choose | Every type |
@@ -102,4 +103,6 @@ Changing the first day of the week regroups past weeks too. Say you aim for 3 ac
 
 Changing it back brings the first result back.
 
-Only you see your streak, unless you [share it](sharing-and-privacy.md#weekly-streak).
+### Turning it off
+
+Turn off **Track my weekly streak** and the streak disappears everywhere, also for people you share it with. Your target and activity types are kept, and turning it on again counts your past weeks too.

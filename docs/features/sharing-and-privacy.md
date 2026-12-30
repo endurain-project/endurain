@@ -48,7 +48,7 @@ Goals are counted for each person among the activities of yours that they can se
 
 ## Weekly streak
 
-Your [weekly streak](goals.md#weekly-streak) is private. Switch on **Show others my weekly streak** in your privacy settings to let signed-in users who open your profile see it. It is off by default. They see your weekly target with it, but not which activity types you count.
+Your [weekly streak](goals.md#weekly-streak) is private. Switch on **Show others my weekly streak** in your privacy settings to let signed-in users who open your profile see it. It is off by default, and shows nothing while you do not track a streak. They see your weekly target with it, but not which activity types you count.
 
 The streak is counted for each person among the activities of yours that they can see, so it can be shorter for them than for you. Activities that hide their start time do not count for them.
 

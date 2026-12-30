@@ -75,7 +75,7 @@ def edit_settings(
     return updated
 
 
-def read_own_streak(user_id: uuid.UUID, db: Session, *, now: datetime) -> streaks_schema.UserStreakRead:
+def read_own_streak(user_id: uuid.UUID, db: Session, *, now: datetime) -> streaks_schema.UserStreakRead | None:
     """Return a user's own weekly streak.
 
     Args:
@@ -84,7 +84,7 @@ def read_own_streak(user_id: uuid.UUID, db: Session, *, now: datetime) -> streak
         now: The current time; an activity that starts later does not count.
 
     Returns:
-        The streak over all of the user's activities.
+        The streak over all of the user's activities, or None when the user keeps no streak.
 
     Raises:
         NotFoundError: If the user has no streak settings.
@@ -106,7 +106,8 @@ def read_streak(
         now: The current time; an activity that starts later does not count.
 
     Returns:
-        The streak over the activities the viewer may see, or None when the owner does not share it.
+        The streak over the activities the viewer may see, or None when the owner keeps no streak or does not share
+        it.
 
     Raises:
         NotFoundError: If the owner has no streak settings.
@@ -153,9 +154,11 @@ def restore_profile_records(
 
 def _calculate(
     user_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session, *, now: datetime
-) -> streaks_schema.UserStreakRead:
-    """Calculate a user's streak from the activities the requester may see."""
+) -> streaks_schema.UserStreakRead | None:
+    """Calculate a user's streak from the activities the requester may see, or return None when it is off."""
     settings = get_settings(user_id, db)
+    if not settings.enabled:
+        return None
     user = users_integration.require_user(user_id, db)
     weeks = activities_integration.count_weekly_activity(
         user_id,

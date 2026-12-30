@@ -13,11 +13,15 @@ class UserStreakSettingsBase(BaseModel):
     """What a week needs to keep a user's streak.
 
     Attributes:
+        enabled: Whether the user keeps a streak.
         target_unit: What the target counts, days with an activity or activities.
         min_per_week: The days or activities a week needs.
         activity_types: The activity types that count; empty when every type does.
     """
 
+    enabled: StrictBool = Field(
+        ..., description="Whether the user keeps a streak; the other settings are kept while it is off"
+    )
     target_unit: streaks_constants.StreakTargetUnit = Field(
         ..., description="What the weekly target counts: days with at least one activity, or activities"
     )

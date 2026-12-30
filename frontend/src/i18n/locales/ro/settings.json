@@ -785,6 +785,7 @@
     "streak": {
       "title": "Serie săptămânală",
       "subtitle": "Păstrează-ți seria atingându-ți obiectivul săptămânal. Săptămânile încep în prima zi a săptămânii din profilul tău.",
+      "enabled": "Urmărește seria mea săptămânală",
       "targetUnit": "Ce contează",
       "days": {
         "label": "Zile active",

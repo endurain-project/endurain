@@ -785,6 +785,7 @@
     "streak": {
       "title": "Ugentlig stime",
       "subtitle": "Hold din stime ved at nå dit ugentlige mål. Uger begynder på den første ugedag i din profil.",
+      "enabled": "Følg min ugentlige stime",
       "targetUnit": "Hvad der tæller",
       "days": {
         "label": "Aktive dage",

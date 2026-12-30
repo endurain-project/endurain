@@ -785,6 +785,7 @@
     "streak": {
       "title": "Nedēļas sērija",
       "subtitle": "Saglabājiet sēriju, katru nedēļu sasniedzot savu mērķi. Nedēļas sākas ar jūsu profilā norādīto nedēļas pirmo dienu.",
+      "enabled": "Izsekot manu nedēļas sēriju",
       "targetUnit": "Kas tiek skaitīts",
       "days": {
         "label": "Aktīvas dienas",

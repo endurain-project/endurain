@@ -785,6 +785,7 @@
     "streak": {
       "title": "Ratxa setmanal",
       "subtitle": "Mantén la ratxa assolint el teu objectiu setmanal. Les setmanes comencen el primer dia de la setmana del teu perfil.",
+      "enabled": "Fes el seguiment de la meva ratxa setmanal",
       "targetUnit": "Què compta",
       "days": {
         "label": "Dies actius",

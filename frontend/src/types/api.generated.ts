@@ -3805,7 +3805,7 @@ export interface paths {
         };
         /**
          * Read Profile Streak
-         * @description Return the authenticated user's weekly streak.
+         * @description Return the authenticated user's weekly streak, or null while it is off.
          *
          *     The streak is the number of weeks in a row that reached the user's weekly target, which counts days with an
          *     activity or activities. The answer has the current and the longest streak, the progress of the current week and
@@ -3829,14 +3829,15 @@ export interface paths {
         };
         /**
          * Read Profile Streak Settings
-         * @description Return what a week needs to keep the authenticated user's streak: its target and the types that count.
+         * @description Return what a week needs to keep the authenticated user's streak, and whether they keep one.
          */
         get: operations["read_profile_streak_settings"];
         /**
          * Edit Profile Streak Settings
          * @description Replace what a week needs to keep the authenticated user's streak.
          *
-         *     The new settings apply to past weeks too. An empty list of activity types counts every type.
+         *     The streak is off until `enabled` is set. The new settings apply to past weeks too. An empty list of activity
+         *     types counts every type.
          */
         put: operations["edit_profile_streak_settings"];
         post?: never;
@@ -19754,7 +19755,7 @@ export interface components {
          *         month_activity_count: Visible activity count for the current month.
          *         followers_count: Accepted followers, or None when the viewer cannot see the network.
          *         following_count: Accepted followees, or None when the viewer cannot see the network.
-         *         streak: The weekly streak, or None when the owner does not share it with the viewer.
+         *         streak: The weekly streak, or None when the owner keeps none or does not share it with the viewer.
          */
         UserProfileOverviewRead: {
             /** Followers Count */
@@ -19764,7 +19765,7 @@ export interface components {
             /** Month Activity Count */
             month_activity_count: number;
             month_stats: components["schemas"]["ActivityStatsRead"];
-            /** @description The weekly streak over the activities the viewer may see; null when the owner does not share it */
+            /** @description The weekly streak over the activities the viewer may see; null when the owner keeps none or does not share it */
             streak?: components["schemas"]["UserStreakRead"] | null;
             user: components["schemas"]["UserPublicRead"];
             week_stats: components["schemas"]["ActivityStatsRead"];
@@ -20309,6 +20310,11 @@ export interface components {
              */
             activity_types: components["schemas"]["ActivityType"][];
             /**
+             * Enabled
+             * @description Whether the user keeps a streak; the other settings are kept while it is off
+             */
+            enabled: boolean;
+            /**
              * Id
              * Format: uuid
              * @description Unique identifier of the streak settings
@@ -20345,6 +20351,11 @@ export interface components {
              * @description Activity types that count towards the streak; every type counts when the list is empty
              */
             activity_types: components["schemas"]["ActivityType"][];
+            /**
+             * Enabled
+             * @description Whether the user keeps a streak; the other settings are kept while it is off
+             */
+            enabled: boolean;
             /**
              * Min Per Week
              * @description Days or activities a week needs to keep the streak; at most 7 days or 21 activities
@@ -41010,7 +41021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserStreakRead"];
+                    "application/json": components["schemas"]["UserStreakRead"] | null;
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

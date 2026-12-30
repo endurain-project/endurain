@@ -8,7 +8,9 @@ import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as privacy_schema
+import modules.users.users_streaks.constants as constants
 import modules.users.users_streaks.crud as crud
+import modules.users.users_streaks.schema as schema
 from tests._factories.activities import make_activity_at
 from tests._factories.users import make_user
 
@@ -27,6 +29,10 @@ def me(sign_in, committed_sessions):
                 datetime(2025, 3, day, 8, tzinfo=UTC),
                 visibility=activity_constants.ActivityVisibility.PUBLIC,
             )
+        settings = schema.UserStreakSettingsUpdate(
+            enabled=True, target_unit=constants.StreakTargetUnit.DAYS, min_per_week=1, activity_types=[]
+        )
+        crud.edit_settings(user.id, settings, db, if_match='"1"')
         db.commit()
     return sign_in(user)
 
@@ -39,7 +45,7 @@ def viewer(sign_in, committed_sessions):
     return sign_in(user)
 
 
-def _put(signed_in, body, version='"1"'):
+def _put(signed_in, body, version='"2"'):
     return signed_in.client.put(_SETTINGS_URL, json=body, headers={"If-Match": version})
 
 
@@ -78,21 +84,35 @@ class TestReadStreak:
         assert len(weeks) == 12
         assert weeks[-1] == {"start_date": "2025-03-10", "count": 1, "is_met": True}
 
+    def test_it_is_null_while_the_streak_is_off(self, viewer):
+        response = viewer.client.get(_STREAK_URL)
+
+        assert (response.status_code, response.json()) == (200, None)
+        assert _overview(viewer, viewer.user.id).json()["streak"] is None
+
 
 class TestSettings:
     def test_the_settings_come_with_their_version_as_an_etag(self, me):
         response = me.client.get(_SETTINGS_URL)
 
         assert response.status_code == 200
-        assert response.headers["ETag"] == '"1"'
+        assert response.headers["ETag"] == '"2"'
         assert (response.json()["target_unit"], response.json()["min_per_week"]) == ("days", 1)
         assert response.json()["activity_types"] == []
 
     def test_the_settings_are_replaced_and_change_the_streak(self, me):
-        response = _put(me, {"target_unit": "activities", "min_per_week": 9, "activity_types": ["ride", "run", "ride"]})
+        response = _put(
+            me,
+            {
+                "enabled": True,
+                "target_unit": "activities",
+                "min_per_week": 9,
+                "activity_types": ["ride", "run", "ride"],
+            },
+        )
 
         assert response.status_code == 200
-        assert response.headers["ETag"] == '"2"'
+        assert response.headers["ETag"] == '"3"'
         assert (response.json()["target_unit"], response.json()["min_per_week"]) == ("activities", 9)
         assert sorted(response.json()["activity_types"]) == ["ride", "run"]
         assert me.client.get(_STREAK_URL).json()["current_streak_weeks"] == 0
@@ -100,14 +120,15 @@ class TestSettings:
     @pytest.mark.parametrize(
         "body",
         [
-            {"target_unit": "days", "min_per_week": 0, "activity_types": []},
-            {"target_unit": "days", "min_per_week": 8, "activity_types": []},
-            {"target_unit": "activities", "min_per_week": 22, "activity_types": []},
-            {"target_unit": "weeks", "min_per_week": 3, "activity_types": []},
-            {"min_per_week": 3, "activity_types": []},
-            {"target_unit": "days", "min_per_week": 3},
-            {"target_unit": "days", "activity_types": []},
-            {"target_unit": "days", "min_per_week": 3, "activity_types": ["unknown"]},
+            {"enabled": True, "target_unit": "days", "min_per_week": 0, "activity_types": []},
+            {"enabled": True, "target_unit": "days", "min_per_week": 8, "activity_types": []},
+            {"enabled": True, "target_unit": "activities", "min_per_week": 22, "activity_types": []},
+            {"enabled": True, "target_unit": "weeks", "min_per_week": 3, "activity_types": []},
+            {"enabled": True, "min_per_week": 3, "activity_types": []},
+            {"target_unit": "days", "min_per_week": 3, "activity_types": []},
+            {"enabled": True, "target_unit": "days", "min_per_week": 3},
+            {"enabled": True, "target_unit": "days", "activity_types": []},
+            {"enabled": True, "target_unit": "days", "min_per_week": 3, "activity_types": ["unknown"]},
         ],
     )
     def test_an_invalid_body_is_refused_and_nothing_changes(self, me, committed_sessions, body):
@@ -116,7 +137,7 @@ class TestSettings:
         with committed_sessions() as db:
             stored = crud.get_by_user_id(me.user.id, db)
         assert stored is not None
-        assert (stored.min_per_week, stored.version) == (1, 1)
+        assert (stored.min_per_week, stored.version) == (1, 2)
 
 
 class TestProfileOverview:

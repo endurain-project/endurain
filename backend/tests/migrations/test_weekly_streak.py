@@ -8,6 +8,7 @@ from tests._helpers import alembic_chain
 
 _PREVIOUS_HEAD = "a3d94f7c1b28"
 _REVISION = "5b7e2d9c4a16"
+_SWITCH_REVISION = "9e4c1a7f3d52"
 
 
 def _insert_user(engine, username: str) -> uuid.UUID:
@@ -62,3 +63,16 @@ def test_the_downgrade_drops_the_table_and_the_switches(upgrade_db):
     assert "users_streak_settings" not in sa.inspect(upgrade_db).get_table_names()
     assert "streak_shared" not in _columns(upgrade_db, "users_privacy_settings")
     assert "default_streak_shared" not in _columns(upgrade_db, "server_settings")
+
+
+def test_the_switch_is_off_for_every_existing_user_and_the_downgrade_drops_it(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db, "ada")
+
+    alembic_chain.upgrade(upgrade_db, _SWITCH_REVISION)
+
+    with upgrade_db.connect() as connection:
+        assert connection.execute(sa.text("SELECT enabled FROM users_streak_settings")).scalars().all() == [False]
+
+    alembic_chain.downgrade(upgrade_db, _REVISION)
+    assert "enabled" not in _columns(upgrade_db, "users_streak_settings")

@@ -785,6 +785,7 @@
     "streak": {
       "title": "Racha semanal",
       "subtitle": "Mantén tu racha alcanzando tu objetivo semanal. Las semanas empiezan el primer día de la semana de tu perfil.",
+      "enabled": "Llevar la cuenta de mi racha semanal",
       "targetUnit": "Qué cuenta",
       "days": {
         "label": "Días activos",

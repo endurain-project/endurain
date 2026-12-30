@@ -785,6 +785,7 @@
     "streak": {
       "title": "Tedenski niz",
       "subtitle": "Ohrani niz tako, da vsak teden dosežeš svoj cilj. Tedni se začnejo s prvim dnem v tednu iz tvojega profila.",
+      "enabled": "Spremljaj moj tedenski niz",
       "targetUnit": "Kaj šteje",
       "days": {
         "label": "Aktivni dnevi",

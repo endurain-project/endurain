@@ -785,6 +785,7 @@
     "streak": {
       "title": "Savaitinė serija",
       "subtitle": "Išlaikykite seriją kiekvieną savaitę pasiekdami savo tikslą. Savaitės prasideda pirmąja savaitės diena iš jūsų profilio.",
+      "enabled": "Sekti mano savaitinę seriją",
       "targetUnit": "Kas skaičiuojama",
       "days": {
         "label": "Aktyvios dienos",

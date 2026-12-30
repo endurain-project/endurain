@@ -16,13 +16,13 @@ _ACTIVITIES = constants.StreakTargetUnit.ACTIVITIES
 
 
 def _body(**fields):
-    return {"target_unit": "days", "min_per_week": 1, "activity_types": []} | fields
+    return {"enabled": True, "target_unit": "days", "min_per_week": 1, "activity_types": []} | fields
 
 
 class TestUserStreakSettingsUpdate:
     @pytest.mark.parametrize(("unit", "target"), [(_DAYS, 1), (_DAYS, 7), (_ACTIVITIES, 1), (_ACTIVITIES, 21)])
     def test_a_target_of_up_to_seven_days_or_twenty_one_activities_is_accepted(self, unit, target):
-        update = schema.UserStreakSettingsUpdate(target_unit=unit, min_per_week=target, activity_types=[])
+        update = schema.UserStreakSettingsUpdate(enabled=True, target_unit=unit, min_per_week=target, activity_types=[])
 
         assert (update.target_unit, update.min_per_week) == (unit, target)
 
@@ -43,7 +43,9 @@ class TestUserStreakSettingsUpdate:
         assert [error["loc"] for error in refused.value.errors()] == [("target_unit",)]
 
     def test_repeated_types_are_folded_into_one_order(self):
-        update = schema.UserStreakSettingsUpdate(target_unit=_DAYS, min_per_week=1, activity_types=[_RIDE, _RUN, _RIDE])
+        update = schema.UserStreakSettingsUpdate(
+            enabled=True, target_unit=_DAYS, min_per_week=1, activity_types=[_RIDE, _RUN, _RIDE]
+        )
 
         assert update.activity_types == sorted({_RIDE, _RUN}, key=lambda activity_type: activity_type.stored)
 
@@ -52,7 +54,7 @@ class TestUserStreakSettingsUpdate:
         with pytest.raises(ValidationError):
             schema.UserStreakSettingsUpdate.model_validate(_body(activity_types=[activity_type]))
 
-    @pytest.mark.parametrize("field", ["target_unit", "min_per_week", "activity_types"])
+    @pytest.mark.parametrize("field", ["enabled", "target_unit", "min_per_week", "activity_types"])
     def test_every_field_is_required(self, field):
         body = _body()
         del body[field]

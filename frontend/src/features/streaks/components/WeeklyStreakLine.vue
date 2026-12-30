@@ -7,12 +7,11 @@ import type { WeeklyStreak } from '@/features/streaks/types'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useStreakStatus } from '@/features/streaks/composables/useStreakStatus'
 
 const props = defineProps<{
-  /** The signed-in user's streak; `null` or `undefined` until it is read. */
+  /** The signed-in user's streak; `undefined` until it is read, and `null` when they keep none. */
   streak: WeeklyStreak | null | undefined
   /** Whether the streak could not be read. */
   isError?: boolean
@@ -37,7 +36,12 @@ const text = computed(() => {
 </script>
 
 <template>
-  <Card class="flex items-center gap-3" data-testid="weekly-streak-line">
+  <!-- Shown only once there is a streak, so a user who keeps none never sees a placeholder disappear. -->
+  <Card
+    v-if="streak || (streak === undefined && isError)"
+    class="flex items-center gap-3"
+    data-testid="weekly-streak-line"
+  >
     <template v-if="streak">
       <div :class="cn('flex size-8 shrink-0 items-center justify-center rounded-full', flameClass)">
         <Flame class="size-4" aria-hidden="true" />
@@ -49,13 +53,11 @@ const text = computed(() => {
       </p>
     </template>
 
-    <template v-else-if="isError">
+    <template v-else>
       <p class="min-w-0 flex-1 text-hint" role="alert">{{ t('home.streak.loadError') }}</p>
       <Button variant="outline" size="sm" @click="emit('retry')">
         {{ t('home.feed.error.retry') }}
       </Button>
     </template>
-
-    <Skeleton v-else class="h-8 w-full" aria-busy="true" />
   </Card>
 </template>

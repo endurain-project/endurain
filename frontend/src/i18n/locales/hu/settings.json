@@ -785,6 +785,7 @@
     "streak": {
       "title": "Heti sorozat",
       "subtitle": "Tartsd meg a sorozatodat a heti célod elérésével. A hetek a profilodban megadott első napon kezdődnek.",
+      "enabled": "Heti sorozatom követése",
       "targetUnit": "Mi számít",
       "days": {
         "label": "Aktív napok",

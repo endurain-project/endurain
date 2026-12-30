@@ -53,12 +53,14 @@ export interface WeeklyStreak {
 /**
  * What a week needs to keep the user's streak.
  *
+ * @property enabled - Whether the user keeps a streak.
  * @property targetUnit - What the target counts.
  * @property minPerWeek - The days or activities a week needs.
  * @property activityTypes - The activity types that count; empty when every type does.
  * @property version - The row version, sent back in `If-Match`.
  */
 export interface StreakSettings {
+  enabled: boolean
   targetUnit: StreakTargetUnit
   minPerWeek: number
   activityTypes: Schemas['ActivityType'][]

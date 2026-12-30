@@ -24,6 +24,7 @@ vi.mock('@/services/http', async (importOriginal) => ({
 const settingsDto = {
   id: '00000000-0000-4000-8000-000000000001',
   user_id: '00000000-0000-4000-8000-000000000002',
+  enabled: true,
   target_unit: 'days',
   min_per_week: 3,
   activity_types: ['run'],
@@ -68,18 +69,25 @@ describe('streak service', () => {
       minPerWeek: 3,
       recentWeeks: expect.any(Array) as unknown,
     })
-    expect(streak.recentWeeks).toHaveLength(12)
-    expect(streak.recentWeeks[11]).toEqual({
+    expect(streak?.recentWeeks).toHaveLength(12)
+    expect(streak?.recentWeeks[11]).toEqual({
       startDate: '2025-03-10',
       count: 2,
       isMet: false,
     })
   })
 
+  it('reads no streak while it is off', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce(null)
+
+    expect(await fetchMyWeeklyStreak()).toBeNull()
+  })
+
   it('reads the settings with their version', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(settingsDto)
 
     expect(await fetchStreakSettings()).toEqual({
+      enabled: true,
       targetUnit: 'days',
       minPerWeek: 3,
       activityTypes: ['run'],
@@ -92,6 +100,7 @@ describe('streak service', () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ ...settingsDto, version: 5 })
 
     const stored = await updateStreakSettings({
+      enabled: true,
       targetUnit: 'days',
       minPerWeek: 3,
       activityTypes: ['run'],
@@ -102,6 +111,7 @@ describe('streak service', () => {
     expect(path).toBe('/profile/streak-settings')
     expect(options).toMatchObject({ method: 'PUT', headers: { 'If-Match': '"4"' } })
     expect(JSON.parse(options?.body as string)).toEqual({
+      enabled: true,
       target_unit: 'days',
       min_per_week: 3,
       activity_types: ['run'],
@@ -189,8 +199,12 @@ describe('WeeklyStreakCard', () => {
     expect(wrapper.text()).not.toContain('Personal best')
   })
 
-  it('shows a placeholder until the streak is read', () => {
-    expect(mountCard({ streak: undefined }).find('[aria-busy="true"]').exists()).toBe(true)
+  it.each([
+    ['until the streak is read', { streak: undefined }],
+    ['while the streak is off', { streak: null }],
+    ['when a streak that is off cannot be read again', { streak: null, isError: true }],
+  ])('shows nothing %s', (_when, props) => {
+    expect(mountCard(props).find('[data-testid="weekly-streak"]').exists()).toBe(false)
   })
 
   it('offers a retry when the streak cannot be read', async () => {
@@ -227,8 +241,12 @@ describe('WeeklyStreakLine', () => {
     expect(wrapper.text()).toContain('No streak yet · 1 of 3 days this week')
   })
 
-  it('shows a placeholder until the streak is read', () => {
-    expect(mountLine({ streak: undefined }).find('[aria-busy="true"]').exists()).toBe(true)
+  it.each([
+    ['until the streak is read', { streak: undefined }],
+    ['while the streak is off', { streak: null }],
+    ['when a streak that is off cannot be read again', { streak: null, isError: true }],
+  ])('shows nothing %s', (_when, props) => {
+    expect(mountLine(props).find('[data-testid="weekly-streak-line"]').exists()).toBe(false)
   })
 
   it('offers a retry when the streak cannot be read', async () => {

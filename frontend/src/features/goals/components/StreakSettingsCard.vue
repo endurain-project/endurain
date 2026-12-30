@@ -38,6 +38,7 @@ const updateMutation = useUpdateStreakSettingsMutation()
 
 /** The settings as the form edits them: the types are chosen only when not every type counts. */
 interface StreakFormValues {
+  enabled: boolean
   targetUnit: StreakTargetUnit
   minPerWeek: number
   countAllTypes: boolean
@@ -56,6 +57,7 @@ const sections = computed(() =>
 
 const { values, errors, isSubmitting, handleSubmit, setErrors } = useForm<StreakFormValues>({
   initialValues: {
+    enabled: props.settings.enabled,
     targetUnit: props.settings.targetUnit,
     minPerWeek: props.settings.minPerWeek,
     countAllTypes: props.settings.activityTypes.length === 0,
@@ -63,7 +65,7 @@ const { values, errors, isSubmitting, handleSubmit, setErrors } = useForm<Streak
   },
   validators: {
     minPerWeek: (value): string | null =>
-      Number.isInteger(value) && value >= 1 && value <= maxPerWeek.value
+      !values.enabled || (Number.isInteger(value) && value >= 1 && value <= maxPerWeek.value)
         ? null
         : t('settings.goals.streak.targetInvalid', { max: maxPerWeek.value }),
   },
@@ -95,17 +97,23 @@ function toggleType(type: ActivityType, isOn: boolean): void {
  * @param form - The form values.
  */
 async function submitForm(form: StreakFormValues): Promise<void> {
-  if (!form.countAllTypes && form.activityTypes.length === 0) {
+  if (form.enabled && !form.countAllTypes && form.activityTypes.length === 0) {
     setErrors({ activityTypes: t('settings.goals.streak.typesRequired') })
     return
   }
   try {
-    await updateMutation.mutateAsync({
-      targetUnit: form.targetUnit,
-      minPerWeek: form.minPerWeek,
-      activityTypes: form.countAllTypes ? [] : form.activityTypes,
-      version: props.settings.version,
-    })
+    // Turning the streak off keeps the stored target and types, as their fields are not shown.
+    await updateMutation.mutateAsync(
+      form.enabled
+        ? {
+            enabled: true,
+            targetUnit: form.targetUnit,
+            minPerWeek: form.minPerWeek,
+            activityTypes: form.countAllTypes ? [] : form.activityTypes,
+            version: props.settings.version,
+          }
+        : { ...props.settings, enabled: false },
+    )
     toasts.success(t('settings.goals.streak.saveSuccess'))
   } catch (error) {
     if (applyServerFieldErrors(error, setErrors, t, ['minPerWeek'])) {
@@ -129,73 +137,79 @@ async function submitForm(form: StreakFormValues): Promise<void> {
       <p class="text-body">{{ t('settings.goals.streak.subtitle') }}</p>
     </div>
 
-    <FormField class="sm:max-w-xs" :label="t('settings.goals.streak.targetUnit')" required>
-      <template #default="{ fieldId }">
-        <Select :id="fieldId" v-model="values.targetUnit" :disabled="isSubmitting">
-          <option value="days">{{ t('settings.goals.streak.days.label') }}</option>
-          <option value="activities">{{ t('settings.goals.streak.activities.label') }}</option>
-        </Select>
-      </template>
-    </FormField>
-
-    <FormField
-      class="sm:max-w-xs"
-      :label="t(`settings.goals.streak.${values.targetUnit}.perWeek`)"
-      :hint="t(`settings.goals.streak.${values.targetUnit}.hint`)"
-      :error="errors.minPerWeek"
-      required
-    >
-      <template #default="{ fieldId, describedBy, invalid }">
-        <input
-          :id="fieldId"
-          v-model.number="values.minPerWeek"
-          :class="inputFieldClass"
-          type="number"
-          inputmode="numeric"
-          min="1"
-          :max="maxPerWeek"
-          step="1"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          :disabled="isSubmitting"
-        />
-      </template>
-    </FormField>
-
-    <Switch v-model="values.countAllTypes" :disabled="isSubmitting">
-      {{ t('settings.goals.streak.allTypes') }}
+    <Switch v-model="values.enabled" :disabled="isSubmitting">
+      {{ t('settings.goals.streak.enabled') }}
     </Switch>
 
-    <fieldset
-      v-if="!values.countAllTypes"
-      class="flex flex-col gap-2 rounded-input border border-border p-3"
-    >
-      <legend class="px-1 text-caption">
-        {{ t('settings.goals.streak.typesLegend', { count: values.activityTypes.length }) }}
-      </legend>
-      <div class="flex max-h-80 flex-col gap-3 overflow-y-auto">
-        <div
-          v-for="section in sections"
-          :key="section.labelKey"
-          role="group"
-          :aria-label="t(section.labelKey)"
-        >
-          <p class="text-caption" aria-hidden="true">{{ t(section.labelKey) }}</p>
-          <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-            <Switch
-              v-for="type in section.types"
-              :key="type"
-              :model-value="values.activityTypes.includes(type)"
-              :disabled="isSubmitting"
-              @update:model-value="(isOn) => toggleType(type, isOn)"
-            >
-              {{ t(presentActivityType(type).labelKey) }}
-            </Switch>
+    <template v-if="values.enabled">
+      <FormField class="sm:max-w-xs" :label="t('settings.goals.streak.targetUnit')" required>
+        <template #default="{ fieldId }">
+          <Select :id="fieldId" v-model="values.targetUnit" :disabled="isSubmitting">
+            <option value="days">{{ t('settings.goals.streak.days.label') }}</option>
+            <option value="activities">{{ t('settings.goals.streak.activities.label') }}</option>
+          </Select>
+        </template>
+      </FormField>
+
+      <FormField
+        class="sm:max-w-xs"
+        :label="t(`settings.goals.streak.${values.targetUnit}.perWeek`)"
+        :hint="t(`settings.goals.streak.${values.targetUnit}.hint`)"
+        :error="errors.minPerWeek"
+        required
+      >
+        <template #default="{ fieldId, describedBy, invalid }">
+          <input
+            :id="fieldId"
+            v-model.number="values.minPerWeek"
+            :class="inputFieldClass"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            :max="maxPerWeek"
+            step="1"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            :disabled="isSubmitting"
+          />
+        </template>
+      </FormField>
+
+      <Switch v-model="values.countAllTypes" :disabled="isSubmitting">
+        {{ t('settings.goals.streak.allTypes') }}
+      </Switch>
+
+      <fieldset
+        v-if="!values.countAllTypes"
+        class="flex flex-col gap-2 rounded-input border border-border p-3"
+      >
+        <legend class="px-1 text-caption">
+          {{ t('settings.goals.streak.typesLegend', { count: values.activityTypes.length }) }}
+        </legend>
+        <div class="flex max-h-80 flex-col gap-3 overflow-y-auto">
+          <div
+            v-for="section in sections"
+            :key="section.labelKey"
+            role="group"
+            :aria-label="t(section.labelKey)"
+          >
+            <p class="text-caption" aria-hidden="true">{{ t(section.labelKey) }}</p>
+            <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
+              <Switch
+                v-for="type in section.types"
+                :key="type"
+                :model-value="values.activityTypes.includes(type)"
+                :disabled="isSubmitting"
+                @update:model-value="(isOn) => toggleType(type, isOn)"
+              >
+                {{ t(presentActivityType(type).labelKey) }}
+              </Switch>
+            </div>
           </div>
         </div>
-      </div>
-      <p v-if="typesError" class="text-field-error" role="alert">{{ typesError }}</p>
-    </fieldset>
+        <p v-if="typesError" class="text-field-error" role="alert">{{ typesError }}</p>
+      </fieldset>
+    </template>
 
     <div>
       <Button type="submit" class="w-full sm:w-auto" :disabled="isSubmitting">

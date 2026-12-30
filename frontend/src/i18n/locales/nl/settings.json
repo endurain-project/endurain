@@ -785,6 +785,7 @@
     "streak": {
       "title": "Weekreeks",
       "subtitle": "Behoud je reeks door elke week je doel te halen. Weken beginnen op de eerste dag van de week in je profiel.",
+      "enabled": "Mijn weekreeks bijhouden",
       "targetUnit": "Wat telt",
       "days": {
         "label": "Actieve dagen",

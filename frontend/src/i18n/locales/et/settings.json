@@ -785,6 +785,7 @@
     "streak": {
       "title": "Nädalaseeria",
       "subtitle": "Hoia oma seeriat, täites igal nädalal oma eesmärgi. Nädalad algavad sinu profiilis määratud nädala esimesest päevast.",
+      "enabled": "Jälgi minu nädalaseeriat",
       "targetUnit": "Mis läheb arvesse",
       "days": {
         "label": "Aktiivsed päevad",

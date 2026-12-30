@@ -785,6 +785,7 @@
     "streak": {
       "title": "Viikkoputki",
       "subtitle": "Pidä putki yllä saavuttamalla viikkotavoitteesi. Viikot alkavat profiilissasi valitusta viikon ensimmäisestä päivästä.",
+      "enabled": "Seuraa viikkoputkeani",
       "targetUnit": "Mitä lasketaan",
       "days": {
         "label": "Aktiiviset päivät",

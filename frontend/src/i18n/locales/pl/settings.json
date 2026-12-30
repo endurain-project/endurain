@@ -785,6 +785,7 @@
     "streak": {
       "title": "Seria tygodniowa",
       "subtitle": "Utrzymuj serię, osiągając swój cel w każdym tygodniu. Tygodnie zaczynają się od pierwszego dnia tygodnia z Twojego profilu.",
+      "enabled": "Śledź moją serię tygodniową",
       "targetUnit": "Co się liczy",
       "days": {
         "label": "Aktywne dni",

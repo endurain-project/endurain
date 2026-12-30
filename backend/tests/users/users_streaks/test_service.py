@@ -26,7 +26,10 @@ _ACTIVITIES = constants.StreakTargetUnit.ACTIVITIES
 
 @pytest.fixture
 def user(db):
-    return make_user(db, timezone="UTC", first_day_of_week="monday")
+    """A user who keeps a streak on the default target."""
+    user = make_user(db, timezone="UTC", first_day_of_week="monday")
+    _aim(db, user, 1)
+    return user
 
 
 @pytest.fixture
@@ -40,8 +43,10 @@ def _run_on(db, user, *days, **fields):
         make_activity_at(db, user.id, datetime(2025, 3, day, 8, tzinfo=UTC), **fields)
 
 
-def _aim(db, user, target, activity_types=(), *, unit=_DAYS):
-    update = schema.UserStreakSettingsUpdate(target_unit=unit, min_per_week=target, activity_types=list(activity_types))
+def _aim(db, user, target, activity_types=(), *, unit=_DAYS, enabled=True):
+    update = schema.UserStreakSettingsUpdate(
+        enabled=enabled, target_unit=unit, min_per_week=target, activity_types=list(activity_types)
+    )
     return service.edit_settings(user.id, update, db, if_match="*")
 
 
@@ -120,6 +125,34 @@ class TestOwnStreak:
         assert longest == [1, 0, 1]
 
 
+class TestSwitch:
+    def test_a_new_account_keeps_no_streak(self, db, viewer):
+        """``docs/features/goals.md#weekly-streak``: the streak is off until the user turns it on."""
+        _run_on(db, viewer, 11)
+
+        assert service.read_own_streak(viewer.id, db, now=NOW) is None
+
+    def test_a_streak_that_is_off_shows_to_nobody_even_when_shared(self, db, user, viewer):
+        _run_on(db, user, 11, visibility=_VISIBILITY.PUBLIC)
+        _share(db, user)
+        assert integration_service.read_streak(user.id, viewer.id, db, now=NOW) is not None
+
+        _aim(db, user, 1, enabled=False)
+
+        assert integration_service.read_streak(user.id, viewer.id, db, now=NOW) is None
+        assert integration_service.read_streak(user.id, user.id, db, now=NOW) is None
+
+    def test_turning_it_on_again_brings_the_target_and_the_past_weeks_back(self, db, user):
+        _run_on(db, user, 4, 11)
+        _aim(db, user, 1, enabled=False)
+
+        settings = service.get_settings(user.id, db)
+        assert (settings.target_unit, settings.min_per_week) == (_DAYS, 1)
+        _aim(db, user, settings.min_per_week)
+
+        assert service.read_own_streak(user.id, db, now=NOW).current_streak_weeks == 2
+
+
 class TestAnotherUsersStreak:
     def test_a_new_account_does_not_show_its_streak_on_the_profile(self, db, user, viewer):
         """``docs/features/goals.md#weekly-streak``: others see a streak only once its owner shares it."""
@@ -157,7 +190,7 @@ class TestSettings:
         with pytest.raises(core_exceptions.PreconditionFailedError):
             service.edit_settings(
                 user.id,
-                schema.UserStreakSettingsUpdate(target_unit=_DAYS, min_per_week=2, activity_types=[]),
+                schema.UserStreakSettingsUpdate(enabled=True, target_unit=_DAYS, min_per_week=2, activity_types=[]),
                 db,
                 if_match='"1"',
             )
@@ -174,11 +207,12 @@ class TestProfileArchive:
 
         restored = service.get_settings(viewer.id, db)
         assert (restored.user_id, restored.activity_types) == (viewer.id, [_TYPE.RUN])
+        assert restored.enabled is True
         assert (restored.target_unit, restored.min_per_week) == (_ACTIVITIES, 12)
 
     @pytest.mark.parametrize(
         "record",
-        [{"target_unit": "days", "min_per_week": 9, "activity_types": []}, {"min_per_week": 3}, {}],
+        [{"enabled": True, "target_unit": "days", "min_per_week": 9, "activity_types": []}, {"min_per_week": 3}, {}],
         ids=["out of range", "missing field", "empty"],
     )
     def test_an_invalid_record_is_skipped(self, db, user, record):

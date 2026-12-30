@@ -27,16 +27,18 @@ def user(db):
 
 
 def _update(target=3, activity_types=(), *, unit=_DAYS):
-    return schema.UserStreakSettingsUpdate(target_unit=unit, min_per_week=target, activity_types=list(activity_types))
+    return schema.UserStreakSettingsUpdate(
+        enabled=True, target_unit=unit, min_per_week=target, activity_types=list(activity_types)
+    )
 
 
 class TestDefaults:
-    def test_a_new_account_needs_one_day_a_week_of_any_type(self, db, user):
+    def test_a_new_account_keeps_no_streak_and_starts_from_one_day_a_week_of_any_type(self, db, user):
         settings = crud.get_by_user_id(user.id, db)
 
         assert settings is not None
         assert (settings.user_id, settings.target_unit, settings.min_per_week) == (user.id, _DAYS, 1)
-        assert settings.activity_types == []
+        assert (settings.enabled, settings.activity_types) == (False, [])
         assert settings.version == 1
 
     def test_a_user_without_settings_reads_none(self, db):
@@ -56,6 +58,7 @@ class TestEdit:
     def test_the_settings_are_replaced_and_the_version_moves(self, db, user):
         updated = crud.edit_settings(user.id, _update(12, [_RIDE, _RUN], unit=_ACTIVITIES), db, if_match='"1"')
 
+        assert updated.enabled is True
         assert (updated.target_unit, updated.min_per_week) == (_ACTIVITIES, 12)
         assert set(updated.activity_types) == {_RUN, _RIDE}
         assert updated.version == 2

@@ -785,6 +785,7 @@
     "streak": {
       "title": "Série semanal",
       "subtitle": "Mantém a tua série atingindo o teu objetivo semanal. As semanas começam no primeiro dia da semana do teu perfil.",
+      "enabled": "Acompanhar a minha série semanal",
       "targetUnit": "O que conta",
       "days": {
         "label": "Dias ativos",

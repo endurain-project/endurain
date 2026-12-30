@@ -44,7 +44,8 @@ def read_streak(
         now: The current time; an activity that starts later does not count.
 
     Returns:
-        The streak over the activities the viewer may see, or None when the owner does not share it.
+        The streak over the activities the viewer may see, or None when the owner keeps no streak or does not share
+        it.
 
     Raises:
         NotFoundError: If the owner has no streak settings.

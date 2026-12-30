@@ -21,6 +21,7 @@ def to_read_schema(settings: streaks_models.UsersStreakSettings) -> streaks_sche
     return streaks_schema.UserStreakSettingsRead(
         id=settings.id,
         user_id=settings.user_id,
+        enabled=settings.enabled,
         target_unit=streaks_constants.StreakTargetUnit(settings.target_unit),
         min_per_week=settings.min_per_week,
         activity_types=[activity_constants.ActivityType.from_stored(stored) for stored in settings.activity_types],

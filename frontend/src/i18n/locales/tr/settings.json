@@ -785,6 +785,7 @@
     "streak": {
       "title": "Haftalık seri",
       "subtitle": "Haftalık hedefinize ulaşarak serinizi koruyun. Haftalar, profilinizdeki haftanın ilk gününde başlar.",
+      "enabled": "Haftalık serimi takip et",
       "targetUnit": "Ne sayılır",
       "days": {
         "label": "Aktif günler",

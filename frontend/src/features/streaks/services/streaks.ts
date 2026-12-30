@@ -42,6 +42,7 @@ export function mapWeeklyStreak(dto: WeeklyStreakDto): WeeklyStreak {
  */
 export function mapStreakSettings(dto: StreakSettingsDto): StreakSettings {
   return {
+    enabled: dto.enabled,
     targetUnit: dto.target_unit,
     minPerWeek: dto.min_per_week,
     activityTypes: dto.activity_types,
@@ -53,11 +54,12 @@ export function mapStreakSettings(dto: StreakSettingsDto): StreakSettings {
  * Fetches the authenticated user's weekly streak.
  *
  * @param signal - Optional abort signal for cancellation.
- * @returns The streak, mapped to the clean model.
+ * @returns The streak, mapped to the clean model, or `null` while the user keeps none.
  * @throws {HttpError} When the request fails.
  */
-export async function fetchMyWeeklyStreak(signal?: AbortSignal): Promise<WeeklyStreak> {
-  return mapWeeklyStreak(await apiFetch<WeeklyStreakDto>('/profile/streak', { signal }))
+export async function fetchMyWeeklyStreak(signal?: AbortSignal): Promise<WeeklyStreak | null> {
+  const dto = await apiFetch<WeeklyStreakDto | null>('/profile/streak', { signal })
+  return dto ? mapWeeklyStreak(dto) : null
 }
 
 /**
@@ -82,6 +84,7 @@ export async function fetchStreakSettings(signal?: AbortSignal): Promise<StreakS
  */
 export async function updateStreakSettings(settings: StreakSettings): Promise<StreakSettings> {
   const payload: StreakSettingsUpdateDto = {
+    enabled: settings.enabled,
     target_unit: settings.targetUnit,
     min_per_week: settings.minPerWeek,
     activity_types: settings.activityTypes,

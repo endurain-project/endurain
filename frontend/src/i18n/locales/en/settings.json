@@ -785,6 +785,7 @@
     "streak": {
       "title": "Weekly streak",
       "subtitle": "Keep your streak by reaching your weekly target. Weeks start on the first day of the week in your profile.",
+      "enabled": "Track my weekly streak",
       "targetUnit": "What counts",
       "days": {
         "label": "Active days",

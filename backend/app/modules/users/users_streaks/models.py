@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, String
+from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, String, false
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,6 +16,7 @@ class UsersStreakSettings(Base):
     Attributes:
         id: Primary key, a random UUID.
         user_id: Foreign key to the users table (unique).
+        enabled: Whether the user keeps a streak.
         target_unit: What the target counts, days with an activity or activities.
         min_per_week: The days or activities a week needs.
         activity_types: The stored activity types that count; empty when every type does.
@@ -38,6 +39,12 @@ class UsersStreakSettings(Base):
         unique=True,
         index=True,
         comment="User ID that the settings belong to",
+    )
+    enabled: Mapped[bool] = mapped_column(
+        nullable=False,
+        server_default=false(),
+        default=False,
+        comment="Whether the user keeps a weekly streak (true - yes, false - no)",
     )
     target_unit: Mapped[str] = mapped_column(
         String(20),

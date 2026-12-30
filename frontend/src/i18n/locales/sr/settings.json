@@ -785,6 +785,7 @@
     "streak": {
       "title": "Nedeljni niz",
       "subtitle": "Održite niz tako što ćete svake nedelje ostvariti svoj cilj. Nedelje počinju prvim danom u nedelji iz vašeg profila.",
+      "enabled": "Prati moj nedeljni niz",
       "targetUnit": "Šta se broji",
       "days": {
         "label": "Aktivni dani",

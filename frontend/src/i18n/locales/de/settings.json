@@ -785,6 +785,7 @@
     "streak": {
       "title": "Wochen-Serie",
       "subtitle": "Halte deine Serie, indem du jede Woche dein Ziel erreichst. Wochen beginnen mit dem ersten Wochentag aus deinem Profil.",
+      "enabled": "Meine Wochen-Serie verfolgen",
       "targetUnit": "Was zählt",
       "days": {
         "label": "Aktive Tage",

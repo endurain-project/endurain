@@ -785,6 +785,7 @@
     "streak": {
       "title": "Týždenná séria",
       "subtitle": "Udržte sériu tým, že každý týždeň splníte svoj cieľ. Týždne sa začínajú prvým dňom týždňa z vášho profilu.",
+      "enabled": "Sledovať moju týždennú sériu",
       "targetUnit": "Čo sa počíta",
       "days": {
         "label": "Aktívne dni",

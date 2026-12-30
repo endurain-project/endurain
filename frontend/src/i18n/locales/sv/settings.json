@@ -785,6 +785,7 @@
     "streak": {
       "title": "Veckosvit",
       "subtitle": "Behåll din svit genom att nå ditt veckomål. Veckor börjar på den första veckodagen i din profil.",
+      "enabled": "Följ min veckosvit",
       "targetUnit": "Vad som räknas",
       "days": {
         "label": "Aktiva dagar",

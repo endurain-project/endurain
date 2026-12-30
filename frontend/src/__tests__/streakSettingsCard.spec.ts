@@ -16,6 +16,7 @@ vi.mock('@/services/http', async (importOriginal) => ({
 }))
 
 interface StoredSettings {
+  enabled: boolean
   target_unit: 'days' | 'activities'
   min_per_week: number
   activity_types: string[]
@@ -89,7 +90,13 @@ describe('streak settings', () => {
   })
 
   it('shows the stored target and types', async () => {
-    serve({ target_unit: 'days', min_per_week: 3, activity_types: ['run'], version: 1 })
+    serve({
+      enabled: true,
+      target_unit: 'days',
+      min_per_week: 3,
+      activity_types: ['run'],
+      version: 1,
+    })
 
     const { target, toggle } = await mountSettings()
 
@@ -99,8 +106,50 @@ describe('streak settings', () => {
     expect(toggle('Yoga').element.checked).toBe(false)
   })
 
+  it('offers only the switch while the streak is off, and the stored target once it is on', async () => {
+    serve({ enabled: false, target_unit: 'days', min_per_week: 4, activity_types: [], version: 1 })
+    const { toggle, unit, target, save } = await mountSettings()
+
+    expect(toggle('Track my weekly streak').element.checked).toBe(false)
+    expect(unit().exists()).toBe(false)
+    expect(target().exists()).toBe(false)
+
+    await toggle('Track my weekly streak').setValue(true)
+    expect(target().element.value).toBe('4')
+    await save()
+
+    expect(writes()[0]!.body).toEqual({
+      enabled: true,
+      target_unit: 'days',
+      min_per_week: 4,
+      activity_types: [],
+    })
+  })
+
+  it('turns the streak off and keeps the stored target and types, whatever was entered', async () => {
+    serve({
+      enabled: true,
+      target_unit: 'activities',
+      min_per_week: 9,
+      activity_types: ['run'],
+      version: 1,
+    })
+    const { toggle, target, save } = await mountSettings()
+
+    await target().setValue(99)
+    await toggle('Track my weekly streak').setValue(false)
+    await save()
+
+    expect(writes()[0]!.body).toEqual({
+      enabled: false,
+      target_unit: 'activities',
+      min_per_week: 9,
+      activity_types: ['run'],
+    })
+  })
+
   it('offers no types while every type counts', async () => {
-    serve({ target_unit: 'days', min_per_week: 1, activity_types: [], version: 1 })
+    serve({ enabled: true, target_unit: 'days', min_per_week: 1, activity_types: [], version: 1 })
 
     const { form, toggle } = await mountSettings()
 
@@ -109,7 +158,13 @@ describe('streak settings', () => {
   })
 
   it('saves the target and the types under the version read, and refreshes the streaks', async () => {
-    serve({ target_unit: 'days', min_per_week: 3, activity_types: ['run'], version: 4 })
+    serve({
+      enabled: true,
+      target_unit: 'days',
+      min_per_week: 3,
+      activity_types: ['run'],
+      version: 4,
+    })
     const { queryClient, target, toggle, save } = await mountSettings()
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries')
 
@@ -120,7 +175,12 @@ describe('streak settings', () => {
     expect(writes()).toEqual([
       {
         headers: { 'If-Match': '"4"' },
-        body: { target_unit: 'days', min_per_week: 5, activity_types: ['run', 'yoga'] },
+        body: {
+          enabled: true,
+          target_unit: 'days',
+          min_per_week: 5,
+          activity_types: ['run', 'yoga'],
+        },
       },
     ])
     expect(messages()).toEqual(['Streak settings saved'])
@@ -131,17 +191,28 @@ describe('streak settings', () => {
   })
 
   it('sends no type when every type counts', async () => {
-    serve({ target_unit: 'days', min_per_week: 3, activity_types: ['run'], version: 1 })
+    serve({
+      enabled: true,
+      target_unit: 'days',
+      min_per_week: 3,
+      activity_types: ['run'],
+      version: 1,
+    })
     const { toggle, save } = await mountSettings()
 
     await toggle('Count every activity type').setValue(true)
     await save()
 
-    expect(writes()[0]!.body).toEqual({ target_unit: 'days', min_per_week: 3, activity_types: [] })
+    expect(writes()[0]!.body).toEqual({
+      enabled: true,
+      target_unit: 'days',
+      min_per_week: 3,
+      activity_types: [],
+    })
   })
 
   it('asks for a type when not every type counts and none is chosen', async () => {
-    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
+    serve({ enabled: true, target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
     const { form, toggle, save } = await mountSettings()
 
     await toggle('Count every activity type').setValue(false)
@@ -157,7 +228,7 @@ describe('streak settings', () => {
   })
 
   it.each(['0', '8', '2.5', ''])('refuses a target of "%s"', async (value) => {
-    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
+    serve({ enabled: true, target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
     const { form, target, save } = await mountSettings()
 
     await target().setValue(value)
@@ -168,7 +239,7 @@ describe('streak settings', () => {
   })
 
   it('saves a target in activities, which may be higher than the days of a week', async () => {
-    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
+    serve({ enabled: true, target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 })
     const { form, unit, target, save } = await mountSettings()
     expect(unit().element.value).toBe('days')
     expect(form().text()).toContain('Active days per week')
@@ -179,6 +250,7 @@ describe('streak settings', () => {
     await save()
 
     expect(writes()[0]!.body).toEqual({
+      enabled: true,
       target_unit: 'activities',
       min_per_week: 21,
       activity_types: [],
@@ -186,7 +258,13 @@ describe('streak settings', () => {
   })
 
   it('refuses more activities than allowed, and a number of activities that no week has in days', async () => {
-    serve({ target_unit: 'activities', min_per_week: 10, activity_types: [], version: 1 })
+    serve({
+      enabled: true,
+      target_unit: 'activities',
+      min_per_week: 10,
+      activity_types: [],
+      version: 1,
+    })
     const { form, unit, target, save } = await mountSettings()
 
     await target().setValue(22)
@@ -202,6 +280,7 @@ describe('streak settings', () => {
 
   it('shows what was saved elsewhere after a stale write', async () => {
     const stored: StoredSettings = {
+      enabled: true,
       target_unit: 'days',
       min_per_week: 3,
       activity_types: [],
@@ -219,8 +298,9 @@ describe('streak settings', () => {
   })
 
   it('keeps what was entered when a save fails for another reason', async () => {
-    serve({ target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 }, () =>
-      Promise.reject(new HttpError(503, 'Unavailable')),
+    serve(
+      { enabled: true, target_unit: 'days', min_per_week: 3, activity_types: [], version: 1 },
+      () => Promise.reject(new HttpError(503, 'Unavailable')),
     )
     const { target, save } = await mountSettings()
 

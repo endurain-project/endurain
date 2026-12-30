@@ -785,6 +785,7 @@
     "streak": {
       "title": "Ukentlig rekke",
       "subtitle": "Behold rekken ved å nå det ukentlige målet ditt. Uker begynner på den første ukedagen i profilen din.",
+      "enabled": "Følg den ukentlige rekken min",
       "targetUnit": "Hva som teller",
       "days": {
         "label": "Aktive dager",
