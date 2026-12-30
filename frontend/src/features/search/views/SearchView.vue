@@ -107,7 +107,7 @@ const scopeModel = computed<string>({
             {{ t(`search.activityCategories.${category.value}`) }}
           </option>
         </Select>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
           <div class="flex flex-col gap-1.5">
             <Label for="search-from-date">{{ t('activities.list.filters.fromDate') }}</Label>
             <Input id="search-from-date" v-model="activityStartDate" type="date" class="w-full" />

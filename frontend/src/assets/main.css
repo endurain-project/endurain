@@ -139,6 +139,8 @@
  * added under src/components/ui/ render with the brand colors out of the box.
  */
 :root {
+  /* The browser draws its own controls (date icons, scrollbars, option lists) for this scheme. */
+  color-scheme: light;
   --radius: 0.5rem;
 
   --background: #f1efe8;
@@ -168,6 +170,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #18181b;
   --foreground: #f4f4f5;
   --card: #27272a;

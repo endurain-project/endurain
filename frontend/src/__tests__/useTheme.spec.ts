@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** Loads a fresh module, since it applies the initial theme once for its lifetime. */
@@ -70,5 +72,20 @@ describe('theme preference contract', () => {
 
     expect(isDark()).toBe(false)
     expect(localStorage.getItem('endurain:theme')).toBeNull()
+  })
+})
+
+describe('theme styles', () => {
+  const css = readFileSync(join(process.cwd(), 'src/assets/main.css'), 'utf8')
+
+  it.each([
+    [':root', 'light'],
+    ['.dark', 'dark'],
+  ])('%s has the browser draw its own controls for a %s page', (selector, scheme) => {
+    const start = css.indexOf(`\n${selector} {`)
+    const block = css.slice(start, css.indexOf('}', start))
+
+    expect(start).toBeGreaterThan(-1)
+    expect(block).toContain(`color-scheme: ${scheme};`)
   })
 })

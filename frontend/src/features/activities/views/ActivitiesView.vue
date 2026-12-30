@@ -233,7 +233,7 @@ useRouteQueryReplacement(activitiesQueryState)
             </Select>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
             <div class="flex flex-col gap-1.5">
               <Label for="activity-from-date">{{ t('activities.list.filters.fromDate') }}</Label>
               <Input id="activity-from-date" v-model="startDate" type="date" class="w-full" />
