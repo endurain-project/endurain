@@ -4,9 +4,8 @@ import { useI18n } from 'vue-i18n'
 
 import type { TrainingSport } from '@/features/training/types'
 
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useToasts } from '@/composables/useToasts'
@@ -58,12 +57,11 @@ function toggleSport(sport: TrainingSport, isOn: boolean): void {
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3" data-testid="training-load-settings">
-    <div class="flex flex-col gap-1">
-      <h3 class="text-card-heading">{{ t('training.load.settings.title') }}</h3>
-      <p class="text-body">{{ t('training.load.settings.description') }}</p>
-    </div>
-
+  <SectionCard
+    data-testid="training-load-settings"
+    :title="t('training.load.settings.title')"
+    :description="t('training.load.settings.description')"
+  >
     <div
       v-if="settings"
       class="grid grid-cols-1 gap-x-6 sm:grid-cols-2 lg:grid-cols-3"
@@ -83,13 +81,9 @@ function toggleSport(sport: TrainingSport, isOn: boolean): void {
     <ErrorState
       v-else-if="settingsQuery.isError.value"
       :title="t('training.load.settings.loadError')"
-    >
-      <template #action>
-        <Button variant="outline" @click="settingsQuery.refetch()">
-          {{ t('training.error.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+      :retry-label="t('training.error.retry')"
+      @retry="settingsQuery.refetch()"
+    />
     <Skeleton v-else class="h-12 rounded-input" aria-busy="true" />
-  </Card>
+  </SectionCard>
 </template>

@@ -9,6 +9,14 @@
   "chartError": "Kunne ikke laste diagrammet for dette tidsrommet.",
   "detailDays": "Helsedata er tilgjengelige for den siste {count} dagen | Helsedata er tilgjengelige for de siste {count} dagene",
   "emptyDetailDays": "Ingen oppføringer for den siste {count} dagen | Ingen oppføringer for de siste {count} dagene",
+  "interval": {
+    "label": "Tidsrom",
+    "last_7_days": "Siste 7 dager",
+    "last_30_days": "Siste 30 dager",
+    "last_90_days": "Siste 90 dager",
+    "last_year": "Siste år",
+    "all_time": "Hele tiden"
+  },
   "nav": {
     "label": "Helseseksjoner",
     "dashboard": "Oversikt",
@@ -75,14 +83,6 @@
     "chartTitle": "Vekttrend",
     "chartWeightSeries": "Vekt",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -154,14 +154,6 @@
     "chartTitle": "Skritttrend",
     "chartStepsSeries": "Skritt",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -218,14 +210,6 @@
     "subtitle": "Følg hvilepulsen din over tid",
     "chartTitle": "Hvilepulstrend",
     "chartSeries": "Hvilepuls",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "empty": {
       "title": "Ingen hvilepulsdata ennå",
       "description": "Hvilepuls registreres sammen med søvnen din. Synkroniser en enhet som sporer den for å se trenden din her."
@@ -241,14 +225,6 @@
     "subtitle": "Følg den gjennomsnittlige pulsvariabiliteten din (HRV) om natten over tid",
     "chartTitle": "HRV-trend",
     "chartSeries": "HRV om natten",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "empty": {
       "title": "Ingen HRV-data ennå",
       "description": "HRV registreres sammen med søvnen din. Synkroniser en enhet som sporer den for å se trenden din her."
@@ -268,14 +244,6 @@
     "chartTitle": "Søvntrend",
     "chartSleepSeries": "Søvn",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -439,14 +407,6 @@
     "chartTitle": "Vanninntakstrend",
     "chartWaterSeries": "Vann",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -506,14 +466,6 @@
     "chartTitle": "Daglig frekvens",
     "chartCountSeries": "Avføring",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
-    },
     "actions": {
       "edit": "Rediger oppføring",
       "delete": "Slett oppføring"
@@ -628,14 +580,6 @@
       "completed": "Fullført",
       "broken": "Brutt",
       "cancelled": "Avbrutt"
-    },
-    "interval": {
-      "label": "Tidsrom",
-      "last_7_days": "Siste 7 dager",
-      "last_30_days": "Siste 30 dager",
-      "last_90_days": "Siste 90 dager",
-      "last_year": "Siste år",
-      "all_time": "Hele tiden"
     },
     "actions": {
       "edit": "Rediger faste",

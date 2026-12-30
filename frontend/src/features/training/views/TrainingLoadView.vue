@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 
 import TrainingLoadPanel from '@/features/training/components/TrainingLoadPanel.vue'
 import TrainingLoadSettingsCard from '@/features/training/components/TrainingLoadSettingsCard.vue'
+import { PageHeader } from '@/components/ui/page-header'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { LOAD_RANGES, type LoadRangeKey } from '@/features/training/utils/loadRange'
 
@@ -27,19 +28,20 @@ function selectRange(value: string | number): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <header class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('training.load.title') }}</h1>
-        <p class="text-body">{{ t('training.load.subtitle') }}</p>
-      </header>
-      <Tabs :model-value="rangeKey" data-testid="load-range" @update:model-value="selectRange">
-        <TabsList :aria-label="t('training.load.rangeLabel')">
-          <TabsTrigger v-for="key in LOAD_RANGES" :key="key" :value="key">
-            {{ t(`training.load.range.${key}`) }}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-    </div>
+    <PageHeader :title="t('training.load.title')" :description="t('training.load.subtitle')" />
+
+    <Tabs
+      class="self-end"
+      :model-value="rangeKey"
+      data-testid="load-range"
+      @update:model-value="selectRange"
+    >
+      <TabsList :aria-label="t('training.load.rangeLabel')">
+        <TabsTrigger v-for="key in LOAD_RANGES" :key="key" :value="key">
+          {{ t(`training.load.range.${key}`) }}
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
 
     <TrainingLoadPanel :range="rangeKey" daily />
 

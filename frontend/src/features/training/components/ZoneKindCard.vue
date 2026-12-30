@@ -8,8 +8,8 @@ import type { Schemas } from '@/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { SectionCard } from '@/components/ui/section-card'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import ZoneRangeList from '@/features/training/components/ZoneRangeList.vue'
@@ -120,36 +120,55 @@ function edit(): void {
 </script>
 
 <template>
-  <Card as="section" class="flex flex-col gap-3" :aria-label="kindName">
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h3 class="text-item-title">{{ kindName }}</h3>
-        <p class="text-hint">{{ t(`training.zones.kind.${kind}.description`) }}</p>
-      </div>
-      <Select
-        v-model="sport"
-        class="w-40 shrink-0"
-        :aria-label="t('training.zones.sportFor', { kind: kindName })"
+  <SectionCard
+    as="section"
+    :aria-label="kindName"
+    :title="kindName"
+    :description="t(`training.zones.kind.${kind}.description`)"
+  >
+    <template #actions>
+      <Button
+        v-if="scopeSet"
+        variant="outlineDestructive"
+        size="sm"
+        :aria-label="t('training.zones.card.resetFor', { kind: kindName })"
+        @click="emit('reset', scopeSet)"
       >
-        <option v-for="option in sportOptions" :key="option ?? 'all'" :value="option ?? ''">
-          {{ option ? t(`training.sports.${option}`) : t('training.allSports') }}
-        </option>
-      </Select>
-    </div>
+        <RotateCcw class="size-4" aria-hidden="true" />
+        {{ t('training.zones.card.reset') }}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        :disabled="!canEdit"
+        :aria-label="t('training.zones.card.editFor', { kind: kindName })"
+        @click="edit"
+      >
+        <Pencil class="size-4" aria-hidden="true" />
+        {{ t('training.zones.card.edit') }}
+      </Button>
+    </template>
 
-    <div class="flex flex-col gap-2 border-t border-border pt-3">
+    <Select
+      v-model="sport"
+      class="w-full sm:max-w-xs"
+      :aria-label="t('training.zones.sportFor', { kind: kindName })"
+    >
+      <option v-for="option in sportOptions" :key="option ?? 'all'" :value="option ?? ''">
+        {{ option ? t(`training.sports.${option}`) : t('training.allSports') }}
+      </option>
+    </Select>
+
+    <div class="flex flex-col gap-2">
       <Skeleton v-if="effectiveQuery.isPending.value" class="h-32 rounded-card" aria-busy="true" />
 
       <ErrorState
         v-else-if="effectiveQuery.isError.value"
         :title="t('training.zones.error.title')"
         :description="t('training.zones.error.description')"
+        :retry-label="t('training.zones.error.retry')"
         @retry="effectiveQuery.refetch()"
-      >
-        <template #action="{ retry: onRetry }">
-          <Button variant="outline" @click="onRetry">{{ t('training.zones.error.retry') }}</Button>
-        </template>
-      </ErrorState>
+      />
 
       <p v-else-if="!entry" class="text-hint">{{ t('training.zones.card.empty') }}</p>
 
@@ -180,28 +199,5 @@ function edit(): void {
         />
       </template>
     </div>
-
-    <div class="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-      <Button
-        v-if="scopeSet"
-        variant="ghost"
-        size="sm"
-        :aria-label="t('training.zones.card.resetFor', { kind: kindName })"
-        @click="emit('reset', scopeSet)"
-      >
-        <RotateCcw class="size-4" aria-hidden="true" />
-        {{ t('training.zones.card.reset') }}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        :disabled="!canEdit"
-        :aria-label="t('training.zones.card.editFor', { kind: kindName })"
-        @click="edit"
-      >
-        <Pencil class="size-4" aria-hidden="true" />
-        {{ t('training.zones.card.edit') }}
-      </Button>
-    </div>
-  </Card>
+  </SectionCard>
 </template>

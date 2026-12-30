@@ -9,6 +9,14 @@
   "chartError": "Nie udało się wczytać wykresu dla tego zakresu czasu.",
   "detailDays": "Dane o zdrowiu są dostępne za ostatni {count} dzień | Dane o zdrowiu są dostępne za ostatnie {count} dni | Dane o zdrowiu są dostępne za ostatnie {count} dni",
   "emptyDetailDays": "Brak wpisów z ostatniego {count} dnia | Brak wpisów z ostatnich {count} dni | Brak wpisów z ostatnich {count} dni",
+  "interval": {
+    "label": "Zakres czasu",
+    "last_7_days": "Ostatnie 7 dni",
+    "last_30_days": "Ostatnie 30 dni",
+    "last_90_days": "Ostatnie 90 dni",
+    "last_year": "Ostatni rok",
+    "all_time": "Cały okres"
+  },
   "nav": {
     "label": "Sekcje zdrowia",
     "dashboard": "Pulpit",
@@ -75,14 +83,6 @@
     "chartTitle": "Trend wagi",
     "chartWeightSeries": "Waga",
     "chartTargetSeries": "Cel",
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
-    },
     "actions": {
       "edit": "Edytuj wpis",
       "delete": "Usuń wpis"
@@ -154,14 +154,6 @@
     "chartTitle": "Trend kroków",
     "chartStepsSeries": "Kroki",
     "chartTargetSeries": "Cel",
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
-    },
     "actions": {
       "edit": "Edytuj wpis",
       "delete": "Usuń wpis"
@@ -218,14 +210,6 @@
     "subtitle": "Śledź swoje tętno spoczynkowe w czasie",
     "chartTitle": "Trend tętna spoczynkowego",
     "chartSeries": "Tętno spoczynkowe",
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
-    },
     "empty": {
       "title": "Brak danych o tętnie spoczynkowym",
       "description": "Tętno spoczynkowe jest rejestrowane razem ze snem. Zsynchronizuj urządzenie, które je śledzi, aby zobaczyć tutaj swój trend."
@@ -241,14 +225,6 @@
     "subtitle": "Śledź swoją średnią nocną zmienność rytmu serca (HRV) w czasie",
     "chartTitle": "Trend HRV",
     "chartSeries": "Nocne HRV",
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
-    },
     "empty": {
       "title": "Brak danych o HRV",
       "description": "HRV jest rejestrowane razem ze snem. Zsynchronizuj urządzenie, które je śledzi, aby zobaczyć tutaj swój trend."
@@ -268,14 +244,6 @@
     "chartTitle": "Trend snu",
     "chartSleepSeries": "Sen",
     "chartTargetSeries": "Cel",
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
-    },
     "actions": {
       "edit": "Edytuj wpis",
       "delete": "Usuń wpis"
@@ -439,14 +407,6 @@
     "chartTitle": "Trend spożycia wody",
     "chartWaterSeries": "Woda",
     "chartTargetSeries": "Cel",
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
-    },
     "actions": {
       "edit": "Edytuj wpis",
       "delete": "Usuń wpis"
@@ -506,14 +466,6 @@
     "chartTitle": "Dzienna częstotliwość",
     "chartCountSeries": "Wypróżnienia",
     "chartTargetSeries": "Cel",
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
-    },
     "actions": {
       "edit": "Edytuj wpis",
       "delete": "Usuń wpis"
@@ -628,14 +580,6 @@
       "completed": "Ukończony",
       "broken": "Przerwany",
       "cancelled": "Anulowany"
-    },
-    "interval": {
-      "label": "Zakres czasu",
-      "last_7_days": "Ostatnie 7 dni",
-      "last_30_days": "Ostatnie 30 dni",
-      "last_90_days": "Ostatnie 90 dni",
-      "last_year": "Ostatni rok",
-      "all_time": "Cały okres"
     },
     "actions": {
       "edit": "Edytuj post",

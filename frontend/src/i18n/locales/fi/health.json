@@ -9,6 +9,14 @@
   "chartError": "Kaaviota ei voitu ladata tälle aikavälille.",
   "detailDays": "Terveystiedot ovat saatavilla viimeisen {count} päivän ajalta | Terveystiedot ovat saatavilla viimeisten {count} päivän ajalta",
   "emptyDetailDays": "Ei merkintöjä viimeisen {count} päivän ajalta | Ei merkintöjä viimeisten {count} päivän ajalta",
+  "interval": {
+    "label": "Aikaväli",
+    "last_7_days": "Viimeiset 7 päivää",
+    "last_30_days": "Viimeiset 30 päivää",
+    "last_90_days": "Viimeiset 90 päivää",
+    "last_year": "Viimeinen vuosi",
+    "all_time": "Kaikki aika"
+  },
   "nav": {
     "label": "Terveysosiot",
     "dashboard": "Kojelauta",
@@ -75,14 +83,6 @@
     "chartTitle": "Painon kehitys",
     "chartWeightSeries": "Paino",
     "chartTargetSeries": "Tavoite",
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
-    },
     "actions": {
       "edit": "Muokkaa merkintää",
       "delete": "Poista merkintä"
@@ -154,14 +154,6 @@
     "chartTitle": "Askelten kehitys",
     "chartStepsSeries": "Askeleet",
     "chartTargetSeries": "Tavoite",
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
-    },
     "actions": {
       "edit": "Muokkaa merkintää",
       "delete": "Poista merkintä"
@@ -218,14 +210,6 @@
     "subtitle": "Seuraa leposykettäsi ajan myötä",
     "chartTitle": "Leposykkeen kehitys",
     "chartSeries": "Leposyke",
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
-    },
     "empty": {
       "title": "Ei vielä leposyketietoja",
       "description": "Leposyke tallennetaan unesi yhteydessä. Synkronoi sitä seuraava laite nähdäksesi kehityksesi täällä."
@@ -241,14 +225,6 @@
     "subtitle": "Seuraa yön keskimääräistä sykevälivaihteluasi (HRV) ajan myötä",
     "chartTitle": "HRV:n kehitys",
     "chartSeries": "Yön HRV",
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
-    },
     "empty": {
       "title": "Ei vielä HRV-tietoja",
       "description": "HRV tallennetaan unesi yhteydessä. Synkronoi sitä seuraava laite nähdäksesi kehityksesi täällä."
@@ -268,14 +244,6 @@
     "chartTitle": "Unen kehitys",
     "chartSleepSeries": "Uni",
     "chartTargetSeries": "Tavoite",
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
-    },
     "actions": {
       "edit": "Muokkaa merkintää",
       "delete": "Poista merkintä"
@@ -439,14 +407,6 @@
     "chartTitle": "Vedenjuonnin kehitys",
     "chartWaterSeries": "Vesi",
     "chartTargetSeries": "Tavoite",
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
-    },
     "actions": {
       "edit": "Muokkaa merkintää",
       "delete": "Poista merkintä"
@@ -506,14 +466,6 @@
     "chartTitle": "Päivittäinen tiheys",
     "chartCountSeries": "Suolentoiminnat",
     "chartTargetSeries": "Tavoite",
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
-    },
     "actions": {
       "edit": "Muokkaa merkintää",
       "delete": "Poista merkintä"
@@ -628,14 +580,6 @@
       "completed": "Valmis",
       "broken": "Keskeytetty",
       "cancelled": "Peruutettu"
-    },
-    "interval": {
-      "label": "Aikaväli",
-      "last_7_days": "Viimeiset 7 päivää",
-      "last_30_days": "Viimeiset 30 päivää",
-      "last_90_days": "Viimeiset 90 päivää",
-      "last_year": "Viimeinen vuosi",
-      "all_time": "Kaikki aika"
     },
     "actions": {
       "edit": "Muokkaa paastoa",

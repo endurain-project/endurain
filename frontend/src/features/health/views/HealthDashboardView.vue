@@ -14,6 +14,7 @@ import type {
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import HealthDashboardCard from '@/features/health/components/HealthDashboardCard.vue'
 import HealthPoopFormDialog from '@/features/health/components/HealthPoopFormDialog.vue'
 import HealthWaterFormDialog from '@/features/health/components/HealthWaterFormDialog.vue'
@@ -425,22 +426,17 @@ const groups = computed<CardGroup[]>(() => {
 
 <template>
   <div class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('health.dashboard.title') }}</h1>
-      <p class="text-body">{{ t('health.dashboard.subtitle') }}</p>
-    </header>
+    <PageHeader
+      :title="t('health.dashboard.title')"
+      :description="t('health.dashboard.subtitle')"
+    />
     <Card v-if="isError">
       <ErrorState
         :title="t('health.dashboard.errorTitle')"
         :description="t('health.dashboard.errorDescription')"
+        :retry-label="t('health.dashboard.retry')"
         @retry="refetch"
-      >
-        <template #action="{ retry }">
-          <Button variant="outline" size="sm" @click="retry">
-            {{ t('health.dashboard.retry') }}
-          </Button>
-        </template>
-      </ErrorState>
+      />
     </Card>
 
     <template v-else>

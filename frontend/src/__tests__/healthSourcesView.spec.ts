@@ -120,6 +120,9 @@ async function mountView() {
   return wrapper
 }
 
+/** The form of the open dialog; the order of each metric is a form named after it. */
+const DIALOG_FORM = 'form:not([aria-label])'
+
 /** The visible names in the priority list, in order. */
 function shownOrder(wrapper: VueWrapper) {
   return wrapper.findAll('ol > li').map((item) => item.get('[data-testid="source-name"]').text())
@@ -237,7 +240,7 @@ describe('HealthSourcesView', () => {
     expect(scale!.get('[data-testid="source-name"]').text()).toBe('com.example.scale')
 
     await band!.get('button').trigger('click')
-    expect(wrapper.get('form').text()).toContain("Leave empty to show the app's name instead.")
+    expect(wrapper.get(DIALOG_FORM).text()).toContain("Leave empty to show the app's name instead.")
   })
 
   it('names the app a source relays the data of', async () => {
@@ -263,7 +266,7 @@ describe('HealthSourcesView', () => {
     )
 
     await ring!.findAll('button')[1]!.trigger('click')
-    expect(wrapper.get('form').element.parentElement!.textContent).toContain(
+    expect(wrapper.get(DIALOG_FORM).element.parentElement!.textContent).toContain(
       'Records from Ring (com.example.ring)',
     )
   })
@@ -301,21 +304,21 @@ describe('HealthSourcesView', () => {
     const input = wrapper.get<HTMLInputElement>('input[type="text"]')
     expect(input.element.value).toBe('My watch')
     await input.setValue('  Old watch ')
-    await wrapper.get('form').trigger('submit')
+    await wrapper.get(DIALOG_FORM).trigger('submit')
     await flushPromises()
 
     expect(writes()).toEqual([
       [`/health/data-sources/${WATCH}`, 'PATCH', '"4"', { name: 'Old watch' }],
     ])
     expect(toasts.success).toHaveBeenCalledWith('Data source renamed.')
-    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find(DIALOG_FORM).exists()).toBe(false)
   })
 
   it('removes the name when the field is left empty', async () => {
     const wrapper = await mountView()
     await sourceRow(wrapper, 'My watch').findAll('button')[0]!.trigger('click')
     await wrapper.get('input[type="text"]').setValue(' ')
-    await wrapper.get('form').trigger('submit')
+    await wrapper.get(DIALOG_FORM).trigger('submit')
     await flushPromises()
 
     expect(writes()[0]![3]).toEqual({ name: null })
@@ -333,7 +336,7 @@ describe('HealthSourcesView', () => {
     ])
     expect(select.element.selectedIndex).toBe(1)
     await select.findAll('option')[2]!.setValue()
-    await wrapper.get('form').trigger('submit')
+    await wrapper.get(DIALOG_FORM).trigger('submit')
     await flushPromises()
 
     expect(writes()).toEqual([
@@ -345,7 +348,7 @@ describe('HealthSourcesView', () => {
     const wrapper = await mountView()
     await sourceRow(wrapper, 'My watch').findAll('button')[1]!.trigger('click')
     await wrapper.findAll('option')[0]!.setValue()
-    await wrapper.get('form').trigger('submit')
+    await wrapper.get(DIALOG_FORM).trigger('submit')
     await flushPromises()
 
     expect(writes()[0]![3]).toEqual({ api_key_id: null })
@@ -359,11 +362,11 @@ describe('HealthSourcesView', () => {
       throw new HttpError(412, 'Precondition Failed')
     }
     await wrapper.get('input[type="text"]').setValue('Mine')
-    await wrapper.get('form').trigger('submit')
+    await wrapper.get(DIALOG_FORM).trigger('submit')
     await flushPromises()
 
     expect(toasts.error).toHaveBeenCalledWith(i18n.global.t('app.staleError'))
-    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find(DIALOG_FORM).exists()).toBe(false)
     expect(wrapper.findAll('ul > li').map((item) => item.text())[0]).toContain('Renamed elsewhere')
   })
 
@@ -412,7 +415,7 @@ describe('HealthSourcesView', () => {
     }))
     const wrapper = await mountView()
 
-    const cards = wrapper.findAll('section[aria-label]').filter((card) => card.find('ol').exists())
+    const cards = wrapper.findAll('form[aria-label]')
     expect(cards.map((card) => card.attributes('aria-label'))).toEqual([
       'Steps',
       'Weight',

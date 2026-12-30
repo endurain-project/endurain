@@ -44,11 +44,7 @@ useMetricChart(chartRender)
 </script>
 
 <template>
-  <HealthChartCard
-    :title="t('health.hrv.chartTitle')"
-    :accent-color="HRV_COLOR"
-    :bucket="series.bucket"
-  >
+  <HealthChartCard :title="t('health.hrv.chartTitle')" :bucket="series.bucket">
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />
   </HealthChartCard>

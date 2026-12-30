@@ -9,6 +9,14 @@
   "chartError": "Diagrammi ei õnnestunud selle ajavahemiku jaoks laadida.",
   "detailDays": "Terviseandmed on saadaval viimase {count} päeva kohta | Terviseandmed on saadaval viimase {count} päeva kohta",
   "emptyDetailDays": "Viimase {count} päeva kohta kirjeid pole | Viimase {count} päeva kohta kirjeid pole",
+  "interval": {
+    "label": "Ajavahemik",
+    "last_7_days": "Viimased 7 päeva",
+    "last_30_days": "Viimased 30 päeva",
+    "last_90_days": "Viimased 90 päeva",
+    "last_year": "Viimane aasta",
+    "all_time": "Kogu aeg"
+  },
   "nav": {
     "label": "Tervise jaotised",
     "dashboard": "Töölaud",
@@ -75,14 +83,6 @@
     "chartTitle": "Kaalu trend",
     "chartWeightSeries": "Kaal",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -154,14 +154,6 @@
     "chartTitle": "Sammude trend",
     "chartStepsSeries": "Sammud",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -218,14 +210,6 @@
     "subtitle": "Jälgi oma puhkeoleku pulssi aja jooksul",
     "chartTitle": "Puhkeoleku pulsi trend",
     "chartSeries": "Puhkeoleku pulss",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "empty": {
       "title": "Puhkeoleku pulsi andmeid pole veel",
       "description": "Puhkeoleku pulss salvestatakse koos sinu unega. Sünkrooni seade, mis seda jälgib, et oma trendi siin näha."
@@ -241,14 +225,6 @@
     "subtitle": "Jälgi oma keskmist öist südame löögisageduse muutlikkust (HRV) aja jooksul",
     "chartTitle": "HRV trend",
     "chartSeries": "Öine HRV",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "empty": {
       "title": "HRV andmeid pole veel",
       "description": "HRV salvestatakse koos sinu unega. Sünkrooni seade, mis seda jälgib, et oma trendi siin näha."
@@ -268,14 +244,6 @@
     "chartTitle": "Une trend",
     "chartSleepSeries": "Uni",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -439,14 +407,6 @@
     "chartTitle": "Veetarbimise trend",
     "chartWaterSeries": "Vesi",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -506,14 +466,6 @@
     "chartTitle": "Igapäevane sagedus",
     "chartCountSeries": "Soolekäigud",
     "chartTargetSeries": "Eesmärk",
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
-    },
     "actions": {
       "edit": "Muuda kirjet",
       "delete": "Kustuta kirje"
@@ -628,14 +580,6 @@
       "completed": "Lõpetatud",
       "broken": "Katkestatud",
       "cancelled": "Tühistatud"
-    },
-    "interval": {
-      "label": "Ajavahemik",
-      "last_7_days": "Viimased 7 päeva",
-      "last_30_days": "Viimased 30 päeva",
-      "last_90_days": "Viimased 90 päeva",
-      "last_year": "Viimane aasta",
-      "all_time": "Kogu aeg"
     },
     "actions": {
       "edit": "Muuda paastu",

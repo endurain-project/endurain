@@ -12,10 +12,11 @@ import HealthFastingFormDialog from '@/features/health/components/HealthFastingF
 import HealthFastingListItem from '@/features/health/components/HealthFastingListItem.vue'
 import HealthFastingStats from '@/features/health/components/HealthFastingStats.vue'
 import HealthFastingTargetDialog from '@/features/health/components/HealthFastingTargetDialog.vue'
+import HealthIntervalSelect from '@/features/health/components/HealthIntervalSelect.vue'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListPanel } from '@/components/ui/list-panel'
-import { Select } from '@/components/ui/select'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useListPagination } from '@/composables/useListPagination'
 import { useToasts } from '@/composables/useToasts'
@@ -33,15 +34,6 @@ import { useHealthDetailWindow } from '@/features/health/composables/useHealthDe
 
 const { t } = useI18n()
 const toasts = useToasts()
-
-/** Selectable time windows for the fasting history, in display order. */
-const INTERVAL_OPTIONS: HealthInterval[] = [
-  'last_7_days',
-  'last_30_days',
-  'last_90_days',
-  'last_year',
-  'all_time',
-]
 
 const interval = ref<HealthInterval>('last_30_days')
 const page = ref(1)
@@ -179,44 +171,33 @@ function confirmDelete(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('health.fasting.title') }}</h1>
-      <p class="text-body">{{ t('health.fasting.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('health.fasting.title')" :description="t('health.fasting.subtitle')">
+      <template v-if="!activeFast" #actions>
+        <Button variant="outline" :disabled="!targets" @click="openTarget">
+          <Target class="size-4" aria-hidden="true" />
+          {{ t('health.fasting.targetButton') }}
+        </Button>
+        <Button @click="openAdd">
+          <Play class="size-4" aria-hidden="true" />
+          {{ t('health.fasting.startButton') }}
+        </Button>
+      </template>
+    </PageHeader>
 
-    <!-- Active fast replaces the start/target actions while a fast is running. -->
+    <!-- A running fast replaces the actions in the page header. -->
     <HealthFastingActiveCard
       v-if="activeFast"
       :entry="activeFast"
       :completing="completing"
       @complete="onComplete"
     />
-    <div v-else class="flex flex-wrap items-center gap-2">
-      <Button @click="openAdd">
-        <Play class="size-4" aria-hidden="true" />
-        {{ t('health.fasting.startButton') }}
-      </Button>
-      <Button variant="outline" :disabled="!targets" @click="openTarget">
-        <Target class="size-4" aria-hidden="true" />
-        {{ t('health.fasting.targetButton') }}
-      </Button>
-    </div>
 
     <HealthFastingStats v-if="stats" :stats="stats" />
     <div v-else-if="statsQuery.isPending.value" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
       <Skeleton v-for="n in 6" :key="n" class="h-16" />
     </div>
 
-    <!-- History action bar: interval filter. -->
-    <div class="flex flex-wrap items-center gap-2">
-      <div class="ms-auto w-full sm:w-36">
-        <Select v-model="interval" :aria-label="t('health.fasting.interval.label')">
-          <option v-for="option in INTERVAL_OPTIONS" :key="option" :value="option">
-            {{ t(`health.fasting.interval.${option}`) }}
-          </option>
-        </Select>
-      </div>
-    </div>
+    <HealthIntervalSelect v-model="interval" />
 
     <ListPanel
       v-model:page="page"
@@ -231,15 +212,6 @@ function confirmDelete(): void {
       :total-pages="totalPages"
       @retry="listQuery.refetch()"
     >
-      <template #loading>
-        <div class="divide-y divide-border" aria-busy="true">
-          <div v-for="n in 6" :key="n" class="px-4 py-3">
-            <Skeleton class="h-4 w-1/3" />
-            <Skeleton class="mt-2 h-3 w-1/2" />
-          </div>
-        </div>
-      </template>
-
       <template #empty>
         <HealthEmptyState
           :title="t('health.fasting.empty.title')"

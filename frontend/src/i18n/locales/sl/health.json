@@ -9,6 +9,14 @@
   "chartError": "Grafikona za to časovno obdobje ni bilo mogoče naložiti.",
   "detailDays": "Zdravstveni podatki so na voljo za zadnji {count} dan | Zdravstveni podatki so na voljo za zadnja {count} dneva | Zdravstveni podatki so na voljo za zadnje {count} dni | Zdravstveni podatki so na voljo za zadnjih {count} dni",
   "emptyDetailDays": "Ni vnosov za zadnji {count} dan | Ni vnosov za zadnja {count} dneva | Ni vnosov za zadnje {count} dni | Ni vnosov za zadnjih {count} dni",
+  "interval": {
+    "label": "Časovno obdobje",
+    "last_7_days": "Zadnjih 7 dni",
+    "last_30_days": "Zadnjih 30 dni",
+    "last_90_days": "Zadnjih 90 dni",
+    "last_year": "Zadnje leto",
+    "all_time": "Vse skupaj"
+  },
   "nav": {
     "label": "Razdelki zdravja",
     "dashboard": "Nadzorna plošča",
@@ -75,14 +83,6 @@
     "chartTitle": "Trend teže",
     "chartWeightSeries": "Teža",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
-    },
     "actions": {
       "edit": "Uredi vnos",
       "delete": "Izbriši vnos"
@@ -154,14 +154,6 @@
     "chartTitle": "Trend korakov",
     "chartStepsSeries": "Koraki",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
-    },
     "actions": {
       "edit": "Uredi vnos",
       "delete": "Izbriši vnos"
@@ -218,14 +210,6 @@
     "subtitle": "Sledi svojemu srčnemu utripu v mirovanju skozi čas",
     "chartTitle": "Trend srčnega utripa v mirovanju",
     "chartSeries": "Srčni utrip v mirovanju",
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
-    },
     "empty": {
       "title": "Še ni podatkov o srčnem utripu v mirovanju",
       "description": "Srčni utrip v mirovanju se beleži skupaj s spanjem. Sinhroniziraj napravo, ki ga meri, da vidiš trend tukaj."
@@ -241,14 +225,6 @@
     "subtitle": "Sledi svoji povprečni nočni variabilnosti srčnega utripa (HRV) skozi čas",
     "chartTitle": "Trend HRV",
     "chartSeries": "Nočni HRV",
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
-    },
     "empty": {
       "title": "Še ni podatkov o HRV",
       "description": "HRV se beleži skupaj s spanjem. Sinhroniziraj napravo, ki ga meri, da vidiš trend tukaj."
@@ -268,14 +244,6 @@
     "chartTitle": "Trend spanja",
     "chartSleepSeries": "Spanje",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
-    },
     "actions": {
       "edit": "Uredi vnos",
       "delete": "Izbriši vnos"
@@ -439,14 +407,6 @@
     "chartTitle": "Trend vnosa vode",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
-    },
     "actions": {
       "edit": "Uredi vnos",
       "delete": "Izbriši vnos"
@@ -506,14 +466,6 @@
     "chartTitle": "Dnevna pogostost",
     "chartCountSeries": "Prebavna gibanja",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
-    },
     "actions": {
       "edit": "Uredi vnos",
       "delete": "Izbriši vnos"
@@ -628,14 +580,6 @@
       "completed": "Zaključeno",
       "broken": "Prekinjeno",
       "cancelled": "Preklicano"
-    },
-    "interval": {
-      "label": "Časovno obdobje",
-      "last_7_days": "Zadnjih 7 dni",
-      "last_30_days": "Zadnjih 30 dni",
-      "last_90_days": "Zadnjih 90 dni",
-      "last_year": "Zadnje leto",
-      "all_time": "Vse skupaj"
     },
     "actions": {
       "edit": "Uredi post",

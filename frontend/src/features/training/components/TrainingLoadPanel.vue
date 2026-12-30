@@ -6,7 +6,6 @@ import type { ChartLockedDays } from '@/composables/useChartProvider'
 
 import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
 import TrainingLoadSummary from '@/features/training/components/TrainingLoadSummary.vue'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
@@ -53,13 +52,9 @@ const updating = computed(() => loadQuery.data.value?.updating ?? false)
     <ErrorState
       :title="t('training.load.error.title')"
       :description="t('training.load.error.description')"
-    >
-      <template #action>
-        <Button variant="outline" @click="loadQuery.refetch()">
-          {{ t('training.error.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+      :retry-label="t('training.error.retry')"
+      @retry="loadQuery.refetch()"
+    />
   </Card>
   <div v-else-if="loadQuery.isPending.value" class="flex flex-col gap-3" aria-busy="true">
     <Skeleton class="h-24 rounded-card" />

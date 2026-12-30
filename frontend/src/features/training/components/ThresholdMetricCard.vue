@@ -15,7 +15,7 @@ import type { Schemas } from '@/types'
 
 import { Badge, type BadgeVariants } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { todayIsoDate } from '@/utils/datetime'
 import { cn } from '@/lib/utils'
@@ -173,12 +173,13 @@ const actionButtonClass =
 </script>
 
 <template>
-  <Card as="section" class="flex flex-col gap-3" :aria-label="metricName">
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h2 class="text-card-heading">{{ metricName }}</h2>
-        <p class="text-hint">{{ t(`training.metric.${metric}.description`) }}</p>
-      </div>
+  <SectionCard
+    as="section"
+    :aria-label="metricName"
+    :title="metricName"
+    :description="t(`training.metric.${metric}.description`)"
+  >
+    <template #actions>
       <Button
         variant="outline"
         size="sm"
@@ -188,7 +189,7 @@ const actionButtonClass =
         <Plus class="size-4" aria-hidden="true" />
         {{ t('training.card.add') }}
       </Button>
-    </div>
+    </template>
 
     <div v-if="showsValueInUse" class="flex flex-col gap-1 border-t border-border pt-3">
       <p class="text-caption">{{ t('training.card.inUse') }}</p>
@@ -210,8 +211,8 @@ const actionButtonClass =
     <div class="flex flex-col gap-2 border-t border-border pt-3">
       <p class="text-caption">{{ t('training.card.recorded') }}</p>
       <p v-if="scopes.length === 0" class="text-hint">{{ t('training.card.noValues') }}</p>
-      <ul v-else class="flex flex-col divide-y divide-border">
-        <li v-for="scope in scopes" :key="scope.key" class="py-2 first:pt-0 last:pb-0">
+      <ul v-else class="divide-y divide-border overflow-hidden rounded-card border border-border">
+        <li v-for="scope in scopes" :key="scope.key" class="px-4 py-3">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
               <p class="text-item-title">{{ scope.label }}</p>
@@ -325,5 +326,5 @@ const actionButtonClass =
         </li>
       </ul>
     </div>
-  </Card>
+  </SectionCard>
 </template>

@@ -9,6 +9,14 @@
   "chartError": "Nepavyko įkelti šio laikotarpio diagramos.",
   "detailDays": "Sveikatos duomenys prieinami už paskutinę {count} dieną | Sveikatos duomenys prieinami už paskutines {count} dienas | Sveikatos duomenys prieinami už paskutines {count} dienų",
   "emptyDetailDays": "Nėra įrašų už paskutinę {count} dieną | Nėra įrašų už paskutines {count} dienas | Nėra įrašų už paskutines {count} dienų",
+  "interval": {
+    "label": "Laiko intervalas",
+    "last_7_days": "Paskutinės 7 dienos",
+    "last_30_days": "Paskutinės 30 dienų",
+    "last_90_days": "Paskutinės 90 dienų",
+    "last_year": "Paskutiniai metai",
+    "all_time": "Visas laikas"
+  },
   "nav": {
     "label": "Sveikatos skiltys",
     "dashboard": "Skydelis",
@@ -75,14 +83,6 @@
     "chartTitle": "Svorio tendencija",
     "chartWeightSeries": "Svoris",
     "chartTargetSeries": "Tikslas",
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
-    },
     "actions": {
       "edit": "Redaguoti įrašą",
       "delete": "Ištrinti įrašą"
@@ -154,14 +154,6 @@
     "chartTitle": "Žingsnių tendencija",
     "chartStepsSeries": "Žingsniai",
     "chartTargetSeries": "Tikslas",
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
-    },
     "actions": {
       "edit": "Redaguoti įrašą",
       "delete": "Ištrinti įrašą"
@@ -218,14 +210,6 @@
     "subtitle": "Stebėkite savo ramybės pulsą laikui bėgant",
     "chartTitle": "Ramybės pulso tendencija",
     "chartSeries": "Ramybės pulsas",
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
-    },
     "empty": {
       "title": "Ramybės pulso duomenų dar nėra",
       "description": "Ramybės pulsas užfiksuojamas kartu su jūsų miegu. Sinchronizuokite jį stebintį įrenginį, kad pamatytumėte savo tendenciją čia."
@@ -241,14 +225,6 @@
     "subtitle": "Stebėkite savo vidutinį nakties širdies ritmo variabilumą (HRV) laikui bėgant",
     "chartTitle": "HRV tendencija",
     "chartSeries": "Nakties HRV",
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
-    },
     "empty": {
       "title": "HRV duomenų dar nėra",
       "description": "HRV užfiksuojamas kartu su jūsų miegu. Sinchronizuokite jį stebintį įrenginį, kad pamatytumėte savo tendenciją čia."
@@ -268,14 +244,6 @@
     "chartTitle": "Miego tendencija",
     "chartSleepSeries": "Miegas",
     "chartTargetSeries": "Tikslas",
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
-    },
     "actions": {
       "edit": "Redaguoti įrašą",
       "delete": "Ištrinti įrašą"
@@ -439,14 +407,6 @@
     "chartTitle": "Vandens suvartojimo tendencija",
     "chartWaterSeries": "Vanduo",
     "chartTargetSeries": "Tikslas",
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
-    },
     "actions": {
       "edit": "Redaguoti įrašą",
       "delete": "Ištrinti įrašą"
@@ -506,14 +466,6 @@
     "chartTitle": "Kasdienis dažnis",
     "chartCountSeries": "Tuštinimasis",
     "chartTargetSeries": "Tikslas",
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
-    },
     "actions": {
       "edit": "Redaguoti įrašą",
       "delete": "Ištrinti įrašą"
@@ -628,14 +580,6 @@
       "completed": "Užbaigta",
       "broken": "Nutraukta",
       "cancelled": "Atšaukta"
-    },
-    "interval": {
-      "label": "Laiko intervalas",
-      "last_7_days": "Paskutinės 7 dienos",
-      "last_30_days": "Paskutinės 30 dienų",
-      "last_90_days": "Paskutinės 90 dienų",
-      "last_year": "Paskutiniai metai",
-      "all_time": "Visas laikas"
     },
     "actions": {
       "edit": "Redaguoti badavimą",

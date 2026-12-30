@@ -9,6 +9,14 @@
   "chartError": "Grafikon za ovo razdoblje nije bilo moguće učitati.",
   "detailDays": "Zdravstveni podaci dostupni su za posljednji {count} dan | Zdravstveni podaci dostupni su za posljednja {count} dana | Zdravstveni podaci dostupni su za posljednjih {count} dana",
   "emptyDetailDays": "Nema unosa za posljednji {count} dan | Nema unosa za posljednja {count} dana | Nema unosa za posljednjih {count} dana",
+  "interval": {
+    "label": "Vremenski raspon",
+    "last_7_days": "Posljednjih 7 dana",
+    "last_30_days": "Posljednjih 30 dana",
+    "last_90_days": "Posljednjih 90 dana",
+    "last_year": "Posljednja godina",
+    "all_time": "Sva vremena"
+  },
   "nav": {
     "label": "Odjeljci zdravlja",
     "dashboard": "Nadzorna ploča",
@@ -75,14 +83,6 @@
     "chartTitle": "Trend težine",
     "chartWeightSeries": "Težina",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
-    },
     "actions": {
       "edit": "Uredi unos",
       "delete": "Izbriši unos"
@@ -154,14 +154,6 @@
     "chartTitle": "Trend koraka",
     "chartStepsSeries": "Koraci",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
-    },
     "actions": {
       "edit": "Uredi unos",
       "delete": "Izbriši unos"
@@ -218,14 +210,6 @@
     "subtitle": "Pratite svoj broj otkucaja srca u mirovanju tijekom vremena",
     "chartTitle": "Trend otkucaja srca u mirovanju",
     "chartSeries": "Broj otkucaja srca u mirovanju",
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
-    },
     "empty": {
       "title": "Još nema podataka o otkucajima srca u mirovanju",
       "description": "Broj otkucaja srca u mirovanju bilježi se zajedno s vašim snom. Sinkronizirajte uređaj koji ga prati kako biste ovdje vidjeli svoj trend."
@@ -241,14 +225,6 @@
     "subtitle": "Pratite svoju prosječnu noćnu varijabilnost otkucaja srca (HRV) tijekom vremena",
     "chartTitle": "Trend HRV-a",
     "chartSeries": "Noćni HRV",
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
-    },
     "empty": {
       "title": "Još nema podataka o HRV-u",
       "description": "HRV se bilježi zajedno s vašim snom. Sinkronizirajte uređaj koji ga prati kako biste ovdje vidjeli svoj trend."
@@ -268,14 +244,6 @@
     "chartTitle": "Trend sna",
     "chartSleepSeries": "San",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
-    },
     "actions": {
       "edit": "Uredi unos",
       "delete": "Izbriši unos"
@@ -439,14 +407,6 @@
     "chartTitle": "Trend unosa vode",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
-    },
     "actions": {
       "edit": "Uredi unos",
       "delete": "Izbriši unos"
@@ -506,14 +466,6 @@
     "chartTitle": "Dnevna učestalost",
     "chartCountSeries": "Pražnjenja crijeva",
     "chartTargetSeries": "Cilj",
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
-    },
     "actions": {
       "edit": "Uredi unos",
       "delete": "Izbriši unos"
@@ -628,14 +580,6 @@
       "completed": "Dovršeno",
       "broken": "Prekinuto",
       "cancelled": "Otkazano"
-    },
-    "interval": {
-      "label": "Vremenski raspon",
-      "last_7_days": "Posljednjih 7 dana",
-      "last_30_days": "Posljednjih 30 dana",
-      "last_90_days": "Posljednjih 90 dana",
-      "last_year": "Posljednja godina",
-      "all_time": "Sva vremena"
     },
     "actions": {
       "edit": "Uredi post",

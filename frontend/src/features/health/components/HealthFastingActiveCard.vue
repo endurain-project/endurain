@@ -7,7 +7,7 @@ import type { FastingEntry, FastingStatus } from '@/features/health/types'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import { useNow } from '@/composables/useNow'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { fastingTypeLabel } from '@/features/health/utils/fastingType'
@@ -76,16 +76,11 @@ const targetLabel = computed(() =>
 </script>
 
 <template>
-  <Card class="flex flex-col gap-3">
-    <div class="flex items-start justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <Clock class="size-4 text-brand-mid" aria-hidden="true" />
-        <h2 class="text-card-heading">{{ t('health.fasting.active.title') }}</h2>
-      </div>
-      <Badge v-if="entry.fastingType" variant="info">{{
-        fastingTypeLabel(t, entry.fastingType)
-      }}</Badge>
-    </div>
+  <SectionCard :title="t('health.fasting.active.title')">
+    <template #media><Clock class="size-4 text-brand-mid" aria-hidden="true" /></template>
+    <template v-if="entry.fastingType" #badge>
+      <Badge variant="info">{{ fastingTypeLabel(t, entry.fastingType) }}</Badge>
+    </template>
 
     <div class="flex flex-col items-center gap-1 py-2">
       <p class="text-display font-medium tabular-nums tracking-tight text-foreground">
@@ -137,5 +132,5 @@ const targetLabel = computed(() =>
     <p v-if="hasTarget && progressPct < 100" class="text-hint">
       {{ t('health.fasting.active.completeHint') }}
     </p>
-  </Card>
+  </SectionCard>
 </template>

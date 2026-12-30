@@ -9,6 +9,14 @@
   "chartError": "No s'ha pogut carregar el gràfic d'aquest interval de temps.",
   "detailDays": "Les dades de salut estan disponibles per a l'últim {count} dia | Les dades de salut estan disponibles per als últims {count} dies",
   "emptyDetailDays": "No hi ha registres de l'últim {count} dia | No hi ha registres dels últims {count} dies",
+  "interval": {
+    "label": "Interval de temps",
+    "last_7_days": "Últims 7 dies",
+    "last_30_days": "Últims 30 dies",
+    "last_90_days": "Últims 90 dies",
+    "last_year": "Últim any",
+    "all_time": "Sempre"
+  },
   "nav": {
     "label": "Seccions de salut",
     "dashboard": "Tauler",
@@ -75,14 +83,6 @@
     "chartTitle": "Tendència del pes",
     "chartWeightSeries": "Pes",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -154,14 +154,6 @@
     "chartTitle": "Tendència de passos",
     "chartStepsSeries": "Passos",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -218,14 +210,6 @@
     "subtitle": "Fes un seguiment de la teva freqüència cardíaca en repòs al llarg del temps",
     "chartTitle": "Tendència de la FC en repòs",
     "chartSeries": "FC en repòs",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "empty": {
       "title": "Encara no hi ha dades de FC en repòs",
       "description": "La FC en repòs es registra juntament amb el son. Sincronitza un dispositiu que la mesuri per veure la teva tendència aquí."
@@ -241,14 +225,6 @@
     "subtitle": "Fes un seguiment de la teva variabilitat mitjana de la freqüència cardíaca (HRV) nocturna al llarg del temps",
     "chartTitle": "Tendència de la HRV",
     "chartSeries": "HRV nocturna",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "empty": {
       "title": "Encara no hi ha dades d'HRV",
       "description": "La HRV es registra juntament amb el son. Sincronitza un dispositiu que la mesuri per veure la teva tendència aquí."
@@ -268,14 +244,6 @@
     "chartTitle": "Tendència del son",
     "chartSleepSeries": "Son",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -439,14 +407,6 @@
     "chartTitle": "Tendència de la ingesta d'aigua",
     "chartWaterSeries": "Aigua",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -506,14 +466,6 @@
     "chartTitle": "Freqüència diària",
     "chartCountSeries": "Moviments intestinals",
     "chartTargetSeries": "Objectiu",
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
-    },
     "actions": {
       "edit": "Edita l'entrada",
       "delete": "Elimina l'entrada"
@@ -628,14 +580,6 @@
       "completed": "Completat",
       "broken": "Trencat",
       "cancelled": "Cancel·lat"
-    },
-    "interval": {
-      "label": "Interval de temps",
-      "last_7_days": "Últims 7 dies",
-      "last_30_days": "Últims 30 dies",
-      "last_90_days": "Últims 90 dies",
-      "last_year": "Últim any",
-      "all_time": "Sempre"
     },
     "actions": {
       "edit": "Edita el dejuni",

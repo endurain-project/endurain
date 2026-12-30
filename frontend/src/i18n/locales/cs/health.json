@@ -9,6 +9,14 @@
   "chartError": "Graf pro toto časové období se nepodařilo načíst.",
   "detailDays": "Zdravotní data jsou dostupná za poslední {count} den | Zdravotní data jsou dostupná za poslední {count} dny | Zdravotní data jsou dostupná za posledních {count} dní",
   "emptyDetailDays": "Žádné záznamy za poslední {count} den | Žádné záznamy za poslední {count} dny | Žádné záznamy za posledních {count} dní",
+  "interval": {
+    "label": "Časové období",
+    "last_7_days": "Posledních 7 dní",
+    "last_30_days": "Posledních 30 dní",
+    "last_90_days": "Posledních 90 dní",
+    "last_year": "Poslední rok",
+    "all_time": "Celá doba"
+  },
   "nav": {
     "label": "Sekce zdraví",
     "dashboard": "Přehled",
@@ -75,14 +83,6 @@
     "chartTitle": "Trend hmotnosti",
     "chartWeightSeries": "Hmotnost",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -154,14 +154,6 @@
     "chartTitle": "Trend kroků",
     "chartStepsSeries": "Kroky",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -218,14 +210,6 @@
     "subtitle": "Sledujte svou klidovou tepovou frekvenci v čase",
     "chartTitle": "Trend klidové tepové frekvence",
     "chartSeries": "Klidová tepová frekvence",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "empty": {
       "title": "Zatím žádná data o klidové tepové frekvenci",
       "description": "Klidová tepová frekvence se zaznamenává spolu s vaším spánkem. Synchronizujte zařízení, které ji sleduje, abyste zde viděli svůj trend."
@@ -241,14 +225,6 @@
     "subtitle": "Sledujte svou průměrnou noční variabilitu tepové frekvence (HRV) v čase",
     "chartTitle": "Trend HRV",
     "chartSeries": "Noční HRV",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "empty": {
       "title": "Zatím žádná data o HRV",
       "description": "HRV se zaznamenává spolu s vaším spánkem. Synchronizujte zařízení, které ji sleduje, abyste zde viděli svůj trend."
@@ -268,14 +244,6 @@
     "chartTitle": "Trend spánku",
     "chartSleepSeries": "Spánek",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -439,14 +407,6 @@
     "chartTitle": "Trend příjmu vody",
     "chartWaterSeries": "Voda",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -506,14 +466,6 @@
     "chartTitle": "Denní četnost",
     "chartCountSeries": "Stolice",
     "chartTargetSeries": "Cíl",
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
-    },
     "actions": {
       "edit": "Upravit záznam",
       "delete": "Smazat záznam"
@@ -628,14 +580,6 @@
       "completed": "Dokončeno",
       "broken": "Přerušeno",
       "cancelled": "Zrušeno"
-    },
-    "interval": {
-      "label": "Časové období",
-      "last_7_days": "Posledních 7 dní",
-      "last_30_days": "Posledních 30 dní",
-      "last_90_days": "Posledních 90 dní",
-      "last_year": "Poslední rok",
-      "all_time": "Celá doba"
     },
     "actions": {
       "edit": "Upravit půst",

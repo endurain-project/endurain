@@ -286,7 +286,8 @@ their own. They still follow the rules below.
 - An action sits with what it acts on: in the `PageHeader` when that is the whole
   page, else in the header of its `SectionCard` (`variant="outline"`, `size="sm"`).
 - A time range or filter sits next to the content it changes: a card of visible
-  filters on pages for browsing, a popover on lists for managing.
+  filters on pages for browsing, a popover on lists for managing. When it changes
+  several cards, it has a row of its own above them.
 - An action that deletes, clears or disconnects uses a destructive variant.
 
 **Text**

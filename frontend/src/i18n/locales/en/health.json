@@ -9,6 +9,14 @@
   "chartError": "Couldn't load the chart for this time range.",
   "detailDays": "Health data is available for the last {count} day | Health data is available for the last {count} days",
   "emptyDetailDays": "No records in the last {count} day | No records in the last {count} days",
+  "interval": {
+    "label": "Time range",
+    "last_7_days": "Last 7 days",
+    "last_30_days": "Last 30 days",
+    "last_90_days": "Last 90 days",
+    "last_year": "Last year",
+    "all_time": "All time"
+  },
   "nav": {
     "label": "Health sections",
     "dashboard": "Dashboard",
@@ -75,14 +83,6 @@
     "chartTitle": "Weight trend",
     "chartWeightSeries": "Weight",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -154,14 +154,6 @@
     "chartTitle": "Steps trend",
     "chartStepsSeries": "Steps",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -218,14 +210,6 @@
     "subtitle": "Track your resting heart rate over time",
     "chartTitle": "Resting heart rate trend",
     "chartSeries": "Resting heart rate",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "empty": {
       "title": "No resting heart rate data yet",
       "description": "Resting heart rate is recorded alongside your sleep. Sync a device that tracks it to see your trend here."
@@ -241,14 +225,6 @@
     "subtitle": "Track your average overnight heart rate variability (HRV) over time",
     "chartTitle": "HRV trend",
     "chartSeries": "Overnight HRV",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "empty": {
       "title": "No HRV data yet",
       "description": "HRV is recorded alongside your sleep. Sync a device that tracks it to see your trend here."
@@ -268,14 +244,6 @@
     "chartTitle": "Sleep trend",
     "chartSleepSeries": "Sleep",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -439,14 +407,6 @@
     "chartTitle": "Water intake trend",
     "chartWaterSeries": "Water",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -506,14 +466,6 @@
     "chartTitle": "Daily frequency",
     "chartCountSeries": "Bowel movements",
     "chartTargetSeries": "Target",
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
-    },
     "actions": {
       "edit": "Edit entry",
       "delete": "Delete entry"
@@ -628,14 +580,6 @@
       "completed": "Completed",
       "broken": "Broken",
       "cancelled": "Cancelled"
-    },
-    "interval": {
-      "label": "Time range",
-      "last_7_days": "Last 7 days",
-      "last_30_days": "Last 30 days",
-      "last_90_days": "Last 90 days",
-      "last_year": "Last year",
-      "all_time": "All time"
     },
     "actions": {
       "edit": "Edit fast",

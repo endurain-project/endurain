@@ -6,10 +6,10 @@ import type { EffectiveZones, TrainingSport, ZoneKind, ZoneSet } from '@/feature
 
 import ZoneKindCard from '@/features/training/components/ZoneKindCard.vue'
 import ZoneSetFormDialog from '@/features/training/components/ZoneSetFormDialog.vue'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
@@ -101,23 +101,15 @@ function confirmReset(): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('training.zones.title') }}</h1>
-      <p class="text-body">{{ t('training.zones.subtitle') }}</p>
-    </div>
+    <PageHeader :title="t('training.zones.title')" :description="t('training.zones.subtitle')" />
 
     <Card v-if="zoneSetsQuery.isError.value">
       <ErrorState
         :title="t('training.zones.error.title')"
         :description="t('training.zones.error.description')"
+        :retry-label="t('training.zones.error.retry')"
         @retry="zoneSetsQuery.refetch()"
-      >
-        <template #action="{ retry: onRetry }">
-          <Button variant="outline" @click="onRetry">
-            {{ t('training.zones.error.retry') }}
-          </Button>
-        </template>
-      </ErrorState>
+      />
     </Card>
 
     <div

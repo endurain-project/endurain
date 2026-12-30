@@ -11,6 +11,8 @@ import HealthSourceRenameDialog from '@/features/health/components/HealthSourceR
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { useDataSourceLabels } from '@/features/health/composables/useDataSourceLabels'
@@ -57,21 +59,15 @@ function openKey(source: HealthDataSource): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('health.sources.title') }}</h1>
-      <p class="text-body">{{ t('health.sources.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('health.sources.title')" :description="t('health.sources.subtitle')" />
 
     <Card v-if="isError">
       <ErrorState
         :title="t('health.sources.error.title')"
         :description="t('health.sources.error.description')"
+        :retry-label="t('health.sources.error.retry')"
         @retry="retry"
-      >
-        <template #action="{ retry: onRetry }">
-          <Button variant="outline" @click="onRetry">{{ t('health.sources.error.retry') }}</Button>
-        </template>
-      </ErrorState>
+      />
     </Card>
 
     <div v-else-if="isPending" class="flex flex-col gap-3" aria-busy="true">
@@ -80,13 +76,16 @@ function openKey(source: HealthDataSource): void {
     </div>
 
     <template v-else>
-      <Card as="section" class="flex flex-col gap-3" :aria-label="t('health.sources.listTitle')">
-        <h2 class="text-card-heading">{{ t('health.sources.listTitle') }}</h2>
-        <ul class="divide-y divide-border">
+      <SectionCard
+        as="section"
+        :aria-label="t('health.sources.listTitle')"
+        :title="t('health.sources.listTitle')"
+      >
+        <ul class="divide-y divide-border overflow-hidden rounded-card border border-border">
           <li
             v-for="source in sources"
             :key="source.id"
-            class="flex flex-wrap items-center justify-between gap-3 py-2"
+            class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
           >
             <div class="min-w-0">
               <p :id="`health-source-${source.id}`" class="text-item-title">
@@ -125,14 +124,14 @@ function openKey(source: HealthDataSource): void {
             </div>
           </li>
         </ul>
-      </Card>
+      </SectionCard>
 
       <section class="flex flex-col gap-3" aria-labelledby="health-source-order">
         <header class="flex flex-col gap-1">
           <h2 id="health-source-order" class="text-section-heading">
             {{ t('health.sources.priority.title') }}
           </h2>
-          <p class="text-hint">{{ t('health.sources.priority.explanation') }}</p>
+          <p class="text-body">{{ t('health.sources.priority.explanation') }}</p>
         </header>
         <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <HealthSourcePriorityCard

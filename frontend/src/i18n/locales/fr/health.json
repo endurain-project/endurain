@@ -9,6 +9,14 @@
   "chartError": "Impossible de charger le graphique pour cette période.",
   "detailDays": "Les données de santé sont disponibles pour le dernier jour ({count}) | Les données de santé sont disponibles pour les {count} derniers jours",
   "emptyDetailDays": "Aucune entrée pour le dernier jour ({count}) | Aucune entrée pour les {count} derniers jours",
+  "interval": {
+    "label": "Période",
+    "last_7_days": "7 derniers jours",
+    "last_30_days": "30 derniers jours",
+    "last_90_days": "90 derniers jours",
+    "last_year": "Dernière année",
+    "all_time": "Tout le temps"
+  },
   "nav": {
     "label": "Sections santé",
     "dashboard": "Tableau de bord",
@@ -75,14 +83,6 @@
     "chartTitle": "Évolution du poids",
     "chartWeightSeries": "Poids",
     "chartTargetSeries": "Objectif",
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
-    },
     "actions": {
       "edit": "Modifier l'entrée",
       "delete": "Supprimer l'entrée"
@@ -154,14 +154,6 @@
     "chartTitle": "Évolution des pas",
     "chartStepsSeries": "Pas",
     "chartTargetSeries": "Objectif",
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
-    },
     "actions": {
       "edit": "Modifier l'entrée",
       "delete": "Supprimer l'entrée"
@@ -218,14 +210,6 @@
     "subtitle": "Suivez votre fréquence cardiaque au repos dans le temps",
     "chartTitle": "Évolution de la FC au repos",
     "chartSeries": "FC au repos",
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
-    },
     "empty": {
       "title": "Aucune donnée de FC au repos pour l'instant",
       "description": "La fréquence cardiaque au repos est enregistrée avec votre sommeil. Synchronisez un appareil qui la mesure pour voir votre évolution ici."
@@ -241,14 +225,6 @@
     "subtitle": "Suivez votre variabilité moyenne de la fréquence cardiaque (HRV) nocturne dans le temps",
     "chartTitle": "Évolution de la HRV",
     "chartSeries": "HRV nocturne",
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
-    },
     "empty": {
       "title": "Aucune donnée de HRV pour l'instant",
       "description": "La HRV est enregistrée avec votre sommeil. Synchronisez un appareil qui la mesure pour voir votre évolution ici."
@@ -268,14 +244,6 @@
     "chartTitle": "Évolution du sommeil",
     "chartSleepSeries": "Sommeil",
     "chartTargetSeries": "Objectif",
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
-    },
     "actions": {
       "edit": "Modifier l'entrée",
       "delete": "Supprimer l'entrée"
@@ -439,14 +407,6 @@
     "chartTitle": "Évolution de l'hydratation",
     "chartWaterSeries": "Eau",
     "chartTargetSeries": "Objectif",
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
-    },
     "actions": {
       "edit": "Modifier l'entrée",
       "delete": "Supprimer l'entrée"
@@ -506,14 +466,6 @@
     "chartTitle": "Fréquence quotidienne",
     "chartCountSeries": "Mouvements intestinaux",
     "chartTargetSeries": "Objectif",
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
-    },
     "actions": {
       "edit": "Modifier l'entrée",
       "delete": "Supprimer l'entrée"
@@ -628,14 +580,6 @@
       "completed": "Terminé",
       "broken": "Rompu",
       "cancelled": "Annulé"
-    },
-    "interval": {
-      "label": "Période",
-      "last_7_days": "7 derniers jours",
-      "last_30_days": "30 derniers jours",
-      "last_90_days": "90 derniers jours",
-      "last_year": "Dernière année",
-      "all_time": "Tout le temps"
     },
     "actions": {
       "edit": "Modifier le jeûne",

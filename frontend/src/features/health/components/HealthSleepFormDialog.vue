@@ -594,13 +594,9 @@ watch([open, () => entryQuery.data.value, () => entryQuery.isStale.value], seedF
       v-if="isLoadingEntry && entryQuery.isError.value"
       class="py-4"
       :title="t('health.sleep.form.loadError')"
-    >
-      <template #action>
-        <Button type="button" variant="outline" size="sm" @click="entryQuery.refetch()">
-          {{ t('app.error.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+      :retry-label="t('app.error.retry')"
+      @retry="entryQuery.refetch()"
+    />
     <LoadingState v-else-if="isLoadingEntry" class="py-4" :label="t('health.sleep.form.loading')" />
     <template v-else>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">

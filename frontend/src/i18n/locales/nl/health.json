@@ -9,6 +9,14 @@
   "chartError": "De grafiek voor dit tijdsbereik kon niet worden geladen.",
   "detailDays": "Gezondheidsgegevens zijn beschikbaar voor de afgelopen {count} dag | Gezondheidsgegevens zijn beschikbaar voor de afgelopen {count} dagen",
   "emptyDetailDays": "Geen vermeldingen in de afgelopen {count} dag | Geen vermeldingen in de afgelopen {count} dagen",
+  "interval": {
+    "label": "Tijdsperiode",
+    "last_7_days": "Afgelopen 7 dagen",
+    "last_30_days": "Afgelopen 30 dagen",
+    "last_90_days": "Afgelopen 90 dagen",
+    "last_year": "Afgelopen jaar",
+    "all_time": "Altijd"
+  },
   "nav": {
     "label": "Gezondheidsonderdelen",
     "dashboard": "Dashboard",
@@ -75,14 +83,6 @@
     "chartTitle": "Gewichtstrend",
     "chartWeightSeries": "Gewicht",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -154,14 +154,6 @@
     "chartTitle": "Stappentrend",
     "chartStepsSeries": "Stappen",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -218,14 +210,6 @@
     "subtitle": "Volg je rusthartslag over tijd",
     "chartTitle": "Rusthartslag-trend",
     "chartSeries": "Rusthartslag",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "empty": {
       "title": "Nog geen rusthartslag-gegevens",
       "description": "Rusthartslag wordt samen met je slaap geregistreerd. Synchroniseer een apparaat dat dit bijhoudt om je trend hier te zien."
@@ -241,14 +225,6 @@
     "subtitle": "Volg je gemiddelde nachtelijke hartslagvariabiliteit (HRV) over tijd",
     "chartTitle": "HRV-trend",
     "chartSeries": "Nachtelijke HRV",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "empty": {
       "title": "Nog geen HRV-gegevens",
       "description": "HRV wordt samen met je slaap geregistreerd. Synchroniseer een apparaat dat dit bijhoudt om je trend hier te zien."
@@ -268,14 +244,6 @@
     "chartTitle": "Slaaptrend",
     "chartSleepSeries": "Slaap",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -439,14 +407,6 @@
     "chartTitle": "Waterinname-trend",
     "chartWaterSeries": "Water",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -506,14 +466,6 @@
     "chartTitle": "Dagelijkse frequentie",
     "chartCountSeries": "Stoelgang",
     "chartTargetSeries": "Doel",
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
-    },
     "actions": {
       "edit": "Vermelding bewerken",
       "delete": "Vermelding verwijderen"
@@ -628,14 +580,6 @@
       "completed": "Voltooid",
       "broken": "Verbroken",
       "cancelled": "Geannuleerd"
-    },
-    "interval": {
-      "label": "Tijdsperiode",
-      "last_7_days": "Afgelopen 7 dagen",
-      "last_30_days": "Afgelopen 30 dagen",
-      "last_90_days": "Afgelopen 90 dagen",
-      "last_year": "Afgelopen jaar",
-      "all_time": "Altijd"
     },
     "actions": {
       "edit": "Vasten bewerken",

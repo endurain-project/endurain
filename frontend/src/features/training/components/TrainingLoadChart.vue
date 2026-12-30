@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
 import type { TrainingLoadDay } from '@/features/training/types'
 
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 import { themeColor } from '@/lib/themeColor'
 import { useMetricChart } from '@/composables/useMetricChart'
 import { formatNumber } from '@/utils/formatNumber'
@@ -78,11 +78,11 @@ useMetricChart(chartRender)
 </script>
 
 <template>
-  <Card class="flex min-w-0 flex-col gap-3">
-    <h3 class="text-card-heading">
-      {{ variant === 'daily' ? t('training.load.dailyTitle') : t('training.load.curveTitle') }}
-    </h3>
+  <SectionCard
+    class="min-w-0"
+    :title="variant === 'daily' ? t('training.load.dailyTitle') : t('training.load.curveTitle')"
+  >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />
-  </Card>
+  </SectionCard>
 </template>

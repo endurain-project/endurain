@@ -9,6 +9,14 @@
   "chartError": "Non se puido cargar o gráfico para este intervalo de tempo.",
   "detailDays": "Os datos de saúde están dispoñibles para o último {count} día | Os datos de saúde están dispoñibles para os últimos {count} días",
   "emptyDetailDays": "Non hai rexistros do último {count} día | Non hai rexistros dos últimos {count} días",
+  "interval": {
+    "label": "Intervalo de tempo",
+    "last_7_days": "Últimos 7 días",
+    "last_30_days": "Últimos 30 días",
+    "last_90_days": "Últimos 90 días",
+    "last_year": "Último ano",
+    "all_time": "Todo o tempo"
+  },
   "nav": {
     "label": "Seccións de saúde",
     "dashboard": "Panel",
@@ -75,14 +83,6 @@
     "chartTitle": "Tendencia do peso",
     "chartWeightSeries": "Peso",
     "chartTargetSeries": "Obxectivo",
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -154,14 +154,6 @@
     "chartTitle": "Tendencia de pasos",
     "chartStepsSeries": "Pasos",
     "chartTargetSeries": "Obxectivo",
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -218,14 +210,6 @@
     "subtitle": "Rexistra a túa frecuencia cardíaca en repouso ao longo do tempo",
     "chartTitle": "Tendencia da FC en repouso",
     "chartSeries": "FC en repouso",
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "empty": {
       "title": "Aínda non hai datos de FC en repouso",
       "description": "A frecuencia cardíaca en repouso rexístrase xunto co sono. Sincroniza un dispositivo que a rexistre para ver a túa tendencia aquí."
@@ -241,14 +225,6 @@
     "subtitle": "Rexistra a túa variabilidade media da frecuencia cardíaca (HRV) nocturna ao longo do tempo",
     "chartTitle": "Tendencia da HRV",
     "chartSeries": "HRV nocturna",
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "empty": {
       "title": "Aínda non hai datos de HRV",
       "description": "A HRV rexístrase xunto co sono. Sincroniza un dispositivo que a rexistre para ver a túa tendencia aquí."
@@ -268,14 +244,6 @@
     "chartTitle": "Tendencia do sono",
     "chartSleepSeries": "Sono",
     "chartTargetSeries": "Obxectivo",
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -439,14 +407,6 @@
     "chartTitle": "Tendencia de inxestión de auga",
     "chartWaterSeries": "Auga",
     "chartTargetSeries": "Obxectivo",
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -506,14 +466,6 @@
     "chartTitle": "Frecuencia diaria",
     "chartCountSeries": "Deposicións",
     "chartTargetSeries": "Obxectivo",
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
-    },
     "actions": {
       "edit": "Editar entrada",
       "delete": "Eliminar entrada"
@@ -628,14 +580,6 @@
       "completed": "Completado",
       "broken": "Roto",
       "cancelled": "Cancelado"
-    },
-    "interval": {
-      "label": "Intervalo de tempo",
-      "last_7_days": "Últimos 7 días",
-      "last_30_days": "Últimos 30 días",
-      "last_90_days": "Últimos 90 días",
-      "last_year": "Último ano",
-      "all_time": "Todo o tempo"
     },
     "actions": {
       "edit": "Editar xaxún",

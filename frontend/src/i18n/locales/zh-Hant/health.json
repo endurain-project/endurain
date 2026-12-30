@@ -9,6 +9,14 @@
   "chartError": "無法載入此時間範圍的圖表。",
   "detailDays": "僅提供最近 {count} 天的健康數據",
   "emptyDetailDays": "最近 {count} 天沒有記錄",
+  "interval": {
+    "label": "時間範圍",
+    "last_7_days": "最近 7 天",
+    "last_30_days": "最近 30 天",
+    "last_90_days": "最近 90 天",
+    "last_year": "最近一年",
+    "all_time": "全部時間"
+  },
   "nav": {
     "label": "健康區段",
     "dashboard": "總覽",
@@ -75,14 +83,6 @@
     "chartTitle": "體重趨勢",
     "chartWeightSeries": "體重",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -154,14 +154,6 @@
     "chartTitle": "步數趨勢",
     "chartStepsSeries": "步數",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -218,14 +210,6 @@
     "subtitle": "追蹤您的靜止心率變化",
     "chartTitle": "靜止心率趨勢",
     "chartSeries": "靜止心率",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "empty": {
       "title": "尚無靜止心率數據",
       "description": "靜止心率會與睡眠數據一起記錄。請同步能追蹤此數據的裝置，以查看您的趨勢。"
@@ -241,14 +225,6 @@
     "subtitle": "追蹤您的夜間平均心率變異性 (HRV) 變化",
     "chartTitle": "HRV 趨勢",
     "chartSeries": "夜間 HRV",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "empty": {
       "title": "尚無 HRV 數據",
       "description": "HRV 會與睡眠數據一起記錄。請同步能追蹤此數據的裝置，以查看您的趨勢。"
@@ -268,14 +244,6 @@
     "chartTitle": "睡眠趨勢",
     "chartSleepSeries": "睡眠",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -439,14 +407,6 @@
     "chartTitle": "飲水量趨勢",
     "chartWaterSeries": "飲水量",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -506,14 +466,6 @@
     "chartTitle": "每日頻率",
     "chartCountSeries": "排便次數",
     "chartTargetSeries": "目標",
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
-    },
     "actions": {
       "edit": "編輯記錄",
       "delete": "刪除記錄"
@@ -628,14 +580,6 @@
       "completed": "已完成",
       "broken": "已中斷",
       "cancelled": "已取消"
-    },
-    "interval": {
-      "label": "時間範圍",
-      "last_7_days": "最近 7 天",
-      "last_30_days": "最近 30 天",
-      "last_90_days": "最近 90 天",
-      "last_year": "最近一年",
-      "all_time": "全部時間"
     },
     "actions": {
       "edit": "編輯斷食記錄",

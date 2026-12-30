@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 
 import type { SleepListEntry } from '@/features/health/types'
 
-import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/error-state'
 import { LoadingState } from '@/components/ui/loading-state'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -357,13 +356,9 @@ const hrvLabel = computed(() => hrvStatusLabel(props.entry.hrvStatus))
         v-else-if="stagesQuery.isError.value"
         class="py-4"
         :title="t('health.sleep.detail.stagesError')"
-      >
-        <template #action>
-          <Button variant="outline" size="sm" @click="stagesQuery.refetch()">
-            {{ t('app.error.retry') }}
-          </Button>
-        </template>
-      </ErrorState>
+        :retry-label="t('app.error.retry')"
+        @retry="stagesQuery.refetch()"
+      />
       <HealthSleepHypnogram v-else :stages="sleepStages" :offset-minutes="recordingOffsetMinutes" />
     </template>
   </div>

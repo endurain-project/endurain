@@ -9,6 +9,14 @@
   "chartError": "Nu am putut încărca graficul pentru acest interval de timp.",
   "detailDays": "Datele de sănătate sunt disponibile pentru ultima {count} zi | Datele de sănătate sunt disponibile pentru ultimele {count} zile | Datele de sănătate sunt disponibile pentru ultimele {count} de zile",
   "emptyDetailDays": "Nicio înregistrare din ultima {count} zi | Nicio înregistrare din ultimele {count} zile | Nicio înregistrare din ultimele {count} de zile",
+  "interval": {
+    "label": "Interval de timp",
+    "last_7_days": "Ultimele 7 zile",
+    "last_30_days": "Ultimele 30 de zile",
+    "last_90_days": "Ultimele 90 de zile",
+    "last_year": "Ultimul an",
+    "all_time": "Tot timpul"
+  },
   "nav": {
     "label": "Secțiuni de sănătate",
     "dashboard": "Tablou de bord",
@@ -75,14 +83,6 @@
     "chartTitle": "Tendința greutății",
     "chartWeightSeries": "Greutate",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -154,14 +154,6 @@
     "chartTitle": "Tendința pașilor",
     "chartStepsSeries": "Pași",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -218,14 +210,6 @@
     "subtitle": "Urmărește-ți pulsul în repaus de-a lungul timpului",
     "chartTitle": "Tendința pulsului în repaus",
     "chartSeries": "Puls în repaus",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "empty": {
       "title": "Încă niciun fel de date despre pulsul în repaus",
       "description": "Pulsul în repaus este înregistrat împreună cu somnul tău. Sincronizează un dispozitiv care îl urmărește pentru a-ți vedea tendința aici."
@@ -241,14 +225,6 @@
     "subtitle": "Urmărește-ți variabilitatea medie nocturnă a pulsului (HRV) de-a lungul timpului",
     "chartTitle": "Tendința HRV",
     "chartSeries": "HRV nocturn",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "empty": {
       "title": "Încă niciun fel de date despre HRV",
       "description": "HRV este înregistrat împreună cu somnul tău. Sincronizează un dispozitiv care îl urmărește pentru a-ți vedea tendința aici."
@@ -268,14 +244,6 @@
     "chartTitle": "Tendința somnului",
     "chartSleepSeries": "Somn",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -439,14 +407,6 @@
     "chartTitle": "Tendința aportului de apă",
     "chartWaterSeries": "Apă",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -506,14 +466,6 @@
     "chartTitle": "Frecvență zilnică",
     "chartCountSeries": "Scaune",
     "chartTargetSeries": "Obiectiv",
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
-    },
     "actions": {
       "edit": "Editează înregistrarea",
       "delete": "Șterge înregistrarea"
@@ -628,14 +580,6 @@
       "completed": "Finalizat",
       "broken": "Întrerupt",
       "cancelled": "Anulat"
-    },
-    "interval": {
-      "label": "Interval de timp",
-      "last_7_days": "Ultimele 7 zile",
-      "last_30_days": "Ultimele 30 de zile",
-      "last_90_days": "Ultimele 90 de zile",
-      "last_year": "Ultimul an",
-      "all_time": "Tot timpul"
     },
     "actions": {
       "edit": "Editează postul",

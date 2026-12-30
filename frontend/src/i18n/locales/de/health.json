@@ -9,6 +9,14 @@
   "chartError": "Das Diagramm für diesen Zeitraum konnte nicht geladen werden.",
   "detailDays": "Gesundheitsdaten sind für den letzten {count} Tag verfügbar | Gesundheitsdaten sind für die letzten {count} Tage verfügbar",
   "emptyDetailDays": "Keine Einträge für den letzten {count} Tag | Keine Einträge für die letzten {count} Tage",
+  "interval": {
+    "label": "Zeitraum",
+    "last_7_days": "Letzte 7 Tage",
+    "last_30_days": "Letzte 30 Tage",
+    "last_90_days": "Letzte 90 Tage",
+    "last_year": "Letztes Jahr",
+    "all_time": "Gesamte Zeit"
+  },
   "nav": {
     "label": "Gesundheitsbereiche",
     "dashboard": "Dashboard",
@@ -75,14 +83,6 @@
     "chartTitle": "Gewichtstrend",
     "chartWeightSeries": "Gewicht",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -154,14 +154,6 @@
     "chartTitle": "Schritttrend",
     "chartStepsSeries": "Schritte",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -218,14 +210,6 @@
     "subtitle": "Verfolge deine Ruheherzfrequenz im Zeitverlauf",
     "chartTitle": "Ruheherzfrequenz-Trend",
     "chartSeries": "Ruheherzfrequenz",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "empty": {
       "title": "Noch keine Ruheherzfrequenzdaten",
       "description": "Die Ruheherzfrequenz wird zusammen mit deinem Schlaf aufgezeichnet. Synchronisiere ein Gerät, das sie verfolgt, um deinen Trend hier zu sehen."
@@ -241,14 +225,6 @@
     "subtitle": "Verfolge deine durchschnittliche nächtliche Herzfrequenzvariabilität (HRV) im Zeitverlauf",
     "chartTitle": "HRV-Trend",
     "chartSeries": "Nächtliche HRV",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "empty": {
       "title": "Noch keine HRV-Daten",
       "description": "Die HRV wird zusammen mit deinem Schlaf aufgezeichnet. Synchronisiere ein Gerät, das sie verfolgt, um deinen Trend hier zu sehen."
@@ -268,14 +244,6 @@
     "chartTitle": "Schlaftrend",
     "chartSleepSeries": "Schlaf",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -439,14 +407,6 @@
     "chartTitle": "Wasseraufnahme-Trend",
     "chartWaterSeries": "Wasser",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -506,14 +466,6 @@
     "chartTitle": "Tägliche Häufigkeit",
     "chartCountSeries": "Stuhlgang",
     "chartTargetSeries": "Ziel",
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
-    },
     "actions": {
       "edit": "Eintrag bearbeiten",
       "delete": "Eintrag löschen"
@@ -628,14 +580,6 @@
       "completed": "Abgeschlossen",
       "broken": "Unterbrochen",
       "cancelled": "Abgebrochen"
-    },
-    "interval": {
-      "label": "Zeitraum",
-      "last_7_days": "Letzte 7 Tage",
-      "last_30_days": "Letzte 30 Tage",
-      "last_90_days": "Letzte 90 Tage",
-      "last_year": "Letztes Jahr",
-      "all_time": "Gesamte Zeit"
     },
     "actions": {
       "edit": "Fasten bearbeiten",

@@ -10,6 +10,7 @@ import TrainingLoadPanel from '@/features/training/components/TrainingLoadPanel.
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { todayIsoDate } from '@/utils/datetime'
@@ -102,10 +103,10 @@ const cards = computed(() =>
 
 <template>
   <div class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('training.nav.dashboard') }}</h1>
-      <p class="text-body">{{ t('training.dashboard.subtitle') }}</p>
-    </header>
+    <PageHeader
+      :title="t('training.nav.dashboard')"
+      :description="t('training.dashboard.subtitle')"
+    />
 
     <section class="flex flex-col gap-3" :aria-label="t('training.load.title')">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -136,12 +137,9 @@ const cards = computed(() =>
         <ErrorState
           :title="t('training.error.title')"
           :description="t('training.error.description')"
+          :retry-label="t('training.error.retry')"
           @retry="retry"
-        >
-          <template #action="{ retry: onRetry }">
-            <Button variant="outline" @click="onRetry">{{ t('training.error.retry') }}</Button>
-          </template>
-        </ErrorState>
+        />
       </Card>
 
       <div

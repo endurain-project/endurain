@@ -5,18 +5,18 @@ import { Plus, Scale, Target } from '@lucide/vue'
 
 import type { WeightEntry, WeightInterval } from '@/features/health/types'
 
+import HealthChartPending from '@/features/health/components/HealthChartPending.vue'
 import HealthDetailNote from '@/features/health/components/HealthDetailNote.vue'
 import HealthEmptyState from '@/features/health/components/HealthEmptyState.vue'
+import HealthIntervalSelect from '@/features/health/components/HealthIntervalSelect.vue'
 import HealthWeightChart from '@/features/health/components/HealthWeightChart.vue'
 import HealthWeightFormDialog from '@/features/health/components/HealthWeightFormDialog.vue'
 import HealthWeightListItem from '@/features/health/components/HealthWeightListItem.vue'
 import HealthWeightTargetDialog from '@/features/health/components/HealthWeightTargetDialog.vue'
-import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ListPanel } from '@/components/ui/list-panel'
-import { Select } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
+import { PageHeader } from '@/components/ui/page-header'
 import { useChartProvider } from '@/composables/useChartProvider'
 import { useListPagination } from '@/composables/useListPagination'
 import { useToasts } from '@/composables/useToasts'
@@ -39,15 +39,6 @@ const chart = useChartProvider()
 const { labelOf } = useDataSourceLabels()
 
 const weightUnits = computed(() => currentUser.value?.weightUnits ?? 'metric')
-
-/** Selectable time windows for the weight history, in display order. */
-const INTERVAL_OPTIONS: WeightInterval[] = [
-  'last_7_days',
-  'last_30_days',
-  'last_90_days',
-  'last_year',
-  'all_time',
-]
 
 const interval = ref<WeightInterval>('last_7_days')
 const page = ref(1)
@@ -153,29 +144,20 @@ function confirmDelete(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('health.weight.title') }}</h1>
-      <p class="text-body">{{ t('health.weight.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('health.weight.title')" :description="t('health.weight.subtitle')">
+      <template #actions>
+        <Button variant="outline" :disabled="!targets" @click="openTarget">
+          <Target class="size-4" aria-hidden="true" />
+          {{ t('health.weight.targetButton') }}
+        </Button>
+        <Button @click="openAdd">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ t('health.weight.logButton') }}
+        </Button>
+      </template>
+    </PageHeader>
 
-    <!-- Action bar: log / set-target buttons on the left, interval filter on the right. -->
-    <div class="flex flex-wrap items-center gap-2">
-      <Button @click="openAdd">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('health.weight.logButton') }}
-      </Button>
-      <Button variant="outline" :disabled="!targets" @click="openTarget">
-        <Target class="size-4" aria-hidden="true" />
-        {{ t('health.weight.targetButton') }}
-      </Button>
-      <div class="ms-auto w-full sm:w-36">
-        <Select v-model="interval" :aria-label="t('health.weight.interval.label')">
-          <option v-for="option in INTERVAL_OPTIONS" :key="option" :value="option">
-            {{ t(`health.weight.interval.${option}`) }}
-          </option>
-        </Select>
-      </div>
-    </div>
+    <HealthIntervalSelect v-model="interval" />
 
     <!-- The chart shows this in place of the days it leaves out, where a screen reader cannot read it. -->
     <HealthDetailNote v-if="chartSeries" :detail-days="detailDays" class="sr-only" />
@@ -186,9 +168,12 @@ function confirmDelete(): void {
       :target-kg="targetKg"
       :weight-units="weightUnits"
     />
-    <Alert v-else-if="chartQuery.isError.value" kind="error">
-      {{ t('health.chartError') }}
-    </Alert>
+    <HealthChartPending
+      v-else-if="chart.isAvailable && !chartQuery.isSuccess.value"
+      :title="t('health.weight.chartTitle')"
+      :is-error="chartQuery.isError.value"
+      @retry="chartQuery.refetch()"
+    />
 
     <ListPanel
       v-model:page="page"
@@ -203,15 +188,6 @@ function confirmDelete(): void {
       :total-pages="totalPages"
       @retry="listQuery.refetch()"
     >
-      <template #loading>
-        <div class="divide-y divide-border" aria-busy="true">
-          <div v-for="n in 6" :key="n" class="px-4 py-3">
-            <Skeleton class="h-4 w-1/4" />
-            <Skeleton class="mt-2 h-3 w-1/3" />
-          </div>
-        </div>
-      </template>
-
       <template #empty>
         <HealthEmptyState
           :title="t('health.weight.empty.title')"

@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { todayIsoDate } from '@/utils/datetime'
@@ -153,27 +154,25 @@ function confirmDelete(): void {
 
 <template>
   <div class="flex flex-col gap-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <header class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ t('training.thresholdsTitle') }}</h1>
-        <p class="text-body">{{ t('training.thresholdsSubtitle') }}</p>
-      </header>
-      <Button class="w-full sm:w-auto" @click="openAdd()">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('training.buttonAdd') }}
-      </Button>
-    </div>
+    <PageHeader
+      :title="t('training.thresholdsTitle')"
+      :description="t('training.thresholdsSubtitle')"
+    >
+      <template #actions>
+        <Button @click="openAdd()">
+          <Plus class="size-4" aria-hidden="true" />
+          {{ t('training.buttonAdd') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <Card v-if="isError">
       <ErrorState
         :title="t('training.error.title')"
         :description="t('training.error.description')"
+        :retry-label="t('training.error.retry')"
         @retry="retry"
-      >
-        <template #action="{ retry: onRetry }">
-          <Button variant="outline" @click="onRetry">{{ t('training.error.retry') }}</Button>
-        </template>
-      </ErrorState>
+      />
     </Card>
 
     <div v-else-if="isLoading" class="grid grid-cols-1 gap-3 xl:grid-cols-2" aria-busy="true">

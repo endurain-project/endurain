@@ -9,6 +9,14 @@
   "chartError": "Kunde inte ladda diagrammet för det här tidsintervallet.",
   "detailDays": "Hälsodata är tillgängliga för den senaste {count} dagen | Hälsodata är tillgängliga för de senaste {count} dagarna",
   "emptyDetailDays": "Inga poster från den senaste {count} dagen | Inga poster från de senaste {count} dagarna",
+  "interval": {
+    "label": "Tidsperiod",
+    "last_7_days": "Senaste 7 dagarna",
+    "last_30_days": "Senaste 30 dagarna",
+    "last_90_days": "Senaste 90 dagarna",
+    "last_year": "Senaste året",
+    "all_time": "Hela tiden"
+  },
   "nav": {
     "label": "Hälsosektioner",
     "dashboard": "Instrumentpanel",
@@ -75,14 +83,6 @@
     "chartTitle": "Viktutveckling",
     "chartWeightSeries": "Vikt",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
-    },
     "actions": {
       "edit": "Redigera post",
       "delete": "Ta bort post"
@@ -154,14 +154,6 @@
     "chartTitle": "Stegutveckling",
     "chartStepsSeries": "Steg",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
-    },
     "actions": {
       "edit": "Redigera post",
       "delete": "Ta bort post"
@@ -218,14 +210,6 @@
     "subtitle": "Spåra din vilopuls över tid",
     "chartTitle": "Vilopulsutveckling",
     "chartSeries": "Vilopuls",
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
-    },
     "empty": {
       "title": "Ingen vilopulsdata än",
       "description": "Vilopuls registreras tillsammans med din sömn. Synka en enhet som spårar den för att se din trend här."
@@ -241,14 +225,6 @@
     "subtitle": "Spåra din genomsnittliga hjärtfrekvensvariabilitet (HRV) under natten över tid",
     "chartTitle": "HRV-utveckling",
     "chartSeries": "HRV under natten",
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
-    },
     "empty": {
       "title": "Inga HRV-data än",
       "description": "HRV registreras tillsammans med din sömn. Synka en enhet som spårar den för att se din trend här."
@@ -268,14 +244,6 @@
     "chartTitle": "Sömnutveckling",
     "chartSleepSeries": "Sömn",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
-    },
     "actions": {
       "edit": "Redigera post",
       "delete": "Ta bort post"
@@ -439,14 +407,6 @@
     "chartTitle": "Vattenintagutveckling",
     "chartWaterSeries": "Vatten",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
-    },
     "actions": {
       "edit": "Redigera post",
       "delete": "Ta bort post"
@@ -506,14 +466,6 @@
     "chartTitle": "Daglig frekvens",
     "chartCountSeries": "Tarmrörelser",
     "chartTargetSeries": "Mål",
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
-    },
     "actions": {
       "edit": "Redigera post",
       "delete": "Ta bort post"
@@ -628,14 +580,6 @@
       "completed": "Slutförd",
       "broken": "Avbruten",
       "cancelled": "Avbokad"
-    },
-    "interval": {
-      "label": "Tidsperiod",
-      "last_7_days": "Senaste 7 dagarna",
-      "last_30_days": "Senaste 30 dagarna",
-      "last_90_days": "Senaste 90 dagarna",
-      "last_year": "Senaste året",
-      "all_time": "Hela tiden"
     },
     "actions": {
       "edit": "Redigera fasta",

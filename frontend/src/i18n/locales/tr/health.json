@@ -9,6 +9,14 @@
   "chartError": "Bu zaman aralığı için grafik yüklenemedi.",
   "detailDays": "Sağlık verileri son {count} gün için kullanılabilir | Sağlık verileri son {count} gün için kullanılabilir",
   "emptyDetailDays": "Son {count} gün içinde kayıt yok | Son {count} gün içinde kayıt yok",
+  "interval": {
+    "label": "Zaman aralığı",
+    "last_7_days": "Son 7 gün",
+    "last_30_days": "Son 30 gün",
+    "last_90_days": "Son 90 gün",
+    "last_year": "Son bir yıl",
+    "all_time": "Tüm zamanlar"
+  },
   "nav": {
     "label": "Sağlık bölümleri",
     "dashboard": "Pano",
@@ -75,14 +83,6 @@
     "chartTitle": "Kilo eğilimi",
     "chartWeightSeries": "Kilo",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -154,14 +154,6 @@
     "chartTitle": "Adım eğilimi",
     "chartStepsSeries": "Adımlar",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -218,14 +210,6 @@
     "subtitle": "Dinlenme kalp atış hızınızı zaman içinde takip edin",
     "chartTitle": "Dinlenme kalp atış hızı eğilimi",
     "chartSeries": "Dinlenme kalp atış hızı",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "empty": {
       "title": "Henüz dinlenme kalp atış hızı verisi yok",
       "description": "Dinlenme kalp atış hızı, uykunuzla birlikte kaydedilir. Eğiliminizi burada görmek için bunu takip eden bir cihazı eşitleyin."
@@ -241,14 +225,6 @@
     "subtitle": "Gece boyunca ortalama kalp atış hızı değişkenliğinizi (HRV) zaman içinde takip edin",
     "chartTitle": "HRV eğilimi",
     "chartSeries": "Gece HRV",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "empty": {
       "title": "Henüz HRV verisi yok",
       "description": "HRV, uykunuzla birlikte kaydedilir. Eğiliminizi burada görmek için bunu takip eden bir cihazı eşitleyin."
@@ -268,14 +244,6 @@
     "chartTitle": "Uyku eğilimi",
     "chartSleepSeries": "Uyku",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -439,14 +407,6 @@
     "chartTitle": "Su tüketimi eğilimi",
     "chartWaterSeries": "Su",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -506,14 +466,6 @@
     "chartTitle": "Günlük sıklık",
     "chartCountSeries": "Bağırsak hareketleri",
     "chartTargetSeries": "Hedef",
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
-    },
     "actions": {
       "edit": "Kaydı düzenle",
       "delete": "Kaydı sil"
@@ -628,14 +580,6 @@
       "completed": "Tamamlandı",
       "broken": "Bozuldu",
       "cancelled": "İptal edildi"
-    },
-    "interval": {
-      "label": "Zaman aralığı",
-      "last_7_days": "Son 7 gün",
-      "last_30_days": "Son 30 gün",
-      "last_90_days": "Son 90 gün",
-      "last_year": "Son bir yıl",
-      "all_time": "Tüm zamanlar"
     },
     "actions": {
       "edit": "Orucu düzenle",

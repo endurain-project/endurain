@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowDown, ArrowUp, LoaderCircle } from '@lucide/vue'
+import { ArrowDown, ArrowUp } from '@lucide/vue'
 
 import type { HealthDataSource, HealthSourcePriority } from '@/features/health/types'
 
 import HealthSourceLabel from '@/features/health/components/HealthSourceLabel.vue'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
+import { SubmitButton } from '@/components/ui/submit-button'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useReplaceSourcePriorityMutation } from '@/features/health/composables/useHealth'
@@ -91,13 +92,12 @@ function save(): void {
 </script>
 
 <template>
-  <Card as="section" class="flex flex-col gap-3" :aria-label="title">
-    <h3 class="text-card-heading">{{ title }}</h3>
-    <ol ref="list" class="divide-y divide-border">
+  <SectionCard as="form" :aria-label="title" :title="title" @submit.prevent="save">
+    <ol ref="list" class="divide-y divide-border overflow-hidden rounded-card border border-border">
       <li
         v-for="(source, index) in orderedSources"
         :key="source.id"
-        class="flex items-center justify-between gap-3 py-2"
+        class="flex items-center justify-between gap-3 px-4 py-2"
       >
         <div class="flex min-w-0 items-center gap-2 text-body">
           <span aria-hidden="true">{{ index + 1 }}</span>
@@ -105,6 +105,7 @@ function save(): void {
         </div>
         <div class="flex shrink-0 items-center gap-1">
           <Button
+            type="button"
             variant="ghost"
             size="icon-sm"
             :aria-label="t('health.sources.priority.moveUp', { source: sourceLabel(source) })"
@@ -114,6 +115,7 @@ function save(): void {
             <ArrowUp class="size-4" aria-hidden="true" />
           </Button>
           <Button
+            type="button"
             variant="ghost"
             size="icon-sm"
             :aria-label="t('health.sources.priority.moveDown', { source: sourceLabel(source) })"
@@ -125,17 +127,8 @@ function save(): void {
         </div>
       </li>
     </ol>
-    <Button
-      class="self-start"
-      :disabled="!isChanged || replaceMutation.isPending.value"
-      @click="save"
-    >
-      <LoaderCircle
-        v-if="replaceMutation.isPending.value"
-        class="size-4 animate-spin"
-        aria-hidden="true"
-      />
+    <SubmitButton :pending="replaceMutation.isPending.value" :disabled="!isChanged">
       {{ t('health.sources.save') }}
-    </Button>
-  </Card>
+    </SubmitButton>
+  </SectionCard>
 </template>

@@ -9,6 +9,14 @@
   "chartError": "Nem sikerült betölteni a diagramot ehhez az időtartományhoz.",
   "detailDays": "Az egészségügyi adatok az utolsó {count} napra érhetők el | Az egészségügyi adatok az utolsó {count} napra érhetők el",
   "emptyDetailDays": "Nincs bejegyzés az utolsó {count} napból | Nincs bejegyzés az utolsó {count} napból",
+  "interval": {
+    "label": "Időtartomány",
+    "last_7_days": "Utolsó 7 nap",
+    "last_30_days": "Utolsó 30 nap",
+    "last_90_days": "Utolsó 90 nap",
+    "last_year": "Utolsó év",
+    "all_time": "Teljes időszak"
+  },
   "nav": {
     "label": "Egészségügyi szakaszok",
     "dashboard": "Irányítópult",
@@ -75,14 +83,6 @@
     "chartTitle": "Testsúly trendje",
     "chartWeightSeries": "Testsúly",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -154,14 +154,6 @@
     "chartTitle": "Lépések trendje",
     "chartStepsSeries": "Lépések",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -218,14 +210,6 @@
     "subtitle": "Kövesd nyomon a nyugalmi pulzusszámodat az idő múlásával",
     "chartTitle": "Nyugalmi pulzusszám trendje",
     "chartSeries": "Nyugalmi pulzusszám",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "empty": {
       "title": "Még nincs nyugalmi pulzusszámadat",
       "description": "A nyugalmi pulzusszám az alvásoddal együtt kerül rögzítésre. Szinkronizálj egy eszközt, amely nyomon követi, hogy itt lásd a trendedet."
@@ -241,14 +225,6 @@
     "subtitle": "Kövesd nyomon az átlagos éjszakai pulzusvariabilitásodat (HRV) az idő múlásával",
     "chartTitle": "HRV trendje",
     "chartSeries": "Éjszakai HRV",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "empty": {
       "title": "Még nincs HRV-adat",
       "description": "A HRV az alvásoddal együtt kerül rögzítésre. Szinkronizálj egy eszközt, amely nyomon követi, hogy itt lásd a trendedet."
@@ -268,14 +244,6 @@
     "chartTitle": "Alvás trendje",
     "chartSleepSeries": "Alvás",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -439,14 +407,6 @@
     "chartTitle": "Folyadékbevitel trendje",
     "chartWaterSeries": "Folyadék",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -506,14 +466,6 @@
     "chartTitle": "Napi gyakoriság",
     "chartCountSeries": "Székletürítés",
     "chartTargetSeries": "Cél",
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
-    },
     "actions": {
       "edit": "Bejegyzés szerkesztése",
       "delete": "Bejegyzés törlése"
@@ -628,14 +580,6 @@
       "completed": "Befejezve",
       "broken": "Megszakítva",
       "cancelled": "Megszakítva"
-    },
-    "interval": {
-      "label": "Időtartomány",
-      "last_7_days": "Utolsó 7 nap",
-      "last_30_days": "Utolsó 30 nap",
-      "last_90_days": "Utolsó 90 nap",
-      "last_year": "Utolsó év",
-      "all_time": "Teljes időszak"
     },
     "actions": {
       "edit": "Böjt szerkesztése",

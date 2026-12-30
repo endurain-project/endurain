@@ -1,38 +1,28 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { HealthChartBucket } from '@/features/health/types'
 
-import { Card } from '@/components/ui/card'
+import { SectionCard } from '@/components/ui/section-card'
 
-defineProps<{
-  /** Heading shown beside the accent dot. */
+const props = defineProps<{
+  /** The title of the chart. */
   title: string
-  /** Accent-dot colour (a resolved theme hex). */
-  accentColor: string
-  /** The span each bar aggregates; a caption explains any span longer than a day. */
-  bucket?: HealthChartBucket
+  /** The span each bar aggregates; the description explains any span longer than a day. */
+  bucket: HealthChartBucket
 }>()
 
 const { t } = useI18n()
+
+const description = computed(() =>
+  props.bucket === 'day' ? undefined : t(`health.chartBucket.${props.bucket}`),
+)
 </script>
 
 <template>
-  <Card class="flex min-w-0 flex-col gap-3">
-    <div class="flex flex-col gap-1">
-      <div class="flex items-center gap-2">
-        <span
-          class="size-2.5 rounded-full"
-          :style="{ backgroundColor: accentColor }"
-          aria-hidden="true"
-        />
-        <h3 class="text-card-heading">{{ title }}</h3>
-      </div>
-      <p v-if="bucket && bucket !== 'day'" class="text-meta" data-testid="chart-bucket-note">
-        {{ t(`health.chartBucket.${bucket}`) }}
-      </p>
-    </div>
+  <SectionCard class="min-w-0" :title="title" :description="description">
     <!-- The metric's canvas container is provided by the parent chart. -->
     <slot />
-  </Card>
+  </SectionCard>
 </template>
