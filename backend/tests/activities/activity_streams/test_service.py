@@ -1,13 +1,14 @@
 """Who reads an activity's streams and what each viewer gets of them, on the real database."""
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as stream_constants
+import modules.activities.activity_streams.decoupling as decoupling
 import modules.activities.activity_streams.schema as streams_schema
 import modules.activities.activity_streams.service as streams_service
 import modules.training.training_thresholds.constants as training_thresholds_constants
@@ -18,6 +19,7 @@ from tests._factories.training import make_detected_threshold, make_threshold, m
 from tests._factories.users import make_user
 
 _VISIBILITY = activity_constants.ActivityVisibility
+_ACTIVITY_TYPE = activity_constants.ActivityType
 _TYPE = stream_constants.ActivityStreamType
 _OFFSETS = [0, 1000, 2000, 3000, 4000, 5000]
 _HR = [100.0, 130.0, 150.0, 170.0, 190.0, 190.0]
@@ -60,7 +62,9 @@ def _shared(db, owner, visibility=_VISIBILITY.FOLLOWERS, **flags):
 
 def _channels(streams) -> dict[str, list[float | None] | None]:
     """The channels of a response, by name."""
-    return streams.model_dump(exclude={"detail_locked", "offsets_ms", "heart_rate_zones", "power_zones", "pace_zones"})
+    return streams.model_dump(
+        exclude={"detail_locked", "offsets_ms", "heart_rate_zones", "power_zones", "pace_zones", "decoupling_percent"}
+    )
 
 
 def _withheld(streams) -> set[str]:
@@ -635,6 +639,106 @@ class TestHiddenZones:
         assert streams.pace_zones is None
         assert streams.heart_rate_zones is not None
         assert streams.power_zones is not None
+
+
+def _long(db, owner, activity_type=_ACTIVITY_TYPE.RIDE, visibility=_VISIBILITY.FOLLOWERS, without=(), **flags):
+    """An hour and a half at a steady output, with a heart rate 5 % higher over its second half."""
+    warm_up, half = decoupling.WARM_UP_SECONDS, 40 * 60
+    count = warm_up + 2 * half + 1
+    channels = {
+        "heart_rate": [140.0] * (warm_up + half) + [147.0] * (half + 1),
+        "power": [200.0] * count,
+        "speed": [3.0] * count,
+        "distance": [3.0 * second for second in range(count)],
+        "elevation": [50.0] * count,
+    }
+    activity = make_activity(db, owner.id, activity_type=activity_type.stored, visibility=visibility, **flags)
+    make_samples(
+        db,
+        activity,
+        [second * 1000 for second in range(count)],
+        **{name: values for name, values in channels.items() if name not in without},
+    )
+    return activity
+
+
+class TestDecoupling:
+    @pytest.mark.parametrize(
+        ("activity_type", "without"),
+        [(_ACTIVITY_TYPE.RIDE, ()), (_ACTIVITY_TYPE.RUN, ()), (_ACTIVITY_TYPE.RUN, ("power",))],
+    )
+    def test_a_long_steady_effort_has_the_share_of_efficiency_it_lost(
+        self, db, owner, follower, activity_type, without
+    ):
+        activity = _long(db, owner, activity_type, without=without)
+
+        for reader in (owner, follower):
+            streams = streams_service.get_activity_streams(activity.id, reader.id, db)
+            assert streams.decoupling_percent == pytest.approx(4.76, abs=0.02)
+            assert streams.decoupling_percent == round(streams.decoupling_percent, 2)
+
+    @pytest.mark.parametrize(
+        ("activity_type", "without"),
+        [
+            (_ACTIVITY_TYPE.RIDE, ("power",)),
+            (_ACTIVITY_TYPE.WALK, ("power",)),
+            (_ACTIVITY_TYPE.RIDE, ("heart_rate",)),
+        ],
+    )
+    def test_there_is_none_without_an_output_to_compare_or_a_heart_rate(self, db, owner, activity_type, without):
+        activity = _long(db, owner, activity_type, without=without)
+
+        assert streams_service.get_activity_streams(activity.id, owner.id, db).decoupling_percent is None
+
+    def test_a_short_activity_has_none(self, db, owner):
+        activity = _shared(db, owner)
+
+        assert streams_service.get_activity_streams(activity.id, owner.id, db).decoupling_percent is None
+
+    def test_it_counts_every_sample_whatever_the_bound(self, db, owner):
+        activity = _long(db, owner)
+
+        whole = streams_service.get_activity_streams(activity.id, owner.id, db)
+        reduced = streams_service.get_activity_streams(activity.id, owner.id, db, max_points=2)
+
+        assert reduced.decoupling_percent == whole.decoupling_percent
+
+    @pytest.mark.parametrize(
+        ("without", "flag", "hidden"),
+        [
+            ((), "hide_hr", True),
+            ((), "hide_power", True),
+            ((), "hide_speed", False),
+            ((), "hide_elevation", False),
+            (("power",), "hide_hr", True),
+            (("power",), "hide_speed", True),
+            (("power",), "hide_pace", True),
+            (("power",), "hide_elevation", True),
+            (("power",), "hide_power", False),
+        ],
+    )
+    def test_hiding_a_channel_it_is_made_from_hides_it_from_everyone_but_the_owner(
+        self, db, owner, follower, without, flag, hidden
+    ):
+        edit_server_settings(db, public_shareable_links=True)
+        activity = _long(db, owner, _ACTIVITY_TYPE.RUN, _VISIBILITY.PUBLIC, without, **{flag: True})
+
+        as_owner = streams_service.get_activity_streams(activity.id, owner.id, db)
+        as_follower = streams_service.get_activity_streams(activity.id, follower.id, db)
+        as_public = streams_service.get_public_activity_streams(activity.id, db)
+
+        assert as_owner.decoupling_percent is not None
+        assert (as_follower.decoupling_percent is None) is hidden
+        assert (as_public.decoupling_percent is None) is hidden
+
+    def test_a_locked_activity_has_none(self, db):
+        user = make_user(db, activity_detail_days=30)
+        start = datetime.now(UTC) - timedelta(days=40)
+        locked = _long(db, user, start_time=start, end_time=start + timedelta(hours=2))
+
+        streams = streams_service.get_activity_streams(locked.id, user.id, db)
+
+        assert (streams.detail_locked, streams.decoupling_percent) == (True, None)
 
 
 class TestPublic:

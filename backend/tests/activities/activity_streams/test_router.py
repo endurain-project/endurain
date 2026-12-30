@@ -21,7 +21,7 @@ _CHANNELS = (
     "temperature",
     "distance",
 )
-_ZONES = ("heart_rate_zones", "power_zones", "pace_zones")
+_COMPUTED = ("heart_rate_zones", "power_zones", "pace_zones", "decoupling_percent")
 
 
 def _url(activity_id: uuid.UUID | str) -> str:
@@ -49,7 +49,7 @@ class TestRead:
 
         assert response.status_code == 200
         body = response.json()
-        assert set(body) == {"detail_locked", "offsets_ms", *_ZONES, *_CHANNELS}
+        assert set(body) == {"detail_locked", "offsets_ms", *_COMPUTED, *_CHANNELS}
         assert body["detail_locked"] is False
         assert body["offsets_ms"] == [0, 1000, 2000]
         assert body["heart_rate"] == [100.0, 190.0, 190.0]
@@ -105,7 +105,7 @@ class TestRead:
         response = sign_in(people.owner).client.get(_url(activity.id))
 
         assert response.status_code == 200
-        assert response.json() == {"detail_locked": False, "offsets_ms": []} | dict.fromkeys((*_ZONES, *_CHANNELS))
+        assert response.json() == {"detail_locked": False, "offsets_ms": []} | dict.fromkeys((*_COMPUTED, *_CHANNELS))
 
     def test_a_stranger_gets_the_404_a_missing_activity_gets(self, sign_in, people, make_owned_activity):
         shared = make_owned_activity(_VISIBILITY.PRIVATE, stage=_stage)

@@ -3,7 +3,7 @@ import type { GeoPoint } from '@/composables/useMapProvider'
 
 import type { UnitKey } from '@/i18n'
 import { themeColor } from '@/lib/themeColor'
-import { formatFixed, formatNumber } from '@/utils/formatNumber'
+import { formatFixed, formatNumber, formatPercent } from '@/utils/formatNumber'
 import { celsiusToFahrenheit } from '@/utils/units'
 
 import type {
@@ -380,6 +380,8 @@ export interface StreamStat {
   value: string
   /** Unit key, or `null` for a unitless value. */
   unit: UnitKey | null
+  /** i18n key of a short explanation shown under the value. */
+  hintKey?: string
 }
 
 /** Whether a numeric activity field is present and finite. */
@@ -389,14 +391,21 @@ function statPresent(value: number | null | undefined): value is number {
 
 /**
  * Builds the summary stats shown beneath a metric's chart, drawn from the
- * activity's aggregate fields (avg/max for the metric).
+ * activity's aggregate fields (avg/max for the metric) and, for the heart rate, the decoupling the
+ * server computes from the samples.
  *
+ * @param streams - The activity's samples.
  * @param metric - The chart metric.
  * @param activity - The activity domain model.
  * @param units - The user's unit system.
  * @returns The ordered stats to render under the chart.
  */
-function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units): StreamStat[] {
+function buildStreamStats(
+  streams: ActivityStreams,
+  metric: StreamMetric,
+  activity: Activity,
+  units: Units,
+): StreamStat[] {
   const type = activity.activityType
   const stats: StreamStat[] = []
   const push = (labelKey: string, formatted: { value: string; unit: UnitKey | null }): void => {
@@ -404,6 +413,11 @@ function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units
   }
   const watts = (labelKey: string, value: number): void => {
     stats.push({ labelKey, value: formatNumber(value), unit: 'w' })
+  }
+  const ratio = (labelKey: string, value: number | null, of: number | null): void => {
+    if (statPresent(value) && statPresent(of) && of > 0) {
+      stats.push({ labelKey, value: formatFixed(value / of, 2), unit: null })
+    }
   }
   // The summary "Time" tile already shows the activity duration, so the speed
   // and pace rows add elapsed time only when stops make it longer.
@@ -434,6 +448,15 @@ function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units
           unit: 'bpm',
         })
       }
+      if (streams.decouplingPercent !== null) {
+        stats.push({
+          labelKey: 'activities.metrics.decoupling',
+          // Rounded first, and 0 added, so a gain too small to show does not read as -0.0%.
+          value: formatPercent(Math.round(streams.decouplingPercent * 10) / 10 + 0, 1),
+          unit: null,
+          hintKey: 'activities.metrics.decouplingHint',
+        })
+      }
       break
     case 'power':
       if (statPresent(activity.averagePower)) {
@@ -445,6 +468,8 @@ function buildStreamStats(metric: StreamMetric, activity: Activity, units: Units
       if (statPresent(activity.normalizedPower)) {
         watts('activities.metrics.normalizedPower', activity.normalizedPower)
       }
+      ratio('activities.metrics.variabilityIndex', activity.normalizedPower, activity.averagePower)
+      ratio('activities.metrics.efficiencyFactor', activity.normalizedPower, activity.averageHr)
       break
     case 'cadence':
       if (statPresent(activity.averageCadence)) {
@@ -555,7 +580,7 @@ export function buildStreamChart(
       valueFormat: valueFormatter(metric, type, units, unitLabel),
       zoom: true,
     },
-    stats: buildStreamStats(metric, activity, units),
+    stats: buildStreamStats(streams, metric, activity, units),
   }
 }
 

@@ -111,6 +111,7 @@ onBeforeUnmount(() => {
             unitLabel(stat.unit)
           }}</span>
         </dd>
+        <dd v-if="stat.hintKey" class="mt-0.5 max-w-xs text-hint">{{ t(stat.hintKey) }}</dd>
       </div>
     </dl>
   </Card>

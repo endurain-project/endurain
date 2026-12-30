@@ -907,12 +907,14 @@ export interface paths {
          *
          *     Every list is aligned with `offsets_ms`, the sample times in milliseconds from the activity start. A channel the
          *     activity does not have, or hides from the caller, is `null`. A longer activity is averaged over `max_points`
-         *     equal-time buckets (10000 when omitted); the heart-rate, power and pace zones always count every sample. A zone
+         *     equal-time buckets (10000 when omitted); the zones and `decoupling_percent` always count every sample. A zone
          *     breakdown is `null` when its channel is absent or hidden, or when a threshold its zones need is unknown on the
          *     activity's day. A caller other than the owner gets the zones without their bounds: `low` and `high` are `null` in
-         *     every zone, as the bounds would give the owner's thresholds away. The activity is `404` when it does not exist or
-         *     the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`. So
-         *     has one with `detail_locked` true: it is older than the days its owner's account sees in detail.
+         *     every zone, as the bounds would give the owner's thresholds away. `decoupling_percent` is `null` unless the
+         *     activity is a long, steady effort with a heart rate and a power, or a run's speed, that the caller may read. The
+         *     activity is `404` when it does not exist or the caller cannot read it, and an activity with no samples has an empty
+         *     `offsets_ms` and every channel `null`. So has one with `detail_locked` true: it is older than the days its owner's
+         *     account sees in detail.
          */
         get: operations["read_activity_streams"];
         put?: never;
@@ -4029,10 +4031,11 @@ export interface paths {
          * @description Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
          *
          *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
-         *     10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`, and the zones that
-         *     remain have no bounds: `low` and `high` are `null` in every zone. The activity is `404` when it is not public,
-         *     public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated. With
-         *     `detail_locked` true it is served as one without samples, as on the authenticated route.
+         *     10000, and the zones and `decoupling_percent` count every sample. A channel the owner hides, its zones and a
+         *     decoupling made from it are `null`, and the zones that remain have no bounds: `low` and `high` are `null` in every
+         *     zone. The activity is `404` when it is not public, public links are disabled or it does not exist,
+         *     indistinguishably, since this endpoint is unauthenticated. With `detail_locked` true it is served as one without
+         *     samples, as on the authenticated route.
          */
         get: operations["read_public_activity_streams"];
         put?: never;
@@ -7710,6 +7713,9 @@ export interface components {
          *             zones can be worked out or the power is hidden.
          *         pace_zones: The time in each pace zone, computed from the speed the same way, its bounds in meters per
          *             second; ``null`` when there is no speed time, no zones can be worked out or the speed or pace is hidden.
+         *         decoupling_percent: The share of its output per heartbeat a long, steady effort lost from its first half to its
+         *             second, computed from every sample, never stored; ``null`` when the activity is too short or uneven, has
+         *             no such output or heart rate, or hides a channel it is made from.
          */
         ActivitySamplesRead: {
             /**
@@ -7717,6 +7723,11 @@ export interface components {
              * @description Cadence per sample in revolutions per minute (steps per minute on foot)
              */
             cadence: (number | null)[] | null;
+            /**
+             * Decoupling Percent
+             * @description Aerobic decoupling: the share of its power, or of a run's grade-adjusted speed, per heartbeat that a long, steady effort lost from its first half to its second, in percent; negative when it gained; null when there is none
+             */
+            decoupling_percent: number | null;
             /**
              * Detail Locked
              * @description Whether the activity is older than the days its owner's account sees in detail; it is then served as one without samples
