@@ -230,6 +230,7 @@ _EVERY_FLAG = dict.fromkeys(
         "hide_laps",
         "hide_workout_sets_steps",
         "hide_gear",
+        "hide_photos",
     ),
     True,
 )

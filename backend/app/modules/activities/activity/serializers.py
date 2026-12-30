@@ -322,6 +322,8 @@ def to_orm(
         hide_laps=activity.hide_laps,
         hide_workout_sets_steps=activity.hide_workout_sets_steps,
         hide_gear=activity.hide_gear,
+        # An activity archived before photos could be shared showed them to its owner alone.
+        hide_photos=activity.hide_photos is not False,
         tracker_manufacturer=activity.tracker_manufacturer,
         tracker_model=activity.tracker_model,
         heart_rate_source=activity.heart_rate_source.stored if activity.heart_rate_source is not None else None,

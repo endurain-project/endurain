@@ -32,6 +32,7 @@ _PRIVACY_DEFAULTS = {
     "default_hide_activity_laps": True,
     "default_hide_activity_workout_sets_steps": True,
     "default_hide_activity_gear": True,
+    "default_hide_activity_photos": True,
     "default_discoverable": False,
     "default_goal_completions_shared": True,
 }

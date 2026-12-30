@@ -155,6 +155,7 @@ class ActivityFields(BaseModel):
         hide_laps: Hide lap data from others.
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear information from others.
+        hide_photos: Hide photos from others.
         tracker_manufacturer: Device manufacturer name.
         tracker_model: Device model name.
         heart_rate_source: The heart-rate sensors the file says were in use; ``None`` without an average heart rate or
@@ -241,6 +242,7 @@ class ActivityFields(BaseModel):
     hide_laps: bool | None = None
     hide_workout_sets_steps: bool | None = None
     hide_gear: bool | None = None
+    hide_photos: bool | None = None
     tracker_manufacturer: str | None = Field(default=None, max_length=250)
     tracker_model: str | None = Field(default=None, max_length=250)
     heart_rate_source: StoredHeartRateSource | None = Field(
@@ -367,6 +369,10 @@ class ActivityMediaEmbedded(BaseModel):
         activity_id: The activity the photo belongs to.
         media_type: Media kind.
         url: Signed, servable address of the photo.
+        latitude: Latitude the photo was taken at, in degrees; ``None`` when its file did not say or the activity hides
+            it from the viewer.
+        longitude: Longitude the photo was taken at, set and withheld with ``latitude``.
+        taken_at: When the photo was taken; ``None`` when its file did not say or the activity hides it.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -375,6 +381,17 @@ class ActivityMediaEmbedded(BaseModel):
     activity_id: uuid.UUID
     media_type: StoredMediaType
     url: str = Field(min_length=1)
+    latitude: float | None = Field(
+        description="Latitude the photo was taken at, in degrees; null when its file did not say, and for anyone but "
+        "the owner while the activity hides its map or location"
+    )
+    longitude: float | None = Field(
+        description="Longitude the photo was taken at, in degrees; null whenever `latitude` is"
+    )
+    taken_at: datetime | None = Field(
+        description="When the photo was taken; null when its file did not say, and for anyone but the owner while the "
+        "activity hides its start time"
+    )
 
 
 class ActivitySocialSummary(BaseModel):
@@ -512,8 +529,8 @@ class _ActivityServerFields(BaseModel):
         map_thumbnail_url: The servable, token-gated URL of the thumbnail, set by
             the service layer for a viewer allowed to see the map.
         updated_at: When the activity last changed, including a change the server derives (thumbnail, media).
-        media: The activity's photos with signed URLs, set by the service layer on list
-            responses for the viewer's own activities and empty otherwise.
+        media: The activity's photos with signed URLs, set by the service layer on the feed, the list of a user's
+            activities and the detail, for a viewer they are not hidden from, and empty elsewhere.
         social: The activity's likes and comment counts and the viewer's own like, set by the service layer on the
             feed, the list of a user's activities, the signed-in activity read and detail and an edit; null elsewhere.
         records: The places the activity and its legs took in the owner's records, best first, set by the service layer
@@ -530,7 +547,8 @@ class _ActivityServerFields(BaseModel):
     updated_at: datetime | None = None
     media: list[ActivityMediaEmbedded] = Field(
         default_factory=list,
-        description="The activity's photos, set on list responses for the viewer's own activities",
+        description="The activity's photos; set on the feed, a user's activities, the legs and the detail, and empty "
+        "elsewhere and while the activity hides them from the viewer",
     )
     social: ActivitySocialSummary | None = Field(
         default=None,
@@ -767,6 +785,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         hide_laps: Hide laps from others.
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear from others.
+        hide_photos: Hide photos from others.
         distance: Total distance in meters; ``0`` for an activity with none. Only an activity entered by hand takes it.
         start_time: When the activity started, with an offset. Only an activity entered by hand takes it.
         duration_seconds: How long the activity lasted, in seconds; at most one week. The server derives the end time
@@ -797,6 +816,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "hide_laps",
         "hide_workout_sets_steps",
         "hide_gear",
+        "hide_photos",
         "distance",
         "start_time",
         "duration_seconds",
@@ -831,6 +851,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     hide_laps: StrictBool | None = None
     hide_workout_sets_steps: StrictBool | None = None
     hide_gear: StrictBool | None = None
+    hide_photos: StrictBool | None = None
     distance: int | None = Field(
         default=None,
         ge=0,

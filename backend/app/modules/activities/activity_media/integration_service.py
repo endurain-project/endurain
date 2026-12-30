@@ -2,6 +2,7 @@
 
 import re
 import uuid
+from collections.abc import Sequence
 from typing import Any
 
 import jasil.providers as platform_providers
@@ -107,6 +108,9 @@ def _restore_profile_records(
                 media_path=media_path,
                 media_type=data.get("media_type", activity_constants.MediaType.PHOTO),
                 content_hash=content_hash,
+                latitude=data.get("latitude"),
+                longitude=data.get("longitude"),
+                taken_at=data.get("taken_at"),
             )
         )
 
@@ -132,19 +136,21 @@ def profile_contributor() -> activities_contributors.ProfileActivityContributor:
 
 
 def media_for_activities(
-    activity_ids: list[uuid.UUID],
+    activities: Sequence[activity_schema.ActivityRead],
+    requester_user_id: uuid.UUID | None,
     db: Session,
 ) -> dict[uuid.UUID, list[activity_media_schema.ActivityMediaRead]]:
     """Return the media of several activities, as the per-activity endpoint returns it.
 
     Args:
-        activity_ids: IDs of the activities to read, already scoped to the requester.
+        activities: The activities, which the requester may read.
+        requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
         db: Database session.
 
     Returns:
-        The signed read models keyed by activity ID; an activity without media has no entry.
+        The signed read models keyed by activity ID; an activity without media the requester may see has no entry.
     """
-    return activity_media_service.list_media_for_activities(activity_ids, db)
+    return activity_media_service.list_media_for_activities(activities, requester_user_id, db)
 
 
 def attach_media_bytes(

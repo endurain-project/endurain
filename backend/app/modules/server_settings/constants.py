@@ -89,6 +89,7 @@ SECURITY_FIELDS: frozenset[str] = frozenset(
         "default_hide_activity_laps",
         "default_hide_activity_workout_sets_steps",
         "default_hide_activity_gear",
+        "default_hide_activity_photos",
         "default_discoverable",
         "default_goal_completions_shared",
     }

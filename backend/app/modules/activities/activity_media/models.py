@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, false, func
+from sqlalchemy import BigInteger, DateTime, Double, ForeignKey, Index, String, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
@@ -58,6 +58,18 @@ class ActivityMedia(Base):
         server_default=false(),
         nullable=False,
         comment="The photo cannot be converted to WebP and keeps its format (true - yes, false - no)",
+    )
+    latitude: Mapped[float | None] = mapped_column(
+        Double,
+        comment="Latitude the photo was taken at, in degrees; NULL when its file did not say",
+    )
+    longitude: Mapped[float | None] = mapped_column(
+        Double,
+        comment="Longitude the photo was taken at, in degrees; NULL when its file did not say",
+    )
+    taken_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        comment="When the photo was taken; NULL when its file did not say",
     )
 
 

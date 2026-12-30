@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v2027_1_activity_lengths_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["8c2f6a1e5b94"]
+def test_the_head_is_the_v2027_1_activity_photo_sharing_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["a3d94f7c1b28"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_fifty_eight_v2027_1_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_fifty_nine_v2027_1_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "a3d94f7c1b28",
         "8c2f6a1e5b94",
         "4e7a2c9f1d63",
         "6f1c3a9e7d24",
@@ -387,12 +388,18 @@ def test_the_activity_lengths_revision_follows_the_strava_lap_start_times_revisi
     assert script.get_revision("8c2f6a1e5b94").down_revision == "4e7a2c9f1d63"
 
 
+def test_the_activity_photo_sharing_revision_follows_the_activity_lengths_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("a3d94f7c1b28").down_revision == "8c2f6a1e5b94"
+
+
 def test_every_revision_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {revision.revision: Path(revision.path).parent.name for revision in script.walk_revisions()}
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v2027_1_0"}
     assert [revision for revision, directory in directories.items() if directory == "v2027_1_0"] == [
+        "a3d94f7c1b28",
         "8c2f6a1e5b94",
         "4e7a2c9f1d63",
         "6f1c3a9e7d24",

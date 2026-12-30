@@ -98,7 +98,7 @@ def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_
     Raises:
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
-    activity = activity_integration.get_public_activity(activity_id, db)
+    activity = activity_integration.with_media(activity_integration.get_public_activity(activity_id, db), None, db)
     owner = _public_owner(activity, db)
     detail_locked = activity_integration.get_locked_detail_days(activity.id, db) is not None
     children = _children(activity, None, db, detail_locked=detail_locked)

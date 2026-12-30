@@ -112,16 +112,17 @@ class ActivityMediaResolver(Protocol):
     """Resolve the media of several activities to their client-facing read models."""
 
     def __call__(
-        self, activity_ids: list[uuid.UUID], db: Session
+        self, activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID | None, db: Session
     ) -> Mapping[uuid.UUID, Sequence[activity_schema.ActivityMediaEmbedded]]:
         """Return the media of the given activities in one query.
 
         Args:
-            activity_ids: IDs of the activities, already scoped to the requester.
+            activities: The activities, which the requester may read.
+            requester_user_id: The authenticated caller, or ``None`` for an anonymous viewer.
             db: Database session.
 
         Returns:
-            The media keyed by activity ID; an activity without media has no entry.
+            The media the requester may see keyed by activity ID; an activity without any has no entry.
         """
 
 

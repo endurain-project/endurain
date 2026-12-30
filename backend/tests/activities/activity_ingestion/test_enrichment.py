@@ -29,6 +29,7 @@ def owner(committed_sessions, sign_in):
             user.id,
             hide_activity_location=True,
             hide_activity_calories=True,
+            hide_activity_photos=True,
             default_activity_visibility="followers",
         )
         set_default_gear(db, user.id, run=[shoes.id])
@@ -49,6 +50,7 @@ class TestAnUploadedActivity:
         (activity,) = activities_of(committed_sessions, owner.user.id)
         assert activity.hide_location is True
         assert activity.hide_calories is True
+        assert activity.hide_photos is True
         assert activity.hide_hr is False
         assert activity.visibility == activity_constants.ActivityVisibility.FOLLOWERS.stored
 
@@ -76,6 +78,7 @@ class TestAnUploadedActivity:
         (activity,) = activities_of(committed_sessions, plain.user.id)
         assert activity.hide_location is False
         assert activity.hide_calories is False
+        assert activity.hide_photos is False
         assert activity.visibility == activity_constants.ActivityVisibility.PRIVATE.stored
 
     def test_without_calories_gets_an_estimate_from_its_owners_weight(self, make_signed_in, pool, committed_sessions):

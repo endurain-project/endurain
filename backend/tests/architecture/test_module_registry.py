@@ -152,10 +152,10 @@ class TestRuntimeModuleRegistry:
 
         activities_contributor_registry.clear()
         try:
-            assert activities_contributor_registry.resolve_media([activity.id], db) == {}
+            assert activities_contributor_registry.resolve_media([activity], activity.user_id, db) == {}
 
             runtime_module_registry.configure_activity_contributors()
-            media = activities_contributor_registry.resolve_media([activity.id], db)
+            media = activities_contributor_registry.resolve_media([activity], activity.user_id, db)
         finally:
             runtime_module_registry.configure_activity_contributors()
 
@@ -274,7 +274,7 @@ class TestConfigureApplication:
             "sources",
         }
         assert activities_contributor_registry.resolve_thumbnail_url("42.webp", 42) is not None
-        media = activities_contributor_registry.resolve_media([activity.id], db)
+        media = activities_contributor_registry.resolve_media([activity], activity.user_id, db)
         assert [(item.id, item.activity_id) for item in media[activity.id]] == [(stored.id, activity.id)]
         activities_contributor_registry.stage_absorbed([], activity.id, db)
         assert gears_contributor_registry.readers() is not None

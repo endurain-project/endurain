@@ -14,7 +14,7 @@ reader had to null-check fields that are in fact always present on a read.
 
 import uuid
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 import modules.activities.activity.schema as activity_schema
 
@@ -22,7 +22,23 @@ import modules.activities.activity.schema as activity_schema
 CONTENT_HASH_PATTERN = r"^[0-9a-f]{64}$"
 
 
-class ActivityMediaCreate(BaseModel):
+class ActivityMediaCapture(BaseModel):
+    """Where and when a photo was taken, each ``None`` when its file did not say.
+
+    Attributes:
+        latitude: Latitude in degrees.
+        longitude: Longitude in degrees.
+        taken_at: When it was taken.
+    """
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    taken_at: AwareDatetime | None = None
+
+
+class ActivityMediaCreate(ActivityMediaCapture):
     """The fields needed to persist a new media row.
 
     Carries no ``id``, because an unsaved row has none. Separate from
@@ -37,14 +53,12 @@ class ActivityMediaCreate(BaseModel):
             when known. Restoring it keeps a re-import of the same photo a no-op.
     """
 
-    model_config = ConfigDict(from_attributes=True, extra="forbid")
-
     media_path: str = Field(min_length=1, max_length=250)
     media_type: activity_schema.StoredMediaType
     content_hash: str | None = Field(default=None, pattern=CONTENT_HASH_PATTERN)
 
 
-class ActivityMediaRecord(BaseModel):
+class ActivityMediaRecord(ActivityMediaCapture):
     """A stored activity media row, as persisted and as archived.
 
     Attributes:
@@ -59,8 +73,6 @@ class ActivityMediaRecord(BaseModel):
             re-import of the same photo (a retried upload, or a Strava
             bulk-export re-run); ``None`` for rows stored before this existed.
     """
-
-    model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     id: uuid.UUID
     activity_id: uuid.UUID

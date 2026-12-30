@@ -8,6 +8,7 @@ import os
 import struct
 import zipfile
 import zlib
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -1833,3 +1834,81 @@ def test_a_gzipped_activity_that_inflates_beyond_the_cap_is_refused_and_one_that
         core_file_uploads.sha256_activity_bytes(gzip.compress(b"x" * 4096), gzipped=True)
     with pytest.raises(core_exceptions.InvalidInputError):
         core_file_uploads.sha256_activity_bytes(b"not gzip", gzipped=True)
+
+
+class TestReadPhotoCapture:
+    """Where and when a photo was taken, read from its EXIF."""
+
+    _NORTH = ("N", (38.0, 42.0, 36.0))
+    _WEST = ("W", (9.0, 8.0, 24.0))
+
+    def test_the_position_and_the_time_are_read(self):
+        data = images.jpeg_taken(
+            latitude=self._NORTH, longitude=self._WEST, taken="2025:03:10 09:30:00", offset="+01:00"
+        )
+
+        capture = core_file_uploads.read_photo_capture(data)
+
+        assert (capture.latitude, capture.longitude) == (pytest.approx(38.71), pytest.approx(-9.14))
+        assert capture.taken_at == datetime(2025, 3, 10, 8, 30, tzinfo=UTC)
+
+    def test_a_south_and_east_position_keeps_its_signs(self):
+        data = images.jpeg_taken(latitude=("S", (33.0, 30.0, 0.0)), longitude=("E", (151.0, 15.0, 0.0)))
+
+        capture = core_file_uploads.read_photo_capture(data)
+
+        assert (capture.latitude, capture.longitude, capture.taken_at) == (-33.5, 151.25, None)
+
+    @pytest.mark.parametrize("offset", [None, "   :  ", "nonsense"])
+    def test_a_time_without_a_usable_offset_is_the_cameras_local_time(self, offset):
+        capture = core_file_uploads.read_photo_capture(images.jpeg_taken(taken="2025:03:10 09:30:00", offset=offset))
+
+        assert capture.taken_at == datetime(2025, 3, 10, 9, 30)
+        assert capture.taken_at.tzinfo is None
+
+    @pytest.mark.parametrize("data", [images.webp_with_exif(), images.multi_picture_jpeg()])
+    def test_the_other_formats_that_carry_a_position_are_read(self, data):
+        assert core_file_uploads.read_photo_capture(data).latitude == pytest.approx(38.7)
+
+    @pytest.mark.parametrize(
+        ("latitude", "longitude"),
+        [
+            (_NORTH, None),
+            (None, _WEST),
+            (("N", (0.0, 0.0, 0.0)), ("E", (0.0, 0.0, 0.0))),
+            (("N", (95.0, 0.0, 0.0)), _WEST),
+            (_NORTH, ("E", (181.0, 0.0, 0.0))),
+            (("?", (38.0, 42.0, 0.0)), _WEST),
+            (("N", (38.0,)), _WEST),
+        ],
+        ids=["no longitude", "no latitude", "no fix", "past the pole", "past the date line", "no side", "one number"],
+    )
+    def test_a_position_that_is_incomplete_or_impossible_is_left_out(self, latitude, longitude):
+        capture = core_file_uploads.read_photo_capture(images.jpeg_taken(latitude=latitude, longitude=longitude))
+
+        assert (capture.latitude, capture.longitude) == (None, None)
+
+    @pytest.mark.parametrize("taken", ["0000:00:00 00:00:00", "yesterday", "", "2025:13:40 25:00:00"])
+    def test_a_time_that_is_no_time_is_left_out_and_the_position_kept(self, taken):
+        data = images.jpeg_taken(latitude=self._NORTH, longitude=self._WEST, taken=taken)
+
+        capture = core_file_uploads.read_photo_capture(data)
+
+        assert capture.taken_at is None and capture.latitude is not None
+
+    def test_a_time_no_utc_instant_can_hold_is_left_out(self):
+        data = images.jpeg_taken(taken="0001:01:01 00:00:00", offset="+10:00")
+
+        assert core_file_uploads.read_photo_capture(data).taken_at is None
+
+    @pytest.mark.parametrize("data", [images.png_with_text(), b"not an image", b""])
+    def test_an_image_without_exif_or_bytes_that_are_no_image_say_nothing(self, data):
+        assert core_file_uploads.read_photo_capture(data) == core_file_uploads.PhotoCapture()
+
+    def test_damaged_exif_says_nothing_instead_of_failing(self):
+        data = images.jpeg_taken(latitude=self._NORTH, longitude=self._WEST, taken="2025:03:10 09:30:00")
+        start = data.index(b"Exif\x00\x00") + 6
+
+        for position in range(start, start + 200):
+            damaged = data[:position] + b"\xff\xff\xff" + data[position + 3 :]
+            assert isinstance(core_file_uploads.read_photo_capture(damaged), core_file_uploads.PhotoCapture)

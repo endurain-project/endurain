@@ -18,6 +18,7 @@ These serve an activity that its owner made public. They work only when an admin
 | `GET /public/activities/{activity_id}/laps` | A page of laps |
 | `GET /public/activities/{activity_id}/lengths` | A page of the pool lengths of a swim |
 | `GET /public/activities/{activity_id}/legs` | A page of the legs of a multisport activity, as list rows |
+| `GET /public/activities/{activity_id}/media` | A page of the photos, empty when the activity hides them (`hide_photos`) |
 | `GET /public/activities/{activity_id}/sets` | A page of workout sets |
 | `GET /public/activities/{activity_id}/workout-steps` | A page of workout steps |
 | `GET /public/activities/{activity_id}/streams` | The streams: the samples on one timeline, one list per channel (see [Activity streams](health-and-streams.md#activity-streams)) |

@@ -1226,10 +1226,11 @@ class TestPackageIndependence:
         )
 
 
-#: The activity-list media batch, from the read to the owner filter: each step trusts its activity ids were already
-#: scoped to the requester, so each may only be referenced by the step that calls it and by its own definition.
-_OWNED_MEDIA_BATCH_CALLERS = {
-    "get_media_for_owned_activities": {
+#: The activity-list media batch, from the read to the activity list: the read trusts its activity ids were already
+#: scoped to the viewer and each other step that the viewer may read the activities, so each may only be referenced by
+#: the step that calls it and by its own definition.
+_MEDIA_BATCH_CALLERS = {
+    "get_media_for_visible_activities": {
         _MODULES_ROOT / "activities" / "activity_media" / "crud.py",
         _MODULES_ROOT / "activities" / "activity_media" / "service.py",
     },
@@ -1252,12 +1253,12 @@ class TestOwnerScopedBulkReads:
     """Bulk reads without access checks stay behind owner-scoped profile export."""
 
     def test_the_activity_list_media_batch_has_one_caller_per_step(self):
-        """Reject a new caller anywhere on the path from the activity list's owner filter to the media read."""
+        """Reject a new caller anywhere on the path from the activity list to the media read."""
         offenders: list[str] = []
-        symbols = set(_OWNED_MEDIA_BATCH_CALLERS)
+        symbols = set(_MEDIA_BATCH_CALLERS)
         for path in _python_files(_APP_ROOT):
             for node, symbol in _symbol_reference_nodes(ast.parse(path.read_text()), symbols):
-                if path not in _OWNED_MEDIA_BATCH_CALLERS[symbol]:
+                if path not in _MEDIA_BATCH_CALLERS[symbol]:
                     offenders.append(f"{path}:{node.lineno}: references {symbol}")
         assert not offenders, (
             "The owner-scoped media batch gained a caller; only the activity list, which keeps the requester's own "

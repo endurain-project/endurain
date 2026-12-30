@@ -141,6 +141,9 @@ _PUT_OPTIONAL_FIELDS: dict[str, str] = {
     "PUT /server-settings: default_hide_activity_gear": (
         "added in v2027.1, kept when omitted so a v0.22 client can save"
     ),
+    "PUT /server-settings: default_hide_activity_photos": (
+        "added in v2027.1, kept when omitted so a v0.22 client can save"
+    ),
     "PUT /server-settings: default_discoverable": ("added in v2027.1, kept when omitted so a v0.22 client can save"),
     "PUT /server-settings: default_goal_completions_shared": (
         "added in v2027.1, kept when omitted so a v0.22 client can save"

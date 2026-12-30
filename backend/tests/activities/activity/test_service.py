@@ -203,8 +203,9 @@ class TestPages:
         assert not hasattr(page.items[0], "private_notes")
         assert not hasattr(page.items[0], "sources")
 
-    def test_the_owner_gets_a_thumbnail_url_and_the_photos_of_their_own_activities_only(self, db, owner, viewer):
-        mine = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
+    @pytest.mark.parametrize("hide_photos", [False, True])
+    def test_a_page_carries_a_thumbnail_url_and_the_photos_the_reader_may_see(self, db, owner, viewer, hide_photos):
+        mine = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, hide_photos=hide_photos)
         make_activity_media(db, mine, "a.jpg")
         activity_crud.set_activity_thumbnail_key(mine.id, f"{mine.id}.webp", db)
 
@@ -212,7 +213,7 @@ class TestPages:
         seen = self._page(db, owner.id, viewer.id).items[0]
 
         assert own.map_thumbnail_url and [media.url for media in own.media]
-        assert seen.map_thumbnail_url and seen.media == []
+        assert seen.map_thumbnail_url and len(seen.media) == (0 if hide_photos else 1)
 
     def test_a_viewer_gets_no_thumbnail_url_for_a_map_the_owner_hid(self, db, owner, viewer):
         hidden = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, hide_map=True)

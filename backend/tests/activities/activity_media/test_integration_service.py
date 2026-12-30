@@ -1,6 +1,7 @@
 """What other modules do with media: export and restore it with a profile archive, attach server-side bytes."""
 
 import uuid
+from datetime import UTC, datetime
 
 import jasil.runtime as platform_runtime
 import pytest
@@ -41,7 +42,7 @@ class TestExport:
     def test_the_media_of_several_activities_is_returned_as_the_per_activity_endpoint_returns_it(self, db, activity):
         make_stored_media(db, activity, images.png_with_text(), "a.png")
 
-        media = media_integration.media_for_activities([activity.id, uuid.uuid4()], db)
+        media = media_integration.media_for_activities([activity], activity.user_id, db)
 
         assert list(media) == [activity.id]
         assert media[activity.id][0].url.startswith("/") or "://" in media[activity.id][0].url
@@ -74,6 +75,13 @@ class TestRestore:
         records = [_record("a.jpg", content_hash=_HASH), _record("b.jpg", content_hash=_HASH)]
 
         assert _restore(db, activity, records) == 1
+
+    def test_where_and_when_a_photo_was_taken_come_back_with_it(self, db, activity):
+        taken = datetime(2025, 3, 10, 8, 30, tzinfo=UTC)
+        _restore(db, activity, [_record("a.jpg", latitude=38.7, longitude=-9.1, taken_at=taken.isoformat())])
+
+        [stored] = media_crud.get_media_for_activity(activity.id, db)
+        assert (stored.latitude, stored.longitude, stored.taken_at) == (38.7, -9.1, taken)
 
     def test_nothing_matching_is_restored_as_zero(self, db, activity):
         assert _restore(db, activity, [{"activity_id": str(uuid.uuid4()), "media_path": "x_a.jpg"}]) == 0

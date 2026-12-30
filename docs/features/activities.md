@@ -49,7 +49,19 @@ While an activity is only a manual entry you can also change its distance, start
 | Climbs | The climbs of a climbing activity, when its .fit file records them: how many, how many you completed and the hardest completed grade of each scale, then a table with the grade, result, duration and falls of each climb |
 | Workout sets and steps | Sets, and the steps of a structured workout |
 | Gear | The gear used, linking to its page |
-| Photos | The activity's gallery |
+| Photos | The activity's gallery, and a pin on the map for each photo whose place is known, unless its owner hides the photos. See [Photos on the map](#photos-on-the-map) |
+
+### Photos on the map
+
+A photo is pinned on the route map where it was taken. Click a pin to open the photo. When pins would cover each other, zoom in to see them all.
+
+Endurain reads the place and the time from the photo when you add it, then stores the photo without them in the file:
+
+- A photo that holds its GPS position is pinned there.
+- A photo that holds only the time it was taken is pinned where the activity was at that moment. If the photo does not name its time zone, Endurain takes the activity's.
+- A photo that holds neither, or that has no position and was taken before the start or after the end, stays in the gallery only.
+
+Photos added before v2027.1 have no place yet. Add the same original file to the activity again: Endurain fills in the place of the photo you already have instead of adding it twice. Apps that send or export photos often remove their place and time, so use the file from your camera or phone.
 
 ### Date and time format
 

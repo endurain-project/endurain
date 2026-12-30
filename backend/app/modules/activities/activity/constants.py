@@ -542,6 +542,7 @@ PRIVACY_FIELDS = frozenset(
         "hide_laps",
         "hide_workout_sets_steps",
         "hide_gear",
+        "hide_photos",
     }
 )
 
