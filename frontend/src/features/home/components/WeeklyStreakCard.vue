@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Flame, Trophy } from '@lucide/vue'
+import { Trophy } from '@lucide/vue'
 
 import type { StreakTargetUnit, StreakWeek, WeeklyStreak } from '@/features/streaks/types'
 
@@ -10,7 +10,9 @@ import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
 import { cn } from '@/lib/utils'
 import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
-import { useStreakStatus } from '@/features/streaks/composables/useStreakStatus'
+import StreakRing from '@/features/home/components/StreakRing.vue'
+import StreakWeekDays from '@/features/home/components/StreakWeekDays.vue'
+import { useStreakStatus } from '@/features/home/composables/useStreakStatus'
 
 const props = defineProps<{
   /** The streak to show; `undefined` until it is read, and `null` when the user keeps none. */
@@ -28,18 +30,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { formatDate } = useDateTimeFormat()
-const { flameClass, weekText, atRiskText } = useStreakStatus(() => props.streak)
+const { weekText, atRiskText } = useStreakStatus(() => props.streak)
 
 const warning = computed(() => (props.isOtherUser ? null : atRiskText.value))
-
-/** The current week's progress towards the target, as a CSS width. */
-const progressWidth = computed(() => {
-  if (!props.streak) {
-    return '0%'
-  }
-  const { currentWeekCount, minPerWeek } = props.streak
-  return `${Math.min(100, Math.round((currentWeekCount / minPerWeek) * 100))}%`
-})
 
 /** Whether the running streak is the longest one so far. */
 const isPersonalBest = computed(
@@ -90,18 +83,12 @@ function weekClass(week: StreakWeek): string {
     <h2 class="text-card-heading">{{ t('home.streak.title') }}</h2>
 
     <template v-if="streak">
-      <div class="flex flex-col gap-3 @lg:flex-row @lg:items-center @lg:gap-6">
+      <div class="flex flex-col gap-4 @lg:flex-row @lg:items-center @lg:gap-10">
         <!-- Current streak -->
-        <div class="flex items-center gap-3">
-          <div
-            :class="
-              cn('flex size-12 shrink-0 items-center justify-center rounded-full', flameClass)
-            "
-          >
-            <Flame class="size-6" aria-hidden="true" />
-          </div>
+        <div class="flex shrink-0 items-center gap-3">
+          <StreakRing :streak="streak" class="size-14" />
           <div class="min-w-0">
-            <p class="text-metric" data-testid="streak-current">
+            <p class="text-metric font-medium" data-testid="streak-current">
               {{
                 t(
                   'home.streak.weeks',
@@ -110,37 +97,28 @@ function weekClass(week: StreakWeek): string {
                 )
               }}
             </p>
-            <p class="flex flex-wrap items-center gap-x-2 text-caption">
-              {{ t('home.streak.current') }}
-              <span v-if="isPersonalBest" class="inline-flex items-center gap-1 text-goal">
-                <Trophy class="size-3.5" aria-hidden="true" />
-                {{ t('home.streak.personalBest') }}
-              </span>
+            <p v-if="isPersonalBest" class="flex items-center gap-1 text-hint text-goal">
+              <Trophy class="size-3.5" aria-hidden="true" />
+              {{ t('home.streak.personalBest') }}
             </p>
+            <p v-else class="text-hint">{{ t('home.streak.current') }}</p>
           </div>
         </div>
 
         <!-- This week -->
-        <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-          <div
-            class="h-2 w-full overflow-hidden rounded-full bg-muted"
-            role="progressbar"
-            :aria-valuenow="Math.min(streak.currentWeekCount, streak.minPerWeek)"
-            aria-valuemin="0"
-            :aria-valuemax="streak.minPerWeek"
-            :aria-valuetext="weekText"
-            :aria-label="t('home.stats.thisWeek')"
-          >
-            <div
-              class="h-full rounded-full transition-all"
-              :class="streak.isCurrentWeekMet ? 'bg-goal' : 'bg-brand'"
-              :style="{ width: progressWidth }"
-            />
+        <div class="flex min-w-0 flex-1 flex-col gap-3">
+          <StreakWeekDays :streak="streak" />
+          <div class="flex flex-col gap-1">
+            <p
+              :class="cn('text-hint', streak.isCurrentWeekMet && 'text-goal')"
+              data-testid="streak-week"
+            >
+              {{ weekText }}
+            </p>
+            <p v-if="warning" class="text-hint text-warning" data-testid="streak-at-risk">
+              {{ warning }}
+            </p>
           </div>
-          <p class="text-hint" data-testid="streak-week">{{ weekText }}</p>
-          <p v-if="warning" class="text-hint text-warning" data-testid="streak-at-risk">
-            {{ warning }}
-          </p>
         </div>
       </div>
 

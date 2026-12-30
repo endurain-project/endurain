@@ -89,10 +89,13 @@
     "title": "Ugentlig stime",
     "current": "Nuværende stime",
     "weeks": "{count} uge | {count} uger",
-    "none": "Ingen stime endnu",
-    "line": "{streak} · {week}",
     "personalBest": "Personlig rekord",
     "loadError": "Kunne ikke indlæse din stime",
+    "day": {
+      "none": "{day}: ingen aktivitet",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivitet, seneste: {type} | {day}: {count} aktiviteter, seneste: {type}"
+    },
     "days": {
       "met": "Klaret for denne uge: {count} aktiv dag | Klaret for denne uge: {count} aktive dage",
       "progress": "{done} af {target} dag denne uge | {done} af {target} dage denne uge",

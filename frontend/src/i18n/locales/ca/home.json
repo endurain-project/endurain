@@ -89,10 +89,13 @@
     "title": "Ratxa setmanal",
     "current": "Ratxa actual",
     "weeks": "{count} setmana | {count} setmanes",
-    "none": "Encara no hi ha cap ratxa",
-    "line": "{streak} · {week}",
     "personalBest": "Rècord personal",
     "loadError": "No s'ha pogut carregar la teva ratxa",
+    "day": {
+      "none": "{day}: cap activitat",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activitat, última: {type} | {day}: {count} activitats, última: {type}"
+    },
     "days": {
       "met": "Fet per aquesta setmana: {count} dia actiu | Fet per aquesta setmana: {count} dies actius",
       "progress": "{done} de {target} dia aquesta setmana | {done} de {target} dies aquesta setmana",

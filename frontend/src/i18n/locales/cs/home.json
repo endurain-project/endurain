@@ -89,10 +89,13 @@
     "title": "Týdenní série",
     "current": "Aktuální série",
     "weeks": "{count} týden | {count} týdny | {count} týdnů",
-    "none": "Zatím žádná série",
-    "line": "{streak} · {week}",
     "personalBest": "Osobní rekord",
     "loadError": "Vaši sérii se nepodařilo načíst",
+    "day": {
+      "none": "{day}: žádná aktivita",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivita, poslední: {type} | {day}: {count} aktivity, poslední: {type} | {day}: {count} aktivit, poslední: {type}"
+    },
     "days": {
       "met": "Tento týden splněno: {count} aktivní den | Tento týden splněno: {count} aktivní dny | Tento týden splněno: {count} aktivních dnů",
       "progress": "{done} z {target} dne tento týden | {done} ze {target} dnů tento týden | {done} z {target} dnů tento týden",

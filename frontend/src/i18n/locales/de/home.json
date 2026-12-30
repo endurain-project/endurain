@@ -89,10 +89,13 @@
     "title": "Wochen-Serie",
     "current": "Aktuelle Serie",
     "weeks": "{count} Woche | {count} Wochen",
-    "none": "Noch keine Serie",
-    "line": "{streak} · {week}",
     "personalBest": "Persönlicher Rekord",
     "loadError": "Deine Serie konnte nicht geladen werden",
+    "day": {
+      "none": "{day}: keine Aktivität",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} Aktivität, letzte: {type} | {day}: {count} Aktivitäten, letzte: {type}"
+    },
     "days": {
       "met": "Diese Woche geschafft: {count} aktiver Tag | Diese Woche geschafft: {count} aktive Tage",
       "progress": "{done} von {target} Tag diese Woche | {done} von {target} Tagen diese Woche",

@@ -89,10 +89,13 @@
     "title": "Weekreeks",
     "current": "Huidige reeks",
     "weeks": "{count} week | {count} weken",
-    "none": "Nog geen reeks",
-    "line": "{streak} · {week}",
     "personalBest": "Persoonlijk record",
     "loadError": "Je reeks kon niet worden geladen",
+    "day": {
+      "none": "{day}: geen activiteit",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activiteit, laatste: {type} | {day}: {count} activiteiten, laatste: {type}"
+    },
     "days": {
       "met": "Gehaald voor deze week: {count} actieve dag | Gehaald voor deze week: {count} actieve dagen",
       "progress": "{done} van {target} dag deze week | {done} van {target} dagen deze week",

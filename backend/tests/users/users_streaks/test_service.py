@@ -73,7 +73,8 @@ class TestOwnStreak:
         _aim(db, user, 1, [_TYPE.RUN])
 
         streak = service.read_own_streak(user.id, db, now=NOW)
-        assert (streak.current_streak_weeks, streak.is_at_risk) == (1, True)
+        assert (streak.current_streak_weeks, streak.current_week_count) == (1, 0)
+        assert {day.activity_count for day in streak.current_week_days} == {0}
 
     def test_an_activity_that_has_not_started_does_not_count(self, db, user):
         make_activity_at(db, user.id, NOW + timedelta(hours=1))
@@ -90,6 +91,22 @@ class TestOwnStreak:
 
         assert (streak.current_week_start_date, streak.current_week_count) == (date(2025, 3, 17), 1)
         assert streak.current_streak_weeks == 2
+
+    def test_the_current_week_says_what_was_done_on_each_day(self, db, user):
+        _run_on(db, user, 10)
+        make_activity_at(db, user.id, NOW - timedelta(hours=1), activity_type=_TYPE.RIDE.stored)
+        make_activity_at(db, user.id, NOW - timedelta(hours=2), activity_type=_TYPE.YOGA.stored)
+
+        streak = service.read_own_streak(user.id, db, now=NOW)
+
+        assert streak.today == NOW.date()
+        assert [day.local_date for day in streak.current_week_days] == [date(2025, 3, day) for day in range(10, 17)]
+        assert [(day.activity_count, day.activity_type) for day in streak.current_week_days[:4]] == [
+            (1, _TYPE.RUN),
+            (0, None),
+            (2, _TYPE.RIDE),
+            (0, None),
+        ]
 
     def test_a_new_target_applies_to_the_past_weeks_at_once(self, db, user):
         _run_on(db, user, 3, 5, 10, 11, 12)
@@ -175,12 +192,14 @@ class TestAnotherUsersStreak:
         follower = make_user(db)
         make_follow(db, follower.id, user.id, accepted=True)
 
-        counts = [
-            integration_service.read_streak(user.id, reader.id, db, now=NOW).current_week_count
-            for reader in (viewer, follower, user)
+        streaks = [
+            integration_service.read_streak(user.id, reader.id, db, now=NOW) for reader in (viewer, follower, user)
         ]
 
-        assert counts == [1, 2, 3]
+        assert [streak.current_week_count for streak in streaks] == [1, 2, 3]
+        assert [
+            [day.local_date.day for day in streak.current_week_days if day.activity_count] for streak in streaks
+        ] == [[10], [10, 12], [10, 11, 12]]
 
 
 class TestSettings:

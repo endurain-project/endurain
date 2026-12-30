@@ -89,10 +89,13 @@
     "title": "Nedēļas sērija",
     "current": "Pašreizējā sērija",
     "weeks": "{count} nedēļu | {count} nedēļa | {count} nedēļas",
-    "none": "Sērijas vēl nav",
-    "line": "{streak} · {week}",
     "personalBest": "Personīgais rekords",
     "loadError": "Neizdevās ielādēt jūsu sēriju",
+    "day": {
+      "none": "{day}: nav aktivitāšu",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivitātes, pēdējā: {type} | {day}: {count} aktivitāte, pēdējā: {type} | {day}: {count} aktivitātes, pēdējā: {type}"
+    },
     "days": {
       "met": "Šīs nedēļas mērķis sasniegts: {count} aktīvu dienu | Šīs nedēļas mērķis sasniegts: {count} aktīva diena | Šīs nedēļas mērķis sasniegts: {count} aktīvas dienas",
       "progress": "{done} no {target} dienām šonedēļ | {done} no {target} dienas šonedēļ | {done} no {target} dienām šonedēļ",

@@ -68,12 +68,14 @@ class TestReadStreak:
         assert response.status_code == 200
         body = response.json()
         weeks = body.pop("recent_weeks")
+        days = body.pop("current_week_days")
         assert body == {
             "current_streak_weeks": 2,
             "current_streak_start_date": "2025-03-03",
             "longest_streak_weeks": 2,
             "longest_streak_start_date": "2025-03-03",
             "longest_streak_end_date": "2025-03-10",
+            "today": "2025-03-12",
             "current_week_start_date": "2025-03-10",
             "current_week_count": 1,
             "is_current_week_met": True,
@@ -81,6 +83,9 @@ class TestReadStreak:
             "target_unit": "days",
             "min_per_week": 1,
         }
+        assert len(days) == 7
+        assert days[0] == {"local_date": "2025-03-10", "activity_count": 0, "activity_type": None}
+        assert days[1] == {"local_date": "2025-03-11", "activity_count": 1, "activity_type": "run"}
         assert len(weeks) == 12
         assert weeks[-1] == {"start_date": "2025-03-10", "count": 1, "is_met": True}
 

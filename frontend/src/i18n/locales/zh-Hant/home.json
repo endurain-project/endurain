@@ -89,10 +89,13 @@
     "title": "每週連續紀錄",
     "current": "目前連續紀錄",
     "weeks": "{count} 週",
-    "none": "尚無連續紀錄",
-    "line": "{streak} · {week}",
     "personalBest": "個人最佳",
     "loadError": "無法載入你的連續紀錄",
+    "day": {
+      "none": "{day}：沒有活動",
+      "one": "{day}：{type}",
+      "several": "{day}：{count} 筆活動，最近一次：{type}"
+    },
     "days": {
       "met": "本週已完成：{count} 個活躍日",
       "progress": "本週 {done}/{target} 天",

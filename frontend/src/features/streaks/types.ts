@@ -24,15 +24,30 @@ export interface StreakWeek {
 }
 
 /**
+ * One day of a streak's current week.
+ *
+ * @property date - The day, as an ISO date.
+ * @property activityCount - Activities of the day that count towards the streak.
+ * @property activityType - The type of the latest one, or `null` without any.
+ */
+export interface StreakDay {
+  date: string
+  activityCount: number
+  activityType: Schemas['ActivityType'] | null
+}
+
+/**
  * A user's weekly streak.
  *
  * @property currentStreakWeeks - Weeks in a row that reached the target, up to now.
  * @property longestStreakWeeks - The longest run of weeks that reached the target.
  * @property longestStreakStartDate - First day of the longest streak's first week, or `null` without one.
  * @property longestStreakEndDate - First day of the longest streak's last week, or `null` without one.
+ * @property today - The current date in the owner's timezone, as an ISO date.
+ * @property currentWeekDays - The seven days of the current week, in order.
  * @property currentWeekCount - Days with an activity, or activities, of the current week, as the target counts them.
  * @property isCurrentWeekMet - Whether the current week reached the target.
- * @property isAtRisk - Whether a streak is running and the current week has not reached the target.
+ * @property isAtRisk - Whether a streak is running and needs every day the current week has left.
  * @property targetUnit - What the owner's weekly target counts.
  * @property minPerWeek - The owner's weekly target.
  * @property recentWeeks - The latest weeks, oldest first, ending with the current one.
@@ -42,6 +57,8 @@ export interface WeeklyStreak {
   longestStreakWeeks: number
   longestStreakStartDate: string | null
   longestStreakEndDate: string | null
+  today: string
+  currentWeekDays: StreakDay[]
   currentWeekCount: number
   isCurrentWeekMet: boolean
   isAtRisk: boolean

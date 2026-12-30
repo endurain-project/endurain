@@ -187,6 +187,23 @@ class TestReadsForOtherModules:
         assert [week.active_day_count for week in followers] == [1]
         assert strangers == []
 
+        listed = [
+            activity_integration.list_active_days(
+                owner.id,
+                requester.id,
+                db,
+                start_date=_DAY.date(),
+                end_date=_DAY.date() + timedelta(days=1),
+                activity_types=[],
+                started_by=_NOW,
+            )
+            for requester in (owner, other)
+        ]
+        assert [[day.local_date for day in days] for days in listed] == [
+            [_DAY.date(), _DAY.date() + timedelta(days=1)],
+            [_DAY.date() + timedelta(days=1)],
+        ]
+
     def test_a_restored_activity_is_stored_without_publishing_created(self, db, owner, published):
         core = make_parsed_activity(owner.id).activity
 

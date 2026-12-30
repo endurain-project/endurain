@@ -112,6 +112,28 @@ class UserStreakWeekRead(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class UserStreakDayRead(BaseModel):
+    """One day of a streak's current week.
+
+    Attributes:
+        local_date: The day.
+        activity_count: The activities of the day that count towards the streak.
+        activity_type: The type of the latest one, or None without any.
+    """
+
+    local_date: date = Field(..., description="The day, in the timezone of the activities that started on it")
+    activity_count: StrictInt = Field(
+        ...,
+        ge=0,
+        description="Activities of the day that count towards the streak; a multisport activity counts as one",
+    )
+    activity_type: activity_constants.ActivityType | None = Field(
+        ..., description="Type of the latest of these activities, or null on a day without any"
+    )
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class UserStreakRead(BaseModel):
     """A user's weekly streak.
 
@@ -121,10 +143,12 @@ class UserStreakRead(BaseModel):
         longest_streak_weeks: The longest run of weeks that reached the target.
         longest_streak_start_date: First day of the longest streak's first week, or None without one.
         longest_streak_end_date: First day of the longest streak's last week, or None without one.
+        today: The current date of the streak's owner.
         current_week_start_date: First day of the current week.
         current_week_count: Days with an activity, or activities, of the current week, as the target counts them.
+        current_week_days: The seven days of the current week, in order.
         is_current_week_met: Whether the current week reached the target.
-        is_at_risk: Whether a streak is running and the current week has not reached the target.
+        is_at_risk: Whether a streak is running and needs every day the current week has left.
         target_unit: What the owner's weekly target counts, days with an activity or activities.
         min_per_week: The owner's weekly target.
         recent_weeks: The latest weeks, oldest first, ending with the current one.
@@ -147,13 +171,24 @@ class UserStreakRead(BaseModel):
     longest_streak_end_date: date | None = Field(
         ..., description="First day of the longest streak's last week, or null without one"
     )
+    today: date = Field(..., description="The current date in the owner's timezone")
     current_week_start_date: date = Field(..., description="First day of the current week, in the owner's calendar")
     current_week_count: StrictInt = Field(
         ..., ge=0, description="Days with an activity, or activities, of the current week, as the target counts them"
     )
+    current_week_days: list[UserStreakDayRead] = Field(
+        ...,
+        min_length=streaks_constants.DAYS_PER_WEEK,
+        max_length=streaks_constants.DAYS_PER_WEEK,
+        description="The seven days of the current week, in order, and the activities of each that count",
+    )
     is_current_week_met: StrictBool = Field(..., description="Whether the current week reached the weekly target")
     is_at_risk: StrictBool = Field(
-        ..., description="Whether a streak is running and the current week has not reached the weekly target"
+        ...,
+        description=(
+            "Whether a streak is running and the current week needs at least one more active day or activity for every "
+            "day it has left: today, unless it has an activity that counts, and the days after it"
+        ),
     )
     target_unit: streaks_constants.StreakTargetUnit = Field(
         ..., description="What the weekly target counts: days with at least one activity, or activities"

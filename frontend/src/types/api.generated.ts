@@ -20217,6 +20217,30 @@ export interface components {
             username: string;
         };
         /**
+         * UserStreakDayRead
+         * @description One day of a streak's current week.
+         *
+         *     Attributes:
+         *         local_date: The day.
+         *         activity_count: The activities of the day that count towards the streak.
+         *         activity_type: The type of the latest one, or None without any.
+         */
+        UserStreakDayRead: {
+            /**
+             * Activity Count
+             * @description Activities of the day that count towards the streak; a multisport activity counts as one
+             */
+            activity_count: number;
+            /** @description Type of the latest of these activities, or null on a day without any */
+            activity_type: components["schemas"]["ActivityType"] | null;
+            /**
+             * Local Date
+             * Format: date
+             * @description The day, in the timezone of the activities that started on it
+             */
+            local_date: string;
+        };
+        /**
          * UserStreakRead
          * @description A user's weekly streak.
          *
@@ -20226,10 +20250,12 @@ export interface components {
          *         longest_streak_weeks: The longest run of weeks that reached the target.
          *         longest_streak_start_date: First day of the longest streak's first week, or None without one.
          *         longest_streak_end_date: First day of the longest streak's last week, or None without one.
+         *         today: The current date of the streak's owner.
          *         current_week_start_date: First day of the current week.
          *         current_week_count: Days with an activity, or activities, of the current week, as the target counts them.
+         *         current_week_days: The seven days of the current week, in order.
          *         is_current_week_met: Whether the current week reached the target.
-         *         is_at_risk: Whether a streak is running and the current week has not reached the target.
+         *         is_at_risk: Whether a streak is running and needs every day the current week has left.
          *         target_unit: What the owner's weekly target counts, days with an activity or activities.
          *         min_per_week: The owner's weekly target.
          *         recent_weeks: The latest weeks, oldest first, ending with the current one.
@@ -20251,6 +20277,11 @@ export interface components {
              */
             current_week_count: number;
             /**
+             * Current Week Days
+             * @description The seven days of the current week, in order, and the activities of each that count
+             */
+            current_week_days: components["schemas"]["UserStreakDayRead"][];
+            /**
              * Current Week Start Date
              * Format: date
              * @description First day of the current week, in the owner's calendar
@@ -20258,7 +20289,7 @@ export interface components {
             current_week_start_date: string;
             /**
              * Is At Risk
-             * @description Whether a streak is running and the current week has not reached the weekly target
+             * @description Whether a streak is running and the current week needs at least one more active day or activity for every day it has left: today, unless it has an activity that counts, and the days after it
              */
             is_at_risk: boolean;
             /**
@@ -20293,6 +20324,12 @@ export interface components {
             recent_weeks: components["schemas"]["UserStreakWeekRead"][];
             /** @description What the weekly target counts: days with at least one activity, or activities */
             target_unit: components["schemas"]["StreakTargetUnit"];
+            /**
+             * Today
+             * Format: date
+             * @description The current date in the owner's timezone
+             */
+            today: string;
         };
         /**
          * UserStreakSettingsRead

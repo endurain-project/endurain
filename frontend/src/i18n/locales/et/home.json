@@ -89,10 +89,13 @@
     "title": "Nädalaseeria",
     "current": "Praegune seeria",
     "weeks": "{count} nädal | {count} nädalat",
-    "none": "Seeriat veel pole",
-    "line": "{streak} · {week}",
     "personalBest": "Isiklik rekord",
     "loadError": "Sinu seeriat ei õnnestunud laadida",
+    "day": {
+      "none": "{day}: tegevusi pole",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} tegevus, viimane: {type} | {day}: {count} tegevust, viimane: {type}"
+    },
     "days": {
       "met": "Selle nädala eesmärk on täidetud: {count} aktiivne päev | Selle nädala eesmärk on täidetud: {count} aktiivset päeva",
       "progress": "{done}/{target} päev sel nädalal | {done}/{target} päeva sel nädalal",

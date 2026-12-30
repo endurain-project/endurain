@@ -89,10 +89,13 @@
     "title": "每周连续记录",
     "current": "当前连续记录",
     "weeks": "{count} 周",
-    "none": "暂无连续记录",
-    "line": "{streak} · {week}",
     "personalBest": "个人最佳",
     "loadError": "无法加载你的连续记录",
+    "day": {
+      "none": "{day}：无活动",
+      "one": "{day}：{type}",
+      "several": "{day}：{count} 个活动，最近一次：{type}"
+    },
     "days": {
       "met": "本周已完成：{count} 个活跃日",
       "progress": "本周 {done}/{target} 天",

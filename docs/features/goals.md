@@ -67,7 +67,7 @@ Only you see these banners, unless you [share them](sharing-and-privacy.md#compl
 
 ## Weekly streak
 
-The weekly streak counts how many weeks in a row you reached your weekly target, in active days or in activities. It is off until you turn it on. Then it appears on Home, on the Summary page and on your profile page, with your longest streak, the progress of this week and the last 12 weeks. Only you see it, unless you [share it](sharing-and-privacy.md#weekly-streak).
+The weekly streak counts how many weeks in a row you reached your weekly target, in active days or in activities. It is off until you turn it on. Then it appears on Home, on the Summary page and on your profile page, with your longest streak, this week day by day and the last 12 weeks. On a phone, Home shows the streak and this week only. Only you see it, unless you [share it](sharing-and-privacy.md#weekly-streak).
 
 Set it up under **Settings → My goals and streak**:
 
@@ -83,7 +83,11 @@ Set it up under **Settings → My goals and streak**:
 
 A multisport activity counts for its own type and for the types of its legs, and always as one activity. An activity you [hid from everyone](activities.md#visibility-and-hiding-details) does not count.
 
-The current week joins the streak as soon as it reaches your target. Until then your streak stands as it was at the end of last week and shows as at risk; it ends only when the week is over.
+The current week joins the streak as soon as it reaches your target. Until then your streak stands as it was at the end of last week; it ends only when the week is over.
+
+The ring around the flame fills as you get closer to the target. Each day with an activity that counts shows the icon and colour of its sport, of the latest one when there are several, with their number.
+
+Your streak shows as at risk once you need every day the week has left: today, unless you were active already, and the days after it. With a target of 3 and nothing done yet, a week that starts on Monday is at risk from Friday.
 
 ### Which day and which week
 

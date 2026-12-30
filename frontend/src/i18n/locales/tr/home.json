@@ -89,10 +89,13 @@
     "title": "Haftalık seri",
     "current": "Mevcut seri",
     "weeks": "{count} hafta | {count} hafta",
-    "none": "Henüz seri yok",
-    "line": "{streak} · {week}",
     "personalBest": "Kişisel rekor",
     "loadError": "Seriniz yüklenemedi",
+    "day": {
+      "none": "{day}: etkinlik yok",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} etkinlik, en son: {type} | {day}: {count} etkinlik, en son: {type}"
+    },
     "days": {
       "met": "Bu hafta tamamlandı: {count} aktif gün | Bu hafta tamamlandı: {count} aktif gün",
       "progress": "Bu hafta {done}/{target} gün | Bu hafta {done}/{target} gün",

@@ -516,6 +516,41 @@ def count_weekly_activity(
     )
 
 
+def list_active_days(
+    user_id: uuid.UUID,
+    requester_user_id: uuid.UUID,
+    db: Session,
+    *,
+    start_date: date,
+    end_date: date,
+    activity_types: Sequence[activity_constants.ActivityType],
+    started_by: datetime,
+) -> list[activity_contracts.ActiveDay]:
+    """Return the days of a range a user was active on, counted as :func:`count_weekly_activity` counts them.
+
+    Args:
+        user_id: The activities' owner.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+        start_date: The first day.
+        end_date: The last day.
+        activity_types: The activity types that count; every type when empty.
+        started_by: The latest start that counts.
+
+    Returns:
+        One entry per day with at least one activity that counts, oldest first.
+    """
+    return activity_service.list_active_days(
+        user_id,
+        requester_user_id,
+        db,
+        start_date=start_date,
+        end_date=end_date,
+        activity_types=activity_types,
+        started_by=started_by,
+    )
+
+
 def ingest_parsed_activity(
     parsed: activity_contracts.ParsedActivity, db: Session, *, allow_recompute: bool = False
 ) -> activity_contracts.IngestResult:

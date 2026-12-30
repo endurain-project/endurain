@@ -21,6 +21,12 @@ export function mapWeeklyStreak(dto: WeeklyStreakDto): WeeklyStreak {
     longestStreakWeeks: dto.longest_streak_weeks,
     longestStreakStartDate: dto.longest_streak_start_date,
     longestStreakEndDate: dto.longest_streak_end_date,
+    today: dto.today,
+    currentWeekDays: dto.current_week_days.map((day) => ({
+      date: day.local_date,
+      activityCount: day.activity_count,
+      activityType: day.activity_type,
+    })),
     currentWeekCount: dto.current_week_count,
     isCurrentWeekMet: dto.is_current_week_met,
     isAtRisk: dto.is_at_risk,

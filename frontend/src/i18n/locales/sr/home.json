@@ -89,10 +89,13 @@
     "title": "Nedeljni niz",
     "current": "Trenutni niz",
     "weeks": "{count} nedelja | {count} nedelje | {count} nedelja",
-    "none": "Još nema niza",
-    "line": "{streak} · {week}",
     "personalBest": "Lični rekord",
     "loadError": "Nije moguće učitati vaš niz",
+    "day": {
+      "none": "{day}: nema aktivnosti",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivnost, poslednja: {type} | {day}: {count} aktivnosti, poslednja: {type} | {day}: {count} aktivnosti, poslednja: {type}"
+    },
     "days": {
       "met": "Ispunjeno za ovu nedelju: {count} aktivan dan | Ispunjeno za ovu nedelju: {count} aktivna dana | Ispunjeno za ovu nedelju: {count} aktivnih dana",
       "progress": "{done} od {target} dana ove nedelje | {done} od {target} dana ove nedelje | {done} od {target} dana ove nedelje",

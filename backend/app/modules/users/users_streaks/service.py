@@ -5,7 +5,7 @@ activity or a deleted one applies to past weeks at once.
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from pydantic import ValidationError
@@ -170,9 +170,24 @@ def _calculate(
     )
     counts_days = settings.target_unit is streaks_constants.StreakTargetUnit.DAYS
     counts = {week.week_start: week.active_day_count if counts_days else week.activity_count for week in weeks}
-    owner_week = core_calendar.get_week_start(users_integration.local_today(user_id, db), user.first_day_of_week)
+    today = users_integration.local_today(user_id, db)
+    owner_week = core_calendar.get_week_start(today, user.first_day_of_week)
     # An activity started in a timezone ahead of the owner's may already be in the week after the owner's.
     current_week = max([owner_week, *counts])
+    active_days = activities_integration.list_active_days(
+        user_id,
+        requester_user_id,
+        db,
+        start_date=current_week,
+        end_date=current_week + timedelta(days=streaks_constants.DAYS_PER_WEEK - 1),
+        activity_types=settings.activity_types,
+        started_by=now,
+    )
     return streaks_utils.calculate_weekly_streak(
-        counts, current_week, target_unit=settings.target_unit, min_per_week=settings.min_per_week
+        counts,
+        current_week,
+        active_days=active_days,
+        today=today,
+        target_unit=settings.target_unit,
+        min_per_week=settings.min_per_week,
     )

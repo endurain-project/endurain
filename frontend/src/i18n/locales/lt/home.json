@@ -89,10 +89,13 @@
     "title": "Savaitinė serija",
     "current": "Dabartinė serija",
     "weeks": "{count} savaitė | {count} savaitės | {count} savaičių",
-    "none": "Serijos dar nėra",
-    "line": "{streak} · {week}",
     "personalBest": "Asmeninis rekordas",
     "loadError": "Nepavyko įkelti jūsų serijos",
+    "day": {
+      "none": "{day}: veiklos nėra",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} veikla, paskutinė: {type} | {day}: {count} veiklos, paskutinė: {type} | {day}: {count} veiklų, paskutinė: {type}"
+    },
     "days": {
       "met": "Šios savaitės tikslas pasiektas: {count} aktyvi diena | Šios savaitės tikslas pasiektas: {count} aktyvios dienos | Šios savaitės tikslas pasiektas: {count} aktyvių dienų",
       "progress": "{done} iš {target} dienos šią savaitę | {done} iš {target} dienų šią savaitę | {done} iš {target} dienų šią savaitę",

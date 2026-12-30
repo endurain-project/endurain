@@ -138,6 +138,21 @@ class ActiveWeek:
 
 
 @dataclass(frozen=True)
+class ActiveDay:
+    """What a user did on a day with at least one activity.
+
+    Attributes:
+        local_date: The day, in the timezone of the activities that started on it.
+        activity_count: The activities of the day, a multisport activity and its legs counted as one.
+        activity_type: The type of the latest one; of a multisport activity its own, unless only legs of it count.
+    """
+
+    local_date: date
+    activity_count: int
+    activity_type: activity_constants.ActivityType
+
+
+@dataclass(frozen=True)
 class UserProfileActivitySummary:
     """Activity aggregates displayed on a user's profile.
 

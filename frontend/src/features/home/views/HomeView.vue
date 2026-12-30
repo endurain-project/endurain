@@ -18,8 +18,8 @@ import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
 import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import HomeActivityCardSkeleton from '@/features/home/components/HomeActivityCardSkeleton.vue'
-import WeeklyStreakCard from '@/features/streaks/components/WeeklyStreakCard.vue'
-import WeeklyStreakLine from '@/features/streaks/components/WeeklyStreakLine.vue'
+import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
+import WeeklyStreakCompactCard from '@/features/home/components/WeeklyStreakCompactCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -280,7 +280,7 @@ function onRefresh(): void {
 
     <!-- Center feed -->
     <section class="flex flex-col gap-3 lg:col-span-6">
-      <WeeklyStreakLine
+      <WeeklyStreakCompactCard
         class="lg:hidden"
         :streak="weeklyStreak.data.value"
         :is-error="weeklyStreak.isError.value"

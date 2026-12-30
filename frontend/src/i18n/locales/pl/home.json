@@ -89,10 +89,13 @@
     "title": "Seria tygodniowa",
     "current": "Aktualna seria",
     "weeks": "{count} tydzień | {count} tygodnie | {count} tygodni",
-    "none": "Brak serii",
-    "line": "{streak} · {week}",
     "personalBest": "Rekord życiowy",
     "loadError": "Nie udało się wczytać Twojej serii",
+    "day": {
+      "none": "{day}: brak aktywności",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktywność, ostatnia: {type} | {day}: {count} aktywności, ostatnia: {type} | {day}: {count} aktywności, ostatnia: {type}"
+    },
     "days": {
       "met": "Cel na ten tydzień osiągnięty: {count} aktywny dzień | Cel na ten tydzień osiągnięty: {count} aktywne dni | Cel na ten tydzień osiągnięty: {count} aktywnych dni",
       "progress": "{done} z {target} dnia w tym tygodniu | {done} z {target} dni w tym tygodniu | {done} z {target} dni w tym tygodniu",

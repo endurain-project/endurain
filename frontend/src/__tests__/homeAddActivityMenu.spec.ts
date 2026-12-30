@@ -81,7 +81,7 @@ const pageStubs = {
   UserDistanceStats: true,
   UserGoalResults: true,
   WeeklyStreakCard: true,
-  WeeklyStreakLine: true,
+  WeeklyStreakCompactCard: true,
   HomeActivityCard: true,
   HomeActivityCardSkeleton: true,
   ActivityCreateDialog: CreateDialogStub,

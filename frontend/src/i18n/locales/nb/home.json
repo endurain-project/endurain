@@ -89,10 +89,13 @@
     "title": "Ukentlig rekke",
     "current": "Nåværende rekke",
     "weeks": "{count} uke | {count} uker",
-    "none": "Ingen rekke ennå",
-    "line": "{streak} · {week}",
     "personalBest": "Personlig rekord",
     "loadError": "Kunne ikke laste rekken din",
+    "day": {
+      "none": "{day}: ingen aktivitet",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivitet, siste: {type} | {day}: {count} aktiviteter, siste: {type}"
+    },
     "days": {
       "met": "Klart for denne uken: {count} aktiv dag | Klart for denne uken: {count} aktive dager",
       "progress": "{done} av {target} dag denne uken | {done} av {target} dager denne uken",

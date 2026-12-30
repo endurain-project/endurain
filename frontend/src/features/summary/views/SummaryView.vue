@@ -33,7 +33,7 @@ import {
 import SummaryBreakdownTable from '@/features/summary/components/SummaryBreakdownTable.vue'
 import SummaryTotals from '@/features/summary/components/SummaryTotals.vue'
 import SummaryTypeBreakdownTable from '@/features/summary/components/SummaryTypeBreakdownTable.vue'
-import WeeklyStreakCard from '@/features/streaks/components/WeeklyStreakCard.vue'
+import WeeklyStreakCard from '@/features/home/components/WeeklyStreakCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'

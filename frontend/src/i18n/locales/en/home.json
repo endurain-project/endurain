@@ -89,10 +89,13 @@
     "title": "Weekly streak",
     "current": "Current streak",
     "weeks": "{count} week | {count} weeks",
-    "none": "No streak yet",
-    "line": "{streak} · {week}",
     "personalBest": "Personal best",
     "loadError": "Couldn't load your streak",
+    "day": {
+      "none": "{day}: no activity",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activity, latest: {type} | {day}: {count} activities, latest: {type}"
+    },
     "days": {
       "met": "Done for this week: {count} active day | Done for this week: {count} active days",
       "progress": "{done} of {target} day this week | {done} of {target} days this week",

@@ -89,10 +89,13 @@
     "title": "Serie săptămânală",
     "current": "Serie curentă",
     "weeks": "{count} săptămână | {count} săptămâni | {count} de săptămâni",
-    "none": "Nicio serie încă",
-    "line": "{streak} · {week}",
     "personalBest": "Record personal",
     "loadError": "Nu am putut încărca seria ta",
+    "day": {
+      "none": "{day}: nicio activitate",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} activitate, ultima: {type} | {day}: {count} activități, ultima: {type} | {day}: {count} de activități, ultima: {type}"
+    },
     "days": {
       "met": "Gata pentru săptămâna aceasta: {count} zi activă | Gata pentru săptămâna aceasta: {count} zile active | Gata pentru săptămâna aceasta: {count} de zile active",
       "progress": "{done} din {target} zi săptămâna aceasta | {done} din {target} zile săptămâna aceasta | {done} din {target} de zile săptămâna aceasta",

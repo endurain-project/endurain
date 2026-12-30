@@ -89,10 +89,13 @@
     "title": "Heti sorozat",
     "current": "Jelenlegi sorozat",
     "weeks": "{count} hét | {count} hét",
-    "none": "Még nincs sorozat",
-    "line": "{streak} · {week}",
     "personalBest": "Egyéni rekord",
     "loadError": "Nem sikerült betölteni a sorozatodat",
+    "day": {
+      "none": "{day}: nincs tevékenység",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} tevékenység, legutóbbi: {type} | {day}: {count} tevékenység, legutóbbi: {type}"
+    },
     "days": {
       "met": "Erre a hétre megvan: {count} aktív nap | Erre a hétre megvan: {count} aktív nap",
       "progress": "{done}/{target} nap ezen a héten | {done}/{target} nap ezen a héten",

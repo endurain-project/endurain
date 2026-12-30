@@ -89,10 +89,13 @@
     "title": "Veckosvit",
     "current": "Nuvarande svit",
     "weeks": "{count} vecka | {count} veckor",
-    "none": "Ingen svit än",
-    "line": "{streak} · {week}",
     "personalBest": "Personligt rekord",
     "loadError": "Kunde inte ladda din svit",
+    "day": {
+      "none": "{day}: ingen aktivitet",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivitet, senaste: {type} | {day}: {count} aktiviteter, senaste: {type}"
+    },
     "days": {
       "met": "Klart för den här veckan: {count} aktiv dag | Klart för den här veckan: {count} aktiva dagar",
       "progress": "{done} av {target} dag den här veckan | {done} av {target} dagar den här veckan",

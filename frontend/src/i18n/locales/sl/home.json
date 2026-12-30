@@ -89,10 +89,13 @@
     "title": "Tedenski niz",
     "current": "Trenutni niz",
     "weeks": "{count} teden | {count} tedna | {count} tedni | {count} tednov",
-    "none": "Niza še ni",
-    "line": "{streak} · {week}",
     "personalBest": "Osebni rekord",
     "loadError": "Tvojega niza ni bilo mogoče naložiti",
+    "day": {
+      "none": "{day}: ni aktivnosti",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} aktivnost, zadnja: {type} | {day}: {count} aktivnosti, zadnja: {type} | {day}: {count} aktivnosti, zadnja: {type} | {day}: {count} aktivnosti, zadnja: {type}"
+    },
     "days": {
       "met": "Ta teden opravljeno: {count} aktiven dan | Ta teden opravljeno: {count} aktivna dneva | Ta teden opravljeno: {count} aktivni dnevi | Ta teden opravljeno: {count} aktivnih dni",
       "progress": "{done} od {target} dneva ta teden | {done} od {target} dni ta teden | {done} od {target} dni ta teden | {done} od {target} dni ta teden",

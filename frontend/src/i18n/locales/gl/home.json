@@ -89,10 +89,13 @@
     "title": "Racha semanal",
     "current": "Racha actual",
     "weeks": "{count} semana | {count} semanas",
-    "none": "Aínda non hai racha",
-    "line": "{streak} · {week}",
     "personalBest": "Récord persoal",
     "loadError": "Non se puido cargar a túa racha",
+    "day": {
+      "none": "{day}: ningunha actividade",
+      "one": "{day}: {type}",
+      "several": "{day}: {count} actividade, última: {type} | {day}: {count} actividades, última: {type}"
+    },
     "days": {
       "met": "Feito por esta semana: {count} día activo | Feito por esta semana: {count} días activos",
       "progress": "{done} de {target} día esta semana | {done} de {target} días esta semana",

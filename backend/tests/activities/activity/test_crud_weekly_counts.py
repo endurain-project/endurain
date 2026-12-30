@@ -1,4 +1,4 @@
-"""How active a user was in each local week, in days and in activities, against real PostgreSQL."""
+"""How active a user was in each local week and on each local day, against real PostgreSQL."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -187,3 +187,72 @@ def test_a_week_is_read_as_a_contract(db, user):
     assert _read(db, user) == [
         activity_contracts.ActiveWeek(week_start=date(2026, 7, 20), active_day_count=1, activity_count=2)
     ]
+
+
+class TestActiveDays:
+    """The days of the week from Monday 20 to Sunday 26 July 2026."""
+
+    @staticmethod
+    def _days(db, user, *, activity_types=(), started_by=_LATER, is_owner=True, followee_ids=None):
+        return [
+            (day.local_date.day, day.activity_count, day.activity_type)
+            for day in activity_crud.list_active_days(
+                user.id,
+                db,
+                start_date=date(2026, 7, 20),
+                end_date=date(2026, 7, 26),
+                activity_types=activity_types,
+                started_by=started_by,
+                user_is_owner=is_owner,
+                followee_ids=followee_ids,
+            )
+        ]
+
+    def test_only_the_active_days_of_the_range_are_listed_oldest_first(self, db, user):
+        for day in (27, 26, 20, 19):
+            make_activity_at(db, user.id, datetime(2026, 7, day, 8, tzinfo=UTC))
+
+        assert self._days(db, user) == [(20, 1, _TYPE.RUN), (26, 1, _TYPE.RUN)]
+
+    def test_a_day_is_the_one_of_the_activitys_own_timezone(self, db, user):
+        # Sunday 19 July in UTC, and already Monday in Auckland (UTC+12).
+        make_activity_at(db, user.id, datetime(2026, 7, 19, 12, 30, tzinfo=UTC), timezone="Pacific/Auckland")
+
+        assert self._days(db, user) == [(20, 1, _TYPE.RUN)]
+
+    def test_a_day_with_several_activities_has_the_type_of_the_latest(self, db, user):
+        for hour, activity_type in ((12, _TYPE.YOGA), (18, _TYPE.RIDE), (6, _TYPE.RUN)):
+            make_activity_at(db, user.id, datetime(2026, 7, 22, hour, tzinfo=UTC), activity_type=activity_type.stored)
+
+        assert self._days(db, user) == [(22, 3, _TYPE.RIDE)]
+
+    def test_a_multisport_activity_is_one_activity_of_its_own_type(self, db, user):
+        make_multisport(db, user.id, start=datetime(2026, 7, 22, 8, tzinfo=UTC))
+
+        assert self._days(db, user) == [(22, 1, _TYPE.MULTISPORT)]
+
+    def test_a_multisport_activity_that_counts_for_a_leg_has_the_type_of_the_leg(self, db, user):
+        make_multisport(db, user.id, start=datetime(2026, 7, 22, 8, tzinfo=UTC))
+
+        assert self._days(db, user, activity_types=(_TYPE.RIDE,)) == [(22, 1, _TYPE.RIDE)]
+        assert self._days(db, user, activity_types=(_TYPE.HIKE,)) == []
+
+    def test_an_activity_that_is_hidden_or_has_not_started_makes_no_day_active(self, db, user):
+        start = datetime(2026, 7, 22, 8, tzinfo=UTC)
+        make_activity_at(db, user.id, start, is_hidden=True)
+        make_activity_at(db, user.id, start + timedelta(hours=1))
+
+        assert self._days(db, user, started_by=start) == []
+
+    @pytest.mark.parametrize(
+        "fields",
+        [{"visibility": _VISIBILITY.PRIVATE}, {"visibility": _VISIBILITY.PUBLIC, "hide_start_time": True}],
+        ids=["private", "start time hidden"],
+    )
+    def test_what_the_viewer_may_not_see_or_date_tells_them_nothing(self, db, user, fields):
+        # The later ride would give the day its type and count.
+        make_activity_at(db, user.id, datetime(2026, 7, 22, 8, tzinfo=UTC), visibility=_VISIBILITY.PUBLIC)
+        make_activity_at(db, user.id, datetime(2026, 7, 22, 12, tzinfo=UTC), activity_type=_TYPE.RIDE.stored, **fields)
+
+        assert self._days(db, user, is_owner=False) == [(22, 1, _TYPE.RUN)]
+        assert self._days(db, user) == [(22, 2, _TYPE.RIDE)]
