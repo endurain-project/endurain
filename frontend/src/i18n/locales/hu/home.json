@@ -28,8 +28,6 @@
     "scopeLabel": "Hírfolyam köre",
     "myActivities": "Saját tevékenységeim",
     "following": "Követett",
-    "loadMore": "Több betöltése",
-    "loading": "Betöltés…",
     "error": {
       "title": "Nem sikerült betölteni a tevékenységeket",
       "description": "Valami hiba történt a hírfolyam betöltése közben.",

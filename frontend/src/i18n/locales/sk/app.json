@@ -11,6 +11,7 @@
     "retry": "Skúsiť znova",
     "toast": "Niečo sa pokazilo. Skúste to znova."
   },
+  "loadMore": "Načítať ďalšie",
   "configError": {
     "title": "Chyba konfigurácie",
     "message": "Aplikácia sa nedokázala spojiť s backendom Endurain. Zvyčajne to spôsobuje chýbajúca alebo nesprávne nakonfigurovaná premenná prostredia ENDURAIN_HOST alebo nespustený backend.",

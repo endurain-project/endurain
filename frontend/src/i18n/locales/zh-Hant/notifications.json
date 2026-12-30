@@ -8,8 +8,6 @@
   "dismiss": "忽略通知",
   "dismissError": "無法忽略該通知，請重試。",
   "seeAll": "查看全部",
-  "loadMore": "載入更多",
-  "loading": "載入中…",
   "badge": "{count} 則未讀通知",
   "empty": {
     "title": "您已全部讀完",

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { Activity as ActivityIcon, ArrowDown, ArrowUp } from '@lucide/vue'
+import { Activity as ActivityIcon, X } from '@lucide/vue'
 
 import type {
   ActivityListFilters,
@@ -11,6 +11,7 @@ import type {
 } from '@/features/activities/services/activities'
 
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
+import ActivitySortHeader from '@/features/activities/components/ActivitySortHeader.vue'
 import ActivityTypeOptions from '@/features/activities/components/ActivityTypeOptions.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ListPanel } from '@/components/ui/list-panel'
+import { PageHeader } from '@/components/ui/page-header'
 import { SearchInput } from '@/components/ui/search-input'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -165,11 +167,6 @@ const isEmpty = computed(() => !isPending.value && !isError.value && activities.
 // Any change to the filters or sort changes the result set, so restart at page 1.
 watch([filters, sortBy, sortOrder], resetPage)
 
-/** Flips the sort direction between ascending and descending. */
-function toggleSortOrder(): void {
-  sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc'
-}
-
 function refetch(): void {
   void listQuery.refetch()
 }
@@ -205,10 +202,7 @@ useRouteQueryReplacement(activitiesQueryState)
 
 <template>
   <section class="flex flex-col gap-3">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('activities.list.title') }}</h1>
-      <p class="text-body">{{ t('activities.list.subtitle') }}</p>
-    </header>
+    <PageHeader :title="t('activities.list.title')" :description="t('activities.list.subtitle')" />
 
     <!--
       Two-column shell on lg+: a filter rail beside the list. Below lg the rail
@@ -271,41 +265,11 @@ useRouteQueryReplacement(activitiesQueryState)
         @retry="refetch"
       >
         <template #header>
-          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <p class="text-hint">{{ t('activities.list.resultCount', { count: totalCount }) }}</p>
-            <div class="flex items-center gap-2">
-              <Label for="activity-sort" class="sr-only">{{
-                t('activities.list.sort.label')
-              }}</Label>
-              <Select
-                id="activity-sort"
-                v-model="sortBy"
-                class="w-auto"
-                :aria-label="t('activities.list.sort.label')"
-              >
-                <option
-                  v-for="option in ACTIVITY_SORT_OPTIONS"
-                  :key="option.value"
-                  :value="option.value"
-                >
-                  {{ t(option.labelKey) }}
-                </option>
-              </Select>
-              <Button
-                variant="outline"
-                size="icon"
-                :aria-label="
-                  sortOrder === 'desc'
-                    ? t('activities.list.sort.descending')
-                    : t('activities.list.sort.ascending')
-                "
-                @click="toggleSortOrder"
-              >
-                <ArrowDown v-if="sortOrder === 'desc'" class="size-4" aria-hidden="true" />
-                <ArrowUp v-else class="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
+          <ActivitySortHeader
+            v-model:sort-by="sortBy"
+            v-model:sort-order="sortOrder"
+            :total="totalCount"
+          />
         </template>
 
         <template #loading>

@@ -28,8 +28,6 @@
     "scopeLabel": "Feed scope",
     "myActivities": "My activities",
     "following": "Following",
-    "loadMore": "Load more",
-    "loading": "Loading…",
     "error": {
       "title": "Couldn't load activities",
       "description": "Something went wrong while loading the feed.",

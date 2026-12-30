@@ -8,8 +8,6 @@
   "dismiss": "Opusti obvestilo",
   "dismissError": "Obvestila ni bilo mogoče opustiti. Poskusite znova.",
   "seeAll": "Pokaži vse",
-  "loadMore": "Naloži več",
-  "loading": "Nalaganje…",
   "badge": "{count} neprebrano obvestilo | {count} neprebrani obvestili | {count} neprebrana obvestila | {count} neprebranih obvestil",
   "empty": {
     "title": "Vse si prebralo",

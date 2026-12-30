@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PageHeader } from '@/components/ui/page-header'
 import { Select } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -168,11 +169,11 @@ function retry(): void {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('activities.heatmap.title') }}</h1>
-      <p class="text-body">{{ t('activities.heatmap.subtitle') }}</p>
-    </header>
+  <div class="flex flex-col gap-3">
+    <PageHeader
+      :title="t('activities.heatmap.title')"
+      :description="t('activities.heatmap.subtitle')"
+    />
 
     <Tabs v-model="scopeModel">
       <TabsList
@@ -214,7 +215,7 @@ function retry(): void {
             :max="endDate || undefined"
             :aria-invalid="hasInvalidDates"
             :aria-describedby="hasInvalidDates ? 'heatmap-dates-error' : undefined"
-            class="h-9 w-full sm:w-44"
+            class="w-full sm:w-44"
           />
         </div>
 
@@ -227,7 +228,7 @@ function retry(): void {
             :min="startDate || undefined"
             :aria-invalid="hasInvalidDates"
             :aria-describedby="hasInvalidDates ? 'heatmap-dates-error' : undefined"
-            class="h-9 w-full sm:w-44"
+            class="w-full sm:w-44"
           />
         </div>
 
@@ -257,29 +258,25 @@ function retry(): void {
       </p>
     </Card>
 
-    <Card v-if="isError">
+    <Card v-if="isError" padding="none">
       <ErrorState
         :title="t('activities.heatmap.error.title')"
         :description="errorDescription"
+        :retry-label="t('activities.heatmap.error.retry')"
         @retry="retry"
-      >
-        <template #action="{ retry: onRetry }">
-          <Button variant="outline" size="sm" @click="onRetry">{{
-            t('activities.heatmap.error.retry')
-          }}</Button>
-        </template>
-      </ErrorState>
+      />
     </Card>
 
-    <EmptyState
-      v-if="isEmpty"
-      variant="filtered"
-      :title="
-        scope === 'visible' ? t('activities.heatmap.emptyVisible') : t('activities.heatmap.empty')
-      "
-    />
+    <Card v-if="isEmpty" padding="none">
+      <EmptyState
+        variant="filtered"
+        :title="
+          scope === 'visible' ? t('activities.heatmap.emptyVisible') : t('activities.heatmap.empty')
+        "
+      />
+    </Card>
 
-    <Card class="h-120 overflow-hidden p-0 lg:h-160">
+    <Card padding="none" class="h-120 overflow-hidden lg:h-160">
       <HeatmapMap
         ref="map"
         :points="points"

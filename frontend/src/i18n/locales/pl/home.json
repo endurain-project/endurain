@@ -28,8 +28,6 @@
     "scopeLabel": "Zakres kanału",
     "myActivities": "Moje aktywności",
     "following": "Obserwowani",
-    "loadMore": "Wczytaj więcej",
-    "loading": "Ładowanie…",
     "error": {
       "title": "Nie udało się wczytać aktywności",
       "description": "Coś poszło nie tak podczas wczytywania kanału.",

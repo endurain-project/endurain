@@ -11,6 +11,7 @@
     "retry": "Proovi uuesti",
     "toast": "Midagi läks valesti. Palun proovi uuesti."
   },
+  "loadMore": "Laadi rohkem",
   "configError": {
     "title": "Seadistusviga",
     "message": "Rakendus ei saanud Enduraini backendiga ühendust. Tavaliselt põhjustab seda puuduv või valesti seadistatud keskkonnamuutuja ENDURAIN_HOST või see, et backend ei tööta.",

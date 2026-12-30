@@ -297,7 +297,6 @@
     "sportLabel": "Dyscyplina",
     "history": "Historia",
     "date": "Data",
-    "loadMore": "Wczytaj więcej",
     "error": "Nie udało się wczytać rekordów",
     "historyError": "Nie udało się wczytać historii",
     "historyEmpty": "Nie ma tu wyników, które możesz zobaczyć",
@@ -411,8 +410,7 @@
     "unknownUser": "Nieznany użytkownik",
     "likes": {
       "loadError": "Nie udało się wczytać polubień",
-      "empty": "Brak polubień",
-      "loadMore": "Wczytaj więcej"
+      "empty": "Brak polubień"
     },
     "dialog": {
       "description": "Polubienia i komentarze do tej aktywności.",

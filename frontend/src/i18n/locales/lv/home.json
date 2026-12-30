@@ -28,8 +28,6 @@
     "scopeLabel": "Plūsmas tvērums",
     "myActivities": "Manas aktivitātes",
     "following": "Sekoju",
-    "loadMore": "Ielādēt vairāk",
-    "loading": "Notiek ielāde…",
     "error": {
       "title": "Neizdevās ielādēt aktivitātes",
       "description": "Ielādējot plūsmu, kaut kas nogāja greizi.",

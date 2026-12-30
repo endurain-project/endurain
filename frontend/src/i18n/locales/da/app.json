@@ -11,6 +11,7 @@
     "retry": "Prøv igen",
     "toast": "Noget gik galt. Prøv venligst igen."
   },
+  "loadMore": "Indlæs flere",
   "configError": {
     "title": "Konfigurationsfejl",
     "message": "Appen kunne ikke nå Endurain-backenden. Dette skyldes ofte en manglende eller forkert konfigureret ENDURAIN_HOST-miljøvariabel, eller at backenden ikke kører.",

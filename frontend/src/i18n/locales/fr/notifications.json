@@ -8,8 +8,6 @@
   "dismiss": "Ignorer la notification",
   "dismissError": "Impossible d'ignorer la notification. Veuillez réessayer.",
   "seeAll": "Tout voir",
-  "loadMore": "Charger plus",
-  "loading": "Chargement…",
   "badge": "{count} notification non lue | {count} notifications non lues",
   "empty": {
     "title": "Vous êtes à jour",

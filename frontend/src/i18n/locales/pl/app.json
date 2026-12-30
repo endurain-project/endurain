@@ -11,6 +11,7 @@
     "retry": "Spróbuj ponownie",
     "toast": "Coś poszło nie tak. Spróbuj ponownie."
   },
+  "loadMore": "Wczytaj więcej",
   "configError": {
     "title": "Błąd konfiguracji",
     "message": "Aplikacja nie mogła połączyć się z zapleczem Endurain. Zwykle jest to spowodowane brakującą lub błędnie skonfigurowaną zmienną środowiskową ENDURAIN_HOST albo niedziałającym zapleczem.",

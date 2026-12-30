@@ -8,8 +8,6 @@
   "dismiss": "Odbaci obaveštenje",
   "dismissError": "Obaveštenje nije moguće odbaciti. Pokušajte ponovo.",
   "seeAll": "Prikaži sve",
-  "loadMore": "Učitaj još",
-  "loading": "Učitavanje…",
   "badge": "{count} nepročitano obaveštenje | {count} nepročitana obaveštenja | {count} nepročitanih obaveštenja",
   "empty": {
     "title": "Sve ste pregledali",

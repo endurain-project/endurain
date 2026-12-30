@@ -240,11 +240,11 @@ describe('UserProfileView', () => {
       }))
       expect(cards(wrapper)).toEqual(['Ride 1'])
 
-      await buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))!.trigger('click')
+      await buttonNamed(wrapper, i18n.global.t('app.loadMore'))!.trigger('click')
       await flushPromises()
 
       expect(cards(wrapper)).toEqual(['Ride 1', 'Ride 2'])
-      expect(buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))).toBeUndefined()
+      expect(buttonNamed(wrapper, i18n.global.t('app.loadMore'))).toBeUndefined()
       wrapper.unmount()
     })
 
@@ -253,11 +253,11 @@ describe('UserProfileView', () => {
         throw new Error('offline')
       })
 
-      await buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))!.trigger('click')
+      await buttonNamed(wrapper, i18n.global.t('app.loadMore'))!.trigger('click')
       await flushPromises()
 
       expect(cards(wrapper)).toEqual(['Ride 1'])
-      expect(buttonNamed(wrapper, i18n.global.t('home.feed.loadMore'))).toBeDefined()
+      expect(buttonNamed(wrapper, i18n.global.t('app.loadMore'))).toBeDefined()
       wrapper.unmount()
     })
   })

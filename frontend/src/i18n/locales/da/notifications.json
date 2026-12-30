@@ -8,8 +8,6 @@
   "dismiss": "Afvis notifikation",
   "dismissError": "Notifikationen kunne ikke afvises. Prøv igen.",
   "seeAll": "Se alle",
-  "loadMore": "Indlæs mere",
-  "loading": "Indlæser…",
   "badge": "{count} ulæst notifikation | {count} ulæste notifikationer",
   "empty": {
     "title": "Du er ajour",

@@ -11,6 +11,7 @@
     "retry": "Torna-ho a intentar",
     "toast": "Alguna cosa ha anat malament. Torna-ho a intentar."
   },
+  "loadMore": "Carrega més",
   "configError": {
     "title": "Error de configuració",
     "message": "L'aplicació no s'ha pogut connectar al backend d'Endurain. Això sol ser causat per una variable d'entorn ENDURAIN_HOST absent o mal configurada, o perquè el backend no s'està executant.",

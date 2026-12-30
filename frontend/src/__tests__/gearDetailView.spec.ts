@@ -9,11 +9,13 @@ import type { Gear } from '@/features/gears/types'
 import { apiFetch } from '@/services/http'
 import { queryKeys } from '@/services/queryKeys'
 import i18n from '@/i18n'
+import { PageHeader } from '@/components/ui/page-header'
 import GearDetailView from '@/features/gears/views/GearDetailView.vue'
 
 const { route } = vi.hoisted(() => ({ route: { params: {} as Record<string, unknown> } }))
 
 vi.mock('vue-router', () => ({
+  RouterLink: { template: '<a><slot /></a>' },
   useRoute: () => route,
   useRouter: () => ({ push: vi.fn<(to: unknown) => Promise<void>>() }),
 }))
@@ -73,10 +75,17 @@ describe('GearDetailView', () => {
     }
     queryClient.setQueryData(queryKeys.gears.detail(id), gear)
     const wrapper = shallowMount(GearDetailView, {
-      global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient }]],
+        stubs: { PageHeader: false, Button: false, Primitive: false },
+      },
     })
     await flushPromises()
-    wrapper.getComponent({ name: 'GearInfoCard' }).vm.$emit('edit')
+    await wrapper
+      .getComponent(PageHeader)
+      .findAll('button')
+      .find((button) => button.text() === i18n.global.t('gears.actions.edit'))!
+      .trigger('click')
 
     queryClient.setQueryData(queryKeys.gears.detail(id), { ...gear, version: 2 })
     await flushPromises()

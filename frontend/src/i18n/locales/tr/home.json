@@ -28,8 +28,6 @@
     "scopeLabel": "Akış kapsamı",
     "myActivities": "Etkinliklerim",
     "following": "Takip edilenler",
-    "loadMore": "Daha fazla yükle",
-    "loading": "Yükleniyor…",
     "error": {
       "title": "Etkinlikler yüklenemedi",
       "description": "Akış yüklenirken bir şeyler ters gitti.",

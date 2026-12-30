@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "Geschiedenis",
     "date": "Datum",
-    "loadMore": "Meer laden",
     "error": "De records konden niet worden geladen",
     "historyError": "De geschiedenis kon niet worden geladen",
     "historyEmpty": "Er zijn hier geen prestaties die je kunt zien",
@@ -411,8 +410,7 @@
     "unknownUser": "Onbekende gebruiker",
     "likes": {
       "loadError": "De likes konden niet worden geladen",
-      "empty": "Nog geen likes",
-      "loadMore": "Meer laden"
+      "empty": "Nog geen likes"
     },
     "dialog": {
       "description": "Likes en reacties op deze activiteit.",

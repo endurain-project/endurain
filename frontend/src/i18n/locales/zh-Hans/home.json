@@ -28,8 +28,6 @@
     "scopeLabel": "动态范围",
     "myActivities": "我的活动",
     "following": "关注",
-    "loadMore": "加载更多",
-    "loading": "加载中…",
     "error": {
       "title": "无法加载活动",
       "description": "加载动态时出现问题。",

@@ -28,8 +28,6 @@
     "scopeLabel": "Syötteen laajuus",
     "myActivities": "Omat aktiviteetit",
     "following": "Seuratut",
-    "loadMore": "Lataa lisää",
-    "loading": "Ladataan…",
     "error": {
       "title": "Aktiviteetteja ei voitu ladata",
       "description": "Syötteen lataamisessa tapahtui virhe.",

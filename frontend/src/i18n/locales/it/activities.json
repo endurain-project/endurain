@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "Cronologia",
     "date": "Data",
-    "loadMore": "Carica altro",
     "error": "Impossibile caricare i record",
     "historyError": "Impossibile caricare la cronologia",
     "historyEmpty": "Qui non ci sono prestazioni che puoi vedere",
@@ -411,8 +410,7 @@
     "unknownUser": "Utente sconosciuto",
     "likes": {
       "loadError": "Impossibile caricare i mi piace",
-      "empty": "Ancora nessun mi piace",
-      "loadMore": "Carica altro"
+      "empty": "Ancora nessun mi piace"
     },
     "dialog": {
       "description": "Mi piace e commenti di questa attività.",

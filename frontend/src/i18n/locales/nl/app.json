@@ -11,6 +11,7 @@
     "retry": "Opnieuw proberen",
     "toast": "Er is iets misgegaan. Probeer het opnieuw."
   },
+  "loadMore": "Meer laden",
   "configError": {
     "title": "Configuratiefout",
     "message": "De app kon de Endurain-backend niet bereiken. Dit komt meestal door een ontbrekende of verkeerd geconfigureerde ENDURAIN_HOST-omgevingsvariabele, of doordat de backend niet draait.",

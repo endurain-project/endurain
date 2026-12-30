@@ -28,8 +28,6 @@
     "scopeLabel": "Flödesomfång",
     "myActivities": "Mina aktiviteter",
     "following": "Följer",
-    "loadMore": "Ladda fler",
-    "loading": "Laddar…",
     "error": {
       "title": "Kunde inte ladda aktiviteter",
       "description": "Något gick fel när flödet laddades.",

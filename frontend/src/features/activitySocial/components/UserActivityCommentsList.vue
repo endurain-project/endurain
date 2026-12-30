@@ -2,12 +2,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { LoaderCircle, Trash2 } from '@lucide/vue'
+import { Trash2 } from '@lucide/vue'
 
 import type { UserActivityComment } from '@/features/activitySocial/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
 
 import { SafeHtml } from '@/components/federation'
@@ -175,22 +176,11 @@ function confirmDelete(stepUp: StepUpInput): void {
         </li>
       </ul>
 
-      <Button
+      <LoadMoreButton
         v-if="comments.hasNextPage.value"
-        type="button"
-        variant="outline"
-        size="sm"
-        class="self-start"
-        :disabled="comments.isFetchingNextPage.value"
-        @click="() => comments.fetchNextPage()"
-      >
-        <LoaderCircle
-          v-if="comments.isFetchingNextPage.value"
-          class="size-4 animate-spin"
-          aria-hidden="true"
-        />
-        {{ t('settings.users.comments.loadMore') }}
-      </Button>
+        :pending="comments.isFetchingNextPage.value"
+        @load="comments.fetchNextPage()"
+      />
     </template>
 
     <StepUpDialog

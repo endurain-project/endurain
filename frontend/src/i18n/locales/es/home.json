@@ -28,8 +28,6 @@
     "scopeLabel": "Ámbito del feed",
     "myActivities": "Mis actividades",
     "following": "Siguiendo",
-    "loadMore": "Cargar más",
-    "loading": "Cargando…",
     "error": {
       "title": "No se pudieron cargar las actividades",
       "description": "Algo salió mal al cargar el feed.",

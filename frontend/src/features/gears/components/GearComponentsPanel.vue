@@ -146,22 +146,33 @@ function onFormError(message: string): void {
     @retry="() => componentsQuery.refetch()"
   >
     <template #header>
-      <div class="flex items-center justify-between gap-2 px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <h2 class="text-card-heading">{{ t('gears.components.title') }}</h2>
-        <Popover v-if="components.length > 0" v-model:open="isComponentFilterOpen">
-          <PopoverTrigger as-child>
-            <Button variant="outline" size="sm">
-              <Filter class="size-4" aria-hidden="true" />
-              {{ t('gears.filters') }}
-              <CountBadge :count="activeComponentFilterCount" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" class="w-56">
-            <Switch v-model="showInactiveComponents" class="w-full">
-              {{ t('gears.showInactive') }}
-            </Switch>
-          </PopoverContent>
-        </Popover>
+        <div class="flex flex-wrap gap-2">
+          <Popover v-if="components.length > 0" v-model:open="isComponentFilterOpen">
+            <PopoverTrigger as-child>
+              <Button variant="outline" size="sm">
+                <Filter class="size-4" aria-hidden="true" />
+                {{ t('gears.filters') }}
+                <CountBadge :count="activeComponentFilterCount" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" class="w-56">
+              <Switch v-model="showInactiveComponents" class="w-full">
+                {{ t('gears.showInactive') }}
+              </Switch>
+            </PopoverContent>
+          </Popover>
+          <Button
+            v-if="supportsComponents && componentsQuery.isSuccess.value"
+            variant="outline"
+            size="sm"
+            @click="openAddComponent"
+          >
+            <Plus class="size-4" aria-hidden="true" />
+            {{ t('gears.components.add') }}
+          </Button>
+        </div>
       </div>
     </template>
 
@@ -197,15 +208,6 @@ function onFormError(message: string): void {
         />
       </li>
     </ul>
-
-    <template #footer>
-      <div v-if="supportsComponents" class="p-3">
-        <Button variant="outline" size="sm" class="w-full" @click="openAddComponent">
-          <Plus class="size-4" aria-hidden="true" />
-          {{ t('gears.components.add') }}
-        </Button>
-      </div>
-    </template>
   </ListPanel>
 
   <GearComponentFormDialog

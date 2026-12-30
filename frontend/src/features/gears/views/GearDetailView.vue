@@ -2,10 +2,11 @@
 import { computed, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft } from '@lucide/vue'
+import { LoaderCircle, Pencil, Trash2 } from '@lucide/vue'
 
 import type { Gear } from '@/features/gears/types'
 
+import BackLink from '@/components/BackLink.vue'
 import GearActivitiesPanel from '@/features/gears/components/GearActivitiesPanel.vue'
 import GearComponentsPanel from '@/features/gears/components/GearComponentsPanel.vue'
 import GearFormDialog from '@/features/gears/components/GearFormDialog.vue'
@@ -15,6 +16,7 @@ import { Card } from '@/components/ui/card'
 import GearDeleteDialog from '@/features/gears/components/GearDeleteDialog.vue'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useToasts } from '@/composables/useToasts'
@@ -94,15 +96,7 @@ function confirmDelete(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <Button
-      variant="ghost"
-      size="sm"
-      class="self-start"
-      @click="router.push({ name: 'settings-gears' })"
-    >
-      <ArrowLeft class="size-4" aria-hidden="true" />
-      {{ t('gears.detail.back') }}
-    </Button>
+    <BackLink :to="{ name: 'settings-gears' }" :label="t('gears.detail.back')" />
 
     <!-- Loading: mirror the page header + the three-column layout (gear info,
          components list, activities list) so the placeholder matches the load. -->
@@ -130,10 +124,6 @@ function confirmDelete(): void {
                 <Skeleton class="h-4 w-28" />
               </div>
             </div>
-          </div>
-          <div class="flex gap-2 px-4 py-3">
-            <Skeleton class="h-9 w-20" />
-            <Skeleton class="h-9 w-24" />
           </div>
         </Card>
 
@@ -167,48 +157,56 @@ function confirmDelete(): void {
     </template>
 
     <!-- Error -->
-    <ErrorState
-      v-else-if="isError"
-      :title="t('gears.error.title')"
-      :description="t('gears.error.description')"
-      @retry="() => refetch()"
-    >
-      <template #action="{ retry }">
-        <Button variant="outline" @click="retry">{{ t('gears.error.retry') }}</Button>
-      </template>
-    </ErrorState>
+    <Card v-else-if="isError" padding="none">
+      <ErrorState
+        :title="t('gears.error.title')"
+        :description="t('gears.error.description')"
+        :retry-label="t('gears.error.retry')"
+        @retry="refetch()"
+      />
+    </Card>
 
     <!-- Not found -->
-    <EmptyState
-      v-else-if="!gear"
-      :title="t('gears.detail.notFoundTitle')"
-      :description="t('gears.detail.notFoundDescription')"
-    >
-      <template #action>
-        <Button variant="outline" @click="router.push({ name: 'settings-gears' })">
-          {{ t('gears.detail.back') }}
-        </Button>
-      </template>
-    </EmptyState>
+    <Card v-else-if="!gear" padding="none">
+      <EmptyState
+        :title="t('gears.detail.notFoundTitle')"
+        :description="t('gears.detail.notFoundDescription')"
+      >
+        <template #action>
+          <Button variant="outline" @click="router.push({ name: 'settings-gears' })">
+            {{ t('gears.detail.back') }}
+          </Button>
+        </template>
+      </EmptyState>
+    </Card>
 
     <!-- Content -->
     <template v-else>
-      <header class="flex flex-col gap-1">
-        <h1 class="text-page-title">{{ gear.nickname }}</h1>
-        <p class="text-body">{{ typeLabel }}</p>
-      </header>
+      <PageHeader :title="gear.nickname" :description="typeLabel">
+        <template #actions>
+          <Button variant="outline" :disabled="deleteMutation.isPending.value" @click="openEdit">
+            <Pencil class="size-4" aria-hidden="true" />
+            {{ t('gears.actions.edit') }}
+          </Button>
+          <Button
+            variant="destructive"
+            :disabled="deleteMutation.isPending.value"
+            @click="openDelete"
+          >
+            <LoaderCircle
+              v-if="deleteMutation.isPending.value"
+              class="size-4 animate-spin"
+              aria-hidden="true"
+            />
+            <Trash2 v-else class="size-4" aria-hidden="true" />
+            {{ t('gears.actions.delete') }}
+          </Button>
+        </template>
+      </PageHeader>
       <!-- Layout: a single stacked column on mobile, a three-column row
            (gear info | components | activities) from lg up. -->
       <div class="grid gap-3 lg:grid-cols-12 lg:items-start">
-        <GearInfoCard
-          class="lg:col-span-4"
-          :gear="gear"
-          :units="units"
-          :currency="currency"
-          :deleting="deleteMutation.isPending.value"
-          @edit="openEdit"
-          @delete="openDelete"
-        />
+        <GearInfoCard class="lg:col-span-4" :gear="gear" :units="units" :currency="currency" />
         <GearComponentsPanel
           class="lg:col-span-4"
           :gear="gear"

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowLeft, Route } from '@lucide/vue'
+import { Route } from '@lucide/vue'
 
 import type { MapTrack } from '@/composables/useMapProvider'
 import type {
@@ -24,6 +25,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
+import { useAuthStore } from '@/features/auth/stores/auth'
+import BackLink from '@/components/BackLink.vue'
 import ActivityBestEfforts from '@/features/activities/components/ActivityBestEfforts.vue'
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
@@ -88,6 +91,7 @@ import { isUuid } from '@/utils/validation'
 import { useActivityTrainingLoadQuery } from '@/features/training/composables/useTrainingLoad'
 
 const route = useRoute()
+const { isAuthenticated } = storeToRefs(useAuthStore())
 const { t } = useI18n()
 const { unitLabel } = useUnitFormat()
 const { data: currentUser } = useCurrentUser()
@@ -479,10 +483,13 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
 <template>
   <div class="flex flex-col gap-3">
-    <Button variant="ghost" size="sm" class="self-start" @click="$router.back()">
-      <ArrowLeft class="size-4" />
-      {{ t('activities.back') }}
-    </Button>
+    <!-- A visitor with a shared link has no page of Endurain to go back to. -->
+    <BackLink
+      v-if="isAuthenticated"
+      previous
+      :to="{ name: 'activities' }"
+      :label="t('activities.back')"
+    />
 
     <!-- Loading: mirror the summary (athlete header + metrics), the map, the
          charts grid, and the splits table so the placeholder matches the load. -->
@@ -547,26 +554,14 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
     </template>
 
     <!-- Network error -->
-    <ErrorState
-      v-else-if="isError"
-      :title="t('activities.error.title')"
-      :description="t('activities.error.description')"
-    >
-      <template #action="{ retry }">
-        <Button
-          variant="outline"
-          size="sm"
-          @click="
-            () => {
-              retry()
-              refetch()
-            }
-          "
-        >
-          {{ t('activities.error.retry') }}
-        </Button>
-      </template>
-    </ErrorState>
+    <Card v-else-if="isError" padding="none">
+      <ErrorState
+        :title="t('activities.error.title')"
+        :description="t('activities.error.description')"
+        :retry-label="t('activities.error.retry')"
+        @retry="refetch()"
+      />
+    </Card>
 
     <!-- Not found / not shareable -->
     <Card v-else-if="notFound" class="flex flex-col items-center gap-3 py-12 text-center">
@@ -672,13 +667,9 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           v-else-if="legsQuery.isError.value"
           :title="t('activities.multisport.error')"
           class="py-4"
-        >
-          <template #action>
-            <Button variant="outline" size="sm" @click="legsQuery.refetch()">
-              {{ t('activities.error.retry') }}
-            </Button>
-          </template>
-        </ErrorState>
+          :retry-label="t('activities.error.retry')"
+          @retry="legsQuery.refetch()"
+        />
         <ActivityLegsTable v-else :legs="legs" :units="units" :current-user-id="currentUserId" />
       </Card>
 

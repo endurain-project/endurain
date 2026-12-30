@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "Historie",
     "date": "Datum",
-    "loadMore": "Načíst další",
     "error": "Rekordy se nepodařilo načíst",
     "historyError": "Historii se nepodařilo načíst",
     "historyEmpty": "Nejsou zde žádné výsledky, které můžete zobrazit",
@@ -411,8 +410,7 @@
     "unknownUser": "Neznámý uživatel",
     "likes": {
       "loadError": "Lajky se nepodařilo načíst",
-      "empty": "Zatím žádné lajky",
-      "loadMore": "Načíst další"
+      "empty": "Zatím žádné lajky"
     },
     "dialog": {
       "description": "Lajky a komentáře k této aktivitě.",

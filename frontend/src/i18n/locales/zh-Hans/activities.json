@@ -297,7 +297,6 @@
     "sportLabel": "运动项目",
     "history": "历史",
     "date": "日期",
-    "loadMore": "加载更多",
     "error": "无法加载纪录",
     "historyError": "无法加载历史",
     "historyEmpty": "此处没有您可以查看的成绩",
@@ -411,8 +410,7 @@
     "unknownUser": "未知用户",
     "likes": {
       "loadError": "无法加载点赞",
-      "empty": "暂无点赞",
-      "loadMore": "加载更多"
+      "empty": "暂无点赞"
     },
     "dialog": {
       "description": "此活动的点赞和评论。",

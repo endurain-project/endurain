@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { SectionCard } from '@/components/ui/section-card'
@@ -91,16 +91,11 @@ function sourceLabel(job: ActivityIngestionJob): string {
           <BulkImportDetails v-if="openId === job.id" :id="`import-${job.id}`" :job="job" />
         </li>
       </ul>
-      <Button
+      <LoadMoreButton
         v-if="query.hasNextPage.value"
-        class="self-start"
-        variant="outline"
-        size="sm"
-        :disabled="query.isFetchingNextPage.value"
-        @click="query.fetchNextPage()"
-      >
-        {{ t('settings.import.history.loadMore') }}
-      </Button>
+        :pending="query.isFetchingNextPage.value"
+        @load="query.fetchNextPage()"
+      />
     </template>
   </SectionCard>
 </template>

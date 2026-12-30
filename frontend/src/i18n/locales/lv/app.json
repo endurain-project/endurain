@@ -11,6 +11,7 @@
     "retry": "Mēģināt vēlreiz",
     "toast": "Kaut kas nogāja greizi. Lūdzu, mēģiniet vēlreiz."
   },
+  "loadMore": "Ielādēt vairāk",
   "configError": {
     "title": "Konfigurācijas kļūda",
     "message": "Lietotne nevarēja sasniegt Endurain aizmugursistēmu. To parasti izraisa trūkstošs vai nepareizi konfigurēts ENDURAIN_HOST vides mainīgais vai tas, ka aizmugursistēma nedarbojas.",

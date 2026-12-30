@@ -28,8 +28,6 @@
     "scopeLabel": "動態範圍",
     "myActivities": "我的活動",
     "following": "追蹤中",
-    "loadMore": "載入更多",
-    "loading": "載入中…",
     "error": {
       "title": "無法載入活動",
       "description": "載入動態時發生問題。",

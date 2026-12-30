@@ -11,6 +11,7 @@
     "retry": "重試",
     "toast": "發生錯誤，請再試一次。"
   },
+  "loadMore": "載入更多",
   "configError": {
     "title": "設定錯誤",
     "message": "應用程式無法連線到 Endurain 後端。這通常是由於缺少或錯誤設定了 ENDURAIN_HOST 環境變數，或是後端未執行。",

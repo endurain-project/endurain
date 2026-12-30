@@ -11,6 +11,7 @@
     "retry": "Pokušaj ponovno",
     "toast": "Nešto je pošlo po zlu. Pokušajte ponovno."
   },
+  "loadMore": "Učitaj više",
   "configError": {
     "title": "Greška u konfiguraciji",
     "message": "Aplikacija nije mogla doći do Endurain pozadinskog sustava. To je obično uzrokovano nedostajućom ili pogrešno konfiguriranom ENDURAIN_HOST varijablom okruženja ili pozadinskim sustavom koji nije pokrenut.",

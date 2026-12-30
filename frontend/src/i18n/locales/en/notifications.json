@@ -8,8 +8,6 @@
   "dismiss": "Dismiss notification",
   "dismissError": "Couldn't dismiss the notification. Please try again.",
   "seeAll": "See all",
-  "loadMore": "Load more",
-  "loading": "Loading…",
   "badge": "{count} unread notification | {count} unread notifications",
   "empty": {
     "title": "You're all caught up",

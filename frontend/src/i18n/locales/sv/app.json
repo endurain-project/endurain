@@ -11,6 +11,7 @@
     "retry": "Försök igen",
     "toast": "Något gick fel. Försök igen."
   },
+  "loadMore": "Läs in fler",
   "configError": {
     "title": "Konfigurationsfel",
     "message": "Appen kunde inte nå Endurain-backend. Detta beror oftast på en saknad eller felkonfigurerad miljövariabel ENDURAIN_HOST, eller på att backend inte körs.",

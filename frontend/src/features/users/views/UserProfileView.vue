@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { Activity as ActivityIcon, Settings, UserX } from '@lucide/vue'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import UserRecords from '@/features/activities/components/UserRecords.vue'
 import UserProfileHeader from '@/features/users/components/UserProfileHeader.vue'
 import BlockUserButton from '@/features/followers/components/BlockUserButton.vue'
@@ -342,19 +343,11 @@ function refetchFollowers(): void {
               :units="units"
               :current-user-id="currentUserId"
             />
-            <div v-if="weekActivitiesQuery.hasNextPage.value" class="flex justify-center">
-              <Button
-                variant="ghost"
-                :disabled="weekActivitiesQuery.isFetchingNextPage.value"
-                @click="weekActivitiesQuery.fetchNextPage()"
-              >
-                {{
-                  weekActivitiesQuery.isFetchingNextPage.value
-                    ? t('home.feed.loading')
-                    : t('home.feed.loadMore')
-                }}
-              </Button>
-            </div>
+            <LoadMoreButton
+              v-if="weekActivitiesQuery.hasNextPage.value"
+              :pending="weekActivitiesQuery.isFetchingNextPage.value"
+              @load="weekActivitiesQuery.fetchNextPage()"
+            />
           </template>
         </TabsContent>
 

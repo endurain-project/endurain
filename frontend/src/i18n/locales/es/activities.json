@@ -297,7 +297,6 @@
     "sportLabel": "Deporte",
     "history": "Historial",
     "date": "Fecha",
-    "loadMore": "Cargar más",
     "error": "No se pudieron cargar los récords",
     "historyError": "No se pudo cargar el historial",
     "historyEmpty": "No hay esfuerzos que puedas ver aquí",
@@ -411,8 +410,7 @@
     "unknownUser": "Usuario desconocido",
     "likes": {
       "loadError": "No se pudieron cargar los me gusta",
-      "empty": "Aún no hay me gusta",
-      "loadMore": "Cargar más"
+      "empty": "Aún no hay me gusta"
     },
     "dialog": {
       "description": "Me gusta y comentarios de esta actividad.",

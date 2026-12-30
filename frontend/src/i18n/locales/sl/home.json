@@ -28,8 +28,6 @@
     "scopeLabel": "Obseg vira",
     "myActivities": "Moje aktivnosti",
     "following": "Sledim",
-    "loadMore": "Naloži več",
-    "loading": "Nalaganje…",
     "error": {
       "title": "Aktivnosti ni bilo mogoče naložiti",
       "description": "Med nalaganjem vira je prišlo do napake.",

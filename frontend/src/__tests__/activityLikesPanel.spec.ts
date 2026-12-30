@@ -55,7 +55,7 @@ function dialogText(): string {
 
 function loadMoreButton(): HTMLButtonElement | undefined {
   return [...document.body.querySelectorAll('button')].find(
-    (button) => button.textContent?.trim() === t('activities.social.likes.loadMore'),
+    (button) => button.textContent?.trim() === t('app.loadMore'),
   )
 }
 

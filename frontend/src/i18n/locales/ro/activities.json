@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "Istoric",
     "date": "Dată",
-    "loadMore": "Încarcă mai multe",
     "error": "Recordurile nu au putut fi încărcate",
     "historyError": "Istoricul nu a putut fi încărcat",
     "historyEmpty": "Nu există aici performanțe pe care le poți vedea",
@@ -411,8 +410,7 @@
     "unknownUser": "Utilizator necunoscut",
     "likes": {
       "loadError": "Aprecierile nu au putut fi încărcate",
-      "empty": "Încă nu există aprecieri",
-      "loadMore": "Încarcă mai multe"
+      "empty": "Încă nu există aprecieri"
     },
     "dialog": {
       "description": "Aprecieri și comentarii pentru această activitate.",

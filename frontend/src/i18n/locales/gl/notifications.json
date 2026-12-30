@@ -8,8 +8,6 @@
   "dismiss": "Descartar a notificación",
   "dismissError": "Non se puido descartar a notificación. Téntao de novo.",
   "seeAll": "Ver todas",
-  "loadMore": "Cargar máis",
-  "loading": "Cargando…",
   "badge": "{count} notificación non lida | {count} notificacións non lidas",
   "empty": {
     "title": "Estás ao día",

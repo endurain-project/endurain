@@ -28,8 +28,6 @@
     "scopeLabel": "Opseg prikaza",
     "myActivities": "Moje aktivnosti",
     "following": "Pratim",
-    "loadMore": "Učitaj još",
-    "loading": "Učitavanje…",
     "error": {
       "title": "Učitavanje aktivnosti nije uspelo",
       "description": "Nešto je pošlo naopako prilikom učitavanja prikaza.",

@@ -297,7 +297,6 @@
     "sportLabel": "Sporto šaka",
     "history": "Istorija",
     "date": "Data",
-    "loadMore": "Įkelti daugiau",
     "error": "Nepavyko įkelti rekordų",
     "historyError": "Nepavyko įkelti istorijos",
     "historyEmpty": "Čia nėra rezultatų, kuriuos galėtumėte matyti",
@@ -411,8 +410,7 @@
     "unknownUser": "Nežinomas naudotojas",
     "likes": {
       "loadError": "Nepavyko įkelti patiktukų",
-      "empty": "Patiktukų dar nėra",
-      "loadMore": "Įkelti daugiau"
+      "empty": "Patiktukų dar nėra"
     },
     "dialog": {
       "description": "Šios veiklos patiktukai ir komentarai.",

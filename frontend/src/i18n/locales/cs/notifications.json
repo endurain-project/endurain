@@ -8,8 +8,6 @@
   "dismiss": "Zavřít oznámení",
   "dismissError": "Oznámení se nepodařilo zavřít. Zkuste to znovu.",
   "seeAll": "Zobrazit vše",
-  "loadMore": "Načíst další",
-  "loading": "Načítání…",
   "badge": "{count} nepřečtené oznámení | {count} nepřečtená oznámení | {count} nepřečtených oznámení",
   "empty": {
     "title": "Máte vše přečtené",

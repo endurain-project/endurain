@@ -297,7 +297,6 @@
     "sportLabel": "Laji",
     "history": "Historia",
     "date": "Päivämäärä",
-    "loadMore": "Lataa lisää",
     "error": "Ennätysten lataaminen epäonnistui",
     "historyError": "Historian lataaminen epäonnistui",
     "historyEmpty": "Täällä ei ole suorituksia, joita voisit nähdä",
@@ -411,8 +410,7 @@
     "unknownUser": "Tuntematon käyttäjä",
     "likes": {
       "loadError": "Tykkäyksiä ei voitu ladata",
-      "empty": "Ei vielä tykkäyksiä",
-      "loadMore": "Lataa lisää"
+      "empty": "Ei vielä tykkäyksiä"
     },
     "dialog": {
       "description": "Tämän aktiviteetin tykkäykset ja kommentit.",

@@ -297,7 +297,6 @@
     "sportLabel": "Sportart",
     "history": "Verlauf",
     "date": "Datum",
-    "loadMore": "Mehr laden",
     "error": "Die Rekorde konnten nicht geladen werden",
     "historyError": "Der Verlauf konnte nicht geladen werden",
     "historyEmpty": "Hier gibt es keine Werte, die du sehen kannst",
@@ -411,8 +410,7 @@
     "unknownUser": "Unbekannter Benutzer",
     "likes": {
       "loadError": "Likes konnten nicht geladen werden",
-      "empty": "Noch keine Likes",
-      "loadMore": "Mehr laden"
+      "empty": "Noch keine Likes"
     },
     "dialog": {
       "description": "Likes und Kommentare zu dieser Aktivität.",

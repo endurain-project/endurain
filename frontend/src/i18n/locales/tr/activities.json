@@ -297,7 +297,6 @@
     "sportLabel": "Spor",
     "history": "Geçmiş",
     "date": "Tarih",
-    "loadMore": "Daha fazla yükle",
     "error": "Rekorlar yüklenemedi",
     "historyError": "Geçmiş yüklenemedi",
     "historyEmpty": "Burada görebileceğiniz bir derece yok",
@@ -411,8 +410,7 @@
     "unknownUser": "Bilinmeyen kullanıcı",
     "likes": {
       "loadError": "Beğeniler yüklenemedi",
-      "empty": "Henüz beğeni yok",
-      "loadMore": "Daha fazla yükle"
+      "empty": "Henüz beğeni yok"
     },
     "dialog": {
       "description": "Bu etkinliğin beğenileri ve yorumları.",

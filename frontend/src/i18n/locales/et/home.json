@@ -28,8 +28,6 @@
     "scopeLabel": "Voo ulatus",
     "myActivities": "Minu tegevused",
     "following": "Jälgitavad",
-    "loadMore": "Laadi veel",
-    "loading": "Laadimine…",
     "error": {
       "title": "Tegevusi ei õnnestunud laadida",
       "description": "Voo laadimisel läks midagi valesti.",

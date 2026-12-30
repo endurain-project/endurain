@@ -10,8 +10,10 @@ import GlobalMapTimeline from '@/features/activities/components/GlobalMapTimelin
 import { activityTrackColors } from '@/components/ui/activity-type-badge'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
@@ -100,26 +102,24 @@ const periodLabel = computed(() => {
 <template>
   <!-- On large screens the view fills the window between the navbar and the footer, and the map takes what the title
        and timeline leave, down to a floor under which the page scrolls. -->
-  <div class="flex flex-col gap-4 lg:flex-1">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-page-title">{{ t('activities.globalMap.title') }}</h1>
-      <p class="text-body">{{ t('activities.globalMap.subtitle') }}</p>
-    </header>
+  <div class="flex flex-col gap-3 lg:flex-1">
+    <PageHeader
+      :title="t('activities.globalMap.title')"
+      :description="t('activities.globalMap.subtitle')"
+    />
 
     <Skeleton
       v-if="isPending"
       class="h-112 w-full rounded-card lg:h-auto lg:flex-1"
       aria-busy="true"
     />
-    <ErrorState
-      v-else-if="isError && !data"
-      :title="t('activities.globalMap.error')"
-      @retry="retry()"
-    >
-      <template #action="{ retry }">
-        <Button variant="outline" size="sm" @click="retry">{{ t('app.error.retry') }}</Button>
-      </template>
-    </ErrorState>
+    <Card v-else-if="isError && !data" padding="none">
+      <ErrorState
+        :title="t('activities.globalMap.error')"
+        :retry-label="t('app.error.retry')"
+        @retry="retry()"
+      />
+    </Card>
     <template v-else>
       <!-- A failed refresh keeps the tracks read before on screen. -->
       <Alert
@@ -133,12 +133,13 @@ const periodLabel = computed(() => {
       <Alert v-if="lockedMessage" kind="info" data-testid="detail-locked">
         {{ lockedMessage }}
       </Alert>
-      <EmptyState
-        v-if="tracks.length === 0"
-        :title="t('activities.globalMap.empty.title')"
-        :description="t('activities.globalMap.empty.description')"
-      />
-      <div v-else class="flex flex-col gap-4 lg:flex-1 lg:flex-row">
+      <Card v-if="tracks.length === 0" padding="none">
+        <EmptyState
+          :title="t('activities.globalMap.empty.title')"
+          :description="t('activities.globalMap.empty.description')"
+        />
+      </Card>
+      <div v-else class="flex flex-col gap-3 lg:flex-1 lg:flex-row">
         <section
           class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-border bg-card"
         >

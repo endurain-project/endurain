@@ -8,8 +8,6 @@
   "dismiss": "Dispensar notificação",
   "dismissError": "Não foi possível dispensar a notificação. Tente novamente.",
   "seeAll": "Ver tudo",
-  "loadMore": "Carregar mais",
-  "loading": "A carregar…",
   "badge": "{count} notificação não lida | {count} notificações não lidas",
   "empty": {
     "title": "Estás a par de tudo",

@@ -28,8 +28,6 @@
     "scopeLabel": "Portée du fil d'actualité",
     "myActivities": "Mes activités",
     "following": "Abonnements",
-    "loadMore": "Charger plus",
-    "loading": "Chargement…",
     "error": {
       "title": "Impossible de charger les activités",
       "description": "Une erreur s'est produite lors du chargement du fil d'actualité.",

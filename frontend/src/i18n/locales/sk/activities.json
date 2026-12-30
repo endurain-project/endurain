@@ -297,7 +297,6 @@
     "sportLabel": "Šport",
     "history": "História",
     "date": "Dátum",
-    "loadMore": "Načítať ďalšie",
     "error": "Rekordy sa nepodarilo načítať",
     "historyError": "Históriu sa nepodarilo načítať",
     "historyEmpty": "Nie sú tu žiadne výsledky, ktoré môžete vidieť",
@@ -411,8 +410,7 @@
     "unknownUser": "Neznámy používateľ",
     "likes": {
       "loadError": "Lajky sa nepodarilo načítať",
-      "empty": "Zatiaľ žiadne lajky",
-      "loadMore": "Načítať ďalšie"
+      "empty": "Zatiaľ žiadne lajky"
     },
     "dialog": {
       "description": "Lajky a komentáre k tejto aktivite.",

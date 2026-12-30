@@ -28,8 +28,6 @@
     "scopeLabel": "Domeniul fluxului",
     "myActivities": "Activitățile mele",
     "following": "Urmăriți",
-    "loadMore": "Încarcă mai multe",
-    "loading": "Se încarcă…",
     "error": {
       "title": "Nu am putut încărca activitățile",
       "description": "Ceva nu a mers bine la încărcarea fluxului.",

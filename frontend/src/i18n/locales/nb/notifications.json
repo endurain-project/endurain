@@ -8,8 +8,6 @@
   "dismiss": "Avvis varsel",
   "dismissError": "Kunne ikke avvise varselet. Prøv igjen.",
   "seeAll": "Se alle",
-  "loadMore": "Last inn mer",
-  "loading": "Laster…",
   "badge": "{count} ulest varsel | {count} uleste varsler",
   "empty": {
     "title": "Du er à jour",

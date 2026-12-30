@@ -11,6 +11,7 @@
     "retry": "Tentar novamente",
     "toast": "Ocorreu um erro. Tenta novamente."
   },
+  "loadMore": "Carregar mais",
   "configError": {
     "title": "Erro de configuração",
     "message": "A aplicação não conseguiu ligar-se ao backend do Endurain. Isto costuma dever-se a uma variável de ambiente ENDURAIN_HOST em falta ou mal configurada, ou ao facto de o backend não estar em execução.",

@@ -11,6 +11,7 @@
     "retry": "Intentar de nuevo",
     "toast": "Algo salió mal. Inténtalo de nuevo."
   },
+  "loadMore": "Cargar más",
   "configError": {
     "title": "Error de configuración",
     "message": "La aplicación no pudo conectar con el backend de Endurain. Esto suele deberse a una variable de entorno ENDURAIN_HOST ausente o mal configurada, o a que el backend no está en ejecución.",

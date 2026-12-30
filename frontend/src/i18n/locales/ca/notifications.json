@@ -8,8 +8,6 @@
   "dismiss": "Descarta la notificació",
   "dismissError": "No s'ha pogut descartar la notificació. Torna-ho a provar.",
   "seeAll": "Veure totes",
-  "loadMore": "Carrega més",
-  "loading": "Carregant…",
   "badge": "{count} notificació no llegida | {count} notificacions no llegides",
   "empty": {
     "title": "Estàs al dia",

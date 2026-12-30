@@ -11,6 +11,7 @@
     "retry": "Încearcă din nou",
     "toast": "Ceva nu a mers bine. Te rugăm să încerci din nou."
   },
+  "loadMore": "Încarcă mai multe",
   "configError": {
     "title": "Eroare de configurare",
     "message": "Aplicația nu a putut contacta backendul Endurain. Acest lucru este cauzat de obicei de o variabilă de mediu ENDURAIN_HOST lipsă sau configurată greșit, ori de backendul care nu rulează.",

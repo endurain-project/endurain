@@ -8,8 +8,6 @@
   "dismiss": "Odrzuć powiadomienie",
   "dismissError": "Nie udało się odrzucić powiadomienia. Spróbuj ponownie.",
   "seeAll": "Zobacz wszystkie",
-  "loadMore": "Wczytaj więcej",
-  "loading": "Ładowanie…",
   "badge": "{count} nieprzeczytane powiadomienie | {count} nieprzeczytane powiadomienia | {count} nieprzeczytanych powiadomień",
   "empty": {
     "title": "Wszystko na bieżąco",

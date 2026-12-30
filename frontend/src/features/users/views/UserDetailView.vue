@@ -2,19 +2,10 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import {
-  ArrowLeft,
-  Check,
-  KeyRound,
-  Pencil,
-  ShieldOff,
-  Trash2,
-  Upload,
-  RotateCcwKey,
-  X,
-} from '@lucide/vue'
+import { Check, KeyRound, Pencil, ShieldOff, Trash2, Upload, RotateCcwKey, X } from '@lucide/vue'
 
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
+import BackLink from '@/components/BackLink.vue'
 import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import UserActivityCommentsList from '@/features/activitySocial/components/UserActivityCommentsList.vue'
@@ -218,13 +209,7 @@ function approve(): void {
 
 <template>
   <section class="flex flex-col gap-3">
-    <RouterLink
-      :to="{ name: 'settings-users' }"
-      class="inline-flex items-center gap-1 self-start text-meta text-muted-foreground hover:text-foreground"
-    >
-      <ArrowLeft class="size-4" aria-hidden="true" />
-      {{ t('settings.users.detail.back') }}
-    </RouterLink>
+    <BackLink :to="{ name: 'settings-users' }" :label="t('settings.users.detail.back')" />
 
     <!-- Loading: mirror the identity card, the security card, and the two list
          cards (identity providers + sessions) so the placeholder matches. -->

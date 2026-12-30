@@ -231,6 +231,8 @@ specific primitives below.
 | `PageHeader` | The page title (its only `h1`), description and main action |
 | `SectionCard` | A titled card: title, description and the section's own actions |
 | `ListPanel` | A page's one list: header, loading, error and empty states, paging |
+| `LoadMoreButton` | Reads the next page of a list that grows instead of paging |
+| `BackLink` | The link above the title of a page opened from another one |
 | `SubmitButton` | The save button of a form on a page; `FormDialog` has its own |
 | `ErrorState` | A failed read, with a retry button (`retry-label`) |
 | `EmptyState` | First-time and filtered empty states (see UX patterns) |

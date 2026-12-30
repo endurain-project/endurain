@@ -8,8 +8,6 @@
   "dismiss": "Bildirimi kapat",
   "dismissError": "Bildirim kapatılamadı. Lütfen tekrar deneyin.",
   "seeAll": "Tümünü gör",
-  "loadMore": "Daha fazla yükle",
-  "loading": "Yükleniyor…",
   "badge": "{count} okunmamış bildirim | {count} okunmamış bildirim",
   "empty": {
     "title": "Her şeyi gördünüz",

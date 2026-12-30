@@ -11,6 +11,7 @@
     "retry": "Yritä uudelleen",
     "toast": "Jokin meni pieleen. Yritä uudelleen."
   },
+  "loadMore": "Lataa lisää",
   "configError": {
     "title": "Määritysvirhe",
     "message": "Sovellus ei saanut yhteyttä Endurainin taustapalveluun. Tämä johtuu yleensä puuttuvasta tai väärin määritetystä ENDURAIN_HOST-ympäristömuuttujasta tai siitä, ettei taustapalvelu ole käynnissä.",

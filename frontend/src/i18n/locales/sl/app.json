@@ -11,6 +11,7 @@
     "retry": "Poskusi znova",
     "toast": "Nekaj je šlo narobe. Prosim, poskusi znova."
   },
+  "loadMore": "Naloži več",
   "configError": {
     "title": "Napaka konfiguracije",
     "message": "Aplikacija ni mogla doseči zaledja Endurain. To je običajno posledica manjkajoče ali napačno nastavljene okoljske spremenljivke ENDURAIN_HOST ali pa zaledje ne deluje.",

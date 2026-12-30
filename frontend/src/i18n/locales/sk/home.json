@@ -28,8 +28,6 @@
     "scopeLabel": "Rozsah kanála",
     "myActivities": "Moje aktivity",
     "following": "Sledované",
-    "loadMore": "Načítať viac",
-    "loading": "Načítavanie…",
     "error": {
       "title": "Aktivity sa nepodarilo načítať",
       "description": "Pri načítavaní kanála sa niečo pokazilo.",

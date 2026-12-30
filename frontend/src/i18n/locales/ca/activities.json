@@ -297,7 +297,6 @@
     "sportLabel": "Esport",
     "history": "Historial",
     "date": "Data",
-    "loadMore": "Carrega'n més",
     "error": "No s'han pogut carregar els rècords",
     "historyError": "No s'ha pogut carregar l'historial",
     "historyEmpty": "No hi ha esforços que puguis veure aquí",
@@ -411,8 +410,7 @@
     "unknownUser": "Usuari desconegut",
     "likes": {
       "loadError": "No s'han pogut carregar els m'agrada",
-      "empty": "Encara no hi ha cap m'agrada",
-      "loadMore": "Carrega'n més"
+      "empty": "Encara no hi ha cap m'agrada"
     },
     "dialog": {
       "description": "M'agrada i comentaris d'aquesta activitat.",

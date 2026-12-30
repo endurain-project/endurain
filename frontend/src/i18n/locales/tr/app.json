@@ -11,6 +11,7 @@
     "retry": "Tekrar dene",
     "toast": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
   },
+  "loadMore": "Daha fazla yükle",
   "configError": {
     "title": "Yapılandırma hatası",
     "message": "Uygulama Endurain arka ucuna ulaşamadı. Bu genellikle eksik veya yanlış yapılandırılmış bir ENDURAIN_HOST ortam değişkeninden ya da arka ucun çalışmamasından kaynaklanır.",

@@ -28,8 +28,6 @@
     "scopeLabel": "Àmbit del fil",
     "myActivities": "Les meves activitats",
     "following": "Seguint",
-    "loadMore": "Carrega més",
-    "loading": "Carregant…",
     "error": {
       "title": "No s'han pogut carregar les activitats",
       "description": "S'ha produït un error en carregar el fil.",

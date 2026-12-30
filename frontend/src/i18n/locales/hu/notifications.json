@@ -8,8 +8,6 @@
   "dismiss": "Értesítés elvetése",
   "dismissError": "Az értesítést nem sikerült elvetni. Próbáld újra.",
   "seeAll": "Összes megtekintése",
-  "loadMore": "Több betöltése",
-  "loading": "Betöltés…",
   "badge": "{count} olvasatlan értesítés | {count} olvasatlan értesítés",
   "empty": {
     "title": "Mindennel naprakész vagy",

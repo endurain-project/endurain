@@ -10,6 +10,7 @@ import {
 } from '@lucide/vue'
 import type { LucideIcon } from '@lucide/vue'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import AddActivityMenu from '@/features/home/components/AddActivityMenu.vue'
 import HomeProfileCard from '@/features/home/components/HomeProfileCard.vue'
 import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
@@ -251,9 +252,7 @@ const { canRefresh, isRefreshing, refresh } = useActivityRefresh()
 
         <!-- Infinite-scroll sentinel + accessible manual fallback. -->
         <div v-if="hasNextPage" ref="sentinel" class="flex justify-center">
-          <Button variant="ghost" :disabled="isFetchingNextPage" @click="fetchNextPage">
-            {{ isFetchingNextPage ? t('home.feed.loading') : t('home.feed.loadMore') }}
-          </Button>
+          <LoadMoreButton :pending="isFetchingNextPage" @load="fetchNextPage()" />
         </div>
       </template>
     </section>

@@ -7,6 +7,7 @@ import type { ChartLockedDays } from '@/composables/useChartProvider'
 import type { RecordType } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
 
+import LoadMoreButton from '@/components/LoadMoreButton.vue'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
@@ -117,16 +118,11 @@ const locked = computed<ChartLockedDays | undefined>(() =>
         </table>
       </div>
 
-      <div v-if="query.hasNextPage.value" class="flex justify-center">
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="query.isFetchingNextPage.value"
-          @click="query.fetchNextPage()"
-        >
-          {{ t('activities.records.loadMore') }}
-        </Button>
-      </div>
+      <LoadMoreButton
+        v-if="query.hasNextPage.value"
+        :pending="query.isFetchingNextPage.value"
+        @load="query.fetchNextPage()"
+      />
       <p
         v-else-if="limitMessage"
         class="text-meta text-muted-foreground"

@@ -297,7 +297,6 @@
     "sportLabel": "運動項目",
     "history": "歷史",
     "date": "日期",
-    "loadMore": "載入更多",
     "error": "無法載入紀錄",
     "historyError": "無法載入歷史",
     "historyEmpty": "這裡沒有您可以查看的成績",
@@ -411,8 +410,7 @@
     "unknownUser": "未知使用者",
     "likes": {
       "loadError": "無法載入讚",
-      "empty": "尚無讚",
-      "loadMore": "載入更多"
+      "empty": "尚無讚"
     },
     "dialog": {
       "description": "此活動的讚和留言。",

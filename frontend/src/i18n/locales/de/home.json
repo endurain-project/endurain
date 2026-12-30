@@ -28,8 +28,6 @@
     "scopeLabel": "Feed-Bereich",
     "myActivities": "Meine Aktivitäten",
     "following": "Gefolgte",
-    "loadMore": "Mehr laden",
-    "loading": "Lädt…",
     "error": {
       "title": "Aktivitäten konnten nicht geladen werden",
       "description": "Beim Laden des Feeds ist etwas schiefgelaufen.",

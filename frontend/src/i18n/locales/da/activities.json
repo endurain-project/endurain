@@ -297,7 +297,6 @@
     "sportLabel": "Sportsgren",
     "history": "Historik",
     "date": "Dato",
-    "loadMore": "Indlæs flere",
     "error": "Kunne ikke indlæse rekorderne",
     "historyError": "Kunne ikke indlæse historikken",
     "historyEmpty": "Der er ingen præstationer, du kan se her",
@@ -411,8 +410,7 @@
     "unknownUser": "Ukendt bruger",
     "likes": {
       "loadError": "Likes kunne ikke indlæses",
-      "empty": "Ingen likes endnu",
-      "loadMore": "Indlæs flere"
+      "empty": "Ingen likes endnu"
     },
     "dialog": {
       "description": "Likes og kommentarer til denne aktivitet.",

@@ -11,6 +11,7 @@
     "retry": "Próbáld újra",
     "toast": "Valami hiba történt. Kérjük, próbáld újra."
   },
+  "loadMore": "Több betöltése",
   "configError": {
     "title": "Konfigurációs hiba",
     "message": "Az alkalmazás nem érte el az Endurain háttérrendszert. Ezt általában a hiányzó vagy hibásan beállított ENDURAIN_HOST környezeti változó okozza, vagy az, hogy a háttérrendszer nem fut.",

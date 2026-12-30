@@ -297,7 +297,6 @@
     "sportLabel": "Sportág",
     "history": "Előzmények",
     "date": "Dátum",
-    "loadMore": "Több betöltése",
     "error": "A rekordokat nem sikerült betölteni",
     "historyError": "Az előzményeket nem sikerült betölteni",
     "historyEmpty": "Itt nincs olyan eredmény, amelyet láthatsz",
@@ -411,8 +410,7 @@
     "unknownUser": "Ismeretlen felhasználó",
     "likes": {
       "loadError": "A kedvelések betöltése nem sikerült",
-      "empty": "Még nincs kedvelés",
-      "loadMore": "Továbbiak betöltése"
+      "empty": "Még nincs kedvelés"
     },
     "dialog": {
       "description": "A tevékenység kedvelései és hozzászólásai.",

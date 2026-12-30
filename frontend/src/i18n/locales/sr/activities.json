@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "Istorija",
     "date": "Datum",
-    "loadMore": "Učitaj još",
     "error": "Nije moguće učitati rekorde",
     "historyError": "Nije moguće učitati istoriju",
     "historyEmpty": "Ovde nema rezultata koje možete videti",
@@ -411,8 +410,7 @@
     "unknownUser": "Nepoznati korisnik",
     "likes": {
       "loadError": "Sviđanja nisu mogla biti učitana",
-      "empty": "Još nema sviđanja",
-      "loadMore": "Učitaj još"
+      "empty": "Još nema sviđanja"
     },
     "dialog": {
       "description": "Sviđanja i komentari za ovu aktivnost.",

@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "Historik",
     "date": "Datum",
-    "loadMore": "Läs in fler",
     "error": "Det gick inte att läsa in rekorden",
     "historyError": "Det gick inte att läsa in historiken",
     "historyEmpty": "Det finns inga prestationer som du kan se här",
@@ -411,8 +410,7 @@
     "unknownUser": "Okänd användare",
     "likes": {
       "loadError": "Gillningar kunde inte laddas",
-      "empty": "Inga gillningar än",
-      "loadMore": "Läs in fler"
+      "empty": "Inga gillningar än"
     },
     "dialog": {
       "description": "Gillningar och kommentarer för den här aktiviteten.",

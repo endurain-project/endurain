@@ -297,7 +297,6 @@
     "sportLabel": "Šport",
     "history": "Zgodovina",
     "date": "Datum",
-    "loadMore": "Naloži več",
     "error": "Rekordov ni bilo mogoče naložiti",
     "historyError": "Zgodovine ni bilo mogoče naložiti",
     "historyEmpty": "Tukaj ni dosežkov, ki bi jih lahko videl",
@@ -411,8 +410,7 @@
     "unknownUser": "Neznan uporabnik",
     "likes": {
       "loadError": "Všečkov ni bilo mogoče naložiti",
-      "empty": "Še ni všečkov",
-      "loadMore": "Naloži več"
+      "empty": "Še ni všečkov"
     },
     "dialog": {
       "description": "Všečki in komentarji te aktivnosti.",

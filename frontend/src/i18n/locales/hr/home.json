@@ -28,8 +28,6 @@
     "scopeLabel": "Opseg sadržaja",
     "myActivities": "Moje aktivnosti",
     "following": "Pratim",
-    "loadMore": "Učitaj više",
-    "loading": "Učitavanje…",
     "error": {
       "title": "Aktivnosti se nisu mogle učitati",
       "description": "Nešto je pošlo po zlu prilikom učitavanja sadržaja.",

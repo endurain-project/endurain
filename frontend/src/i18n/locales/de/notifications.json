@@ -8,8 +8,6 @@
   "dismiss": "Benachrichtigung verwerfen",
   "dismissError": "Die Benachrichtigung konnte nicht verworfen werden. Bitte versuche es erneut.",
   "seeAll": "Alle anzeigen",
-  "loadMore": "Mehr laden",
-  "loading": "Lädt…",
   "badge": "{count} ungelesene Benachrichtigung | {count} ungelesene Benachrichtigungen",
   "empty": {
     "title": "Alles auf dem neuesten Stand",

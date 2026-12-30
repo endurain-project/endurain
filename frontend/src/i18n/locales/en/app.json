@@ -11,6 +11,7 @@
     "retry": "Try again",
     "toast": "Something went wrong. Please try again."
   },
+  "loadMore": "Load more",
   "configError": {
     "title": "Configuration error",
     "message": "The app couldn't reach the Endurain backend. This is usually caused by a missing or misconfigured ENDURAIN_HOST environment variable, or by the backend not running.",

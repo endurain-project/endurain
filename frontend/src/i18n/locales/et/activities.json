@@ -297,7 +297,6 @@
     "sportLabel": "Spordiala",
     "history": "Ajalugu",
     "date": "Kuupäev",
-    "loadMore": "Laadi rohkem",
     "error": "Rekordeid ei õnnestunud laadida",
     "historyError": "Ajalugu ei õnnestunud laadida",
     "historyEmpty": "Siin pole sooritusi, mida saaksid näha",
@@ -411,8 +410,7 @@
     "unknownUser": "Tundmatu kasutaja",
     "likes": {
       "loadError": "Meeldimisi ei saanud laadida",
-      "empty": "Meeldimisi pole veel",
-      "loadMore": "Laadi rohkem"
+      "empty": "Meeldimisi pole veel"
     },
     "dialog": {
       "description": "Selle tegevuse meeldimised ja kommentaarid.",

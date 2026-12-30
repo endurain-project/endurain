@@ -8,8 +8,6 @@
   "dismiss": "Hylkää ilmoitus",
   "dismissError": "Ilmoituksen hylkääminen epäonnistui. Yritä uudelleen.",
   "seeAll": "Näytä kaikki",
-  "loadMore": "Lataa lisää",
-  "loading": "Ladataan…",
   "badge": "{count} lukematon ilmoitus | {count} lukematonta ilmoitusta",
   "empty": {
     "title": "Olet ajan tasalla",

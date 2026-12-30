@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "Historique",
     "date": "Date",
-    "loadMore": "Charger plus",
     "error": "Impossible de charger les records",
     "historyError": "Impossible de charger l'historique",
     "historyEmpty": "Il n'y a aucun effort que vous puissiez voir ici",
@@ -411,8 +410,7 @@
     "unknownUser": "Utilisateur inconnu",
     "likes": {
       "loadError": "Impossible de charger les j'aime",
-      "empty": "Aucun j'aime pour l'instant",
-      "loadMore": "Charger plus"
+      "empty": "Aucun j'aime pour l'instant"
     },
     "dialog": {
       "description": "J'aime et commentaires de cette activité.",

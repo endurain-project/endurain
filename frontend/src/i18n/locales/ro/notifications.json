@@ -8,8 +8,6 @@
   "dismiss": "Respinge notificarea",
   "dismissError": "Notificarea nu a putut fi respinsă. Încearcă din nou.",
   "seeAll": "Vezi toate",
-  "loadMore": "Încarcă mai multe",
-  "loading": "Se încarcă…",
   "badge": "{count} notificare necitită | {count} notificări necitite | {count} de notificări necitite",
   "empty": {
     "title": "Ești la zi cu toate",

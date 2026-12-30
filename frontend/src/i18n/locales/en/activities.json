@@ -297,7 +297,6 @@
     "sportLabel": "Sport",
     "history": "History",
     "date": "Date",
-    "loadMore": "Load more",
     "error": "Couldn't load the records",
     "historyError": "Couldn't load the history",
     "historyEmpty": "There are no efforts you can see here",
@@ -411,8 +410,7 @@
     "unknownUser": "Unknown user",
     "likes": {
       "loadError": "Couldn't load the likes",
-      "empty": "No likes yet",
-      "loadMore": "Load more"
+      "empty": "No likes yet"
     },
     "dialog": {
       "description": "Likes and comments on this activity.",

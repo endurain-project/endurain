@@ -11,6 +11,7 @@
     "retry": "Pokušaj ponovo",
     "toast": "Nešto je pošlo naopako. Pokušajte ponovo."
   },
+  "loadMore": "Učitaj još",
   "configError": {
     "title": "Greška u konfiguraciji",
     "message": "Aplikacija nije mogla da dosegne Endurain backend. To je obično uzrokovano nedostajućom ili pogrešno podešenom ENDURAIN_HOST promenljivom okruženja, ili time što backend nije pokrenut.",

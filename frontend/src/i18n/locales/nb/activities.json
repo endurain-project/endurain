@@ -297,7 +297,6 @@
     "sportLabel": "Idrett",
     "history": "Historikk",
     "date": "Dato",
-    "loadMore": "Last inn flere",
     "error": "Kunne ikke laste rekordene",
     "historyError": "Kunne ikke laste historikken",
     "historyEmpty": "Det er ingen prestasjoner du kan se her",
@@ -411,8 +410,7 @@
     "unknownUser": "Ukjent bruker",
     "likes": {
       "loadError": "Kunne ikke laste likes",
-      "empty": "Ingen likes ennå",
-      "loadMore": "Last inn flere"
+      "empty": "Ingen likes ennå"
     },
     "dialog": {
       "description": "Likes og kommentarer til denne aktiviteten.",

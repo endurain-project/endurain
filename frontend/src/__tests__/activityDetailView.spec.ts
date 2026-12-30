@@ -100,6 +100,20 @@ describe('ActivityDetailView', () => {
     },
   )
 
+  it.each([
+    [true, 'offers a way back to a signed-in user'],
+    [false, 'offers no way back to a visitor, who has only the shared link'],
+  ])('when signed in is %s, %s', async (signedIn) => {
+    session.isAuthenticated = signedIn
+    route.params = { id: 'abc' }
+
+    const wrapper = await mountView()
+    session.isAuthenticated = true
+
+    const labels = wrapper.findAll('button').map((button) => button.text())
+    expect(labels.includes(i18n.global.t('activities.back'))).toBe(signedIn)
+  })
+
   it('requests the legs once on a leg page, as the parent detail carries them', async () => {
     const parentId = activityUuid(1)
     const legId = activityUuid(2)

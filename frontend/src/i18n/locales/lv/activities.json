@@ -297,7 +297,6 @@
     "sportLabel": "Sporta veids",
     "history": "Vēsture",
     "date": "Datums",
-    "loadMore": "Ielādēt vairāk",
     "error": "Neizdevās ielādēt rekordus",
     "historyError": "Neizdevās ielādēt vēsturi",
     "historyEmpty": "Šeit nav rezultātu, ko jūs varat redzēt",
@@ -411,8 +410,7 @@
     "unknownUser": "Nezināms lietotājs",
     "likes": {
       "loadError": "Neizdevās ielādēt atzīmes “Patīk”",
-      "empty": "Pagaidām nav atzīmju “Patīk”",
-      "loadMore": "Ielādēt vairāk"
+      "empty": "Pagaidām nav atzīmju “Patīk”"
     },
     "dialog": {
       "description": "Šīs aktivitātes atzīmes “Patīk” un komentāri.",

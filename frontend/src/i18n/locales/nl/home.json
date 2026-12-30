@@ -28,8 +28,6 @@
     "scopeLabel": "Feed-bereik",
     "myActivities": "Mijn activiteiten",
     "following": "Gevolgde gebruikers",
-    "loadMore": "Meer laden",
-    "loading": "Laden…",
     "error": {
       "title": "Activiteiten konden niet worden geladen",
       "description": "Er is iets misgegaan bij het laden van de feed.",

@@ -28,8 +28,6 @@
     "scopeLabel": "Strømomfang",
     "myActivities": "Mine aktiviteter",
     "following": "Følger",
-    "loadMore": "Last inn mer",
-    "loading": "Laster…",
     "error": {
       "title": "Kunne ikke laste aktiviteter",
       "description": "Noe gikk galt under lasting av strømmen.",
