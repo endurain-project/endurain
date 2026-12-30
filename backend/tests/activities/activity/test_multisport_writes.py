@@ -125,6 +125,21 @@ class TestEditTypeAndGear:
         assert (row.activity_type, row.gear_ids, row.name) == (_Type.GRAVEL_RIDE.stored, [gear.id], "Bike")
 
 
+class TestEditThresholdUse:
+    def test_a_leg_is_left_out_of_the_thresholds_on_its_own(self, db, owner):
+        _, legs = make_multisport(db, owner.id)
+
+        _edit(db, owner, legs[4], excluded_from_thresholds=True)
+
+        assert [row.excluded_from_thresholds for row in _rows(db, *legs)] == [False, False, False, False, True]
+
+    def test_a_multisport_activity_does_not_take_it(self, db, owner):
+        parent, _ = make_multisport(db, owner.id)
+
+        with pytest.raises(core_exceptions.ConflictError, match="on its legs"):
+            _edit(db, owner, parent, excluded_from_thresholds=True)
+
+
 _PRIVACY_EDITS = [
     {"visibility": _Visibility.PUBLIC},
     {"is_hidden": True},

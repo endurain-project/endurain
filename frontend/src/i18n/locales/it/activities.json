@@ -456,6 +456,8 @@
     "privateNotes": "Note private",
     "visibility": "Visibilità",
     "isHidden": "Nascondi questa attività a tutti",
+    "excludedFromThresholds": "Non usare per le soglie",
+    "excludedFromThresholdsHint": "Da questa attività non viene rilevata alcuna soglia, come la FC massima o l'FTP. Continua a contare nei tuoi totali e nel carico di allenamento.",
     "privacyTitle": "Nascondi agli altri",
     "hideStartTime": "Nascondi ora di inizio",
     "hideLocation": "Nascondi luogo",

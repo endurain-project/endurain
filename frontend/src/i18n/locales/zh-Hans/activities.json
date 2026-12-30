@@ -456,6 +456,8 @@
     "privateNotes": "私人备注",
     "visibility": "可见性",
     "isHidden": "对所有人隐藏此活动",
+    "excludedFromThresholds": "不用于阈值",
+    "excludedFromThresholdsHint": "不会根据此活动检测任何阈值，例如最大心率或 FTP。它仍会计入你的总计和训练负荷。",
     "privacyTitle": "对他人隐藏",
     "hideStartTime": "隐藏开始时间",
     "hideLocation": "隐藏地点",

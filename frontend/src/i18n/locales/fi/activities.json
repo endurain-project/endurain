@@ -456,6 +456,8 @@
     "privateNotes": "Yksityiset muistiinpanot",
     "visibility": "Näkyvyys",
     "isHidden": "Piilota tämä aktiviteetti kaikilta",
+    "excludedFromThresholds": "Älä käytä kynnysarvoihin",
+    "excludedFromThresholdsHint": "Tästä aktiviteetista ei havaita kynnysarvoja, kuten maksimisykettä tai FTP:tä. Se lasketaan silti mukaan kokonaismääriin ja harjoituskuormaan.",
     "privacyTitle": "Piilota muilta",
     "hideStartTime": "Piilota aloitusaika",
     "hideLocation": "Piilota sijainti",

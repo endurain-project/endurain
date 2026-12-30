@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v2027_1_weekly_streak_switch_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["9e4c1a7f3d52"]
+def test_the_head_is_the_v2027_1_activity_threshold_use_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["c7a15e2b9d40"]
 
 
-def test_the_history_is_the_v0_22_baseline_and_the_sixty_one_v2027_1_revisions() -> None:
+def test_the_history_is_the_v0_22_baseline_and_the_sixty_two_v2027_1_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "c7a15e2b9d40",
         "9e4c1a7f3d52",
         "5b7e2d9c4a16",
         "a3d94f7c1b28",
@@ -395,6 +396,11 @@ def test_the_activity_photo_sharing_revision_follows_the_activity_lengths_revisi
     assert script.get_revision("a3d94f7c1b28").down_revision == "8c2f6a1e5b94"
 
 
+def test_the_activity_threshold_use_revision_follows_the_weekly_streak_switch_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("c7a15e2b9d40").down_revision == "9e4c1a7f3d52"
+
+
 def test_the_weekly_streak_switch_revision_follows_the_weekly_streak_revision() -> None:
     script = alembic_chain.script_directory()
     assert script.get_revision("9e4c1a7f3d52").down_revision == "5b7e2d9c4a16"
@@ -411,6 +417,7 @@ def test_every_revision_is_in_its_release_directory() -> None:
     assert directories.pop(alembic_chain.V0_22_HEAD) == "v0_22_0"
     assert set(directories.values()) == {"v2027_1_0"}
     assert [revision for revision, directory in directories.items() if directory == "v2027_1_0"] == [
+        "c7a15e2b9d40",
         "9e4c1a7f3d52",
         "5b7e2d9c4a16",
         "a3d94f7c1b28",

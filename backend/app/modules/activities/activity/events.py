@@ -43,6 +43,11 @@ ACTIVITY_SPORT_CHANGED = "activity.sport_changed"
 # when one was hidden or shown, not on every edit that sends the value unchanged.
 ACTIVITY_HIDDEN_CHANGED = "activity.hidden_changed"
 
+# Published when the user's edit leaves an activity out of the detected thresholds or counts it again, alongside
+# ``activity.updated``. Its own event so threshold detection, which reads the user's whole history, runs only when this
+# changed, not on every edit that sends the value unchanged.
+ACTIVITY_THRESHOLD_USE_CHANGED = "activity.threshold_use_changed"
+
 # Published by the delete-activity route after the activity row (and its
 # DB-cascaded children) has been removed, so each subsystem can clean up the
 # artifacts it owns — the map thumbnail today, media/search-index/... later —
@@ -153,6 +158,22 @@ class ActivityHiddenChangedPayload(VersionedPayload):
 
     Attributes:
         activity_id: The activity that was hidden or shown; the multisport activity, for one, whose legs follow it.
+        user_id: The owning user's ID.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    activity_id: uuid.UUID
+    user_id: uuid.UUID
+
+
+class ActivityThresholdUseChangedPayload(VersionedPayload):
+    """Validated payload for the ``activity.threshold_use_changed`` event.
+
+    Attributes:
+        activity_id: The activity that was left out of the detected thresholds or counts for them again.
         user_id: The owning user's ID.
     """
 

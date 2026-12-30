@@ -456,6 +456,8 @@
     "privateNotes": "Privénotities",
     "visibility": "Zichtbaarheid",
     "isHidden": "Deze activiteit voor iedereen verbergen",
+    "excludedFromThresholds": "Niet gebruiken voor drempels",
+    "excludedFromThresholdsHint": "Uit deze activiteit wordt geen drempel gedetecteerd, zoals maximale hartslag of FTP. De activiteit telt nog wel mee in je totalen en trainingsbelasting.",
     "privacyTitle": "Verbergen voor anderen",
     "hideStartTime": "Starttijd verbergen",
     "hideLocation": "Locatie verbergen",

@@ -456,6 +456,8 @@
     "privateNotes": "Zasebne opombe",
     "visibility": "Vidnost",
     "isHidden": "Skrij to aktivnost pred vsemi",
+    "excludedFromThresholds": "Ne uporabi za pragove",
+    "excludedFromThresholdsHint": "Iz te aktivnosti se ne zazna noben prag, na primer največji srčni utrip ali FTP. Še vedno se upošteva v vaših skupnih vrednostih in trenažni obremenitvi.",
     "privacyTitle": "Skrij pred drugimi",
     "hideStartTime": "Skrij čas začetka",
     "hideLocation": "Skrij lokacijo",

@@ -528,6 +528,29 @@ class TestEdit:
         assert event.payload["activity_id"] == str(parent.id)
         assert all(db.get(activity_models.Activity, leg.id).is_hidden for leg in legs)
 
+    def test_leaving_an_activity_out_of_the_thresholds_and_back_each_publish_threshold_use_changed(
+        self, db, owner, published
+    ):
+        activity = make_activity(db, owner.id)
+
+        excluded = self._edit(db, owner, activity, excluded_from_thresholds=True)
+        counted = self._edit(db, owner, excluded, excluded_from_thresholds=False)
+
+        assert (activity.excluded_from_thresholds, excluded.excluded_from_thresholds) == (False, True)
+        assert counted.excluded_from_thresholds is False
+        assert [
+            (event.source, event.payload["activity_id"], event.payload["user_id"])
+            for event in published[activity_events.ACTIVITY_THRESHOLD_USE_CHANGED]
+        ] == [("api:edit_activity", str(activity.id), str(owner.id))] * 2
+
+    def test_sending_the_same_threshold_use_publishes_no_change_of_it(self, db, owner, published):
+        activity = make_activity(db, owner.id)
+
+        self._edit(db, owner, activity, excluded_from_thresholds=False, name="Renamed")
+
+        assert published[activity_events.ACTIVITY_THRESHOLD_USE_CHANGED] == []
+        assert len(published[activity_events.ACTIVITY_UPDATED]) == 1
+
     def test_a_type_change_to_a_type_that_takes_no_gear_drops_it_all(self, db, owner):
         shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
         activity = make_activity(db, owner.id, gear_ids=[shoes.id])

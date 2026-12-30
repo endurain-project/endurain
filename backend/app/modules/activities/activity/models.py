@@ -69,6 +69,7 @@ class Activity(UpdatedAtMixin, Base):
         strava_gear_id: Strava gear ID.
         garminconnect_gear_ids: The Garmin Connect gear IDs the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
+        excluded_from_thresholds: Whether no training threshold is detected from the activity.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
         hide_map: Hide map from others.
@@ -331,6 +332,12 @@ class Activity(UpdatedAtMixin, Base):
         nullable=False,
         default=False,
         comment="Whether the owner hides the activity from everyone else",
+    )
+    excluded_from_thresholds: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+        server_default=false(),
+        comment="Whether the owner leaves the activity out of the detected training thresholds",
     )
     hide_start_time: Mapped[bool] = mapped_column(
         nullable=False,

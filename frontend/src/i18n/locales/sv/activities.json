@@ -456,6 +456,8 @@
     "privateNotes": "Privata anteckningar",
     "visibility": "Synlighet",
     "isHidden": "Dölj den här aktiviteten för alla",
+    "excludedFromThresholds": "Använd inte för trösklar",
+    "excludedFromThresholdsHint": "Ingen tröskel, till exempel maxpuls eller FTP, upptäcks från den här aktiviteten. Den räknas fortfarande med i dina totaler och din träningsbelastning.",
     "privacyTitle": "Dölj från andra",
     "hideStartTime": "Dölj starttid",
     "hideLocation": "Dölj plats",

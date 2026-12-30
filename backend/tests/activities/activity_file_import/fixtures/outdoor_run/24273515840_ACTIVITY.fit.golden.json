@@ -17,6 +17,7 @@
         "elevation_gain": 41,
         "elevation_loss": 42,
         "end_time": "2026-09-07T16:40:08Z",
+        "excluded_from_thresholds": null,
         "garminconnect_activity_id": null,
         "garminconnect_gear_ids": [],
         "gear_ids": [],

@@ -456,6 +456,8 @@
     "privateNotes": "Notas privadas",
     "visibility": "Visibilidad",
     "isHidden": "Ocultar esta actividad a todos",
+    "excludedFromThresholds": "No usar para los umbrales",
+    "excludedFromThresholdsHint": "No se detecta ningún umbral, como la frecuencia cardíaca máxima o el FTP, a partir de esta actividad. Sigue contando en tus totales y en la carga de entrenamiento.",
     "privacyTitle": "Ocultar a otros",
     "hideStartTime": "Ocultar hora de inicio",
     "hideLocation": "Ocultar ubicación",

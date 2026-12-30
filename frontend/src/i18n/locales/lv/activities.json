@@ -456,6 +456,8 @@
     "privateNotes": "Privātās piezīmes",
     "visibility": "Redzamība",
     "isHidden": "Slēpt šo aktivitāti no visiem",
+    "excludedFromThresholds": "Neizmantot sliekšņiem",
+    "excludedFromThresholdsHint": "No šīs aktivitātes netiek noteikts neviens slieksnis, piemēram, maksimālā sirdsdarbība vai FTP. Tā joprojām tiek ieskaitīta kopsummās un treniņa slodzē.",
     "privacyTitle": "Slēpt no citiem",
     "hideStartTime": "Slēpt sākuma laiku",
     "hideLocation": "Slēpt atrašanās vietu",

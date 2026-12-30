@@ -456,6 +456,8 @@
     "privateNotes": "Privát jegyzetek",
     "visibility": "Láthatóság",
     "isHidden": "A tevékenység elrejtése mindenki elől",
+    "excludedFromThresholds": "Ne számítson a küszöbökhöz",
+    "excludedFromThresholdsHint": "Ebből a tevékenységből nem észlelünk küszöböt, például max. pulzust vagy FTP-t. Az összesítésekbe és az edzésterhelésbe továbbra is beleszámít.",
     "privacyTitle": "Elrejtés mások elől",
     "hideStartTime": "Kezdési idő elrejtése",
     "hideLocation": "Hely elrejtése",

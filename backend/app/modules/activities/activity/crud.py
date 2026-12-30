@@ -2977,7 +2977,7 @@ def edit_activity(
         NotFoundError: When the activity is missing.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
         ConflictError: When the edit sets the privacy of a leg, which follows its multisport parent, or the
-            type or gear of a multisport activity, which are the legs' to carry.
+            type, gear or threshold use of a multisport activity, which are the legs' to carry.
     """
     stmt = select(activity_models.Activity).where(
         activity_models.Activity.user_id == user_id,
@@ -2996,6 +2996,11 @@ def edit_activity(
         "gear_ids",
     }.intersection(values):
         raise core_exceptions.ConflictError("The type and gear of a multisport activity are those of its legs")
+    if (
+        db_activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored
+        and "excluded_from_thresholds" in values
+    ):
+        raise core_exceptions.ConflictError("A multisport activity is left out of the thresholds on its legs")
 
     for key, value in values.items():
         setattr(db_activity, key, value)
@@ -3789,7 +3794,7 @@ def list_day_refs(
 ) -> list[activity_contracts.ActivityDayRef]:
     """Return one id-ordered page of a user's activities with the day each started on, multisport ones excepted.
 
-    An activity hidden from everyone is left out.
+    An activity hidden from everyone, or that its owner leaves out of the detected thresholds, is left out.
 
     Args:
         user_id: The owner.
@@ -3798,7 +3803,7 @@ def list_day_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        Each activity's id, type, local start date and heart-rate source.
+        Each activity's id, type, local start date and heart-rate source, and whether it is a leg.
     """
     activity = activity_models.Activity
     stmt = select(
@@ -3806,9 +3811,11 @@ def list_day_refs(
         activity.activity_type,
         func.date(activity_query.local_start_time_expression()),
         activity.heart_rate_source,
+        activity.parent_activity_id.is_not(None),
     ).where(
         activity.user_id == user_id,
         activity.is_hidden.is_(False),
+        activity.excluded_from_thresholds.is_(False),
         activity_query.is_leaf(),
     )
     if after_id is not None:
@@ -3819,6 +3826,7 @@ def list_day_refs(
             activity_type=activity_constants.ActivityType.from_stored(row[1]),
             local_date=row[2],
             heart_rate_source=None if row[3] is None else activity_constants.HeartRateSource.from_stored(row[3]),
+            is_leg=row[4],
         )
         for row in db.execute(stmt.order_by(activity.id).limit(limit))
     ]

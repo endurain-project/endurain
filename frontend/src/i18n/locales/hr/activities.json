@@ -456,6 +456,8 @@
     "privateNotes": "Privatne bilješke",
     "visibility": "Vidljivost",
     "isHidden": "Sakrij ovu aktivnost od svih",
+    "excludedFromThresholds": "Ne koristi za pragove",
+    "excludedFromThresholdsHint": "Iz ove aktivnosti ne otkriva se nijedan prag, primjerice maksimalni broj otkucaja ili FTP. I dalje se računa u tvoje ukupne vrijednosti i trenažno opterećenje.",
     "privacyTitle": "Sakrij od drugih",
     "hideStartTime": "Sakrij vrijeme početka",
     "hideLocation": "Sakrij lokaciju",

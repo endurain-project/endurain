@@ -456,6 +456,8 @@
     "privateNotes": "私人備註",
     "visibility": "可見性",
     "isHidden": "對所有人隱藏此活動",
+    "excludedFromThresholds": "不用於閾值",
+    "excludedFromThresholdsHint": "不會根據此活動偵測任何閾值，例如最大心率或 FTP。它仍會計入你的總計和訓練負荷。",
     "privacyTitle": "對他人隱藏",
     "hideStartTime": "隱藏開始時間",
     "hideLocation": "隱藏地點",

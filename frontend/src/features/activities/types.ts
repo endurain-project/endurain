@@ -523,11 +523,14 @@ export interface ActivityUpload {
 }
 
 /**
- * The full activity a single read returns: the {@link ActivitySummary} plus the private notes, the
- * kind of each source and the upload, which only the owner's single-activity read carries.
+ * The full activity a single read returns: the {@link ActivitySummary} plus the private notes, whether
+ * it is left out of the thresholds, the kind of each source and the upload, which only the owner's
+ * single-activity read carries.
  */
 export interface Activity extends ActivitySummary {
   privateNotes: string | null
+  /** Whether no training threshold is detected from the activity; `false` for anyone but the owner. */
+  excludedFromThresholds: boolean
   /** The kind of each source the activity's data came from, oldest first; empty for anyone but the owner. */
   sourceKinds: ActivitySourceKind[]
   /** How the activity was uploaded; `null` when it was not, and for anyone but the owner. */
@@ -573,8 +576,9 @@ export interface ActivityOwner {
 }
 
 /**
- * The fields an edit sends. The type and the privacy fields are left out (`undefined`) where the
- * server refuses them: the type of a multisport activity, the privacy of a leg.
+ * The fields an edit sends. The type, the threshold switch and the privacy fields are left out
+ * (`undefined`) where the server refuses them: the first two of a multisport activity, the privacy of
+ * a leg.
  */
 export interface ActivityEditInput {
   name: string
@@ -583,6 +587,7 @@ export interface ActivityEditInput {
   privateNotes: string
   visibility?: ActivityVisibility
   isHidden?: boolean
+  excludedFromThresholds?: boolean
   hideStartTime?: boolean
   hideLocation?: boolean
   hideMap?: boolean

@@ -64,6 +64,14 @@ async function openDialog(
   return wrapper
 }
 
+/** The switch that leaves the activity out of the detected thresholds, or `undefined` when not shown. */
+function thresholdSwitch(wrapper: Awaited<ReturnType<typeof openDialog>>) {
+  return wrapper
+    .findAll('label')
+    .find((element) => element.text() === i18n.global.t('activities.edit.excludedFromThresholds'))
+    ?.get('input[role="switch"]')
+}
+
 describe('ActivityEditDialog name', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -90,6 +98,39 @@ describe('ActivityEditDialog type', () => {
 
     expect(values).toContain('run')
     expect(values).not.toContain('multisport')
+  })
+})
+
+describe('ActivityEditDialog threshold use', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(apiFetch).mockResolvedValue({
+      id: activityUuid(1),
+      version: 2,
+      name: 'Morning run',
+      activity_type: 'run',
+      distance: 1,
+      is_hidden: false,
+      visibility: 'public',
+    })
+  })
+
+  it.each([true, false])('shows whether the activity is left out: %s', async (excluded) => {
+    const wrapper = await openDialog(makeActivity({ excludedFromThresholds: excluded }))
+
+    expect((thresholdSwitch(wrapper)!.element as HTMLInputElement).checked).toBe(excluded)
+    expect(wrapper.text()).toContain(i18n.global.t('activities.edit.excludedFromThresholdsHint'))
+  })
+
+  it('sends the switch', async () => {
+    const wrapper = await openDialog()
+
+    await thresholdSwitch(wrapper)!.setValue(true)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const body = JSON.parse(vi.mocked(apiFetch).mock.calls[0]![1]!.body as string)
+    expect(body).toMatchObject({ excluded_from_thresholds: true })
   })
 })
 
@@ -262,7 +303,13 @@ describe('ActivityEditDialog on a multisport activity', () => {
     expect(switches.every((toggle) => toggle.attributes('disabled') === undefined)).toBe(true)
   })
 
-  it('sends the privacy fields but not the type', async () => {
+  it('does not show the threshold switch, which each leg has', async () => {
+    const wrapper = await openDialog(parent)
+
+    expect(thresholdSwitch(wrapper)).toBeUndefined()
+  })
+
+  it('sends the privacy fields but not the type or the threshold switch', async () => {
     const wrapper = await openDialog(parent)
 
     await wrapper.find('form').trigger('submit')
@@ -270,6 +317,7 @@ describe('ActivityEditDialog on a multisport activity', () => {
 
     const body = JSON.parse(vi.mocked(apiFetch).mock.calls[0]![1]!.body as string)
     expect(body).not.toHaveProperty('activity_type')
+    expect(body).not.toHaveProperty('excluded_from_thresholds')
     expect(body).toMatchObject({ visibility: 'public', hide_map: false, is_hidden: false })
   })
 })
@@ -300,14 +348,17 @@ describe('ActivityEditDialog on a leg', () => {
     expect(
       wrapper.find(`select#${CSS.escape(visibility!.attributes('for')!)}`).attributes('disabled'),
     ).toBeDefined()
-    const switches = wrapper.findAll('input[role="switch"]')
+    const switches = wrapper
+      .findAll('input[role="switch"]')
+      .filter((toggle) => toggle.element !== thresholdSwitch(wrapper)!.element)
     expect(switches.length).toBeGreaterThan(0)
     expect(switches.every((toggle) => toggle.attributes('disabled') !== undefined)).toBe(true)
   })
 
-  it('keeps the name, description, notes and type editable', async () => {
+  it('keeps the name, description, notes, type and threshold switch editable', async () => {
     const wrapper = await openDialog(leg)
 
+    expect(thresholdSwitch(wrapper)!.attributes('disabled')).toBeUndefined()
     expect(wrapper.find('input').attributes('disabled')).toBeUndefined()
     expect(wrapper.findAll('select')[0]!.attributes('disabled')).toBeUndefined()
     expect(
@@ -324,7 +375,7 @@ describe('ActivityEditDialog on a leg', () => {
 
     const body = JSON.parse(vi.mocked(apiFetch).mock.calls[0]![1]!.body as string)
     expect(Object.keys(body).sort()).toEqual(
-      ['activity_type', 'description', 'name', 'private_notes'].sort(),
+      ['activity_type', 'description', 'excluded_from_thresholds', 'name', 'private_notes'].sort(),
     )
     expect(body).toMatchObject({ name: 'Easy run', activity_type: 'run' })
   })

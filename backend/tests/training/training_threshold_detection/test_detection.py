@@ -35,9 +35,11 @@ def _ref(
     day: date,
     activity_type: activity_constants.ActivityType = _TYPE.RUN,
     source: activity_constants.HeartRateSource | None = None,
+    *,
+    is_leg: bool = False,
 ):
     return activity_contracts.ActivityDayRef(
-        id=_id(number), activity_type=activity_type, local_date=day, heart_rate_source=source
+        id=_id(number), activity_type=activity_type, local_date=day, heart_rate_source=source, is_leg=is_leg
     )
 
 
@@ -665,6 +667,35 @@ class TestTheTypesOfRunThePaceIsTakenFrom:
         entered = [_entered(_METRIC.THRESHOLD_HR, _SPORT.RUN, date(2026, 1, 5), 150)]
 
         assert _paces(refs, {1: _effort(_line(low=120))}, {2: 5.0}, entered) == [(250, _JAN_1, 1)]
+
+
+class TestTheRunLegsOfAMultisportActivity:
+    _JAN_10 = date(2026, 1, 10)
+
+    def test_are_left_out_of_the_window_of_another_run(self):
+        refs = [_ref(1, _JAN_1, is_leg=True), _ref(2, self._JAN_10)]
+
+        assert _paces(refs, {1: _effort(_line(3.0)), 2: _effort()}) == [(250, self._JAN_10, 2)]
+
+    def test_give_no_deduced_pace_of_their_own(self):
+        assert _paces([_ref(1, _JAN_1, is_leg=True)], {1: _effort()}) == []
+
+    def test_with_an_external_sensor_do_not_leave_out_the_runs_without_one(self):
+        refs = [_ref(1, _JAN_1, source=_SOURCE.EXTERNAL, is_leg=True), _ref(2, self._JAN_10, source=_SOURCE.WRIST)]
+
+        assert _paces(refs, dict.fromkeys((1, 2), _effort())) == [(250, self._JAN_10, 2)]
+
+    @pytest.mark.parametrize(("held", "recorded"), [(240, True), (260, False)])
+    def test_give_their_best_45_minutes_when_faster_than_the_pace_deduced_from_other_runs(self, held, recorded):
+        refs = [_ref(1, _JAN_1), _ref(2, self._JAN_10, is_leg=True)]
+
+        assert _paces(refs, dict.fromkeys((1, 2), _effort()), {2: 1000 / held}) == [
+            (250, _JAN_1, 1),
+            *([(held, self._JAN_10, 2)] if recorded else []),
+        ]
+
+    def test_give_their_best_45_minutes_without_other_runs(self):
+        assert _paces([_ref(1, _JAN_1, is_leg=True)], {1: _effort()}, {1: 3.0}) == [(333, _JAN_1, 1)]
 
 
 class TestTheWindowOfThePace:

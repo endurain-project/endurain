@@ -312,7 +312,7 @@ class ActivitySummaryBase(ActivityFields):
     """The fields that describe an activity, less the heavy one the lists leave out.
 
     The list responses (:class:`ActivitySummaryRead`) carry exactly these. :class:`ActivityBase`
-    adds ``private_notes`` for the full read and the write shapes.
+    adds the owner's fields of the full read and the write shapes.
 
     Attributes:
         user_id: ID of the owning user.
@@ -339,21 +339,28 @@ class ActivitySummaryBase(ActivityFields):
 
 
 class ActivityHeavyFields(BaseModel):
-    """The large field no list screen shows.
+    """The owner's fields no list screen shows.
 
     Attributes:
         private_notes: Private notes visible only to owner.
+        excluded_from_thresholds: Whether no training threshold is detected from the activity; ``None`` for anyone but
+            the owner.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     private_notes: str | None = Field(default=None, max_length=2500)
+    excluded_from_thresholds: bool | None = Field(
+        default=None,
+        description="Whether the owner leaves the activity out of the detected training thresholds; null for anyone "
+        "but the owner",
+    )
 
 
 class ActivityBase(ActivitySummaryBase, ActivityHeavyFields):
     """Every field that describes an activity, shared by the read and write shapes.
 
-    :class:`ActivitySummaryBase` plus ``private_notes``; see it for the
+    :class:`ActivitySummaryBase` plus :class:`ActivityHeavyFields`; see the first for the
     attribute documentation and for why the ingestion contract extends this rather than the read model.
     """
 
@@ -574,9 +581,10 @@ class _ActivityServerFields(BaseModel):
 
 
 class ActivitySummaryRead(ActivitySummaryBase, _ActivityServerFields):
-    """A stored activity as the list responses return it: without ``private_notes`` and ``sources``.
+    """A stored activity as the list responses return it.
 
-    Both are on ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
+    It is without ``private_notes``, ``excluded_from_thresholds`` and ``sources``, which are on
+    ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
     """
 
 
@@ -772,6 +780,8 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         activity_type: The sport type.
         visibility: Who may see the activity.
         is_hidden: Whether the activity is hidden.
+        excluded_from_thresholds: Whether no training threshold is detected from the activity. A leg takes it, and its
+            multisport activity does not.
         gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
@@ -803,6 +813,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "activity_type",
         "visibility",
         "is_hidden",
+        "excluded_from_thresholds",
         "gear_ids",
         "hide_start_time",
         "hide_location",
@@ -833,6 +844,11 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     activity_type: activity_constants.ActivityType | None = None
     visibility: activity_constants.ActivityVisibility | None = None
     is_hidden: StrictBool | None = None
+    excluded_from_thresholds: StrictBool | None = Field(
+        default=None,
+        description="Whether to leave the activity out of the detected training thresholds; refused for a multisport "
+        "activity, whose legs take it",
+    )
     gear_ids: list[uuid.UUID] | None = Field(
         default=None,
         max_length=activity_constants.MAX_GEARS_PER_ACTIVITY,

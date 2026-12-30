@@ -1,7 +1,8 @@
 """Event subscribers detecting training thresholds off the ingestion path.
 
-They settle the user when an activity is created, changes sport or is hidden or shown, when the athlete's entered
-values change, and when their birthdate changes, which sets the age estimate a first max heart rate must exceed.
+They settle the user when an activity is created, changes sport, is hidden or shown, or is left out of the thresholds or
+counted again, when the athlete's entered values change, and when their birthdate changes, which sets the age estimate a
+first max heart rate must exceed.
 
 A durable ``*_for_event`` core **raises** so the durable-job runner can retry and eventually dead-letter, and an
 ``on_*`` bus subscriber **swallows** so a failed detection never breaks activity import. The daily sweep
@@ -32,6 +33,7 @@ logger = core_logger.get_logger(__name__)
 CREATED_SUBSCRIBER_ID = "training_threshold_detection.settle_created"
 SPORT_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_sport_changed"
 HIDDEN_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_hidden_changed"
+THRESHOLD_USE_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_threshold_use_changed"
 ENTERED_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_entered_changed"
 BODY_PROFILE_SUBSCRIBER_ID = "training_threshold_detection.settle_body_profile_changed"
 CATCH_UP_SUBSCRIBER_ID = "training_threshold_detection.catch_up_efforts"
@@ -82,6 +84,21 @@ def settle_hidden_changed_for_event(event: Event) -> None:
         changed = detection_service.settle_user(payload.user_id, db)
     logger.debug(
         "Handled thresholds for a hidden or shown activity",
+        extra=core_logger.context(activity_id=str(payload.activity_id), user_id=payload.user_id, changed=changed),
+    )
+
+
+def settle_threshold_use_changed_for_event(event: Event) -> None:
+    """Settle the detected thresholds of the owner of an activity left out of them or counted again; raises on failure.
+
+    Args:
+        event: The ``activity.threshold_use_changed`` event.
+    """
+    payload = platform_event_versioning.parse_payload(activity_events.ActivityThresholdUseChangedPayload, event)
+    with core_database.SessionLocal() as db:
+        changed = detection_service.settle_user(payload.user_id, db)
+    logger.debug(
+        "Handled thresholds for an activity's changed threshold use",
         extra=core_logger.context(activity_id=str(payload.activity_id), user_id=payload.user_id, changed=changed),
     )
 
@@ -146,6 +163,7 @@ def _schedule_sweep_on_bus(event: Event) -> None:
 on_activity_created_settle_thresholds = best_effort(settle_created_for_event)
 on_activity_sport_changed_settle_thresholds = best_effort(settle_sport_changed_for_event)
 on_activity_hidden_changed_settle_thresholds = best_effort(settle_hidden_changed_for_event)
+on_activity_threshold_use_changed_settle_thresholds = best_effort(settle_threshold_use_changed_for_event)
 on_entered_thresholds_changed_settle_thresholds = best_effort(settle_entered_changed_for_event)
 on_body_profile_changed_settle_thresholds = best_effort(settle_body_profile_changed_for_event)
 on_efforts_caught_up_sweep = best_effort(_schedule_sweep_on_bus)
@@ -160,6 +178,9 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_settle_thresholds)
     events.subscribe(activity_events.ACTIVITY_SPORT_CHANGED, on_activity_sport_changed_settle_thresholds)
     events.subscribe(activity_events.ACTIVITY_HIDDEN_CHANGED, on_activity_hidden_changed_settle_thresholds)
+    events.subscribe(
+        activity_events.ACTIVITY_THRESHOLD_USE_CHANGED, on_activity_threshold_use_changed_settle_thresholds
+    )
     events.subscribe(
         training_thresholds_events.TRAINING_THRESHOLDS_ENTERED_CHANGED, on_entered_thresholds_changed_settle_thresholds
     )
@@ -179,6 +200,11 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
     )
     registry.register(
         activity_events.ACTIVITY_HIDDEN_CHANGED, HIDDEN_CHANGED_SUBSCRIBER_ID, settle_hidden_changed_for_event
+    )
+    registry.register(
+        activity_events.ACTIVITY_THRESHOLD_USE_CHANGED,
+        THRESHOLD_USE_CHANGED_SUBSCRIBER_ID,
+        settle_threshold_use_changed_for_event,
     )
     registry.register(
         training_thresholds_events.TRAINING_THRESHOLDS_ENTERED_CHANGED,

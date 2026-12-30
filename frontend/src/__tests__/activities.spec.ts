@@ -155,14 +155,22 @@ describe('mapActivitySummary', () => {
   })
 
   it('is the base the full mapper builds on', () => {
-    const dto: ActivityDto = { ...activityDto, private_notes: 'secret' }
-    const { privateNotes, sourceKinds, upload, ...rest } = mapActivity(dto)
+    const dto: ActivityDto = {
+      ...activityDto,
+      private_notes: 'secret',
+      excluded_from_thresholds: true,
+    }
+    const { privateNotes, excludedFromThresholds, sourceKinds, upload, ...rest } = mapActivity(dto)
 
     expect(privateNotes).toBe('secret')
+    expect(excludedFromThresholds).toBe(true)
     expect(sourceKinds).toEqual([])
     expect(upload).toBeNull()
     expect(rest).toEqual(mapActivitySummary(dto))
     expect(mapActivity(activityDto).privateNotes).toBeNull()
+    expect(
+      mapActivity({ ...activityDto, excluded_from_thresholds: null }).excludedFromThresholds,
+    ).toBe(false)
   })
 
   it('maps the places the activity took, and none when the response carries none', () => {
@@ -863,6 +871,7 @@ describe('editActivity', () => {
         privateNotes: 'note',
         visibility: 'private',
         isHidden: true,
+        excludedFromThresholds: true,
         hideStartTime: false,
         hideLocation: false,
         hideMap: true,
@@ -891,6 +900,7 @@ describe('editActivity', () => {
         private_notes: 'note',
         visibility: 'private',
         is_hidden: true,
+        excluded_from_thresholds: true,
         hide_start_time: false,
         hide_location: false,
         hide_map: true,

@@ -456,6 +456,8 @@
     "privateNotes": "Privačios pastabos",
     "visibility": "Matomumas",
     "isHidden": "Slėpti šią veiklą nuo visų",
+    "excludedFromThresholds": "Nenaudoti slenksčiams",
+    "excludedFromThresholdsHint": "Pagal šią veiklą neaptinkamas joks slenkstis, pavyzdžiui, maksimalus pulsas ar FTP. Ji vis tiek įskaičiuojama į bendras sumas ir treniruočių apkrovą.",
     "privacyTitle": "Slėpti nuo kitų",
     "hideStartTime": "Slėpti pradžios laiką",
     "hideLocation": "Slėpti vietą",

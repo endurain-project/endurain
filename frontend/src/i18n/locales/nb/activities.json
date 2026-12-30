@@ -456,6 +456,8 @@
     "privateNotes": "Private notater",
     "visibility": "Synlighet",
     "isHidden": "Skjul denne aktiviteten for alle",
+    "excludedFromThresholds": "Ikke bruk til terskler",
+    "excludedFromThresholdsHint": "Ingen terskel, for eksempel makspuls eller FTP, oppdages fra denne aktiviteten. Den teller fortsatt med i totalene dine og treningsbelastningen.",
     "privacyTitle": "Skjul for andre",
     "hideStartTime": "Skjul starttidspunkt",
     "hideLocation": "Skjul sted",

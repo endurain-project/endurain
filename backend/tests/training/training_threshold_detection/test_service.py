@@ -215,6 +215,21 @@ class TestSettleUser:
         assert _detected(db, user.id) == _FULL_HISTORY
         assert entered.id in {row.id for row in training_thresholds_crud.list_thresholds(user.id, db)}
 
+    def test_an_activity_left_out_of_the_thresholds_sets_none_until_it_is_back(self, db, user):
+        activities = {day: _run(db, user.id, day, heart_rate) for day, heart_rate in _RUNS}
+        detection_service.settle_user(user.id, db)
+        setter = activities[date(2025, 11, 10)]
+        activity = activity_models.Activity
+
+        db.execute(update(activity).where(activity.id == setter.id).values(excluded_from_thresholds=True))
+        detection_service.settle_user(user.id, db)
+        while_left_out = _detected(db, user.id)
+        db.execute(update(activity).where(activity.id == setter.id).values(excluded_from_thresholds=False))
+        detection_service.settle_user(user.id, db)
+
+        assert while_left_out == {row for row in _FULL_HISTORY if row[3] != date(2025, 11, 10)}
+        assert _detected(db, user.id) == _FULL_HISTORY
+
     def test_an_entered_value_cuts_detection_from_its_date(self, db, user):
         for day, heart_rate in _RUNS:
             _run(db, user.id, day, heart_rate)

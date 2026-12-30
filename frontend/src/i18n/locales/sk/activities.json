@@ -456,6 +456,8 @@
     "privateNotes": "Súkromné poznámky",
     "visibility": "Viditeľnosť",
     "isHidden": "Skryť túto aktivitu pred všetkými",
+    "excludedFromThresholds": "Nepoužívať pre prahy",
+    "excludedFromThresholdsHint": "Z tejto aktivity sa nezisťuje žiadny prah, napríklad maximálna tepová frekvencia alebo FTP. Do celkových súčtov a tréningovej záťaže sa počíta naďalej.",
     "privacyTitle": "Skryť pred ostatnými",
     "hideStartTime": "Skryť čas začiatku",
     "hideLocation": "Skryť miesto",

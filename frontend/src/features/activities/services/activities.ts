@@ -225,6 +225,7 @@ export function mapActivity(dto: ActivityDto): Activity {
   return {
     ...mapActivitySummary(dto),
     privateNotes: dto.private_notes ?? null,
+    excludedFromThresholds: dto.excluded_from_thresholds ?? false,
     sourceKinds: (dto.sources ?? []).map((source) => source.kind),
     upload: mapActivityUpload(dto.sources ?? []),
   }
@@ -1151,6 +1152,7 @@ export async function editActivity(
     private_notes: input.privateNotes.trim() ? input.privateNotes : null,
     visibility: input.visibility,
     is_hidden: input.isHidden,
+    excluded_from_thresholds: input.excludedFromThresholds,
     hide_start_time: input.hideStartTime,
     hide_location: input.hideLocation,
     hide_map: input.hideMap,

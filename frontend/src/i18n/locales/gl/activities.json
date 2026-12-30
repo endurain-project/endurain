@@ -456,6 +456,8 @@
     "privateNotes": "Notas privadas",
     "visibility": "Visibilidade",
     "isHidden": "Ocultar esta actividade a todo o mundo",
+    "excludedFromThresholds": "Non usar para os límites",
+    "excludedFromThresholdsHint": "Non se detecta ningún límite, como a FC máxima ou o FTP, a partir desta actividade. Segue contando nos teus totais e na carga de adestramento.",
     "privacyTitle": "Ocultar a outras persoas",
     "hideStartTime": "Ocultar hora de inicio",
     "hideLocation": "Ocultar localización",

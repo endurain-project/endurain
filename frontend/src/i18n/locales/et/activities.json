@@ -456,6 +456,8 @@
     "privateNotes": "Privaatsed märkmed",
     "visibility": "Nähtavus",
     "isHidden": "Peida see tegevus kõigi eest",
+    "excludedFromThresholds": "Ära kasuta lävede jaoks",
+    "excludedFromThresholdsHint": "Sellest tegevusest ei tuvastata ühtegi läve, näiteks maksimaalset pulssi ega FTP-d. See läheb endiselt arvesse sinu kogusummades ja treeningkoormuses.",
     "privacyTitle": "Peida teiste eest",
     "hideStartTime": "Peida alustamisaeg",
     "hideLocation": "Peida asukoht",

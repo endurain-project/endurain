@@ -100,8 +100,8 @@ _NO_CROSS_MODULE_SURFACE: dict[str, str] = {
     ),
     "training_threshold_detection": (
         "Purely reactive: it detects thresholds on the activity.created, activity.sport_changed, "
-        "activity.hidden_changed and training_thresholds.entered_changed events (subscribers) and reconciles on a "
-        "schedule (scheduled_jobs), "
+        "activity.hidden_changed, activity.threshold_use_changed and training_thresholds.entered_changed events "
+        "(subscribers) and reconciles on a schedule (scheduled_jobs), "
         "both wired by app/module_registry.py. Its only other surface is migration_service, which app/migrations "
         "imports. Nothing else calls it."
     ),

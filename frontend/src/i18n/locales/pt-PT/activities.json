@@ -456,6 +456,8 @@
     "privateNotes": "Notas privadas",
     "visibility": "Visibilidade",
     "isHidden": "Ocultar esta atividade de todos",
+    "excludedFromThresholds": "Não usar para os limiares",
+    "excludedFromThresholdsHint": "Nenhum limiar, como a FC máxima ou o FTP, é detetado a partir desta atividade. Continua a contar nos seus totais e na carga de treino.",
     "privacyTitle": "Ocultar de outros",
     "hideStartTime": "Ocultar hora de início",
     "hideLocation": "Ocultar localização",

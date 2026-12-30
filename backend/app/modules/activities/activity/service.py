@@ -465,7 +465,7 @@ def _with_thumbnail_urls(
 
 
 def _to_summaries(activities: list[activity_schema.ActivityRead]) -> list[activity_schema.ActivitySummaryRead]:
-    """Drop ``private_notes`` and ``sources`` from activities headed for a list response.
+    """Drop the fields only a full read carries from activities headed for a list response.
 
     Args:
         activities: Masked activities with their thumbnail URL and media already set.
@@ -1694,7 +1694,7 @@ def edit_activity(
             ]
             before = (
                 activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
-                if visibility_fields or "activity_type" in changed_fields
+                if visibility_fields or {"activity_type", "excluded_from_thresholds"}.intersection(changed_fields)
                 else None
             )
             updated = activity_crud.edit_activity(
@@ -1713,6 +1713,10 @@ def edit_activity(
                 )
             if before is not None and before.is_hidden != updated.is_hidden:
                 activity_event_publishers.publish_activity_hidden_changed(
+                    activity_id, user_id, db, source="api:edit_activity"
+                )
+            if before is not None and before.excluded_from_thresholds != updated.excluded_from_thresholds:
+                activity_event_publishers.publish_activity_threshold_use_changed(
                     activity_id, user_id, db, source="api:edit_activity"
                 )
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]

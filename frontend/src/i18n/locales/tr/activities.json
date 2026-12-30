@@ -456,6 +456,8 @@
     "privateNotes": "Özel notlar",
     "visibility": "Görünürlük",
     "isHidden": "Bu etkinliği herkesten gizle",
+    "excludedFromThresholds": "Eşikler için kullanma",
+    "excludedFromThresholdsHint": "Bu etkinlikten maksimum kalp atış hızı veya FTP gibi hiçbir eşik tespit edilmez. Etkinlik, toplamlarınıza ve antrenman yükünüze dahil edilmeye devam eder.",
     "privacyTitle": "Başkalarından gizle",
     "hideStartTime": "Başlangıç saatini gizle",
     "hideLocation": "Konumu gizle",

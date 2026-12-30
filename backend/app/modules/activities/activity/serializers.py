@@ -98,6 +98,7 @@ def apply_visibility_mask(
         return schema
     if mask_private_notes:
         schema.private_notes = None
+    schema.excluded_from_thresholds = None
     # The athlete's own ratings of the session are for the athlete alone.
     schema.workout_rpe = None
     schema.workout_feeling = None
@@ -308,6 +309,7 @@ def to_orm(
         strava_gear_id=activity.strava_gear_id,
         garminconnect_gear_ids=activity.garminconnect_gear_ids,
         is_hidden=activity.is_hidden if activity.is_hidden is not None else False,
+        excluded_from_thresholds=bool(activity.excluded_from_thresholds),
         hide_start_time=activity.hide_start_time,
         hide_location=activity.hide_location,
         hide_map=activity.hide_map,

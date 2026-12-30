@@ -456,6 +456,8 @@
     "privateNotes": "Privatne beleške",
     "visibility": "Vidljivost",
     "isHidden": "Sakrij ovu aktivnost od svih",
+    "excludedFromThresholds": "Ne koristi za pragove",
+    "excludedFromThresholdsHint": "Iz ove aktivnosti se ne otkriva nijedan prag, na primer maksimalni puls ili FTP. I dalje se računa u tvoje ukupne vrednosti i opterećenje treninga.",
     "privacyTitle": "Sakrij od drugih",
     "hideStartTime": "Sakrij vreme početka",
     "hideLocation": "Sakrij lokaciju",

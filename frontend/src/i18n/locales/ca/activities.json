@@ -456,6 +456,8 @@
     "privateNotes": "Notes privades",
     "visibility": "Visibilitat",
     "isHidden": "Amaga aquesta activitat a tothom",
+    "excludedFromThresholds": "No l'utilitzis per als llindars",
+    "excludedFromThresholdsHint": "No es detecta cap llindar, com ara la freqüència cardíaca màxima o l'FTP, a partir d'aquesta activitat. Continua comptant en els totals i en la càrrega d'entrenament.",
     "privacyTitle": "Amaga als altres",
     "hideStartTime": "Amaga l'hora d'inici",
     "hideLocation": "Amaga la ubicació",

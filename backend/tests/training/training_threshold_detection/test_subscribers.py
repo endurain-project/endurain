@@ -1,5 +1,5 @@
-"""Thresholds are detected when an activity is created, changes sport or is hidden or shown, when the entered values
-change, and when the athlete's birthdate changes."""
+"""Thresholds are detected when an activity is created, changes sport, is hidden or shown, or is left out of them or
+back, when the entered values change, and when the athlete's birthdate changes."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -52,6 +52,11 @@ def _hidden_changed(activity):
     return new_event(activity_events.ACTIVITY_HIDDEN_CHANGED, payload.model_dump(mode="json"), source="test")
 
 
+def _threshold_use_changed(activity):
+    payload = activity_events.ActivityThresholdUseChangedPayload(activity_id=activity.id, user_id=activity.user_id)
+    return new_event(activity_events.ACTIVITY_THRESHOLD_USE_CHANGED, payload.model_dump(mode="json"), source="test")
+
+
 def _entered_changed(activity):
     payload = training_thresholds_events.EnteredThresholdsChangedPayload(user_id=activity.user_id)
     return new_event(
@@ -97,6 +102,11 @@ class TestDurableHandlers:
 
         assert _detected_metrics(db, activity) == _BOTH
 
+    def test_leaving_an_activity_out_or_back_settles_the_owner(self, db, activity):
+        detection_subscribers.settle_threshold_use_changed_for_event(_threshold_use_changed(activity))
+
+        assert _detected_metrics(db, activity) == _BOTH
+
     def test_a_change_to_the_entered_values_settles_the_owner(self, db, activity):
         detection_subscribers.settle_entered_changed_for_event(_entered_changed(activity))
 
@@ -113,6 +123,7 @@ class TestDurableHandlers:
             detection_subscribers.settle_created_for_event,
             detection_subscribers.settle_sport_changed_for_event,
             detection_subscribers.settle_hidden_changed_for_event,
+            detection_subscribers.settle_threshold_use_changed_for_event,
             detection_subscribers.settle_entered_changed_for_event,
             detection_subscribers.settle_body_profile_changed_for_event,
         ],
@@ -145,6 +156,13 @@ class TestBus:
 
         assert _detected_metrics(db, activity) == _BOTH
 
+    def test_leaving_an_activity_out_or_back_published_on_the_bus_settles_the_owner(self, db, events, activity):
+        detection_subscribers.register_bus_subscribers(events)
+
+        events.publish(_threshold_use_changed(activity))
+
+        assert _detected_metrics(db, activity) == _BOTH
+
     def test_a_change_to_the_entered_values_published_on_the_bus_settles_the_owner(self, db, events, activity):
         detection_subscribers.register_bus_subscribers(events)
 
@@ -165,6 +183,7 @@ class TestBus:
             detection_subscribers.on_activity_created_settle_thresholds,
             detection_subscribers.on_activity_sport_changed_settle_thresholds,
             detection_subscribers.on_activity_hidden_changed_settle_thresholds,
+            detection_subscribers.on_activity_threshold_use_changed_settle_thresholds,
             detection_subscribers.on_entered_thresholds_changed_settle_thresholds,
             detection_subscribers.on_body_profile_changed_settle_thresholds,
         ],
@@ -180,12 +199,14 @@ def test_the_subscriber_ids_are_stable():
         detection_subscribers.CREATED_SUBSCRIBER_ID,
         detection_subscribers.SPORT_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.HIDDEN_CHANGED_SUBSCRIBER_ID,
+        detection_subscribers.THRESHOLD_USE_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.ENTERED_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.BODY_PROFILE_SUBSCRIBER_ID,
     ) == (
         "training_threshold_detection.settle_created",
         "training_threshold_detection.settle_sport_changed",
         "training_threshold_detection.settle_hidden_changed",
+        "training_threshold_detection.settle_threshold_use_changed",
         "training_threshold_detection.settle_entered_changed",
         "training_threshold_detection.settle_body_profile_changed",
     )

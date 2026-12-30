@@ -518,12 +518,26 @@ class TestDayRefs:
         assert {ref.id for ref in refs} == {alone.id, *(leg.id for leg in legs)}
         assert parent.id not in {ref.id for ref in refs}
 
+    def test_a_ref_says_whether_it_is_a_leg(self, db, owner):
+        alone = make_activity(db, owner.id)
+        _parent, legs = make_multisport(db, owner.id, start=_DAY + timedelta(days=1))
+
+        refs = activity_crud.list_day_refs(owner.id, db)
+
+        assert {ref.id: ref.is_leg for ref in refs} == {alone.id: False, **{leg.id: True for leg in legs}}
+
     def test_a_hidden_activity_is_not_listed(self, db, owner):
         shown = make_activity(db, owner.id)
         make_activity(db, owner.id, is_hidden=True)
         make_multisport(db, owner.id, start=_DAY + timedelta(days=1), is_hidden=True)
 
         assert [ref.id for ref in activity_crud.list_day_refs(owner.id, db)] == [shown.id]
+
+    def test_an_activity_left_out_of_the_thresholds_is_not_listed(self, db, owner):
+        counted = make_activity(db, owner.id)
+        make_activity(db, owner.id, excluded_from_thresholds=True)
+
+        assert [ref.id for ref in activity_crud.list_day_refs(owner.id, db)] == [counted.id]
 
     def test_a_ref_carries_the_activity_type(self, db, owner):
         ride = make_activity(db, owner.id, activity_type=_Type.RIDE.stored)

@@ -156,6 +156,25 @@ class TestRestoreProfile:
         assert [row["heart_rate_source"] for row in exported.json("data/activities.json")] == [source.value]
         assert [activity.heart_rate_source for activity in _restored(db, target.id)] == [source]
 
+    def test_an_activity_left_out_of_the_thresholds_is_restored_as_one(self, db: Session, storage) -> None:
+        exporting = make_user(db)
+        make_activity(db, exporting.id, excluded_from_thresholds=True)
+        target = make_user(db)
+
+        exported = support.export_activities(db, exporting.id, storage)
+        support.import_activities(db, target.id, storage, exported.entries)
+
+        assert [activity.excluded_from_thresholds for activity in _restored(db, target.id)] == [True]
+
+    def test_an_archive_that_does_not_say_whether_an_activity_counts_for_the_thresholds_is_restored_with_it_counting(
+        self, db: Session, storage
+    ) -> None:
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {"data/activities.json": [_activity_row()]})
+
+        assert [activity.excluded_from_thresholds for activity in _restored(db, target.id)] == [False]
+
     def test_an_archive_without_a_heart_rate_source_is_restored_with_none(self, db: Session, storage) -> None:
         target = make_user(db)
 

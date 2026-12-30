@@ -156,11 +156,13 @@ class TestWhatIsNeverSharedWithAReader:
             strava_gear_id="s1",
             garminconnect_gear_ids=["g1"],
             garminconnect_activity_id=5,
+            excluded_from_thresholds=True,
         )
 
         read = _read(db, activity, reader.id)
         own = _read(db, activity, owner.id)
 
+        assert (read.excluded_from_thresholds, own.excluded_from_thresholds) == (None, True)
         assert (read.private_notes, read.strava_gear_id, read.garminconnect_gear_ids) == (None, None, [])
         assert (read.garminconnect_activity_id, read.sources) == (None, [])
         assert (own.private_notes, own.garminconnect_activity_id) == ("mine", 5)

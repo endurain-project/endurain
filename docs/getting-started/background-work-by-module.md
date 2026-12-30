@@ -421,7 +421,7 @@ A change to the tile server publishes `server_settings.tile_settings_changed` in
 
 ### Followers and activities
 
-These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above, the thumbnail module consumes `activity.sport_changed`, which an edit that changes an activity's type publishes, the threshold detection consumes that event and `activity.hidden_changed`, which an edit that hides an activity from everyone or shows it again publishes, the calories module consumes `activity.updated` to estimate again after a change of start, active time or type, and the training load module consumes it when an update applies a new analysis of the samples or changes a column a load reads, and `activity.deleted` to recompute the owner's daily loads.
+These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above, the thumbnail module consumes `activity.sport_changed`, which an edit that changes an activity's type publishes, the threshold detection consumes that event, `activity.hidden_changed`, which an edit that hides an activity from everyone or shows it again publishes, and `activity.threshold_use_changed`, which an edit that leaves an activity out of the detected thresholds or counts it again publishes, the calories module consumes `activity.updated` to estimate again after a change of start, active time or type, and the training load module consumes it when an update applies a new analysis of the samples or changes a column a load reads, and `activity.deleted` to recompute the owner's daily loads.
 
 ### Realtime hints
 
@@ -523,6 +523,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `training_threshold_detection.settle_created` | `activity.created` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `training_threshold_detection.settle_sport_changed` | `activity.sport_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `training_threshold_detection.settle_hidden_changed` | `activity.hidden_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
+| `training_threshold_detection.settle_threshold_use_changed` | `activity.threshold_use_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `training_threshold_detection.settle_entered_changed` | `training_thresholds.entered_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `training_threshold_detection.settle_body_profile_changed` | `users.body_profile_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `migrations.activity_reprocess` | `migrations.activity_reprocess_requested` | Reprocess pool | [Hourly reprocess request](#scheduled-jobs) | Net fills the gap |

@@ -2187,7 +2187,7 @@ def list_day_refs(
     """Return one id-ordered page of a user's activities with the day each started on, multisport ones excepted.
 
     Threshold detection reads which day each stand-alone activity and leg took place on. An activity hidden from
-    everyone is left out.
+    everyone, or that its owner leaves out of the detected thresholds, is left out.
 
     Args:
         user_id: The owner.
@@ -2196,7 +2196,7 @@ def list_day_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        Each activity's id, type, local start date and heart-rate source.
+        Each activity's id, type, local start date and heart-rate source, and whether it is a leg.
     """
     return activity_crud.list_day_refs(user_id, db, after_id=after_id, limit=limit)
 

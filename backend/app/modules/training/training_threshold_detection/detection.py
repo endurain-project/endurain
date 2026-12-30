@@ -453,13 +453,14 @@ def detect(
     A power sets a value when it is strictly better than the one in force, so it never gets worse by itself.
 
     The running threshold pace is deduced from the heart rate, so it follows the athlete's fitness and can come down: it
-    is the pace of the road and track runs of the last ``PACE_WINDOW_DAYS`` days at the running threshold heart rate in
-    force on the day, entered or detected. The best 45 minutes of a road or track run that day take its place when they
-    are faster, whether or not the run has a heart rate; a day without a run to deduce from records only those. Either
-    is recorded when it is at least ``PACE_MIN_CHANGE`` from the detected value in force. While the runs of those days
-    do not have enough data, are not faster at a higher heart rate or give a pace out of bounds, a day gives its best 45
-    minutes instead, on any run but a trail one, when they are strictly faster than the value in force. No pace sets a
-    value that is not faster than the last one the athlete entered.
+    is the pace of the road and track runs of the last ``PACE_WINDOW_DAYS`` days, multisport legs excepted, at the
+    running threshold heart rate in force on the day, entered or detected. The best 45 minutes of a road or track run
+    that day, a leg included, take its place when they are faster, whether or not the run has a heart rate; a day
+    without a run to deduce from records only those. Either is recorded when it is at least ``PACE_MIN_CHANGE`` from the
+    detected value in force. While the runs of those days do not have enough data, are not faster at a higher heart rate
+    or give a pace out of bounds, a day gives its best 45 minutes instead, on any run but a trail one, when they are
+    strictly faster than the value in force. No pace sets a value that is not faster than the last one the athlete
+    entered.
 
     A heart rate counts only when an activity of an earlier day, of a source at least as high, gave a value close to it:
     an external sensor ranks above every other source. Of each day, only the best heart rate of each rank counts, to set

@@ -456,6 +456,8 @@
     "privateNotes": "Notatki prywatne",
     "visibility": "Widoczność",
     "isHidden": "Ukryj tę aktywność przed wszystkimi",
+    "excludedFromThresholds": "Nie używaj do progów",
+    "excludedFromThresholdsHint": "Na podstawie tej aktywności nie jest wykrywany żaden próg, np. tętno maksymalne czy FTP. Nadal liczy się do sum i obciążenia treningowego.",
     "privacyTitle": "Ukryj przed innymi",
     "hideStartTime": "Ukryj czas rozpoczęcia",
     "hideLocation": "Ukryj lokalizację",

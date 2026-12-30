@@ -58,6 +58,8 @@ def paced_runs(
 ) -> list[PacedRun]:
     """Return the runs the pace is deduced from: the road and track ones whose effort has a speed at each heart rate.
 
+    A leg of a multisport activity is left out: the swim or ride before it changes the heart rate a pace is run at.
+
     Args:
         day_refs: The user's activities, in any order.
         efforts: The efforts at the current version, by activity id.
@@ -70,6 +72,7 @@ def paced_runs(
         effort = efforts.get(ref.id)
         if (
             effort is None
+            or ref.is_leg
             or ref.activity_type not in detection_constants.PACE_DEDUCTION_TYPES
             or effort.hr_min_bpm is None
             or effort.hr_graded_meters is None

@@ -6662,6 +6662,8 @@ export interface components {
          *         activity_type: The sport type.
          *         visibility: Who may see the activity.
          *         is_hidden: Whether the activity is hidden.
+         *         excluded_from_thresholds: Whether no training threshold is detected from the activity. A leg takes it, and its
+         *             multisport activity does not.
          *         gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
          *         hide_start_time: Hide start time from others.
          *         hide_location: Hide location from others.
@@ -6711,6 +6713,11 @@ export interface components {
              * @description Total elevation gain in meters
              */
             elevation_gain?: number | null;
+            /**
+             * Excluded From Thresholds
+             * @description Whether to leave the activity out of the detected training thresholds; refused for a multisport activity, whose legs take it
+             */
+            excluded_from_thresholds?: boolean | null;
             /**
              * Gear Ids
              * @description The gear the activity was done with, at most one of each gear type its type may use; replaces its gear, and an empty list removes it
@@ -7524,6 +7531,11 @@ export interface components {
             elevation_loss?: number | null;
             /** End Time */
             end_time?: string | null;
+            /**
+             * Excluded From Thresholds
+             * @description Whether the owner leaves the activity out of the detected training thresholds; null for anyone but the owner
+             */
+            excluded_from_thresholds?: boolean | null;
             /** Garminconnect Activity Id */
             garminconnect_activity_id?: number | null;
             /**
@@ -8116,9 +8128,10 @@ export interface components {
         };
         /**
          * ActivitySummaryRead
-         * @description A stored activity as the list responses return it: without ``private_notes`` and ``sources``.
+         * @description A stored activity as the list responses return it.
          *
-         *     Both are on ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
+         *     It is without ``private_notes``, ``excluded_from_thresholds`` and ``sources``, which are on
+         *     ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
          */
         ActivitySummaryRead: {
             activity_type: components["schemas"]["ActivityType"];
@@ -14943,6 +14956,11 @@ export interface components {
             elevation_loss?: number | null;
             /** End Time */
             end_time?: string | null;
+            /**
+             * Excluded From Thresholds
+             * @description Whether the owner leaves the activity out of the detected training thresholds; null for anyone but the owner
+             */
+            excluded_from_thresholds?: boolean | null;
             /** Garminconnect Activity Id */
             garminconnect_activity_id?: number | null;
             /**

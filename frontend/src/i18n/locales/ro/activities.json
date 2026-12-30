@@ -456,6 +456,8 @@
     "privateNotes": "Note private",
     "visibility": "Vizibilitate",
     "isHidden": "Ascunde această activitate de toți",
+    "excludedFromThresholds": "Nu folosi pentru praguri",
+    "excludedFromThresholdsHint": "Din această activitate nu este detectat niciun prag, cum ar fi pulsul maxim sau FTP. Contează în continuare în totalurile tale și în încărcarea de antrenament.",
     "privacyTitle": "Ascunde de ceilalți",
     "hideStartTime": "Ascunde ora de început",
     "hideLocation": "Ascunde locația",

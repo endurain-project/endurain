@@ -456,6 +456,8 @@
     "privateNotes": "Private notes",
     "visibility": "Visibility",
     "isHidden": "Hide this activity from everyone",
+    "excludedFromThresholds": "Don't use for thresholds",
+    "excludedFromThresholdsHint": "No threshold, such as max heart rate or FTP, is detected from this activity. It still counts in your totals and training load.",
     "privacyTitle": "Hide from others",
     "hideStartTime": "Hide start time",
     "hideLocation": "Hide location",

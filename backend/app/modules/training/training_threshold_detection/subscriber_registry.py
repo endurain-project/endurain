@@ -32,6 +32,7 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = tuple(
         detection_subscribers.CREATED_SUBSCRIBER_ID,
         detection_subscribers.SPORT_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.HIDDEN_CHANGED_SUBSCRIBER_ID,
+        detection_subscribers.THRESHOLD_USE_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.ENTERED_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.BODY_PROFILE_SUBSCRIBER_ID,
         detection_subscribers.CATCH_UP_SUBSCRIBER_ID,

@@ -456,6 +456,8 @@
     "privateNotes": "Private Notizen",
     "visibility": "Sichtbarkeit",
     "isHidden": "Diese Aktivität für alle verbergen",
+    "excludedFromThresholds": "Nicht für Schwellenwerte verwenden",
+    "excludedFromThresholdsHint": "Aus dieser Aktivität wird kein Schwellenwert erkannt, etwa die maximale Herzfrequenz oder die FTP. Sie zählt weiterhin zu deinen Summen und zur Trainingsbelastung.",
     "privacyTitle": "Vor anderen verbergen",
     "hideStartTime": "Startzeit verbergen",
     "hideLocation": "Ort verbergen",

@@ -77,7 +77,7 @@ function isFullActivity(activity: ActivitySummary | Activity): activity is Activ
   return 'privateNotes' in activity
 }
 
-/** Projects an activity onto the editable form values; a summary has no private notes. */
+/** Projects an activity onto the editable form values; a summary has none of the owner's fields. */
 function toFormValues(activity: ActivitySummary | Activity): EditFormValues {
   return {
     name: activity.name,
@@ -86,6 +86,7 @@ function toFormValues(activity: ActivitySummary | Activity): EditFormValues {
     privateNotes: isFullActivity(activity) ? (activity.privateNotes ?? '') : '',
     visibility: activity.visibility,
     isHidden: activity.isHidden,
+    excludedFromThresholds: isFullActivity(activity) && activity.excludedFromThresholds,
     hideStartTime: activity.privacy.hideStartTime,
     hideLocation: activity.privacy.hideLocation,
     hideMap: activity.privacy.hideMap,
@@ -279,6 +280,7 @@ function editInput(): ActivityEditInput {
   }
   if (isMultisport.value) {
     delete input.activityType
+    delete input.excludedFromThresholds
   }
   return input
 }
@@ -503,6 +505,13 @@ async function submit(): Promise<void> {
           />
         </template>
       </FormField>
+
+      <div v-if="!isMultisport" class="flex flex-col gap-1">
+        <Switch v-model="form.excludedFromThresholds" :disabled="isSaving">
+          {{ t('activities.edit.excludedFromThresholds') }}
+        </Switch>
+        <p class="text-hint">{{ t('activities.edit.excludedFromThresholdsHint') }}</p>
+      </div>
 
       <FormField :label="t('activities.edit.visibility')">
         <template #default="{ fieldId }">
