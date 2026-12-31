@@ -345,6 +345,7 @@ class ActivityHeavyFields(BaseModel):
         private_notes: Private notes visible only to owner.
         excluded_from_thresholds: Whether no training threshold is detected from the activity; ``None`` for anyone but
             the owner.
+        is_race: Whether the activity was a race; ``None`` when the owner has not said, and for anyone but the owner.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -354,6 +355,10 @@ class ActivityHeavyFields(BaseModel):
         default=None,
         description="Whether the owner leaves the activity out of the detected training thresholds; null for anyone "
         "but the owner",
+    )
+    is_race: bool | None = Field(
+        default=None,
+        description="Whether the activity was a race; null when the owner has not said, and for anyone but the owner",
     )
 
 
@@ -583,7 +588,7 @@ class _ActivityServerFields(BaseModel):
 class ActivitySummaryRead(ActivitySummaryBase, _ActivityServerFields):
     """A stored activity as the list responses return it.
 
-    It is without ``private_notes``, ``excluded_from_thresholds`` and ``sources``, which are on
+    It is without ``private_notes``, ``excluded_from_thresholds``, ``is_race`` and ``sources``, which are on
     ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
     """
 
@@ -782,6 +787,8 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         is_hidden: Whether the activity is hidden.
         excluded_from_thresholds: Whether no training threshold is detected from the activity. A leg takes it, and its
             multisport activity does not.
+        is_race: Whether the activity was a race; ``null`` clears it. A multisport activity and its legs do not take
+            it.
         gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
@@ -848,6 +855,10 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         default=None,
         description="Whether to leave the activity out of the detected training thresholds; refused for a multisport "
         "activity, whose legs take it",
+    )
+    is_race: StrictBool | None = Field(
+        default=None,
+        description="Whether the activity was a race; null clears it. Refused for a multisport activity and its legs",
     )
     gear_ids: list[uuid.UUID] | None = Field(
         default=None,

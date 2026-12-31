@@ -1029,7 +1029,8 @@ def restore_activity(
         activity: The activity to persist.
         db: Database session.
         parent: The restored multisport activity this one is a leg of, or ``None`` for any other. The leg takes the
-            parent's privacy fields, as an ingested leg does.
+            parent's privacy fields, as an ingested leg does. A leg and a multisport activity are restored without an
+            ``is_race``: an edit of theirs refuses the field, so a value from the archive could never be cleared.
 
     Returns:
         The staged activity, with its generated id.
@@ -1038,6 +1039,8 @@ def restore_activity(
         activity = activity.model_copy(
             update={field: getattr(parent, field) for field in activity_constants.PRIVACY_FIELDS}
         )
+    if parent is not None or activity.activity_type is activity_constants.ActivityType.MULTISPORT:
+        activity = activity.model_copy(update={"is_race": None})
     return activity_crud.create_activity(activity, db, parent_activity_id=parent.id if parent is not None else None)
 
 

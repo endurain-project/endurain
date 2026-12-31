@@ -209,6 +209,37 @@ def publish_activity_threshold_use_changed(
     )
 
 
+def publish_activity_race_changed(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    source: str,
+) -> None:
+    """Publish ``activity.race_changed`` after an edit changed whether an activity was a race.
+
+    Args:
+        activity_id: The activity whose answer changed.
+        user_id: The owning user's ID, carried in the payload and mirrored into the metadata for event-log
+            correlation.
+        db: The producer's DB session, used for durable outbox delivery when durable jobs are enabled.
+        source: Origin label identifying the operation, for event-log correlation.
+    """
+    payload = activity_events.ActivityRaceChangedPayload(activity_id=activity_id, user_id=user_id)
+    metadata = {
+        core_event_metadata.META_ACTIVITY_ID: str(activity_id),
+        core_event_metadata.META_USER_ID: str(user_id),
+    }
+    platform_publisher.publish_on_commit(
+        activity_events.ACTIVITY_RACE_CHANGED,
+        payload.model_dump(mode="json"),
+        source=source,
+        metadata=metadata,
+        db=db,
+        schema_version=payload.SCHEMA_VERSION,
+    )
+
+
 def publish_activities_updated(
     activity_ids: Sequence[uuid.UUID],
     user_id: uuid.UUID | None,

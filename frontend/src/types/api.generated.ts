@@ -6664,6 +6664,8 @@ export interface components {
          *         is_hidden: Whether the activity is hidden.
          *         excluded_from_thresholds: Whether no training threshold is detected from the activity. A leg takes it, and its
          *             multisport activity does not.
+         *         is_race: Whether the activity was a race; ``null`` clears it. A multisport activity and its legs do not take
+         *             it.
          *         gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
          *         hide_start_time: Hide start time from others.
          *         hide_location: Hide location from others.
@@ -6753,6 +6755,11 @@ export interface components {
             hide_workout_sets_steps?: boolean | null;
             /** Is Hidden */
             is_hidden?: boolean | null;
+            /**
+             * Is Race
+             * @description Whether the activity was a race; null clears it. Refused for a multisport activity and its legs
+             */
+            is_race?: boolean | null;
             /** Name */
             name?: string | null;
             /** Private Notes */
@@ -7589,6 +7596,11 @@ export interface components {
              */
             is_hidden: boolean;
             /**
+             * Is Race
+             * @description Whether the activity was a race; null when the owner has not said, and for anyone but the owner
+             */
+            is_race?: boolean | null;
+            /**
              * Length Count
              * @description Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, divided by it. Null when the file does not time every length
              */
@@ -8130,7 +8142,7 @@ export interface components {
          * ActivitySummaryRead
          * @description A stored activity as the list responses return it.
          *
-         *     It is without ``private_notes``, ``excluded_from_thresholds`` and ``sources``, which are on
+         *     It is without ``private_notes``, ``excluded_from_thresholds``, ``is_race`` and ``sources``, which are on
          *     ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
          */
         ActivitySummaryRead: {
@@ -15013,6 +15025,11 @@ export interface components {
              * @default false
              */
             is_hidden: boolean;
+            /**
+             * Is Race
+             * @description Whether the activity was a race; null when the owner has not said, and for anyone but the owner
+             */
+            is_race?: boolean | null;
             /**
              * Length Count
              * @description Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, divided by it. Null when the file does not time every length

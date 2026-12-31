@@ -1152,7 +1152,9 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
         user_id, [*restored, *adopted_ids], parent_id, privacy, db
     ):
         if after.id in adopted_ids:
-            changed = core_partial_update.changed_field_names(before, after, activity_constants.PRIVACY_FIELDS)
+            changed = core_partial_update.changed_field_names(
+                before, after, {*activity_constants.PRIVACY_FIELDS, "is_race"}
+            )
             activity_event_publishers.publish_activity_updated(
                 after.id,
                 user_id,
@@ -1694,7 +1696,8 @@ def edit_activity(
             ]
             before = (
                 activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
-                if visibility_fields or {"activity_type", "excluded_from_thresholds"}.intersection(changed_fields)
+                if visibility_fields
+                or {"activity_type", "excluded_from_thresholds", "is_race"}.intersection(changed_fields)
                 else None
             )
             updated = activity_crud.edit_activity(
@@ -1717,6 +1720,10 @@ def edit_activity(
                 )
             if before is not None and before.excluded_from_thresholds != updated.excluded_from_thresholds:
                 activity_event_publishers.publish_activity_threshold_use_changed(
+                    activity_id, user_id, db, source="api:edit_activity"
+                )
+            if before is not None and before.is_race != updated.is_race:
+                activity_event_publishers.publish_activity_race_changed(
                     activity_id, user_id, db, source="api:edit_activity"
                 )
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]

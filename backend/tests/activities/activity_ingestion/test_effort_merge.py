@@ -200,7 +200,7 @@ class TestABetterSourceArrivingLater:
         db.commit()
         [expected] = _import(db, other.id, RUN, tmp_path, storage)
         [tcx] = _import(db, owner.id, _RUN_TCX, tmp_path, storage)
-        _edit(db, tcx.id, name="Mine", description="My notes", visibility=2, hide_hr=True)
+        _edit(db, tcx.id, name="Mine", description="My notes", visibility=2, hide_hr=True, is_race=True)
         version_before = _row(db, tcx.id).version
         tcx_file = _row(db, tcx.id).file_id
 
@@ -211,6 +211,7 @@ class TestABetterSourceArrivingLater:
         row = _row(db, tcx.id)
         assert _values(db, tcx.id) == _values(db, expected.id)
         assert (row.name, row.description, row.visibility, row.hide_hr) == ("Mine", "My notes", 2, True)
+        assert row.is_race is True
         assert row.version == version_before, "a recompute from a file is no edit"
         assert _kinds(db, tcx.id) == [("file", 1), ("file", 2)]
         assert row.file_id != tcx_file

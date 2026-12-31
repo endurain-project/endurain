@@ -1697,7 +1697,8 @@ def adopt_legs(
     """Stage a multisport activity as the parent of existing activities, with the privacy it owns for its legs.
 
     Written through the ORM, so every leg's ``version`` moves and its ``updated_at`` is stamped: both the parent and
-    the privacy are user-visible.
+    the privacy are user-visible. Each leg loses its ``is_race``: :func:`edit_activity` refuses the field on a leg, so a
+    kept value could never be cleared.
 
     Args:
         user_id: Owner user ID.
@@ -1709,7 +1710,7 @@ def adopt_legs(
     Returns:
         The ``(before, after)`` of each leg, in id order.
     """
-    values = {**_privacy_values(privacy), "parent_activity_id": parent_activity_id}
+    values = {**_privacy_values(privacy), "parent_activity_id": parent_activity_id, "is_race": None}
     legs = db.scalars(
         select(activity_models.Activity)
         .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(leg_ids))
@@ -2976,8 +2977,9 @@ def edit_activity(
     Raises:
         NotFoundError: When the activity is missing.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
-        ConflictError: When the edit sets the privacy of a leg, which follows its multisport parent, or the
-            type, gear or threshold use of a multisport activity, which are the legs' to carry.
+        ConflictError: When the edit sets the privacy of a leg, which follows its multisport parent, the type, gear
+            or threshold use of a multisport activity, which are the legs' to carry, or whether a multisport activity
+            or a leg was a race.
     """
     stmt = select(activity_models.Activity).where(
         activity_models.Activity.user_id == user_id,
@@ -3001,6 +3003,12 @@ def edit_activity(
         and "excluded_from_thresholds" in values
     ):
         raise core_exceptions.ConflictError("A multisport activity is left out of the thresholds on its legs")
+    # A run after a swim or a ride is slower than the same run on its own, so a leg is no race either.
+    if "is_race" in values and (
+        db_activity.parent_activity_id is not None
+        or db_activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored
+    ):
+        raise core_exceptions.ConflictError("A multisport activity and its legs are not marked as races")
 
     for key, value in values.items():
         setattr(db_activity, key, value)

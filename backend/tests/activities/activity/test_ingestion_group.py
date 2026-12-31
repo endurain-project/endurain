@@ -387,7 +387,7 @@ class TestAGroupOverActivitiesStoredOnTheirOwn:
     def test_created_is_published_for_the_parent_and_the_new_legs_and_updated_for_the_adopted_one(
         self, db, owner, published
     ):
-        ride = _stored_leg(db, owner.id, 1, _Type.RIDE)
+        ride = _stored_leg(db, owner.id, 1, _Type.RIDE, is_race=True)
         db.commit()
         published[activity_events.ACTIVITY_CREATED].clear()
         parent, legs = _group(owner.id)
@@ -402,7 +402,8 @@ class TestAGroupOverActivitiesStoredOnTheirOwn:
         assert str(ride.id) not in {payload["activity_id"] for payload in created}
         [updated] = published[activity_events.ACTIVITY_UPDATED]
         assert updated.payload["activity_id"] == str(ride.id)
-        assert "parent_activity_id" in updated.payload["changed_fields"]
+        assert {"is_race", "parent_activity_id"} <= set(updated.payload["changed_fields"])
+        assert db.get(activity_models.Activity, ride.id).is_race is None
 
     def test_the_updated_event_of_an_adopted_activity_names_the_ingest_as_its_source(self, db, owner, published):
         _stored_leg(db, owner.id, 1, _Type.RIDE)

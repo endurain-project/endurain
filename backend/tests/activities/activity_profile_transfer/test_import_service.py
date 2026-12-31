@@ -175,6 +175,49 @@ class TestRestoreProfile:
 
         assert [activity.excluded_from_thresholds for activity in _restored(db, target.id)] == [False]
 
+    @pytest.mark.parametrize("answer", [True, False, None])
+    def test_whether_an_activity_was_a_race_is_restored_as_exported(self, db: Session, storage, answer) -> None:
+        exporting = make_user(db)
+        make_activity(db, exporting.id, is_race=answer)
+        target = make_user(db)
+
+        exported = support.export_activities(db, exporting.id, storage)
+        support.import_activities(db, target.id, storage, exported.entries)
+
+        assert [row["is_race"] for row in exported.json("data/activities.json")] == [answer]
+        assert [activity.is_race for activity in _restored(db, target.id)] == [answer]
+
+    def test_an_archive_that_does_not_say_whether_an_activity_was_a_race_is_restored_without_an_answer(
+        self, db: Session, storage
+    ) -> None:
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {"data/activities.json": [_activity_row()]})
+
+        assert [activity.is_race for activity in _restored(db, target.id)] == [None]
+
+    def test_a_multisport_activity_and_its_leg_archived_as_races_are_restored_without_an_answer(
+        self, db: Session, storage
+    ) -> None:
+        target = make_user(db)
+        rows = [
+            _activity_row(name="Triathlon", activity_type=activity_constants.ActivityType.MULTISPORT, is_race=True),
+            _activity_row(
+                id=str(_UNKNOWN_ACTIVITY), name="Leg", parent_activity_id=str(_ARCHIVED_ACTIVITY), is_race=True
+            ),
+        ]
+
+        support.import_activities(db, target.id, storage, {"data/activities.json": rows})
+
+        restored = {
+            row.name: row
+            for row in db.scalars(
+                select(activity_models.Activity).where(activity_models.Activity.user_id == target.id)
+            ).all()
+        }
+        assert restored["Leg"].parent_activity_id == restored["Triathlon"].id
+        assert {name: row.is_race for name, row in restored.items()} == {"Triathlon": None, "Leg": None}
+
     def test_an_archive_without_a_heart_rate_source_is_restored_with_none(self, db: Session, storage) -> None:
         target = make_user(db)
 

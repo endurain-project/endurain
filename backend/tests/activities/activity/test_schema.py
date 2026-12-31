@@ -36,6 +36,7 @@ class TestActivitySummaryRead:
         assert set(activity_schema.ActivitySummaryRead.model_fields) == full - {
             "private_notes",
             "excluded_from_thresholds",
+            "is_race",
             "sources",
         }
 

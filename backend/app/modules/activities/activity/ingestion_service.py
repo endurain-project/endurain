@@ -1008,7 +1008,8 @@ def _regroup_in_place(
     The parent is stored from the file, with the file's source, and so is every leg the owner does not have, each with
     ``activity.created``. Each stored activity becomes the leg it records, keeping its id, its edits, media, gear and
     sources, while its likes and comments move to the parent: it takes the parent and its privacy (its ``version``
-    moves, a change of who can see it is audited) and ``activity.updated`` names what changed. The group takes the
+    moves, a change of who can see it is audited), loses its ``is_race``, which no leg holds, and ``activity.updated``
+    names what changed. The group takes the
     strictest privacy of the stored activities and of the owner's defaults the recording carries, so nothing becomes
     more visible than it was.
 
@@ -1047,7 +1048,9 @@ def _regroup_in_place(
     for before, after in activity_privacy_service.adopt_legs(
         user_id, [activity.id for activity in stored.values()], staged_parent.id, privacy, db
     ):
-        changed = sorted(core_partial_update.changed_field_names(before, after, activity_constants.PRIVACY_FIELDS))
+        changed = sorted(
+            core_partial_update.changed_field_names(before, after, {*activity_constants.PRIVACY_FIELDS, "is_race"})
+        )
         activity_event_publishers.publish_activity_updated(
             after.id,
             user_id,
