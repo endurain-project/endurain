@@ -216,7 +216,7 @@ def publish_activity_race_changed(
     *,
     source: str,
 ) -> None:
-    """Publish ``activity.race_changed`` after an edit changed whether an activity was a race.
+    """Publish ``activity.race_changed`` after an edit, or becoming a leg, changed whether an activity was a race.
 
     Args:
         activity_id: The activity whose answer changed.

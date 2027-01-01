@@ -1140,7 +1140,8 @@ def regroup_legs(
     """Stage a multisport activity over activities that were stored on their own, which become its legs.
 
     The parent, the legs' new parent and privacy, and the audit rows of the legs whose visibility changed are staged
-    together and no event is published; the caller commits.
+    together, and the only event published is ``activity.race_changed``, for a leg that loses its ``is_race``; the
+    caller commits.
 
     Args:
         parent: The parsed multisport activity, with the hash of its file as its source.

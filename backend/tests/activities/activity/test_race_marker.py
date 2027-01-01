@@ -1,15 +1,18 @@
 """Whether an activity was a race: true, false or not said, set and cleared by the owner and seen by no one else."""
 
+import uuid
+
 import pytest
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
-from tests._factories.activities import make_activity, make_multisport
+from tests._factories.activities import make_activity, make_multisport, make_parsed_activity
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 
@@ -100,23 +103,85 @@ class TestEdit:
             assert _stored(committed_sessions, activity.id) == (None, 1)
 
 
-class TestBecomingALeg:
-    @pytest.mark.parametrize("answer", [True, False])
-    def test_a_marked_activity_that_becomes_a_leg_loses_its_answer(self, db, published, answer):
-        user = make_user(db, timezone="UTC")
-        activity = make_activity(db, user.id, is_race=answer)
-        parent = make_activity(db, user.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored)
+def _adopted_by_a_profile_import(db, user_id, leg_ids) -> uuid.UUID:
+    """Make activities legs of a restored multisport activity that has legs already, and return its id."""
+    parent, _legs = make_multisport(db, user_id)
+    activity_integration.regroup_restored_legs(parent.id, leg_ids, db)
+    return parent.id
 
-        activity_integration.regroup_restored_legs(parent.id, [activity.id], db)
+
+def _adopted_by_a_file_restore(db, user_id, leg_ids) -> uuid.UUID:
+    """Make activities legs of the multisport activity their restored file holds, and return its id."""
+    parsed = make_parsed_activity(
+        user_id,
+        source=activity_contracts.ImportSource(channel="garmin_sync", content_hash="c" * 64),
+        activity_type=activity_constants.ActivityType.MULTISPORT.stored,
+    )
+    parent = activity_integration.regroup_legs(parsed, leg_ids, db)
+    assert parent is not None
+    return parent.id
+
+
+class TestBecomingALeg:
+    @pytest.fixture
+    def user(self, db):
+        return make_user(db, timezone="UTC")
+
+    @pytest.mark.parametrize("answer", [True, False])
+    @pytest.mark.parametrize(
+        ("adopt", "updated"),
+        [(_adopted_by_a_profile_import, [["is_race", "parent_activity_id"]]), (_adopted_by_a_file_restore, [])],
+        ids=["profile_import", "file_restore"],
+    )
+    def test_a_marked_activity_that_becomes_a_leg_loses_its_answer(self, db, user, published, adopt, updated, answer):
+        activity = make_activity(db, user.id, is_race=answer)
+        db.commit()
+        published[activity_events.ACTIVITY_CREATED].clear()
+
+        parent_id = adopt(db, user.id, [activity.id])
         db.commit()
 
         db.expire_all()
         row = db.get(activity_models.Activity, activity.id)
-        assert (row.parent_activity_id, row.is_race) == (parent.id, None)
+        assert (row.parent_activity_id, row.is_race) == (parent_id, None)
         assert row.version > activity.version
-        [updated] = published[activity_events.ACTIVITY_UPDATED]
-        assert updated.payload["changed_fields"] == ["is_race", "parent_activity_id"]
+        assert [event.payload["changed_fields"] for event in published[activity_events.ACTIVITY_UPDATED]] == updated
+        assert published[activity_events.ACTIVITY_CREATED] == []
+
+    @pytest.mark.parametrize(
+        ("answers", "changed"),
+        [([True], [0]), ([False], [0]), ([None], []), ([None, True, None], [1]), ([True, None, False], [0, 2])],
+    )
+    @pytest.mark.parametrize(
+        ("adopt", "source"),
+        [(_adopted_by_a_profile_import, "job:import_profile"), (_adopted_by_a_file_restore, "job:restore_file")],
+        ids=["profile_import", "file_restore"],
+    )
+    def test_race_changed_is_published_for_each_leg_that_loses_its_answer_and_no_other(
+        self, db, user, published, adopt, source, answers, changed
+    ):
+        legs = [make_activity(db, user.id, is_race=answer) for answer in answers]
+        db.commit()
+
+        adopt(db, user.id, [leg.id for leg in legs])
+        db.commit()
+
+        assert sorted(
+            (event.payload["activity_id"], event.payload["user_id"], event.source)
+            for event in published[activity_events.ACTIVITY_RACE_CHANGED]
+        ) == sorted((str(legs[index].id), str(user.id), source) for index in changed)
+
+    def test_a_file_restore_rolled_back_publishes_nothing_even_after_a_later_commit(self, db, user, published):
+        activity = make_activity(db, user.id, is_race=True)
+        db.commit()
+
+        _adopted_by_a_file_restore(db, user.id, [activity.id])
+        db.rollback()
+        db.commit()
+
         assert published[activity_events.ACTIVITY_RACE_CHANGED] == []
+        row = db.get(activity_models.Activity, activity.id)
+        assert (row.parent_activity_id, row.is_race) == (None, True)
 
 
 class TestReads:

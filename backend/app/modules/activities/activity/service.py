@@ -1074,7 +1074,7 @@ def regroup_legs(
     The parent takes the legs' common name, description and Garmin id when they share one, else the parsed parent's,
     and the strictest privacy of the legs; each leg adopts that privacy, and a leg whose privacy fields
     change gets an audit row. Names, notes, types and gear of the legs are kept; their likes and comments move to
-    the parent. Publishes no event. The caller commits.
+    the parent. Publishes only ``activity.race_changed``, for a leg that loses its ``is_race``. The caller commits.
 
     Args:
         parent: The multisport activity as the file parsed, with the file's hash as its source.
@@ -1116,7 +1116,9 @@ def regroup_legs(
         activity_id=activity_id,
         file_id=file_id,
     )
-    activity_privacy_service.adopt_legs(user_id, leg_ids, created.id, privacy, db)
+    for before, after in activity_privacy_service.adopt_legs(user_id, leg_ids, created.id, privacy, db):
+        if before.is_race != after.is_race:
+            activity_event_publishers.publish_activity_race_changed(after.id, user_id, db, source="job:restore_file")
     return created
 
 
@@ -1125,8 +1127,8 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
 
     The parent and every leg take the strictest privacy of them all, so nothing becomes more visible than it was; the
     parent and each leg whose privacy fields change get an audit row, each adopted activity publishes
-    ``activity.updated`` and its likes and comments move to the parent. One that is gone or no longer on its own is
-    left alone. The caller commits.
+    ``activity.updated``, and ``activity.race_changed`` when it loses its ``is_race``, and its likes and comments move
+    to the parent. One that is gone or no longer on its own is left alone. The caller commits.
 
     Args:
         parent_id: The restored multisport activity.
@@ -1162,6 +1164,10 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
                 changed_fields=["parent_activity_id", *sorted(changed)],
                 source="job:import_profile",
             )
+            if before.is_race != after.is_race:
+                activity_event_publishers.publish_activity_race_changed(
+                    after.id, user_id, db, source="job:import_profile"
+                )
 
 
 def _publish_analysis_applied(

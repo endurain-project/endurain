@@ -291,7 +291,7 @@ class TestABetterSourceArrivingLater:
             db,
         ).activity
         db.commit()
-        _edit(db, strava.id, visibility=2, hide_map=True)
+        _edit(db, strava.id, visibility=2, hide_map=True, is_race=True)
         version_before = _row(db, strava.id).version
         assert _row(db, strava.id).heart_rate_source is None
 
@@ -304,6 +304,7 @@ class TestABetterSourceArrivingLater:
         assert (row.name, row.description) == (expected_row.name, expected_row.description)
         assert row.version == version_before + 1, "a stale client write must be refused"
         assert (row.visibility, row.hide_map) == (2, True)
+        assert row.is_race is True
         assert _values(db, strava.id) == _values(db, expected.id)
         assert _kinds(db, strava.id) == [("file", 2), ("strava", 0)]
         assert row.strava_activity_id == 4242
