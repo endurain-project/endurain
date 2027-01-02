@@ -62,17 +62,19 @@ export function formatFixed(value: number, digits: number): string {
 }
 
 /**
- * Formats a percentage given on a 0–100 scale with the active locale's percent style
+ * Formats a value given in percent (50 is 50%) with the active locale's percent style
  * (`50%`, `50 %`, `%50`).
  *
- * @param value - The percentage, 0–100.
+ * @param value - The value in percent; it can be negative or above 100.
  * @param digits - Decimal places to always show.
+ * @param signed - Show a plus or minus sign, except on a value that rounds to zero.
  * @returns The localized percentage.
  */
-export function formatPercent(value: number, digits = 0): string {
+export function formatPercent(value: number, digits = 0, signed = false): string {
   return new Intl.NumberFormat(numberLocale(), {
     style: 'percent',
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
+    signDisplay: signed ? 'exceptZero' : 'auto',
   }).format(value / 100)
 }

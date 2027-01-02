@@ -9,6 +9,7 @@ import core.database as core_database
 import core.date_range as core_date_range
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
+import modules.training.training_load.contracts as contracts
 import modules.training.training_load.crud as crud
 import modules.training.training_load.events as events
 import modules.training.training_load.models as models
@@ -212,6 +213,7 @@ class TestStoredSeries:
 
         assert series.updating is True
         assert [day.load for day in series.days][-2:] == [70.0, 0.0]
+        assert series.week.load == 70.0
 
     def test_a_series_never_computed_is_computed_from_the_activities(self, db, user, today, history):
         _never_computed(db, user.id)
@@ -231,6 +233,44 @@ class TestStoredSeries:
         service.recompute(user.id, claims, db)
 
         assert service.load_series(user.id, window, db).days == live.days
+
+    def test_the_week_and_the_trend_are_the_ones_computed_from_the_activities(self, db, user, today, claims, history):
+        for days_ago in range(1, 76, 5):
+            _activity(db, user.id, today - timedelta(days=days_ago))
+        _never_computed(db, user.id)
+        live = service.load_series(user.id, _window(today), db)
+        _request(db, user.id)
+        service.recompute(user.id, claims, db)
+
+        stored = service.load_series(user.id, _window(today), db)
+
+        assert (stored.week, stored.trend) == (live.week, live.trend)
+        assert None not in (live.week.change_percent, live.trend.change_percent)
+        assert len(live.week.previous_loads) == 4
+
+    def test_a_stored_day_without_load_does_not_start_the_history(self, db, user, today):
+        loads = {399: 0.0} | dict.fromkeys(range(43), 40.0)
+        crud.replace_days(user.id, {today - timedelta(days=n): load for n, load in loads.items()}, db)
+        db.commit()
+
+        series = service.load_series(user.id, _window(today), db)
+
+        assert series.week == contracts.WeekLoad(280.0, pytest.approx(0, abs=1e-9), (280.0,) * 4)
+        assert series.trend == contracts.LoadTrend(pytest.approx(0, abs=1e-9), pytest.approx(40))
+
+    @pytest.mark.parametrize("window_days", [1, 7, 365, 1096])
+    def test_the_week_and_the_trend_depend_on_the_last_day_of_the_window_only(self, db, user, today, window_days):
+        end = today - timedelta(days=10)
+        loads = dict.fromkeys(range(8, 43), 20.0) | dict.fromkeys(range(1, 8), 30.0)
+        crud.replace_days(
+            user.id, {end - timedelta(days=n): load for n, load in loads.items()} | {today: 900.0, end: 900.0}, db
+        )
+        db.commit()
+
+        series = service.load_series(user.id, core_date_range.DateRange(end - timedelta(days=window_days - 1), end), db)
+
+        assert series.week == contracts.WeekLoad(210.0, pytest.approx(50.0), (140.0,) * 4)
+        assert series.trend == contracts.LoadTrend(pytest.approx(12.1431, abs=1e-4), pytest.approx(54.6517, abs=1e-4))
 
 
 class TestRequests:

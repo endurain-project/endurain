@@ -59,6 +59,11 @@ def get_training_load_series(
 
     The window is a range of local dates; the last 90 days when no window is given. The days older than the ones your
     account sees in activity detail are left out, up to `locked_through`; the others keep their values.
+    `week` compares the 7 days before the last day of the window with the weeks before them, and `trend` follows the
+    long-term average of the daily load over 28 days. Neither depends on the first day of the window. `week` is
+    withheld when it reads a day older than the ones your account sees in activity detail, and `trend` when the day its
+    numbers compare with is one: `detail_locked` is then true and the other values are `null`. A `trend` that is null
+    for any other reason keeps `detail_locked` false.
     """
     series = training_load_service.load_series(token_user_id, date_range, db)
     return training_load_schema.TrainingLoadSeriesRead(
@@ -68,6 +73,8 @@ def get_training_load_series(
         updating=series.updating,
         locked_through=series.locked_through,
         detail_days=series.detail_days,
+        week=training_load_schema.TrainingWeekLoadRead.model_validate(series.week),
+        trend=training_load_schema.TrainingLoadTrendRead.model_validate(series.trend),
     )
 
 
