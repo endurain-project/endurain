@@ -1,7 +1,8 @@
-import { computed, type ComputedRef, type MaybeRefOrGetter, toValue } from 'vue'
+import { computed, type ComputedRef, type MaybeRefOrGetter, type Ref, toValue } from 'vue'
 import { storeToRefs } from 'pinia'
 import {
   type QueryClient,
+  keepPreviousData,
   skipToken,
   useMutation,
   useQueries,
@@ -19,6 +20,7 @@ import type {
   ActivityStreams,
   ActivitySummary,
   ManualActivityInput,
+  TrimWindow,
 } from '@/features/activities/types'
 import type { Gear, GearType } from '@/features/gears/types'
 import type { Units } from '@/features/activities/utils/format'
@@ -52,8 +54,10 @@ import {
   fetchActivitySets,
   fetchActivityStreams,
   fetchActivityWorkoutSteps,
+  fetchTrimPreview,
   refetchActivityFileFromGarmin,
   setActivityGear,
+  trimActivity,
 } from '@/features/activities/services/activities'
 import {
   deleteActivityMedia,
@@ -565,7 +569,79 @@ export function useDeleteActivityMutation() {
 }
 
 /**
- * The photos attached to an activity, empty while it hides them from the viewer. Gated on a valid id.
+ * Trims an activity to a stretch of its recording, or clears a trim. The server recomputes the
+ * activity from the samples it keeps, so on success the returned activity replaces the cached one
+ * and on settle its streams and laps are refetched: both are read through the window the trim wrote.
+ * Distance and duration change too, so the lists, aggregates and gear totals go stale.
+ *
+ * @returns The TanStack mutation for trimming an activity.
+ */
+export function useTrimActivityMutation() {
+  const client = useQueryClient()
+
+  return useMutation<Activity, Error, { activity: Activity; window: TrimWindow | null }>({
+    mutationFn: ({ activity, window }) => trimActivity(activity, window),
+    onSuccess: (trimmed) => client.setQueryData(queryKeys.activities.detail(trimmed.id), trimmed),
+    onError: (_error, { activity }) => refetchActivity(client, activity.id),
+    onSettled: (_data, _error, { activity }) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.activities.streams(activity.id) }),
+        client.invalidateQueries({ queryKey: queryKeys.activities.laps(activity.id) }),
+        // A preview reads the activity's own values and laps to cut them to a stretch, so every answer
+        // about this activity was computed from the row as it stood before the cut.
+        client.invalidateQueries({ queryKey: queryKeys.activities.trimPreviews(activity.id) }),
+      ]).then(() => {
+        invalidateActivityAggregates(client)
+        invalidateGearUsage(client)
+      }),
+  })
+}
+
+/**
+ * What an activity would say about itself if it kept the stretch an open trim strip is drafting, so the
+ * metric tiles read the cut rather than the recording while a handle is being moved.
+ *
+ * The figures come from the server, which computes them the way the trim will store them; nothing the
+ * client could work out from the served samples would agree with the result, since the trim re-runs the
+ * whole analysis of the kept samples — pause detection, elevation smoothing, the calorie estimate. The
+ * question is asked about a value that has stopped changing, so a drag makes one request rather than
+ * one per pixel; {@link skipToken} keeps it from being asked at all while no stretch is drafted, and a
+ * superseded request is aborted rather than left to answer late.
+ *
+ * @param id - Reactive activity id.
+ * @param window - The stretch being drafted, in offsets from the recording's start, already settled;
+ *   `null` while the strip drafts nothing.
+ * @returns The TanStack query result for the drafted stretch's figures.
+ */
+export function useTrimPreviewQuery(
+  id: MaybeRefOrGetter<string | null>,
+  window: Ref<TrimWindow | null>,
+) {
+  return useQuery({
+    queryKey: computed(() => {
+      const activityId = resolveId(id)
+      const settled = window.value
+      return settled === null || activityId === ''
+        ? queryKeys.activities.trimPreviews(activityId)
+        : queryKeys.activities.trimPreview(activityId, settled.startMs, settled.endMs)
+    }),
+    queryFn: computed(() => {
+      const activityId = resolveId(id)
+      const settled = window.value
+      return settled === null || activityId === ''
+        ? skipToken
+        : ({ signal }) => fetchTrimPreview(activityId, settled, signal)
+    }),
+    // The tiles hold the previous stretch's figures while the next one is on its way, so a drag moves
+    // numbers rather than blanking them out between questions.
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  })
+}
+
+/**
+ * The photos attached to an activity, empty while it hides them from the viewer.
+ * Authenticated-only (there is no public media endpoint), gated on a valid id.
  *
  * @param id - Reactive activity id.
  * @returns The TanStack query result for the activity's media.

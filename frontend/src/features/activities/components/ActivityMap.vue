@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 
 import type {
+  GeoPoint,
   MapOverviewLine,
   MapPin,
   MapRenderOptions,
@@ -22,8 +23,12 @@ const props = withDefaults(
     pins?: readonly MapPin[]
     /** Part of the track to stress; none for `null`. */
     highlight?: MapOverviewLine | null
+    /**
+     * The stretch of the activity's route a draft trim would keep: drawn at full strength while the rest fades.
+     */
+    preview?: GeoPoint[] | null
   }>(),
-  { interactive: true, pins: () => [], highlight: null },
+  { interactive: true, pins: () => [], highlight: null, preview: null },
 )
 
 const emit = defineEmits<{
@@ -35,38 +40,45 @@ const emit = defineEmits<{
 
 const container = ref<HTMLElement | null>(null)
 
-/** What the map draws now. */
-function renderOptions(): MapRenderOptions {
+const { instance, mountMap, unavailable } = useMountedMap(container, (target, provider) =>
+  provider.mount(target, options()),
+)
+
+/** The track for the current props, with emphasis at the ends of a drafted stretch. */
+function options(): MapRenderOptions {
+  const preview = props.preview && props.preview.length > 0 ? props.preview : null
+  const first = preview?.[0] ?? props.track.start
+  const last = preview?.[preview.length - 1] ?? props.track.finish
   return {
-    track: props.track,
+    track: {
+      ...props.track,
+      start: first,
+      finish: last,
+      ...(preview === null ? {} : { preview }),
+    },
     interactive: props.interactive,
     pins: props.pins,
     highlight: props.highlight,
     onPinHover: (id) => emit('pinHover', id),
     onPinSelect: (id) => emit('pinSelect', id),
+    // Every drag tick re-renders the preview, and each one has to hold the view the drag started with.
+    fitOnUpdate: preview === null,
   }
 }
-
-const { instance, mountMap, unavailable } = useMountedMap(container, (target, provider) =>
-  provider.mount(target, renderOptions()),
-)
 
 /** Re-fits the map to the lines that are not muted after the user has panned or zoomed. */
 function recenter(): void {
   instance()?.recenter()
 }
 
-watch(
-  () => [props.track, props.pins, props.highlight],
-  () => {
-    const map = instance()
-    if (!map) {
-      mountMap()
-      return
-    }
-    map.update(renderOptions())
-  },
-)
+watch(options, (next) => {
+  const map = instance()
+  if (!map) {
+    mountMap()
+    return
+  }
+  map.update(next)
+})
 </script>
 
 <template>

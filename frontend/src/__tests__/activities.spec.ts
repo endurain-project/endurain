@@ -26,6 +26,7 @@ import {
   mapActivityStreams,
   refetchActivityFileFromGarmin,
   setActivityGear,
+  trimActivity,
   updateUserActivitiesVisibility,
 } from '@/features/activities/services/activities'
 import { makeActivityBestEffortDto, makeActivityRecordDto } from './fixtures/bestEfforts'
@@ -786,6 +787,40 @@ describe('setActivityGear', () => {
     await setActivityGear(activity, ['00000000-0000-4000-8000-000000000042'])
 
     expect(vi.mocked(apiFetch).mock.lastCall?.[1]?.headers).toEqual({ 'If-Match': '"0"' })
+  })
+})
+
+describe('trimActivity', () => {
+  it('sends the window as bounds and maps the recomputed activity back', async () => {
+    const activity = mapActivity(activityDto)
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      ...activityDto,
+      distance: 4000,
+      trim_start_ms: 60_000,
+      trim_end_ms: 300_000,
+    })
+
+    const trimmed = await trimActivity(activity, { startMs: 60_000, endMs: 300_000 })
+
+    expect(apiFetch).toHaveBeenCalledWith(`/activities/${ACTIVITY_ID}/trim`, {
+      method: 'POST',
+      body: JSON.stringify({ trim_start_ms: 60_000, trim_end_ms: 300_000 }),
+      headers: { 'If-Match': '"3"' },
+    })
+    expect(trimmed).toMatchObject({ distance: 4000, trimStartMs: 60_000, trimEndMs: 300_000 })
+  })
+
+  it('sends an empty window to hand back the whole recording', async () => {
+    const activity = mapActivity({ ...activityDto, trim_start_ms: 60_000, trim_end_ms: 300_000 })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, trim_start_ms: null })
+
+    const restored = await trimActivity(activity, null)
+
+    expect(vi.mocked(apiFetch).mock.lastCall?.[1]?.body).toEqual(
+      JSON.stringify({ trim_start_ms: null, trim_end_ms: null }),
+    )
+    expect(restored.trimStartMs).toBeNull()
+    expect(restored.trimEndMs).toBeNull()
   })
 })
 
