@@ -870,6 +870,7 @@ def configure_activity_contributors() -> None:
     )
     activities_contributor_registry.register_exercise_catalogue(activity_file_import_integration.exercise_catalogue())
     activities_contributor_registry.register_calorie_operations(activity_calories_integration.calorie_operations())
+    activities_contributor_registry.register_retained_start_offsets(activity_streams_integration.retained_start_offsets)
 
 
 def configure_gear_contributors() -> None:

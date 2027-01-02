@@ -70,6 +70,7 @@ _LIMITED_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): (_IMPORT, _MEDIA),
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): (_IMPORT, _MEDIA),
     ("activities/activity_ingestion/router.py", "refresh_activities"): (_IMPORT, _ACTIVITY),
+    ("activities/activity_ingestion/router.py", "preview_trim_activity"): (_ACTIVITY,),
     ("activities/activity_laps/public_router.py", "list_public_activity_laps"): (_ACTIVITY,),
     ("activities/activity_laps/router.py", "list_activity_laps"): (_ACTIVITY,),
     ("activities/activity_lengths/public_router.py", "list_public_activity_lengths"): (_ACTIVITY,),

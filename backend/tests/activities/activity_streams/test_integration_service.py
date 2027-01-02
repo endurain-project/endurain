@@ -14,7 +14,13 @@ import modules.activities.activity_streams.contracts as stream_contracts
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_streams.integration_service as streams_integration
 import modules.activities.activity_streams.models as streams_models
-from tests._factories.activities import TRIATHLON_LEGS, make_activity, make_multisport, make_samples
+from tests._factories.activities import (
+    TRIATHLON_LEGS,
+    make_activity,
+    make_multisport,
+    make_samples,
+    set_activity_trim_window,
+)
 from tests._factories.users import make_user
 
 _TYPE = activity_constants.ActivityType
@@ -150,6 +156,21 @@ class TestRoutesFromSamples:
 
         assert streams_integration.get_routes_for_activities([parent.id], db) == {}
 
+    def test_a_trimmed_activity_has_the_route_of_the_stretch_it_keeps(self, db, activity):
+        make_samples(db, activity, [0, 1000, 2000, 3000], latitude=[1.0, 2.0, 3.0, 4.0], longitude=[1.0, 2.0, 3.0, 4.0])
+        set_activity_trim_window(db, activity.id, 1000, 2000)
+
+        found = streams_integration.get_routes_for_activities([activity.id], db)
+
+        # The stored samples are the whole recording; the activity a thumbnail is drawn for is the kept stretch.
+        assert found == {activity.id: [_line(_TYPE.RUN, (2.0, 2.0), (3.0, 3.0))]}
+
+    def test_a_trimmed_activity_whose_kept_stretch_has_no_position_has_no_route(self, db, activity):
+        make_samples(db, activity, [0, 1000], latitude=[1.0, None], longitude=[1.0, None])
+        set_activity_trim_window(db, activity.id, 1000, 1000)
+
+        assert streams_integration.get_routes_for_activities([activity.id], db) == {}
+
     def test_no_activities_have_no_routes(self, db):
         assert streams_integration.get_routes_for_activities([], db) == {}
 
@@ -256,6 +277,34 @@ class TestTrainingEffort:
         assert effort is not None and effort.hr_min_bpm is not None and effort.hr_seconds is not None
         assert effort.hr_min_bpm + len(effort.hr_seconds) - 1 == highest
 
+    def test_the_effort_reads_only_the_kept_samples(self, db, activity):
+        make_samples(
+            db,
+            activity,
+            [second * 5000 for second in range(13)],
+            heart_rate=[100.0] * 6 + [150.0] * 7,
+        )
+        set_activity_trim_window(db, activity.id, 30000, 60000)
+        db.commit()
+        activity = activity_integration.get_activity(activity.id, db)
+        assert activity is not None
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert effort.hr_min_bpm == 150
+        assert effort.hr_seconds == (30.0,)
+        assert effort.recorded_seconds == 30.0
+        assert effort.trim_window == (30_000, 60_000)
+
+    def test_an_untrimmed_effort_records_no_trim_window(self, db, activity):
+        make_samples(db, activity, [0, 1000], heart_rate=[150.0, 150.0])
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert effort.trim_window is None
+
     def test_there_is_none_without_samples(self, db, activity):
         assert streams_integration.training_effort_of(activity, db) is None
 
@@ -308,6 +357,34 @@ class TestActivitiesWithSamples:
         assert streams_integration.count_activities_with_samples(db, after_id=ids[-1]) == 0
 
 
+class TestRetainedStartOffsets:
+    def test_it_reads_only_offsets_for_trimmed_activities(self, db, activity):
+        make_samples(db, activity, [0, 30_000, 60_000, 90_000], heart_rate=[100.0] * 4)
+        set_activity_trim_window(db, activity.id, 29_000, 89_000)
+        selected_columns = []
+
+        def capture_sample_columns(_conn, cursor, statement, _parameters, _context, _executemany):
+            if "FROM activity_samples" in statement:
+                selected_columns.append(tuple(column[0] for column in cursor.description))
+
+        sa.event.listen(db.get_bind(), "after_cursor_execute", capture_sample_columns)
+        try:
+            assert streams_integration.retained_start_offsets([activity.id], db) == {activity.id: 30_000}
+        finally:
+            sa.event.remove(db.get_bind(), "after_cursor_execute", capture_sample_columns)
+
+        assert selected_columns == [("activity_id", "first_retained_offset_ms")]
+
+    def test_it_omits_activities_without_a_retained_sample(self, db, activity):
+        make_samples(db, activity, [0, 30_000])
+        set_activity_trim_window(db, activity.id, 40_000, 50_000)
+        without_samples = make_activity(db, activity.user_id)
+        set_activity_trim_window(db, without_samples.id, 0, 1000)
+        untrimmed = make_activity(db, activity.user_id)
+
+        assert streams_integration.retained_start_offsets([activity.id, without_samples.id, untrimmed.id], db) == {}
+
+
 class TestSamplesStamp:
     def _stored_at(self, db, activity):
         return streams_crud.get_samples_stored_at(activity.id, db)
@@ -350,6 +427,28 @@ class TestGetPeaks:
         make_samples(db, activity, list(range(0, 11000, 1000)), heart_rate=[150.0] * 11)
 
         found = streams_integration.get_peaks([activity.id, without.id], db)
+
+        assert found == {activity.id: stream_contracts.ActivityPeaks(150.0, None, None, None, None, None)}
+
+    def test_the_peaks_read_only_the_kept_samples(self, db, activity, monkeypatch):
+        make_samples(
+            db,
+            activity,
+            list(range(0, 11000, 1000)),
+            heart_rate=[100.0] + [150.0] * 5 + [190.0] * 5,
+        )
+        set_activity_trim_window(db, activity.id, 1000, 6000)
+        samples = streams_crud.get_activity_samples(activity.id, db)
+        assert samples is not None
+        streams_integration.rebuild_derived_samples(activity.id, samples, (1000, 6000), db)
+        db.commit()
+
+        def full_samples_must_not_be_loaded(*_args):
+            raise AssertionError("Stored peaks should not require loading the complete recording")
+
+        monkeypatch.setattr(streams_crud, "get_activity_samples", full_samples_must_not_be_loaded)
+
+        found = streams_integration.get_peaks([activity.id], db)
 
         assert found == {activity.id: stream_contracts.ActivityPeaks(150.0, None, None, None, None, None)}
 
