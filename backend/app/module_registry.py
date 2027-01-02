@@ -38,6 +38,7 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
 import modules.activities.activity_best_efforts.integration_service as activity_best_efforts_integration
+import modules.activities.activity_calories.integration_service as activity_calories_integration
 import modules.activities.activity_calories.scheduled_jobs as activity_calories_scheduled_jobs
 import modules.activities.activity_calories.subscriber_registry as activity_calories_subscriber_registry
 import modules.activities.activity_climbs.integration_service as activity_climbs_integration
@@ -868,6 +869,7 @@ def configure_activity_contributors() -> None:
         )
     )
     activities_contributor_registry.register_exercise_catalogue(activity_file_import_integration.exercise_catalogue())
+    activities_contributor_registry.register_calorie_operations(activity_calories_integration.calorie_operations())
 
 
 def configure_gear_contributors() -> None:

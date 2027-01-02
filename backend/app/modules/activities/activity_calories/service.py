@@ -101,6 +101,77 @@ def _changed_calories(
     return changed
 
 
+def estimate_for(
+    user_id: uuid.UUID,
+    *,
+    activity_type: activity_constants.ActivityType,
+    active_seconds: float | None,
+    average_power: int | None,
+    average_hr: int | None,
+    local_date: date,
+    db: Session,
+) -> estimation.Estimate | None:
+    """Return the calories an activity with these inputs would be given, writing nothing.
+
+    For a caller that has not stored the activity, or has not stored the values it is about to take: the same
+    owner's weight, age and sex the settlement reads, and the same first method that applies.
+
+    Args:
+        user_id: The owner whose body the estimate is made for.
+        activity_type: The activity's type.
+        active_seconds: Its active (timer) time.
+        average_power: Its average power in watts.
+        average_hr: Its average heart rate in bpm.
+        local_date: The day it starts on, in its own timezone.
+        db: Database session.
+
+    Returns:
+        The estimate, or ``None`` when no method applies or the owner is gone.
+    """
+    owner = _load_owner(user_id, db)
+    if owner is None:
+        return None
+    return estimation.estimate(
+        activity_type=activity_type,
+        active_seconds=active_seconds,
+        average_power=average_power,
+        average_hr=average_hr,
+        body=owner.body_on(local_date),
+    )
+
+
+def stage_activity_calories(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> None:
+    """Stage the calories of one activity, estimated when its source recorded none; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        user_id: Its owner.
+        db: Database session.
+    """
+    owner = _load_owner(user_id, db)
+    if owner is None:
+        return
+    activities = activity_integration.list_calorie_inputs(user_id, db, activity_ids=[activity_id])
+    activity_integration.write_calories(user_id, _changed_calories(owner, activities), db)
+    logger.debug("Staged an activity's calories", extra=core_logger.context(activity_id=activity_id))
+
+
+def stage_settle_activity(
+    activity_id: uuid.UUID, user_id: uuid.UUID, parent_activity_id: uuid.UUID | None, db: Session
+) -> None:
+    """Stage the calories of an activity and of the multisport activity it is a leg of; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        user_id: Its owner.
+        parent_activity_id: The multisport activity it is a leg of, ``None`` when it is none.
+        db: Database session.
+    """
+    stage_activity_calories(activity_id, user_id, db)
+    parent_ids = [activity_id] if parent_activity_id is None else [activity_id, parent_activity_id]
+    activity_integration.add_up_multisport_calories(user_id, db, parent_ids=parent_ids)
+
+
 def settle_activity(
     activity_id: uuid.UUID, user_id: uuid.UUID, parent_activity_id: uuid.UUID | None, db: Session
 ) -> None:
@@ -112,13 +183,7 @@ def settle_activity(
         parent_activity_id: The multisport activity it is a leg of, ``None`` when it is none.
         db: Database session.
     """
-    owner = _load_owner(user_id, db)
-    if owner is None:
-        return
-    activities = activity_integration.list_calorie_inputs(user_id, db, activity_ids=[activity_id])
-    activity_integration.write_calories(user_id, _changed_calories(owner, activities), db)
-    parent_ids = [activity_id] if parent_activity_id is None else [activity_id, parent_activity_id]
-    activity_integration.add_up_multisport_calories(user_id, db, parent_ids=parent_ids)
+    stage_settle_activity(activity_id, user_id, parent_activity_id, db)
     db.commit()
     logger.debug("Settled a created activity's calories", extra=core_logger.context(activity_id=activity_id))
 
