@@ -85,6 +85,7 @@ _OWNED = (
     "activity_type",
     "visibility",
     "is_hidden",
+    "is_race",
     "gear_ids",
     "hide_start_time",
     "hide_location",
@@ -291,6 +292,7 @@ class TestReprocessingOneActivity:
             "activity_type": activity_constants.ActivityType.RIDE.stored,
             "visibility": activity_constants.ActivityVisibility.PRIVATE.stored,
             "is_hidden": True,
+            "is_race": True,
             **{field: True for field in _OWNED if field.startswith("hide_")},
         }
         db.execute(update(activity_models.Activity).where(activity_models.Activity.id == activity_id).values(**edits))

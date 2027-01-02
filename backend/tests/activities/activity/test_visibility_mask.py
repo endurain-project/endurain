@@ -1,4 +1,4 @@
-"""What a reader who is not the owner never receives of an activity, field by field, as the database returns it."""
+"""What a reader who is not the owner does and does not receive of an activity, as the database returns it."""
 
 from datetime import UTC, datetime
 
@@ -6,6 +6,7 @@ import pytest
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
+import modules.activities.activity.models as activity_models
 from tests._factories.activities import make_activity
 from tests._factories.gears import make_gear
 from tests._factories.users import make_user
@@ -144,6 +145,29 @@ class TestCaloriesEstimatedFromAHiddenMetric:
         self, db, owner, reader, activity_type, method, flag
     ):
         assert self._calories(db, owner, reader, activity_type, method, flag) == (640, method)
+
+
+class TestWhatNoHideFlagCovers:
+    @pytest.mark.parametrize("answer", [True, False])
+    def test_a_reader_gets_the_race_answer_as_stored_with_every_flag_set(self, db, owner, reader, answer):
+        columns = activity_models.Activity.__table__.columns
+        flags = [column.name for column in columns if column.name.startswith("hide_")]
+        assert {flag for flag, _fields in _COVERED} < set(flags)
+        activity = make_activity(
+            db,
+            owner.id,
+            visibility=activity_constants.ActivityVisibility.PUBLIC,
+            is_race=answer,
+            **dict.fromkeys(flags, True),
+        )
+
+        signed_in = _read(db, activity, reader.id)
+        shared = activity_crud.get_activity_by_id_if_is_public(activity.id, db)
+
+        assert shared is not None
+        for read in (signed_in, shared):
+            assert all(getattr(read, flag) is True for flag in flags)
+            assert read.is_race is answer
 
 
 class TestWhatIsNeverSharedWithAReader:

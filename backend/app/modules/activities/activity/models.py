@@ -70,6 +70,7 @@ class Activity(UpdatedAtMixin, Base):
         garminconnect_gear_ids: The Garmin Connect gear IDs the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         excluded_from_thresholds: Whether no training threshold is detected from the activity.
+        is_race: Whether the activity was a race; ``None`` when the owner has not said.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
         hide_map: Hide map from others.
@@ -338,6 +339,10 @@ class Activity(UpdatedAtMixin, Base):
         default=False,
         server_default=false(),
         comment="Whether the owner leaves the activity out of the detected training thresholds",
+    )
+    is_race: Mapped[bool | None] = mapped_column(
+        nullable=True,
+        comment="Whether the activity was a race; null when the owner has not said",
     )
     hide_start_time: Mapped[bool] = mapped_column(
         nullable=False,

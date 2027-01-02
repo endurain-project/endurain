@@ -37,6 +37,7 @@
         "hide_start_time": null,
         "hide_workout_sets_steps": null,
         "is_hidden": false,
+        "is_race": null,
         "length_count": null,
         "max_cad": 129,
         "max_hr": 176,

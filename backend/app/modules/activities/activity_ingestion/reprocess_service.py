@@ -10,9 +10,11 @@ Connect multisport activity whose sessions the sync stored as activities of thei
 restore creates the multisport activity they are the legs of, and each leg's ``version`` moves as it takes the parent's
 privacy, a changed visibility audited.
 
-It publishes no event, as :func:`~modules.activities.activity.integration_service.restore_activity` does not: the
-activity is not new, so ``activity.created`` would notify the owner again, and the one derived artifact a change can
-invalidate, the map thumbnail, is cleared and left for the thumbnail backfill to render again.
+It does not publish ``activity.created``, as :func:`~modules.activities.activity.integration_service.restore_activity`
+does not: the activity is not new, and its owner would be notified again. It publishes ``activity.updated`` for the
+recomputed values, and ``activity.race_changed`` for an activity that loses its ``is_race`` as a restore makes it a leg.
+The one derived artifact a change can invalidate, the map thumbnail, is cleared and left for the thumbnail backfill to
+render again.
 
 No database session is open while the file is read or parsed. A short session reads what the parse needs, then one
 transaction writes the activity (a multisport activity with the legs it holds the file of, as they were stored
