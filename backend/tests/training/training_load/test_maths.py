@@ -287,3 +287,134 @@ class TestDailySeries:
 
     def test_end_before_start_is_empty(self) -> None:
         assert maths.daily_series({}, _DAY0, _day(5), _day(4)) == []
+
+
+_END = date(2026, 6, 1)
+
+
+def _ago(loads: dict[int, float]) -> dict[date, float]:
+    """Key loads given by days before ``_END`` by their date."""
+    return {_END - timedelta(days=n): load for n, load in loads.items()}
+
+
+def _week(loads: dict[int, float]) -> tuple[float | None, float | None, tuple[float, ...] | None]:
+    daily = _ago(loads)
+    week = maths.week_load(daily, min((day for day, load in daily.items() if load > 0), default=None), _END)
+    return week.load, week.change_percent, week.previous_loads
+
+
+def _trend(loads: dict[int, float]) -> tuple[float | None, float | None]:
+    daily = _ago(loads)
+    trend = maths.load_trend(daily, min((day for day, load in daily.items() if load > 0), default=None), _END)
+    return trend.change_percent, trend.average_load
+
+
+class TestWeekLoad:
+    @pytest.mark.parametrize(
+        ("history", "load", "change", "weeks"),
+        [
+            (0, 0, None, 0),
+            (6, 60, None, 0),
+            (7, 70, None, 0),
+            (13, 70, None, 0),
+            (14, 70, 0, 1),
+            (20, 70, 0, 1),
+            (21, 70, 0, 2),
+            (27, 70, 0, 2),
+            (28, 70, 0, 3),
+            (34, 70, 0, 3),
+            (35, 70, 0, 4),
+            (42, 70, 0, 4),
+        ],
+    )
+    def test_each_number_appears_with_enough_history(
+        self, history: int, load: float, change: float | None, weeks: int
+    ) -> None:
+        week = _week(dict.fromkeys(range(history + 1), 10.0))
+
+        assert week == (load, None if change is None else pytest.approx(change, abs=1e-9), (70,) * weeks)
+
+    def test_without_any_load_only_the_load_is_known(self) -> None:
+        assert _week({}) == (0, None, ())
+
+    def test_it_is_the_seven_days_before_the_end(self) -> None:
+        assert _week({0: 1000.0, 1: 30.0, 7: 40.0, 8: 500.0})[0] == 70
+
+    def test_a_short_history_is_averaged_over_its_own_days(self) -> None:
+        loads = dict.fromkeys(range(8, 22), 10.0) | dict.fromkeys(range(1, 8), 20.0)
+
+        assert _week(loads)[1] == pytest.approx(100)
+
+    def test_a_history_of_no_whole_number_of_weeks_is_averaged_over_all_its_days(self) -> None:
+        loads = dict.fromkeys(range(15, 21), 100.0) | dict.fromkeys(range(1, 15), 10.0)
+
+        # 670 over the 13 days before the week is 360.77 a week.
+        assert _week(loads)[1] == pytest.approx(-80.5970, abs=1e-4)
+
+    def test_the_average_week_and_the_previous_weeks_stop_four_weeks_before(self) -> None:
+        # The four weeks before hold 60, 210, 140 and 70, oldest first: 120 on average.
+        loads = {1: 90.0, 8: 70.0, 15: 140.0, 28: 210.0, 35: 60.0, 36: 5000.0}
+
+        assert _week(loads) == (90, pytest.approx(-25), (60, 210, 140, 70))
+
+    def test_the_days_before_the_oldest_whole_week_are_in_no_week(self) -> None:
+        # 24 days of history hold two whole weeks before the 7 days, and 3 days that only the average counts.
+        loads = {3: 50.0, 9: 20.0, 20: 80.0, 24: 900.0}
+
+        assert _week(loads)[2] == (80, 20)
+
+    def test_a_week_without_load_after_the_first_load_counts(self) -> None:
+        assert _week({2: 30.0, 10: 40.0, 23: 110.0, 35: 90.0})[2] == (90, 110, 0, 40)
+
+    def test_a_return_after_a_long_break_has_no_average_week(self) -> None:
+        assert _week({60: 100.0, 1: 50.0}) == (50, None, (0, 0, 0, 0))
+
+
+class TestLoadTrend:
+    @pytest.mark.parametrize("history", [42, 43, 90, 400])
+    def test_a_constant_load_is_its_own_average_and_does_not_change(self, history: int) -> None:
+        assert _trend(dict.fromkeys(range(history + 1), 50.0)) == (pytest.approx(0, abs=1e-9), pytest.approx(50))
+
+    def test_the_fitness_of_the_same_days_is_still_far_from_the_load(self) -> None:
+        loads = _ago(dict.fromkeys(range(43), 50.0))
+
+        assert maths.daily_series(loads, min(loads), _END, _END)[0].fitness < 33
+
+    @pytest.mark.parametrize("history", [0, 6, 7, 13, 14, 20, 21, 41])
+    def test_none_with_less_than_42_days_of_history(self, history: int) -> None:
+        assert _trend(dict.fromkeys(range(history + 1), 50.0)) == (None, None)
+
+    def test_none_without_any_load(self) -> None:
+        assert _trend({}) == (None, None)
+
+    def test_the_last_day_moves_the_average_and_not_the_change(self) -> None:
+        loads = dict.fromkeys(range(29, 43), 100.0)
+
+        assert _trend(loads) == (pytest.approx(-76.9763, abs=1e-4), pytest.approx(22.1783, abs=1e-4))
+        assert _trend(loads | {0: 100.0}) == (pytest.approx(-76.9763, abs=1e-4), pytest.approx(25.8501, abs=1e-4))
+
+    @pytest.mark.parametrize(
+        ("sixth", "known"),
+        [({}, False), ({42: 50.0}, True), ({43: 50.0}, False), ({0: 50.0}, False), ({6: 0.0}, False)],
+    )
+    def test_six_of_the_last_42_days_have_a_load(self, sixth: dict[int, float], known: bool) -> None:
+        change, average = _trend(dict.fromkeys([*range(60, 66), *range(1, 6)], 50.0) | sixth)
+
+        assert (change is not None, average is not None) == (known, known)
+
+    @pytest.mark.parametrize(
+        ("sixth", "known"),
+        [({}, False), ({70: 50.0}, True), ({71: 50.0}, False), ({29: 50.0}, True), ({28: 50.0}, False)],
+    )
+    def test_six_of_the_42_days_up_to_the_compared_one_have_a_load(self, sixth: dict[int, float], known: bool) -> None:
+        change, average = _trend(dict.fromkeys([*range(46, 51), *range(1, 7)], 50.0) | sixth)
+
+        assert (change is not None, average is not None) == (known, known)
+
+    @pytest.mark.parametrize(("weeks", "known"), [(4, False), (10, True)])
+    def test_a_return_after_a_long_break_has_none_until_the_compared_day_is_past_it(
+        self, weeks: int, known: bool
+    ) -> None:
+        change, average = _trend(dict.fromkeys([*range(250, 400), *range(1, weeks * 7 + 1)], 40.0))
+
+        assert (change is not None, average is not None) == (known, known)

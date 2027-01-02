@@ -2,13 +2,20 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type { ChartLockedDays, ChartRenderOptions } from '@/composables/useChartProvider'
+import type {
+  ChartLockedDays,
+  ChartRenderOptions,
+  ChartSeries,
+} from '@/composables/useChartProvider'
 import type { TrainingLoadDay } from '@/features/training/types'
 
+import { ACTIVITY_BADGE_TYPES, activitySeriesColors } from '@/components/ui/activity-type-badge'
 import { SectionCard } from '@/components/ui/section-card'
 import { themeColor } from '@/lib/themeColor'
 import { useMetricChart } from '@/composables/useMetricChart'
+import { useTheme } from '@/composables/useTheme'
 import { formatNumber } from '@/utils/formatNumber'
+import { activityBadgeCategory } from '@/features/activities/utils/activityType'
 import { useDateTimeFormat } from '@/features/auth/composables/useDateTimeFormat'
 
 const props = defineProps<{
@@ -16,12 +23,13 @@ const props = defineProps<{
   days: TrainingLoadDay[]
   /** The part of the window before them that is not served, if any. */
   locked?: ChartLockedDays
-  /** `curve` draws fitness, fatigue and form as lines; `daily` draws each day's load as bars. */
+  /** `curve` draws fitness, fatigue and form as lines; `daily` draws each day's load as bars by sport. */
   variant: 'curve' | 'daily'
 }>()
 
 const { t } = useI18n()
 const { formatDate } = useDateTimeFormat()
+const { theme } = useTheme()
 
 const FITNESS_COLOR = themeColor('--color-brand-mid')
 const FATIGUE_COLOR = themeColor('--color-hr')
@@ -30,20 +38,37 @@ const LOAD_COLOR = themeColor('--color-effort')
 
 const oneDecimal = { maximumFractionDigits: 1 }
 
+/** The daily load of each sport with a load in the window, in the order of the badges. */
+const sportSeries = computed<ChartSeries[]>(() => {
+  // Some sport colours have a value per theme, so they are read again when it switches.
+  void theme.value
+  const colors = activitySeriesColors()
+  return ACTIVITY_BADGE_TYPES.map((category) => ({
+    label: t(`activities.globalMap.legend.${category}`),
+    data: props.days.map((day) =>
+      day.byType
+        .filter((part) => activityBadgeCategory(part.activityType) === category)
+        .reduce((sum, part) => sum + part.load, 0),
+    ),
+    color: colors[category],
+  })).filter((series) => series.data.some((load) => load > 0))
+})
+
 /** Render options for the chart provider: the curve lines, or the daily load bars. */
 const chartRender = computed<ChartRenderOptions>(() => {
   const labels = props.days.map((day) => formatDate(day.date, 'UTC'))
   const valueFormat = (value: number) => formatNumber(value, oneDecimal)
   if (props.variant === 'daily') {
+    const total = t('training.load.dailyLoad')
     return {
       kind: 'bar',
-      series: [
-        {
-          label: t('training.load.dailyLoad'),
-          data: props.days.map((day) => day.load),
-          color: LOAD_COLOR,
-        },
-      ],
+      // Without a series the chart would lose its axis and the shape of the days that are left out.
+      series:
+        sportSeries.value.length > 0
+          ? sportSeries.value
+          : [{ label: total, data: props.days.map((day) => day.load), color: LOAD_COLOR }],
+      // The sum of a single series would repeat its value in the tooltip.
+      stackedTotal: sportSeries.value.length > 1 ? total : undefined,
       labels,
       locked: props.locked,
       valueFormat,

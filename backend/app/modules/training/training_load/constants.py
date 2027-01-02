@@ -86,6 +86,14 @@ HEART_RATE_FIRST_SPORTS: Final[frozenset[training_thresholds_constants.TrainingS
 FITNESS_DAYS: Final[int] = 42
 FATIGUE_DAYS: Final[int] = 7
 
+#: Days of a week, and how many weeks one is compared with.
+WEEK_DAYS: Final[int] = 7
+PREVIOUS_WEEKS: Final[int] = 4
+
+#: Days between the two ends of the trend, and the fewest days with a load in the ``FITNESS_DAYS`` days up to each end.
+TREND_DAYS: Final[int] = 28
+TREND_MIN_LOADED_DAYS: Final[int] = 6
+
 #: Exponent of the heart rate stress score weight ``x * e^(k * x)``, for men (and unspecified) and for women.
 HRSS_K_MALE: Final[float] = 1.92
 HRSS_K_FEMALE: Final[float] = 1.67

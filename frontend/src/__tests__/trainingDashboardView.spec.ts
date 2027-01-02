@@ -57,9 +57,18 @@ function inForce(value: number, source = 'detected') {
   return { value, source, as_of: '2024-01-01' }
 }
 
+/** The week and the trend of an athlete without any load. */
+const week = {
+  detail_locked: false,
+  load: 0,
+  change_percent: null,
+  previous_loads: [],
+}
+const trend = { detail_locked: false, change_percent: null, average_load: null }
+
 /** One local day of the load series. */
 function loadDay(date: string, load: number, fitness: number, fatigue: number, form: number) {
-  return { date, load, fitness, fatigue, form }
+  return { date, load, by_type: [], fitness, fatigue, form }
 }
 
 /** Serves every route the page reads; `bySport` answers the effective route of a sport. */
@@ -68,6 +77,7 @@ function serve(
   effective: Record<string, unknown>,
   bySport: Record<string, () => Promise<unknown>> = {},
   days: unknown[] = [],
+  recent: { week: unknown; trend: unknown } = { week, trend },
 ) {
   vi.mocked(apiFetch).mockImplementation((path: string) => {
     if (path.startsWith('/training/load?')) {
@@ -78,6 +88,7 @@ function serve(
         updating: false,
         locked_through: null,
         detail_days: null,
+        ...recent,
       })
     }
     if (path.startsWith('/training/thresholds/effective?')) {
@@ -136,6 +147,25 @@ describe('TrainingDashboardView', () => {
     expect(new URLSearchParams(loads[0]!.split('?')[1]).get('start_date')).toBe(
       shiftDays(todayIsoDate(), -89),
     )
+  })
+
+  it('leaves the last 7 days and the 4-week trend to the training load page', async () => {
+    serve([], {}, {}, [loadDay('2026-03-10', 80, 20.5, 40.2, -3)], {
+      week: {
+        detail_locked: false,
+        load: 312.4,
+        change_percent: 8.3,
+        previous_loads: [241, 330.5],
+      },
+      trend: { detail_locked: false, change_percent: 5.1, average_load: 42.4 },
+    })
+
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-testid="training-load-summary"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="training-load-recent"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Last 7 days')
+    expect(wrapper.text()).not.toContain('4-week trend')
   })
 
   it('shows each threshold in use today for all sports, and not set when none is known', async () => {
@@ -209,7 +239,13 @@ describe('TrainingDashboardView', () => {
   it('shows the error state when the thresholds fail to load', async () => {
     vi.mocked(apiFetch).mockImplementation((path: string) =>
       path.startsWith('/training/load?')
-        ? Promise.resolve({ start_date: '2026-03-01', end_date: '2026-03-10', days: [] })
+        ? Promise.resolve({
+            start_date: '2026-03-01',
+            end_date: '2026-03-10',
+            days: [],
+            week,
+            trend,
+          })
         : Promise.reject(new Error('boom')),
     )
 

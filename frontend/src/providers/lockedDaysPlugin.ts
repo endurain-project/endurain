@@ -42,6 +42,12 @@ function hasBars(chart: Chart): boolean {
   return (chart.config as { type?: ChartType }).type === 'bar'
 }
 
+/** Whether a chart stacks its series on each other. */
+function isStacked(chart: Chart): boolean {
+  const scale = chart.options.scales?.y as { stacked?: boolean | 'single' } | undefined
+  return Boolean(scale?.stacked)
+}
+
 /**
  * Draws a made-up line for a series up to the first day that is sent, so both read as one line. The area under it stays
  * empty, which tells it from the days that are sent.
@@ -163,8 +169,9 @@ function drawMessage(chart: Chart, { slots, message }: LockedDaysOptions): void 
 
 /**
  * Draws a blurred, made-up shape where a chart has days the server does not send, on the chart's own axes and in the
- * colours of its series. The shape is the same for everyone; only the end of a line comes from the data, and that is
- * the first day that is sent. A message over the shape says why it is there.
+ * colours of its series, or of the first one shown when they are stacked. The shape is the same for everyone; only the
+ * end of a line comes from the data, and that is the first day that is sent. A message over the shape says why it is
+ * there.
  */
 export const lockedDaysPlugin: Plugin<ChartType, LockedDaysOptions> = {
   id: 'lockedDays',
@@ -183,11 +190,13 @@ export const lockedDaysPlugin: Plugin<ChartType, LockedDaysOptions> = {
     ctx.shadowOffsetX = chart.width * chart.currentDevicePixelRatio
     ctx.globalAlpha = OPACITY
     ctx.lineWidth = LINE_WIDTH
-    chart.data.datasets.forEach((dataset, index) => {
-      // A dashed series is a reference line, which is known for every day.
-      if ('borderDash' in dataset || !chart.isDatasetVisible(index)) {
-        return
-      }
+    // A dashed series is a reference line, which is known for every day.
+    const shown = chart.data.datasets.flatMap((dataset, index) =>
+      'borderDash' in dataset || !chart.isDatasetVisible(index) ? [] : [index],
+    )
+    // Every made-up bar stands on the axis, so those of stacked series would cover each other.
+    const drawn = isStacked(chart) ? shown.slice(0, 1) : shown
+    drawn.forEach((index) => {
       if (hasBars(chart)) {
         drawBars(chart, index, slots)
       } else {

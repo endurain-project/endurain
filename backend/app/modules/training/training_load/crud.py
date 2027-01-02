@@ -4,13 +4,14 @@ import uuid
 from collections.abc import Collection, Mapping
 from datetime import date, datetime
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import delete, func, or_, select, tuple_, update
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.contracts as training_load_contracts
@@ -232,6 +233,7 @@ def update_settings(
 
 
 _Day = training_load_models.TrainingLoadDay
+_DayType = training_load_models.TrainingLoadDayType
 _Computation = training_load_models.TrainingLoadComputation
 
 
@@ -306,14 +308,21 @@ def mark_computed(user_id: uuid.UUID, version: int, db: Session) -> bool:
     return core_database.rowcount(db, stmt) == 1
 
 
-def replace_days(user_id: uuid.UUID, loads: Mapping[date, float], db: Session) -> None:
-    """Stage a user's daily loads: the changed ones are written and the days not given are dropped.
+def replace_days(
+    user_id: uuid.UUID,
+    loads: Mapping[date, float],
+    by_type: Mapping[date, Mapping[activity_constants.ActivityType, float]],
+    db: Session,
+) -> None:
+    """Stage a user's daily loads: the changed ones are written and the days and types not given are dropped.
 
-    A day whose stored load is the one given is not written, so a recompute that changes nothing writes nothing.
+    A stored load that is the one given is not written, so a recompute that changes nothing writes nothing. The types of
+    a day are compared on their own, as they can change while its load does not.
 
     Args:
         user_id: The user.
         loads: The load of every day that has one.
+        by_type: The load of each activity type of those days.
         db: The session the change is staged in.
     """
     stored = get_daily_loads(user_id, None, db)
@@ -327,6 +336,36 @@ def replace_days(user_id: uuid.UUID, loads: Mapping[date, float], db: Session) -
         stmt = postgresql.insert(_Day).values(changed)
         db.execute(
             stmt.on_conflict_do_update(index_elements=[_Day.user_id, _Day.date], set_={"load": stmt.excluded.load})
+        )
+    stored_types = get_loads_by_type(user_id, None, None, db)
+    gone_types = [
+        (day, activity_type.stored)
+        for day, types in stored_types.items()
+        for activity_type in types
+        if activity_type not in by_type.get(day, {})
+    ]
+    if gone_types:
+        db.execute(
+            delete(_DayType).where(
+                _DayType.user_id == user_id, tuple_(_DayType.date, _DayType.activity_type).in_(gone_types)
+            )
+        )
+    changed_types = [
+        {"user_id": user_id, "date": day, "activity_type": activity_type.stored, "load": load}
+        for day, types in by_type.items()
+        for activity_type, load in types.items()
+        if stored_types.get(day, {}).get(activity_type) != load
+    ]
+    if changed_types:
+        type_stmt = postgresql.insert(_DayType)
+        # The rows are passed beside the statement: as its values, a long history would exceed the 65535 parameters
+        # PostgreSQL takes in one.
+        db.execute(
+            type_stmt.on_conflict_do_update(
+                index_elements=[_DayType.user_id, _DayType.date, _DayType.activity_type],
+                set_={"load": type_stmt.excluded.load},
+            ),
+            changed_types,
         )
 
 
@@ -345,6 +384,31 @@ def get_daily_loads(user_id: uuid.UUID, end: date | None, db: Session) -> dict[d
     if end is not None:
         stmt = stmt.where(_Day.date <= end)
     return {day: load for day, load in db.execute(stmt)}
+
+
+def get_loads_by_type(
+    user_id: uuid.UUID, start: date | None, end: date | None, db: Session
+) -> dict[date, dict[activity_constants.ActivityType, float]]:
+    """Return the stored load of each activity type of a user's days.
+
+    Args:
+        user_id: The user.
+        start: The first day read, or ``None`` for no first day.
+        end: The last day read, or ``None`` for no last day.
+        db: The database session.
+
+    Returns:
+        The load of each type of each stored day; a day without any is absent.
+    """
+    stmt = select(_DayType.date, _DayType.activity_type, _DayType.load).where(_DayType.user_id == user_id)
+    if start is not None:
+        stmt = stmt.where(_DayType.date >= start)
+    if end is not None:
+        stmt = stmt.where(_DayType.date <= end)
+    by_type: dict[date, dict[activity_constants.ActivityType, float]] = {}
+    for day, activity_type, load in db.execute(stmt):
+        by_type.setdefault(day, {})[activity_constants.ActivityType.from_stored(activity_type)] = load
+    return by_type
 
 
 def list_due_user_ids(refreshed_before: datetime, limit: int, db: Session) -> list[uuid.UUID]:

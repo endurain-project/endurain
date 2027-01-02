@@ -77,6 +77,7 @@ def published(_publish_local_platform) -> dict[str, list]:
         activity_events.ACTIVITY_SPORT_CHANGED,
         activity_events.ACTIVITY_HIDDEN_CHANGED,
         activity_events.ACTIVITY_THRESHOLD_USE_CHANGED,
+        activity_events.ACTIVITY_RACE_CHANGED,
         activity_events.ACTIVITY_DELETED,
     ):
         delivered[event_type] = []

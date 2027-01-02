@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { ChartLockedDays } from '@/composables/useChartProvider'
 
 import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
+import TrainingLoadRecent from '@/features/training/components/TrainingLoadRecent.vue'
 import TrainingLoadSummary from '@/features/training/components/TrainingLoadSummary.vue'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -19,6 +20,8 @@ const props = defineProps<{
   range: LoadRangeKey
   /** Whether the daily load chart shows under the fitness, fatigue and form curve. */
   daily?: boolean
+  /** Whether the last 7 days and the 4-week trend show under today's fitness, fatigue and form. */
+  recent?: boolean
 }>()
 
 const { t } = useI18n()
@@ -26,7 +29,8 @@ const { t } = useI18n()
 // The window ends today; it is fixed for the life of the panel so a range switch changes only its start.
 const today = todayIsoDate()
 const loadQuery = useTrainingLoadQuery(() => loadRangeFor(props.range, today))
-const loadDays = computed(() => loadQuery.data.value?.days ?? [])
+const series = computed(() => loadQuery.data.value)
+const loadDays = computed(() => series.value?.days ?? [])
 const lastDay = computed(() => loadDays.value[loadDays.value.length - 1] ?? null)
 const lockedDays = computed(() => loadQuery.data.value?.lockedDays ?? 0)
 /** The part of the window the charts leave out, or `undefined` when the whole window is served. */
@@ -44,7 +48,7 @@ const locked = computed<ChartLockedDays | undefined>(() => {
 const hasLoad = computed(
   () => lockedDays.value > 0 || loadDays.value.some((day) => day.load > 0 || day.fitness > 0),
 )
-const updating = computed(() => loadQuery.data.value?.updating ?? false)
+const updating = computed(() => series.value?.updating ?? false)
 </script>
 
 <template>
@@ -78,6 +82,12 @@ const updating = computed(() => loadQuery.data.value?.updating ?? false)
     </Card>
     <template v-else>
       <TrainingLoadSummary v-if="lastDay" :day="lastDay" />
+      <TrainingLoadRecent
+        v-if="recent && series"
+        :week="series.week"
+        :trend="series.trend"
+        :locked-message="locked?.message"
+      />
       <!-- The charts show this in place of the days they leave out, where a screen reader cannot read it. -->
       <p v-if="locked" class="sr-only" data-testid="training-load-locked">{{ locked.message }}</p>
       <TrainingLoadChart :days="loadDays" :locked="locked" variant="curve" />

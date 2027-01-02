@@ -387,7 +387,7 @@ class TestAGroupOverActivitiesStoredOnTheirOwn:
     def test_created_is_published_for_the_parent_and_the_new_legs_and_updated_for_the_adopted_one(
         self, db, owner, published
     ):
-        ride = _stored_leg(db, owner.id, 1, _Type.RIDE)
+        ride = _stored_leg(db, owner.id, 1, _Type.RIDE, is_race=True)
         db.commit()
         published[activity_events.ACTIVITY_CREATED].clear()
         parent, legs = _group(owner.id)
@@ -402,7 +402,30 @@ class TestAGroupOverActivitiesStoredOnTheirOwn:
         assert str(ride.id) not in {payload["activity_id"] for payload in created}
         [updated] = published[activity_events.ACTIVITY_UPDATED]
         assert updated.payload["activity_id"] == str(ride.id)
-        assert "parent_activity_id" in updated.payload["changed_fields"]
+        assert {"is_race", "parent_activity_id"} <= set(updated.payload["changed_fields"])
+        assert db.get(activity_models.Activity, ride.id).is_race is None
+
+    @pytest.mark.parametrize(
+        ("answers", "changed"),
+        [([True], [0]), ([False], [0]), ([None], []), ([None, True, None], [1]), ([True, None, False], [0, 2])],
+    )
+    def test_race_changed_is_published_for_each_adopted_activity_that_loses_its_answer_and_no_other(
+        self, db, owner, published, answers, changed
+    ):
+        stored = [
+            _stored_leg(db, owner.id, index, _LEG_TYPES[index], is_race=answer) for index, answer in enumerate(answers)
+        ]
+        db.commit()
+        parent, legs = _group(owner.id)
+
+        [top] = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True).activities
+        db.commit()
+
+        assert {db.get(activity_models.Activity, leg.id).parent_activity_id for leg in stored} == {top.id}
+        assert sorted(
+            (event.payload["activity_id"], event.payload["user_id"], event.source)
+            for event in published[activity_events.ACTIVITY_RACE_CHANGED]
+        ) == sorted((str(stored[index].id), str(owner.id), "ingest:upload") for index in changed)
 
     def test_the_updated_event_of_an_adopted_activity_names_the_ingest_as_its_source(self, db, owner, published):
         _stored_leg(db, owner.id, 1, _Type.RIDE)

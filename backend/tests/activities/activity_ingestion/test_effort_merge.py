@@ -200,7 +200,7 @@ class TestABetterSourceArrivingLater:
         db.commit()
         [expected] = _import(db, other.id, RUN, tmp_path, storage)
         [tcx] = _import(db, owner.id, _RUN_TCX, tmp_path, storage)
-        _edit(db, tcx.id, name="Mine", description="My notes", visibility=2, hide_hr=True)
+        _edit(db, tcx.id, name="Mine", description="My notes", visibility=2, hide_hr=True, is_race=True)
         version_before = _row(db, tcx.id).version
         tcx_file = _row(db, tcx.id).file_id
 
@@ -211,6 +211,7 @@ class TestABetterSourceArrivingLater:
         row = _row(db, tcx.id)
         assert _values(db, tcx.id) == _values(db, expected.id)
         assert (row.name, row.description, row.visibility, row.hide_hr) == ("Mine", "My notes", 2, True)
+        assert row.is_race is True
         assert row.version == version_before, "a recompute from a file is no edit"
         assert _kinds(db, tcx.id) == [("file", 1), ("file", 2)]
         assert row.file_id != tcx_file
@@ -290,7 +291,7 @@ class TestABetterSourceArrivingLater:
             db,
         ).activity
         db.commit()
-        _edit(db, strava.id, visibility=2, hide_map=True)
+        _edit(db, strava.id, visibility=2, hide_map=True, is_race=True)
         version_before = _row(db, strava.id).version
         assert _row(db, strava.id).heart_rate_source is None
 
@@ -303,6 +304,7 @@ class TestABetterSourceArrivingLater:
         assert (row.name, row.description) == (expected_row.name, expected_row.description)
         assert row.version == version_before + 1, "a stale client write must be refused"
         assert (row.visibility, row.hide_map) == (2, True)
+        assert row.is_race is True
         assert _values(db, strava.id) == _values(db, expected.id)
         assert _kinds(db, strava.id) == [("file", 2), ("strava", 0)]
         assert row.strava_activity_id == 4242

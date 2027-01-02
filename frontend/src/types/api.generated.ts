@@ -5040,6 +5040,12 @@ export interface paths {
          *
          *     The window is a range of local dates; the last 90 days when no window is given. The days older than the ones your
          *     account sees in activity detail are left out, up to `locked_through`; the others keep their values.
+         *     `by_type` splits the load of a day between the types of its activities.
+         *     `week` compares the 7 days before the last day of the window with the weeks before them, and `trend` follows the
+         *     long-term average of the daily load over 28 days. Neither depends on the first day of the window. `week` is
+         *     withheld when it reads a day older than the ones your account sees in activity detail, and `trend` when the day its
+         *     numbers compare with is one: `detail_locked` is then true and the other values are `null`. A `trend` that is null
+         *     for any other reason keeps `detail_locked` false.
          */
         get: operations["get_training_load_series"];
         put?: never;
@@ -6664,6 +6670,7 @@ export interface components {
          *         is_hidden: Whether the activity is hidden.
          *         excluded_from_thresholds: Whether no training threshold is detected from the activity. A leg takes it, and its
          *             multisport activity does not.
+         *         is_race: Whether the activity was a race; ``null`` clears it. A leg does not take it.
          *         gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
          *         hide_start_time: Hide start time from others.
          *         hide_location: Hide location from others.
@@ -6753,6 +6760,11 @@ export interface components {
             hide_workout_sets_steps?: boolean | null;
             /** Is Hidden */
             is_hidden?: boolean | null;
+            /**
+             * Is Race
+             * @description Whether the activity was a race; null clears it. Refused for a leg of a multisport activity
+             */
+            is_race?: boolean | null;
             /** Name */
             name?: string | null;
             /** Private Notes */
@@ -7589,6 +7601,11 @@ export interface components {
              */
             is_hidden: boolean;
             /**
+             * Is Race
+             * @description Whether the activity was a race; null when the owner has not said
+             */
+            is_race?: boolean | null;
+            /**
              * Length Count
              * @description Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, divided by it. Null when the file does not time every length
              */
@@ -8130,7 +8147,7 @@ export interface components {
          * ActivitySummaryRead
          * @description A stored activity as the list responses return it.
          *
-         *     It is without ``private_notes``, ``excluded_from_thresholds`` and ``sources``, which are on
+         *     It is without ``private_notes``, ``excluded_from_thresholds``, ``is_race`` and ``sources``, which are on
          *     ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
          */
         ActivitySummaryRead: {
@@ -15014,6 +15031,11 @@ export interface components {
              */
             is_hidden: boolean;
             /**
+             * Is Race
+             * @description Whether the activity was a race; null when the owner has not said
+             */
+            is_race?: boolean | null;
+            /**
              * Length Count
              * @description Number of pool lengths swum, rests left out. The average SWOLF is `total_timer_time` plus `total_cycles`, divided by it. Null when the file does not time every length
              */
@@ -17979,11 +18001,17 @@ export interface components {
          *     Attributes:
          *         date: The local date.
          *         load: Training load of the day's activities.
+         *         by_type: Training load of each activity type of the day.
          *         fitness: Fitness at the end of the day.
          *         fatigue: Fatigue at the end of the day.
          *         form: Form of the day.
          */
         TrainingLoadDayRead: {
+            /**
+             * By Type
+             * @description Training load of each activity type of the day, one entry per type; empty when no activity of the day has a load. Each is rounded on its own, so their sum can differ from `load` by up to 0.1 per entry
+             */
+            by_type: components["schemas"]["TrainingLoadTypeRead"][];
             /**
              * Date
              * Format: date
@@ -18036,9 +18064,11 @@ export interface components {
          *         start_date: First day of the window.
          *         end_date: Last day of the window.
          *         days: One entry per day that is served, oldest first.
-         *         updating: Whether the days are recomputed after a change, so they are the ones from before it.
+         *         updating: Whether the days are recomputed after a change, so they, the week and the trend are from before it.
          *         locked_through: Last day of the window left out as older than the days the account sees in detail.
          *         detail_days: How many days back the account sees detail, when days are left out.
+         *         week: The 7 days before the last day of the window.
+         *         trend: The long-term average on the last day of the window.
          */
         TrainingLoadSeriesRead: {
             /**
@@ -18068,11 +18098,15 @@ export interface components {
              * @description First day of the window (local date)
              */
             start_date: string;
+            /** @description Trend of the long-term daily load average on the last day of the window */
+            trend: components["schemas"]["TrainingLoadTrendRead"];
             /**
              * Updating
-             * @description True while the days are recomputed after a change of an activity, a threshold, a night's resting heart rate, the body profile or the settings; they are the days from before it until then
+             * @description True while the days are recomputed after a change of an activity, a threshold, a night's resting heart rate, the body profile or the settings; `days`, `week` and `trend` are from before it until then
              */
             updating: boolean;
+            /** @description Load of the 7 days before the last day of the window, against the weeks before them */
+            week: components["schemas"]["TrainingWeekLoadRead"];
         };
         /**
          * TrainingLoadSettingsRead
@@ -18106,6 +18140,50 @@ export interface components {
              * @description Sports whose training load is measured by heart rate first, among the sports that have another method; the other methods are used when heart rate gives no load. A sport left out keeps the standard order: power, swim, pace, then heart rate
              */
             heart_rate_first_sports: components["schemas"]["TrainingSport"][];
+        };
+        /**
+         * TrainingLoadTrendRead
+         * @description The trend of the long-term daily load average on the last day of the window.
+         *
+         *     Attributes:
+         *         detail_locked: Whether the numbers are withheld because the day they compare with is older than the days the
+         *             account sees in detail; every other field is then ``None``.
+         *         change_percent: Change of the average over 28 days.
+         *         average_load: The average.
+         */
+        TrainingLoadTrendRead: {
+            /**
+             * Average Load
+             * @description Average daily load on the last day of the window, 100 = one hour at threshold: the 42-day exponentially weighted average over the days since the first load only; null when `change_percent` is
+             */
+            average_load: number | null;
+            /**
+             * Change Percent
+             * @description Change of the average daily load, in percent, over the 28 days up to the day before the last day of the window; null with less than 42 days since the first load, or with fewer than 6 days with a load in the 42 days up to either end of the change
+             */
+            change_percent: number | null;
+            /**
+             * Detail Locked
+             * @description Whether both numbers are withheld because the day they compare with, 29 days before the last day of the window, is older than the days your account sees in activity detail; false when they are null for another reason
+             */
+            detail_locked: boolean;
+        };
+        /**
+         * TrainingLoadTypeRead
+         * @description The training load of one activity type on one local day.
+         *
+         *     Attributes:
+         *         activity_type: The activity type.
+         *         load: Training load of the day's activities of the type.
+         */
+        TrainingLoadTypeRead: {
+            /** @description Activity type; a leg of a multisport activity counts under its own type */
+            activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Load
+             * @description Training load of the day's activities of this type, 100 = one hour at threshold
+             */
+            load: number;
         };
         /**
          * TrainingSport
@@ -18258,6 +18336,39 @@ export interface components {
             threshold_hr?: components["schemas"]["EffectiveThresholdRead"] | null;
             /** @description Threshold pace in s/km */
             threshold_pace?: components["schemas"]["EffectiveThresholdRead"] | null;
+        };
+        /**
+         * TrainingWeekLoadRead
+         * @description The load of the 7 days before the last day of the window, against the weeks before them.
+         *
+         *     Attributes:
+         *         detail_locked: Whether the numbers read a day older than the days the account sees in detail; every other field
+         *             is then ``None``.
+         *         load: Load of the 7 days.
+         *         change_percent: Change from the average week before them.
+         *         previous_loads: Load of each week before them, oldest first.
+         */
+        TrainingWeekLoadRead: {
+            /**
+             * Change Percent
+             * @description Change of `load`, in percent, from the average week of the 28 days before those 7, or of the days since the first load when fewer; null with fewer than 7 such days or without any load in them
+             */
+            change_percent: number | null;
+            /**
+             * Detail Locked
+             * @description Whether these numbers read a day older than the days your account sees in activity detail, so none of them is served
+             */
+            detail_locked: boolean;
+            /**
+             * Load
+             * @description Training load of the 7 days before the last day of the window, 100 = one hour at threshold; null only when `detail_locked` is true
+             */
+            load: number | null;
+            /**
+             * Previous Loads
+             * @description Training load of each of the 4 weeks before those 7 days, oldest first, 100 = one hour at threshold; only whole weeks since the first load count, so a short history gives fewer, or an empty list; null only when `detail_locked` is true
+             */
+            previous_loads: number[] | null;
         };
         /**
          * TrainingZoneSetCreate

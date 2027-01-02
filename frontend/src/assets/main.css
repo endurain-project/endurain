@@ -164,6 +164,12 @@
   --sleep-rem: #60a5fa;
   --sleep-light: #2563eb;
   --sleep-deep: #1e40af;
+  --chart-sport-running: #1d9e75;
+  --chart-sport-cycling: #ef9f27;
+  --chart-sport-swimming: #378add;
+  --chart-sport-hiking: #a855f7;
+  --chart-sport-multisport: #0f6e56;
+  --chart-sport-other: #8a8a86;
   --border: rgba(0, 0, 0, 0.08);
   --input: rgba(0, 0, 0, 0.15);
   --ring: #1d9e75;
@@ -192,6 +198,8 @@
   --sleep-rem: #93c5fd;
   --sleep-light: #3b82f6;
   --sleep-deep: #2563eb;
+  --chart-sport-multisport: #7fd9bb;
+  --chart-sport-other: #8f8f8a;
   --border: rgba(255, 255, 255, 0.08);
   --input: rgba(255, 255, 255, 0.15);
   --ring: #5dcaa5;

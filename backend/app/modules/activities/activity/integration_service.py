@@ -1029,15 +1029,15 @@ def restore_activity(
         activity: The activity to persist.
         db: Database session.
         parent: The restored multisport activity this one is a leg of, or ``None`` for any other. The leg takes the
-            parent's privacy fields, as an ingested leg does.
+            parent's privacy fields, as an ingested leg does. It is restored without an ``is_race``: an edit of a leg
+            refuses the field, so a value from the archive could never be cleared.
 
     Returns:
         The staged activity, with its generated id.
     """
     if parent is not None:
-        activity = activity.model_copy(
-            update={field: getattr(parent, field) for field in activity_constants.PRIVACY_FIELDS}
-        )
+        privacy = {field: getattr(parent, field) for field in activity_constants.PRIVACY_FIELDS}
+        activity = activity.model_copy(update={**privacy, "is_race": None})
     return activity_crud.create_activity(activity, db, parent_activity_id=parent.id if parent is not None else None)
 
 
@@ -1137,7 +1137,8 @@ def regroup_legs(
     """Stage a multisport activity over activities that were stored on their own, which become its legs.
 
     The parent, the legs' new parent and privacy, and the audit rows of the legs whose visibility changed are staged
-    together and no event is published; the caller commits.
+    together, and the only event published is ``activity.race_changed``, for a leg that loses its ``is_race``; the
+    caller commits.
 
     Args:
         parent: The parsed multisport activity, with the hash of its file as its source.

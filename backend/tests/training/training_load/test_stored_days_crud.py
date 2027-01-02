@@ -3,12 +3,16 @@
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from sqlalchemy import text
 
+import modules.activities.activity.constants as activity_constants
 import modules.training.training_load.crud as crud
 import modules.training.training_load.models as models
 from tests._factories.users import make_user
 
+_TYPE = activity_constants.ActivityType
 _DAY = date(2025, 3, 10)
+_NEXT_DAY = _DAY + timedelta(days=1)
 
 
 def _computation(db, user_id):
@@ -80,7 +84,7 @@ class TestComputation:
 
 class TestDays:
     def test_it_stores_the_days_given(self, db, user):
-        crud.replace_days(user.id, {_DAY: 50.0, _DAY + timedelta(days=1): 80.5}, db)
+        crud.replace_days(user.id, {_DAY: 50.0, _DAY + timedelta(days=1): 80.5}, {}, db)
 
         assert crud.get_daily_loads(user.id, _DAY + timedelta(days=1), db) == {
             _DAY: 50.0,
@@ -88,9 +92,9 @@ class TestDays:
         }
 
     def test_it_replaces_changed_days_and_drops_the_ones_not_given(self, db, user):
-        crud.replace_days(user.id, {_DAY: 50.0, _DAY + timedelta(days=1): 80.5}, db)
+        crud.replace_days(user.id, {_DAY: 50.0, _DAY + timedelta(days=1): 80.5}, {}, db)
 
-        crud.replace_days(user.id, {_DAY: 60.0, _DAY + timedelta(days=2): 10.0}, db)
+        crud.replace_days(user.id, {_DAY: 60.0, _DAY + timedelta(days=2): 10.0}, {}, db)
 
         assert crud.get_daily_loads(user.id, _DAY + timedelta(days=2), db) == {
             _DAY: 60.0,
@@ -98,16 +102,100 @@ class TestDays:
         }
 
     def test_the_days_after_the_end_are_not_read(self, db, user):
-        crud.replace_days(user.id, {_DAY: 50.0, _DAY + timedelta(days=1): 80.5}, db)
+        crud.replace_days(user.id, {_DAY: 50.0, _DAY + timedelta(days=1): 80.5}, {}, db)
 
         assert crud.get_daily_loads(user.id, _DAY, db) == {_DAY: 50.0}
 
     def test_the_days_of_another_user_are_untouched(self, db, user, other):
-        crud.replace_days(other.id, {_DAY: 30.0}, db)
+        crud.replace_days(other.id, {_DAY: 30.0}, {}, db)
 
-        crud.replace_days(user.id, {}, db)
+        crud.replace_days(user.id, {}, {}, db)
 
         assert crud.get_daily_loads(other.id, _DAY, db) == {_DAY: 30.0}
+
+
+class TestDayTypes:
+    """The load of each activity type of the stored days."""
+
+    @staticmethod
+    def _rows(db):
+        """Where each stored row is: writing a row, even with the values it has, moves it."""
+        return [
+            db.execute(text("SELECT id, ctid::text FROM training_load_days ORDER BY id")).all(),
+            db.execute(text("SELECT id, ctid::text FROM training_load_day_types ORDER BY id")).all(),
+        ]
+
+    def test_it_stores_the_load_of_each_type_of_a_day(self, db, user):
+        by_type = {_DAY: {_TYPE.RUN: 20.25, _TYPE.RIDE: 30.0}, _NEXT_DAY: {_TYPE.STRENGTH_TRAINING: 0.1 + 0.2}}
+
+        crud.replace_days(user.id, {_DAY: 50.25, _NEXT_DAY: 0.1 + 0.2}, by_type, db)
+
+        assert crud.get_loads_by_type(user.id, None, None, db) == by_type
+
+    def test_a_stored_day_whose_load_does_not_change_gets_its_types(self, db, user):
+        crud.replace_days(user.id, {_DAY: 50.0}, {}, db)
+
+        crud.replace_days(user.id, {_DAY: 50.0}, {_DAY: {_TYPE.RUN: 50.0}}, db)
+
+        assert crud.get_loads_by_type(user.id, None, None, db) == {_DAY: {_TYPE.RUN: 50.0}}
+
+    def test_a_type_whose_load_changes_is_replaced_and_the_others_stay(self, db, user):
+        crud.replace_days(user.id, {_DAY: 50.0}, {_DAY: {_TYPE.RUN: 20.0, _TYPE.RIDE: 30.0}}, db)
+
+        crud.replace_days(user.id, {_DAY: 55.0}, {_DAY: {_TYPE.RUN: 25.0, _TYPE.RIDE: 30.0}}, db)
+
+        assert crud.get_loads_by_type(user.id, None, None, db) == {_DAY: {_TYPE.RUN: 25.0, _TYPE.RIDE: 30.0}}
+
+    def test_a_type_a_day_no_longer_has_is_dropped(self, db, user):
+        crud.replace_days(user.id, {_DAY: 50.0}, {_DAY: {_TYPE.RUN: 20.0, _TYPE.RIDE: 30.0}}, db)
+
+        crud.replace_days(user.id, {_DAY: 30.0}, {_DAY: {_TYPE.RIDE: 30.0}}, db)
+
+        assert crud.get_loads_by_type(user.id, None, None, db) == {_DAY: {_TYPE.RIDE: 30.0}}
+
+    def test_a_type_dropped_from_one_day_stays_on_the_others(self, db, user):
+        both = {_TYPE.RUN: 20.0, _TYPE.RIDE: 30.0}
+        crud.replace_days(user.id, {_DAY: 50.0, _NEXT_DAY: 50.0}, {_DAY: both, _NEXT_DAY: both}, db)
+        by_type = {_DAY: {_TYPE.RIDE: 30.0}, _NEXT_DAY: {_TYPE.RUN: 20.0}}
+
+        crud.replace_days(user.id, {_DAY: 30.0, _NEXT_DAY: 20.0}, by_type, db)
+
+        assert crud.get_loads_by_type(user.id, None, None, db) == by_type
+
+    def test_the_types_of_a_day_go_with_the_day(self, db, user):
+        by_type = {_DAY: {_TYPE.RUN: 50.0}, _NEXT_DAY: {_TYPE.RUN: 80.0}}
+        crud.replace_days(user.id, {_DAY: 50.0, _NEXT_DAY: 80.0}, by_type, db)
+
+        crud.replace_days(user.id, {_NEXT_DAY: 80.0}, {_NEXT_DAY: {_TYPE.RUN: 80.0}}, db)
+
+        assert crud.get_loads_by_type(user.id, None, None, db) == {_NEXT_DAY: {_TYPE.RUN: 80.0}}
+
+    def test_the_same_days_again_write_nothing(self, db, user):
+        loads = {_DAY: 50.0, _NEXT_DAY: 80.0}
+        by_type = {_DAY: {_TYPE.RUN: 20.0, _TYPE.RIDE: 30.0}, _NEXT_DAY: {_TYPE.RUN: 80.0}}
+        crud.replace_days(user.id, loads, by_type, db)
+        before = self._rows(db)
+
+        crud.replace_days(user.id, loads, by_type, db)
+
+        assert self._rows(db) == before
+        assert [len(rows) for rows in before] == [2, 3]
+
+    def test_only_the_days_between_the_bounds_are_read(self, db, user):
+        days = [_DAY + timedelta(days=n) for n in range(4)]
+        by_type = {day: {_TYPE.RUN: 50.0} for day in days}
+        crud.replace_days(user.id, dict.fromkeys(days, 50.0), by_type, db)
+
+        assert set(crud.get_loads_by_type(user.id, days[1], days[2], db)) == {days[1], days[2]}
+
+    def test_the_types_of_another_user_are_untouched(self, db, user, other):
+        crud.replace_days(other.id, {_DAY: 30.0}, {_DAY: {_TYPE.RUN: 30.0}}, db)
+        crud.replace_days(user.id, {_DAY: 50.0}, {_DAY: {_TYPE.RUN: 50.0}}, db)
+
+        crud.replace_days(user.id, {}, {}, db)
+
+        assert crud.get_loads_by_type(other.id, None, None, db) == {_DAY: {_TYPE.RUN: 30.0}}
+        assert crud.get_loads_by_type(user.id, None, None, db) == {}
 
 
 class TestDueUsers:

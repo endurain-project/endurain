@@ -139,7 +139,7 @@ _STALE_DAY = date(2020, 1, 1)
 
 def _stale(db, user_id):
     """Store a day no activity has, which a recompute drops."""
-    crud.replace_days(user_id, {_STALE_DAY: 99.0}, db)
+    crud.replace_days(user_id, {_STALE_DAY: 99.0}, {}, db)
     db.commit()
 
 

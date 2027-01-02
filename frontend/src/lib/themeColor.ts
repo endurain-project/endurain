@@ -26,6 +26,12 @@ export type ThemeColorToken =
   | '--color-activity-hiking-text'
   | '--color-activity-multisport-text'
   | '--color-activity-other-text'
+  | '--chart-sport-running'
+  | '--chart-sport-cycling'
+  | '--chart-sport-swimming'
+  | '--chart-sport-hiking'
+  | '--chart-sport-multisport'
+  | '--chart-sport-other'
   | '--card'
   | '--foreground'
   | '--border'
@@ -50,6 +56,12 @@ const TOKEN_FALLBACKS: Record<ThemeColorToken, string> = {
   '--color-activity-hiking-text': '#854f0b',
   '--color-activity-multisport-text': '#0f6e56',
   '--color-activity-other-text': '#5f5e5a',
+  '--chart-sport-running': '#1d9e75',
+  '--chart-sport-cycling': '#ef9f27',
+  '--chart-sport-swimming': '#378add',
+  '--chart-sport-hiking': '#a855f7',
+  '--chart-sport-multisport': '#0f6e56',
+  '--chart-sport-other': '#8a8a86',
   '--card': '#ffffff',
   '--foreground': '#2c2c2a',
   '--border': 'rgba(0, 0, 0, 0.08)',

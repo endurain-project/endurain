@@ -1008,7 +1008,8 @@ def _regroup_in_place(
     The parent is stored from the file, with the file's source, and so is every leg the owner does not have, each with
     ``activity.created``. Each stored activity becomes the leg it records, keeping its id, its edits, media, gear and
     sources, while its likes and comments move to the parent: it takes the parent and its privacy (its ``version``
-    moves, a change of who can see it is audited) and ``activity.updated`` names what changed. The group takes the
+    moves, a change of who can see it is audited), loses its ``is_race``, which no leg holds, with
+    ``activity.race_changed`` when it had one, and ``activity.updated`` names what changed. The group takes the
     strictest privacy of the stored activities and of the owner's defaults the recording carries, so nothing becomes
     more visible than it was.
 
@@ -1043,18 +1044,23 @@ def _regroup_in_place(
     for index, (leg, identity, work) in enumerate(leg_work):
         if index not in stored:
             _stage_activity(leg, work, identity, db, parent=staged_parent)
+    event_source = f"ingest:{parent.source.channel if parent.source is not None else 'unknown'}"
     adopted = {}
     for before, after in activity_privacy_service.adopt_legs(
         user_id, [activity.id for activity in stored.values()], staged_parent.id, privacy, db
     ):
-        changed = sorted(core_partial_update.changed_field_names(before, after, activity_constants.PRIVACY_FIELDS))
+        changed = sorted(
+            core_partial_update.changed_field_names(before, after, {*activity_constants.PRIVACY_FIELDS, "is_race"})
+        )
         activity_event_publishers.publish_activity_updated(
             after.id,
             user_id,
             db,
             changed_fields=["parent_activity_id", *changed],
-            source=f"ingest:{parent.source.channel if parent.source is not None else 'unknown'}",
+            source=event_source,
         )
+        if before.is_race != after.is_race:
+            activity_event_publishers.publish_activity_race_changed(after.id, user_id, db, source=event_source)
         adopted[after.id] = after
     file_ids = activity_crud.get_file_ids(list(adopted), db)
     better_legs = []

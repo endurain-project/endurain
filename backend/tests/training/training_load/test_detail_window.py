@@ -6,13 +6,24 @@ import pytest
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
+import modules.training.training_load.crud as crud
 from tests._factories.activities import make_activity, make_multisport
 from tests._factories.training import make_threshold, recompute_loads
 from tests._factories.users import limit_account, make_user
 
 _URL = f"{core_config.ROOT_PATH}/training/load"
 _RIDE = activity_constants.ActivityType.RIDE.stored
+_YOGA = activity_constants.ActivityType.YOGA.stored
+_HIKE = activity_constants.ActivityType.HIKE.stored
 _DAYS = 30
+
+_LOCKED_WEEK = {
+    "detail_locked": True,
+    "load": None,
+    "change_percent": None,
+    "previous_loads": None,
+}
+_LOCKED_TREND = {"detail_locked": True, "change_percent": None, "average_load": None}
 
 
 def _today() -> date:
@@ -88,6 +99,28 @@ class TestSeries:
         assert body["detail_days"] == _DAYS
         assert (body["start_date"], body["end_date"]) == (whole["start_date"], whole["end_date"])
 
+    def test_the_types_of_a_day_left_out_are_nowhere_and_those_of_the_others_do_not_change(
+        self, me, user, committed_sessions
+    ):
+        with committed_sessions() as db:
+            for days_ago, activity_type in ((_DAYS + 1, _YOGA), (_DAYS, _HIKE)):
+                start = datetime.combine(_today() - timedelta(days=days_ago), time(0), tzinfo=UTC)
+                make_activity(
+                    db, user.id, activity_type=activity_type, start_time=start, end_time=start + timedelta(hours=1)
+                )
+            db.commit()
+            recompute_loads(db, user.id)
+        whole = _series(me, 89)
+        limit_account(committed_sessions, user.id, activity_detail_days=_DAYS)
+
+        response = me.client.get(_URL, params=_window(89))
+
+        assert "yoga" in str(whole)
+        assert "yoga" not in response.text
+        days = response.json()["days"]
+        assert days == whole["days"][-(_DAYS + 1) :]
+        assert [part["activity_type"] for part in days[0]["by_type"]] == ["ride", "hike"]
+
     def test_a_window_inside_the_limit_is_served_whole(self, me, user, committed_sessions):
         limit_account(committed_sessions, user.id, activity_detail_days=_DAYS)
 
@@ -105,6 +138,118 @@ class TestSeries:
         assert body["days"] == []
         assert (body["start_date"], body["end_date"]) == (window["start_date"], window["end_date"])
         assert (body["locked_through"], body["detail_days"]) == (window["end_date"], _DAYS)
+
+
+class TestWeekAndTrend:
+    """The numbers of the 7 days before the last day of the window and of the 4-week trend."""
+
+    @pytest.fixture
+    def store(self, committed_sessions, user):
+        """Store the daily loads of the user, given by numbers of days before today."""
+
+        def run(loads):
+            with committed_sessions() as db:
+                crud.replace_days(user.id, {_today() - timedelta(days=n): load for n, load in loads.items()}, {}, db)
+                db.commit()
+
+        return run
+
+    @staticmethod
+    def _loads(history):
+        return {days_ago: 10.0 + days_ago % 9 for days_ago in range(history + 1)}
+
+    @pytest.mark.parametrize(
+        ("history", "last", "detail_days", "week_locked", "trend_locked"),
+        [
+            pytest.param(200, 0, 28, True, True, id="the day the trend compares with is hidden"),
+            pytest.param(200, 0, 29, True, False, id="the day the trend compares with is served"),
+            pytest.param(200, 0, 34, True, False, id="the oldest day of the previous weeks is hidden"),
+            pytest.param(200, 0, 35, False, False, id="the oldest day of the previous weeks is served"),
+            pytest.param(200, 5, 33, True, True, id="an earlier window, one day short for the trend"),
+            pytest.param(200, 5, 34, True, False, id="an earlier window, enough for the trend"),
+            pytest.param(200, 5, 39, True, False, id="an earlier window, one day short for the week"),
+            pytest.param(200, 5, 40, False, False, id="an earlier window, enough for the week"),
+            pytest.param(20, 0, 19, True, False, id="a short history that starts on a hidden day"),
+            pytest.param(20, 0, 20, False, False, id="a short history that starts on a served day"),
+            pytest.param(20, 0, 25, False, False, id="a short history inside the limit"),
+            pytest.param(20, 0, 30, False, False, id="a short history, the day the trend compares with is served"),
+            pytest.param(3, 0, 6, True, False, id="no previous weeks, the first of the 7 days is hidden"),
+            pytest.param(3, 0, 7, False, False, id="no previous weeks, the 7 days are served"),
+        ],
+    )
+    def test_each_is_whole_or_withheld_by_the_oldest_day_it_reads(
+        self, me, user, committed_sessions, store, history, last, detail_days, week_locked, trend_locked
+    ):
+        store(self._loads(history))
+        whole = _series(me, last, last)
+        limit_account(committed_sessions, user.id, activity_detail_days=detail_days)
+
+        body = _series(me, last, last)
+
+        assert body["week"] == (_LOCKED_WEEK if week_locked else whole["week"])
+        assert body["trend"] == (_LOCKED_TREND if trend_locked else whole["trend"])
+        assert (whole["week"]["detail_locked"], whole["trend"]["detail_locked"]) == (False, False)
+        assert (whole["trend"]["average_load"] is not None) == (history >= 42)
+
+    @pytest.mark.parametrize(("detail_days", "locked"), [(6, True), (7, False)])
+    def test_without_any_load_the_week_still_reads_its_7_days(
+        self, me, user, committed_sessions, store, detail_days, locked
+    ):
+        store({})
+        limit_account(committed_sessions, user.id, activity_detail_days=detail_days)
+
+        week = _series(me, 0)["week"]
+
+        served = {"detail_locked": False, "load": 0.0, "change_percent": None, "previous_loads": []}
+        assert week == (_LOCKED_WEEK if locked else served)
+
+    @pytest.mark.parametrize("first", [0, 89])
+    @pytest.mark.parametrize("detail_days", [None, 0])
+    def test_without_a_limit_both_are_served_whatever_the_window(
+        self, me, user, committed_sessions, store, detail_days, first
+    ):
+        store(dict.fromkeys(range(201), 10.0))
+        limit_account(committed_sessions, user.id, activity_detail_days=detail_days)
+
+        body = _series(me, first)
+
+        assert body["week"] == {
+            "detail_locked": False,
+            "load": 70.0,
+            "change_percent": 0.0,
+            "previous_loads": [70.0] * 4,
+        }
+        assert body["trend"] == {"detail_locked": False, "change_percent": 0.0, "average_load": 10.0}
+
+    def test_a_window_before_the_limit_answers_the_same_whatever_the_hidden_days_hold(
+        self, me, user, committed_sessions, store
+    ):
+        limit_account(committed_sessions, user.id, activity_detail_days=_DAYS)
+        loads = self._loads(200)
+        store(loads)
+        body = _series(me, 60, 50)
+
+        store({days_ago: load * 3 if days_ago > _DAYS else load for days_ago, load in loads.items()})
+
+        assert _series(me, 60, 50) == body
+        assert (body["days"], body["week"], body["trend"]) == ([], _LOCKED_WEEK, _LOCKED_TREND)
+
+    @pytest.mark.parametrize("detail_days", [28, 35])
+    def test_the_hidden_days_change_neither_a_withheld_number_nor_the_week(
+        self, me, user, committed_sessions, store, detail_days
+    ):
+        limit_account(committed_sessions, user.id, activity_detail_days=detail_days)
+        loads = self._loads(200)
+        store(loads)
+        before = _series(me, 89)
+
+        store({days_ago: load * 3 if days_ago > detail_days else load for days_ago, load in loads.items()})
+        after = _series(me, 89)
+
+        assert after["week"] == before["week"]
+        assert [body["week"]["detail_locked"] for body in (before, after)] == [detail_days == 28] * 2
+        if detail_days == 28:
+            assert (before["trend"], after["trend"]) == (_LOCKED_TREND, _LOCKED_TREND)
 
 
 class TestActivity:

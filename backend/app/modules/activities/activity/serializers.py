@@ -310,6 +310,7 @@ def to_orm(
         garminconnect_gear_ids=activity.garminconnect_gear_ids,
         is_hidden=activity.is_hidden if activity.is_hidden is not None else False,
         excluded_from_thresholds=bool(activity.excluded_from_thresholds),
+        is_race=activity.is_race,
         hide_start_time=activity.hide_start_time,
         hide_location=activity.hide_location,
         hide_map=activity.hide_map,

@@ -981,8 +981,33 @@ class TestDailyLoads:
             (_inputs(_TYPE.RIDE), measured(0.1), None),
         ]
 
-        daily = service._daily_loads(ordered)
+        daily, _ = service._daily_loads(ordered)
 
         # 0.1 + 25 + 0.1 and 0.1 + 0.1 + 25 differ in floating point.
         assert 0.0 + 0.1 + 25.0 + 0.1 != 0.0 + 0.1 + 0.1 + 25.0
         assert daily == {_DAY: 0.0 + 0.1 + 25.0 + 0.1}
+
+    def test_each_type_of_a_day_adds_up_its_own_loads_measured_or_estimated(self):
+        timeline = _timeline(_row(_METRIC.FTP, 250, _SPORT.BIKE))
+        inputs = [
+            _inputs(_TYPE.RIDE, normalized_power=250),
+            _inputs(_TYPE.RUN, seconds=1800.0),
+            _inputs(_TYPE.RIDE, normalized_power=200),
+            # Without any power the ride is estimated, like the run.
+            _inputs(_TYPE.RIDE),
+            _inputs(_TYPE.RUN, day=_DAY + timedelta(days=1)),
+        ]
+        measured = [(each, service._load_of(each, None, timeline, _K, ()), None) for each in inputs]
+
+        daily, by_type = service._daily_loads(measured)
+
+        assert by_type == {
+            _DAY: {_TYPE.RIDE: pytest.approx(100.0 + 64.0 + 50.0), _TYPE.RUN: 25.0},
+            _DAY + timedelta(days=1): {_TYPE.RUN: 50.0},
+        }
+        assert daily == {_DAY: pytest.approx(239.0), _DAY + timedelta(days=1): 50.0}
+
+    def test_an_activity_without_a_load_gives_its_day_no_type(self):
+        inputs = _inputs(_TYPE.RIDE, seconds=0.0)
+
+        assert service._daily_loads([(inputs, service._load_of(inputs, None, _timeline(), _K, ()), None)]) == ({}, {})

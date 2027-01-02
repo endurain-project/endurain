@@ -4,12 +4,12 @@ What depends on the activity alone, its effort, is stored as the activity change
 the activity's summary and the thresholds in force on the activity's day, so back-dating a threshold changes the loads
 it covers. An activity that no method measures gets an estimated load from its active time.
 
-The load of each day is stored too, so the daily series reads no activity. A change of what the loads read (an
-activity, an effort, a threshold, a night's resting heart rate, the body profile or the settings) is requested in the
-user's computation row, and :func:`recompute` replays the user's whole history into the stored days. Until then the
-series reads the days from before the change and says it is updating. A user whose days were never computed, as one
-with activities stored before v2027.1 whose turn in the data migration has not come, has the series computed when read.
-The load of one activity is always computed when read.
+The load of each day is stored too, in all and by activity type, so the daily series reads no activity. A change of
+what the loads read (an activity, an effort, a threshold, a night's resting heart rate, the body profile or the
+settings) is requested in the user's computation row, and :func:`recompute` replays the user's whole history into the
+stored days. Until then the series reads the days from before the change and says it is updating. A user whose days
+were never computed, as one with activities stored before v2027.1 whose turn in the data migration has not come, has the
+series computed when read. The load of one activity is always computed when read.
 
 The perceived exertion is calibrated against heart rate loads computed from the samples only, which the stored effort
 holds. Until an activity's effort is computed, as after a bulk import, or computed again when a version that did not
@@ -81,6 +81,9 @@ _NO_LOAD = training_load_contracts.ActivityLoad(
     threshold_source=None,
     missing=(),
 )
+
+#: The load of each activity type of each day.
+type _LoadsByType = dict[date, dict[activity_constants.ActivityType, float]]
 
 
 @dataclass(frozen=True)
@@ -371,12 +374,13 @@ def restore_profile_records(
 def load_series(
     user_id: uuid.UUID, date_range: core_date_range.DateRange, db: Session
 ) -> training_load_contracts.LoadSeries:
-    """Return the load, fitness, fatigue and form of each day of a window.
+    """Return the load, fitness, fatigue and form of each day of a window, and its week and trend.
 
     Fitness and fatigue are averages over the user's whole history, so a window shows the values of the full series.
     They are read from the stored daily loads, or computed from the activities for a user whose days were never
-    computed. The days older than the ones the account sees in detail are left out once the series is computed, so they
-    change no other day.
+    computed. The days older than the ones the account sees in detail are left out, with the loads of their activity
+    types, once the series is computed, so they change no other day. The week is withheld whole when it reads such a
+    day, and the numbers of the trend when the day they compare with is one.
 
     Args:
         user_id: The athlete.
@@ -384,8 +388,9 @@ def load_series(
         db: Database session.
 
     Returns:
-        One entry per day of the window that is served, oldest first, the last day left out when there is one, and
-        whether a recompute of the stored days is pending.
+        One entry per day of the window that is served, oldest first, the last day left out when there is one, whether a
+        recompute of the stored days is pending, and the week and trend up to the last day, which do not depend on the
+        first one.
 
     Raises:
         InvalidInputError: If the window ends after the user's local today, starts after it ends, or spans more than
@@ -402,23 +407,46 @@ def load_series(
         raise core_exceptions.InvalidInputError(
             f"The window must not span more than {training_load_constants.MAX_WINDOW_DAYS} days"
         )
-    computation = training_load_crud.get_computation(user_id, db)
-    if computation is None or computation.computed_version is None:
-        daily, updating = _daily_loads_through(user_id, end, db), False
-    else:
-        daily, updating = training_load_crud.get_daily_loads(user_id, end, db), computation.pending
-    first_day = min((day for day, load in daily.items() if load > 0), default=start)
-    days = training_load_maths.daily_series(daily, first_day, start, end)
     detail_days = users_integration.get_account_limits(user_id, db).activity_detail_days
     first_served = start if detail_days is None else today - timedelta(days=detail_days)
+    computation = training_load_crud.get_computation(user_id, db)
+    if computation is None or computation.computed_version is None:
+        daily, by_type = _daily_loads_through(user_id, end, db)
+        updating = False
+    else:
+        daily, updating = training_load_crud.get_daily_loads(user_id, end, db), computation.pending
+        by_type = training_load_crud.get_loads_by_type(user_id, max(start, first_served), end, db)
+    first_day = min((day for day, load in daily.items() if load > 0), default=None)
+    days = training_load_maths.daily_series(daily, start if first_day is None else first_day, start, end)
     locked = start < first_served
+    week = training_load_maths.week_load(daily, first_day, end)
+    trend = training_load_maths.load_trend(daily, first_day, end)
+    # Without a limit first_served is the start of the window, which the week and the trend do not depend on.
+    if detail_days is not None:
+        if training_load_maths.oldest_week_load_day(first_day, end) < first_served:
+            week = training_load_contracts.WeekLoad(None, None, None, detail_locked=True)
+        # A trend that has no number for want of history withholds nothing, so it is not marked.
+        if trend.change_percent is not None and training_load_maths.compared_trend_day(end) < first_served:
+            trend = training_load_contracts.LoadTrend(None, None, detail_locked=True)
     return training_load_contracts.LoadSeries(
         start_date=start,
         end_date=end,
-        days=[day for day in days if day.date >= first_served],
+        days=[replace(day, by_type=_type_loads(by_type.get(day.date, {}))) for day in days if day.date >= first_served],
         updating=updating,
         locked_through=min(end, first_served - timedelta(days=1)) if locked else None,
         detail_days=detail_days if locked else None,
+        week=week,
+        trend=trend,
+    )
+
+
+def _type_loads(
+    loads: Mapping[activity_constants.ActivityType, float],
+) -> tuple[training_load_contracts.TypeLoad, ...]:
+    """Return the load of each activity type of a day, in the order of the stored types."""
+    return tuple(
+        training_load_contracts.TypeLoad(activity_type, loads[activity_type])
+        for activity_type in sorted(loads, key=lambda activity_type: activity_type.stored)
     )
 
 
@@ -551,16 +579,16 @@ def _compute(user_id: uuid.UUID, version: int, db: Session) -> None:
         version: The ``requested_version`` read before the activities are.
         db: Database session.
     """
-    daily = _daily_loads_through(user_id, users_integration.local_today(user_id, db), db)
+    daily, by_type = _daily_loads_through(user_id, users_integration.local_today(user_id, db), db)
     if not training_load_crud.mark_computed(user_id, version, db):
         db.rollback()
         return
-    training_load_crud.replace_days(user_id, daily, db)
+    training_load_crud.replace_days(user_id, daily, by_type, db)
     db.commit()
     logger.debug("Recomputed the daily training loads", extra=core_logger.context(user_id=user_id, days=len(daily)))
 
 
-def _daily_loads_through(user_id: uuid.UUID, end: date, db: Session) -> dict[date, float]:
+def _daily_loads_through(user_id: uuid.UUID, end: date, db: Session) -> tuple[dict[date, float], _LoadsByType]:
     """Compute the load of each day of a user's history up to a day, from the activities.
 
     Args:
@@ -569,7 +597,8 @@ def _daily_loads_through(user_id: uuid.UUID, end: date, db: Session) -> dict[dat
         db: Database session.
 
     Returns:
-        The total load by local date, for each day with an activity that has one.
+        The total load by local date, for each day with an activity that has one, and the load of each activity type of
+        those days.
     """
     timeline = thresholds_integration.threshold_timeline(user_id, None, end, db)
     k = _hrss_exponent(user_id, db)
@@ -577,26 +606,29 @@ def _daily_loads_through(user_id: uuid.UUID, end: date, db: Session) -> dict[dat
     return _daily_loads(list(_measure_each(user_id, None, end, timeline, k, heart_rate_first, db)))
 
 
-def _daily_loads(measured: Sequence[_Measurement]) -> dict[date, float]:
-    """Add up the load of each day, measured or estimated, in the order of ``measured``.
+def _daily_loads(measured: Sequence[_Measurement]) -> tuple[dict[date, float], _LoadsByType]:
+    """Add up the load of each day and of each of its types, measured or estimated, in the order of ``measured``.
 
     Args:
         measured: Each activity of the athlete's history with what measuring it gave, in id order.
 
     Returns:
-        The total load by local date.
+        The total load by local date, and the load of each activity type of those days.
     """
     history = _History()
     for inputs, load, rated in measured:
         _record(history, inputs, load, rated)
     daily: dict[date, float] = {}
+    by_type: _LoadsByType = {}
     # Added in id order, measured and estimated loads alike, so that a day's floating-point total does not depend on
-    # which of its loads are estimates.
+    # which of its loads are estimates. Nor is it the sum of its types, which can differ from it in the last digits.
     for inputs, load, _ in measured:
         value = _with_estimate(inputs, load, history).load
         if value is not None:
             daily[inputs.local_date] = daily.get(inputs.local_date, 0.0) + value
-    return daily
+            types = by_type.setdefault(inputs.local_date, {})
+            types[inputs.activity_type] = types.get(inputs.activity_type, 0.0) + value
+    return daily, by_type
 
 
 def _record(

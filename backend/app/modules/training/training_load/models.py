@@ -206,6 +206,40 @@ class TrainingLoadDay(Base):
     )
 
 
+class TrainingLoadDayType(Base):
+    """The training load of one activity type on one local day of a user, measured and estimated loads together.
+
+    Written with the day's :class:`TrainingLoadDay` in one transaction. The load of the day is not read from these rows:
+    adding the same loads up in groups can give another floating-point total.
+
+    Attributes:
+        id: Primary key.
+        user_id: Foreign key to the users table.
+        date: The local date; one row per user, date and activity type.
+        activity_type: Numeric sport type code of the activities.
+        load: The sum of the loads of the day's activities of the type.
+    """
+
+    __tablename__ = "training_load_day_types"
+    __table_args__ = (
+        UniqueConstraint("user_id", "date", "activity_type", name="uq_training_load_day_types_user_date_type"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        comment="User ID that the day belongs to",
+    )
+    date: Mapped[date_type] = mapped_column(Date, nullable=False, comment="Local date of the day")
+    activity_type: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, comment="Activity type code, as in activities.activity_type"
+    )
+    load: Mapped[float] = mapped_column(
+        Double, nullable=False, comment="Sum of the training loads of the day's activities of the type"
+    )
+
+
 class TrainingLoadComputation(Base):
     """Whether a user's stored daily loads are current; every user has one row.
 
