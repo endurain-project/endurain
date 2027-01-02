@@ -137,6 +137,20 @@ const ACTIVITY_SOCIAL: Invalidation = {
 }
 
 /**
+ * A re-rendered map thumbnail makes the cached image stale: the trim that moved the route retired the
+ * old render and its answer carried a null thumbnail URL, so the lists, feeds and that activity's
+ * detail all refetch and pick up the render's new cache-busted address. The hint names the activity,
+ * but the lists are keyed by filter and the card sits in one, so every activity's data is refetched
+ * except the owners' identities and the tracks, whose route did not change. Coalesced, since several renders can land
+ * in one burst.
+ */
+const ACTIVITY_THUMBNAIL: Invalidation = {
+  queryKey: queryKeys.activities.all(),
+  excludeKeys: [queryKeys.activities.owners(), queryKeys.activities.tracks()],
+  coalesceMs: 1_000,
+}
+
+/**
  * Invalidations to run when a realtime event arrives, so server push keeps
  * TanStack Query caches fresh without manual refetching. Keys come from the
  * central {@link queryKeys} factory so an invalidation can never drift from the
@@ -174,6 +188,7 @@ const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
   NEW_DEVICE_SIGN_IN_NOTIFICATION: [NOTIFICATIONS],
   GEARS_CHANGED: [GEARS],
   HEALTH_CHANGED: [HEALTH, TRAINING],
+  ACTIVITY_THUMBNAIL_CHANGED: [ACTIVITY_THUMBNAIL],
 }
 
 /** What a re-connect refetches: the data the hints missed while the socket was down may have changed. */

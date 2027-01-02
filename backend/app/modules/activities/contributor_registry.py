@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Collection, Mapping, Sequence
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -108,7 +108,9 @@ def register_thumbnail_url_resolver(resolver: activities_contributors.ThumbnailU
     _thumbnail_url_resolver = resolver
 
 
-def resolve_thumbnail_url(key: str | None, activity_id: uuid.UUID) -> str | None:
+def resolve_thumbnail_url(
+    key: str | None, activity_id: uuid.UUID, *, rendered_at: datetime | None = None
+) -> str | None:
     """Return the servable URL for an activity's stored thumbnail key.
 
     The seam that keeps the root ``activity`` package from importing
@@ -121,6 +123,8 @@ def resolve_thumbnail_url(key: str | None, activity_id: uuid.UUID) -> str | None
     Args:
         key: The stored thumbnail key, or ``None``.
         activity_id: The owning activity, bound into the signed URL.
+        rendered_at: When the current render was stored, carried as the ``v``
+            cache-buster so a replaced render changes the URL. ``None`` omits it.
 
     Returns:
         The servable URL, or ``None`` when there is no key or no installed
@@ -128,7 +132,7 @@ def resolve_thumbnail_url(key: str | None, activity_id: uuid.UUID) -> str | None
     """
     if _thumbnail_url_resolver is None:
         return None
-    return _thumbnail_url_resolver(key, activity_id)
+    return _thumbnail_url_resolver(key, activity_id, rendered_at=rendered_at)
 
 
 def register_media_resolver(resolver: activities_contributors.ActivityMediaResolver) -> None:

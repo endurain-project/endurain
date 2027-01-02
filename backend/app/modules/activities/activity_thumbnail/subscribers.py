@@ -11,8 +11,8 @@ so the durable-job runner can retry and eventually dead-letter them (used when
 durable jobs are enabled). The ``on_*`` bus subscribers wrap those cores and
 **swallow** errors so a thumbnail failure never breaks activity import or
 deletion (used on the best-effort bus path). Either way the scheduled backfill
-(requested through :func:`service.request_missing_thumbnail_backfill`) is the safety net for the
-create path, and runs at once when a bulk import ends.
+(requested through :func:`service.request_missing_thumbnail_backfill`) is the safety net for a create or a re-render
+that never ran, and runs at once when a bulk import ends.
 """
 
 import jasil.event_versioning as platform_event_versioning
@@ -26,18 +26,22 @@ import core.database as core_database
 import core.job_queues as core_job_queues
 import core.logger as core_logger
 import core.scheduler as core_scheduler
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.activities.activity_thumbnail.events as activity_thumbnail_events
 import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnail_scheduled_jobs
 import modules.activities.activity_thumbnail.service as activity_thumbnail_service
 import modules.server_settings.events as server_settings_events
+import modules.websocket.constants as websocket_constants
+import modules.websocket.integration_service as websocket_integration
 
 logger = core_logger.get_logger(__name__)
 
 # Stable durable-subscriber ids (independent of module path) so job history and
 # dedup survive refactors.
 THUMBNAIL_GENERATE_SUBSCRIBER_ID = "activity_thumbnail.generate"
+THUMBNAIL_RERENDER_SUBSCRIBER_ID = "activity_thumbnail.rerender"
 THUMBNAIL_CLEANUP_SUBSCRIBER_ID = "activity_thumbnail.cleanup"
 THUMBNAIL_SETTINGS_CHANGED_SUBSCRIBER_ID = "activity_thumbnail.settings_changed"
 THUMBNAIL_BACKFILL_SUBSCRIBER_ID = "activity_thumbnail.backfill"
@@ -59,18 +63,66 @@ def generate_activity_thumbnail_for_event(event: Event) -> None:
     payload = platform_event_versioning.parse_payload(activity_events.ActivityCreatedPayload, event)
     storage = platform_runtime.get_active_platform().storage
     with core_database.SessionLocal() as db:
-        key = activity_thumbnail_service.generate_thumbnail_for_activity(
+        outcome = activity_thumbnail_service.generate_thumbnail_for_activity(
             payload.activity_id, payload.user_id, storage, db
         )
     logger.debug(
         "Handled activity.created for thumbnails",
-        extra=core_logger.context(activity_id=payload.activity_id, stored=key is not None),
+        extra=core_logger.context(activity_id=payload.activity_id, stored=outcome.stored),
     )
 
 
 # Bus subscriber: generates a map thumbnail, swallowing any error so a thumbnail
 # failure never breaks activity import (the hourly backfill regenerates any missed).
 on_activity_created_generate_thumbnail = best_effort(generate_activity_thumbnail_for_event)
+
+
+def rerender_activity_thumbnail_for_event(event: Event) -> None:
+    """Render an activity's map again after its route moved; raises on failure.
+
+    The durable-job handler for the ``activity.updated`` an operation writes when it changes which stretch of the
+    recording an activity is made of. Such an operation has already dropped the thumbnail of the route the activity no
+    longer keeps, so this renders one of the route it does keep. An activity that still holds a key is skipped, which
+    is what lets an edit that moves no route cost nothing; an edit whose window keeps the same measured route keeps the
+    render it has, and one with nothing to render stays due for the backfill.
+
+    Args:
+        event: The ``activity.updated`` event (payload ``{"activity_id": uuid, "user_id": "<uuid>",
+            "changed_fields": [name]``).
+    """
+    payload = platform_event_versioning.parse_payload(activity_events.ActivityUpdatedPayload, event)
+    if not activity_constants.ROUTE_BOUND_FIELDS.intersection(payload.changed_fields):
+        logger.debug(
+            "Skipping thumbnail render: the update moved no route",
+            extra=core_logger.context(activity_id=payload.activity_id, changed_fields=payload.changed_fields),
+        )
+        return
+    storage = platform_runtime.get_active_platform().storage
+    with core_database.SessionLocal() as db:
+        outcome = activity_thumbnail_service.generate_thumbnail_for_activity(
+            payload.activity_id, payload.user_id, storage, db
+        )
+    logger.debug(
+        "Handled activity.updated for thumbnails",
+        extra=core_logger.context(activity_id=payload.activity_id, stored=outcome.stored),
+    )
+    # Only a fresh render makes the owner's cached map stale: a kept key (or a route with nothing to draw)
+    # left the URL and the image as they were, so there is nothing to announce. The hint carries the activity
+    # so the client refetches it and picks up the render's new cache-busted URL. An event that names no owner
+    # has no one to announce to, and the render it asked for is already stored either way.
+    if outcome.stored and payload.user_id is not None:
+        websocket_integration.push_to_user(
+            payload.user_id,
+            {
+                "message": websocket_constants.ACTIVITY_THUMBNAIL_CHANGED_MESSAGE,
+                "activity_id": str(payload.activity_id),
+            },
+        )
+
+
+# Bus subscriber: renders the moved route, swallowing any error so a thumbnail failure never breaks the write that
+# moved it (the hourly backfill renders any activity left without one).
+on_activity_updated_rerender_thumbnail = best_effort(rerender_activity_thumbnail_for_event)
 
 
 def cleanup_activity_thumbnail_for_event(event: Event) -> None:
@@ -110,10 +162,23 @@ def rerender_thumbnails_for_sport_change_event(event: Event) -> None:
     """
     payload = platform_event_versioning.parse_payload(activity_events.ActivitySportChangedPayload, event)
     storage = platform_runtime.get_active_platform().storage
+    rendered_activity_ids = []
     with core_database.SessionLocal() as db:
         for activity_id in (payload.activity_id, payload.parent_activity_id):
-            if activity_id is not None:
-                activity_thumbnail_service.render_thumbnail(activity_id, payload.user_id, storage, db)
+            if (
+                activity_id is not None
+                and activity_thumbnail_service.render_thumbnail(activity_id, payload.user_id, storage, db) is not None
+            ):
+                rendered_activity_ids.append(activity_id)
+    if payload.user_id is not None:
+        for activity_id in rendered_activity_ids:
+            websocket_integration.push_to_user(
+                payload.user_id,
+                {
+                    "message": websocket_constants.ACTIVITY_THUMBNAIL_CHANGED_MESSAGE,
+                    "activity_id": str(activity_id),
+                },
+            )
     logger.debug(
         "Handled activity.sport_changed for thumbnails",
         extra=core_logger.context(activity_id=payload.activity_id, parent_activity_id=payload.parent_activity_id),
@@ -237,6 +302,7 @@ def register_enrichment_bus_subscribers(events: EventBusProvider) -> None:
         events: The event-bus provider to subscribe on.
     """
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_generate_thumbnail)
+    events.subscribe(activity_events.ACTIVITY_UPDATED, on_activity_updated_rerender_thumbnail)
     events.subscribe(activity_events.ACTIVITY_SPORT_CHANGED, on_activity_sport_changed_rerender)
     events.subscribe(server_settings_events.TILE_SETTINGS_CHANGED, on_tile_settings_changed_regenerate)
     events.subscribe(activity_thumbnail_events.THUMBNAIL_BACKFILL_REQUESTED, on_backfill_requested)
@@ -258,6 +324,12 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_events.ACTIVITY_CREATED,
         THUMBNAIL_GENERATE_SUBSCRIBER_ID,
         generate_activity_thumbnail_for_event,
+        queue=core_job_queues.ENRICHMENT,
+    )
+    registry.register(
+        activity_events.ACTIVITY_UPDATED,
+        THUMBNAIL_RERENDER_SUBSCRIBER_ID,
+        rerender_activity_thumbnail_for_event,
         queue=core_job_queues.ENRICHMENT,
     )
     registry.register(

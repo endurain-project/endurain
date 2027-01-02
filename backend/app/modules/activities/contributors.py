@@ -9,7 +9,7 @@ guard and the re-keying filter live here once.
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Protocol
 
 from pydantic import BaseModel, TypeAdapter
@@ -98,12 +98,14 @@ class RestoreActivityRecords(Protocol):
 class ThumbnailUrlResolver(Protocol):
     """Resolve an activity's stored thumbnail key to a servable URL."""
 
-    def __call__(self, key: str | None, activity_id: uuid.UUID) -> str | None:
+    def __call__(self, key: str | None, activity_id: uuid.UUID, *, rendered_at: datetime | None = None) -> str | None:
         """Return the servable URL for a thumbnail key.
 
         Args:
             key: The stored thumbnail key, or None.
             activity_id: ID of the activity.
+            rendered_at: When the current render was stored, carried as the ``v``
+                cache-buster so a replaced render changes the URL. None omits it.
 
         Returns:
             The URL, or None when there is no thumbnail.

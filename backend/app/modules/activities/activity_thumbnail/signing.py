@@ -27,12 +27,23 @@ on every fresh view — serializing the activity again mints a new token with a 
 timestamp — so this only bounds how long a *previously issued* token survives a
 later visibility change, without needing a revocation list.
 
+The token is bucketed (see :class:`core.signing.CapabilitySigner`), so it is the
+same for every read inside one bucket and the URL is stable enough for the browser
+to cache. A thumbnail is one blob that can be *replaced* under that stable URL —
+a trim, a reprocess or a tile-setting change renders the route again — and a
+browser told ``max-age`` may keep the old bytes for the whole window. The URL
+therefore also carries ``v``, the render's own stamp: when the render is replaced
+the stamp moves, the URL changes and the browser fetches the new bytes, while
+ordinary re-reads keep the URL and the cache. ``v`` busts a cache only; the token
+stays the security boundary the serve route verifies.
+
 Addressing lives here rather than in ``render.py`` so serializing an activity does
 not drag the rendering stack (staticmap, PIL) into the request path: the read path
 only ever needs the URL, never the renderer.
 """
 
 import uuid
+from datetime import datetime
 
 import core.signing as core_signing
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
@@ -78,7 +89,7 @@ def verify_thumbnail_token(activity_id: uuid.UUID, token: str) -> bool:
     return _SIGNER.verify(str(activity_id), token)
 
 
-def thumbnail_url(key: str | None, activity_id: uuid.UUID) -> str | None:
+def thumbnail_url(key: str | None, activity_id: uuid.UUID, *, rendered_at: datetime | None = None) -> str | None:
     """Resolve a stored thumbnail to a signed, ``<img>``-compatible URL.
 
     Local disk is served by the token-gated thumbnail route instead of a public
@@ -90,6 +101,9 @@ def thumbnail_url(key: str | None, activity_id: uuid.UUID) -> str | None:
     Args:
         key: The stored storage key, or ``None``.
         activity_id: The owning activity's id, bound into the signed token.
+        rendered_at: When the current render was stored, carried as the ``v``
+            cache-buster so a replaced render changes the URL. ``None`` omits it,
+            leaving the URL stable for an unchanged render.
 
     Returns:
         A servable URL, or ``None`` when ``key`` is falsy.
@@ -101,4 +115,5 @@ def thumbnail_url(key: str | None, activity_id: uuid.UUID) -> str | None:
         key,
         local_path=f"/activities/{activity_id}/thumbnail",
         token=sign_thumbnail_token(activity_id),
+        cache_buster=None if rendered_at is None else str(int(rendered_at.timestamp() * 1_000_000)),
     )

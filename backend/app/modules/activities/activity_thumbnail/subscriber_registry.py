@@ -41,6 +41,10 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
     ),
     DurableSubscriberNet(
+        activity_thumbnail_subscribers.THUMBNAIL_RERENDER_SUBSCRIBER_ID,
+        activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
+    ),
+    DurableSubscriberNet(
         activity_thumbnail_subscribers.THUMBNAIL_CATCH_UP_SUBSCRIBER_ID,
         activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
     ),
