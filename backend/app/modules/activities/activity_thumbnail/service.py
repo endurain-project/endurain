@@ -33,6 +33,7 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
+import modules.activities.activity_thumbnail.contracts as activity_thumbnail_contracts
 import modules.activities.activity_thumbnail.event_publishers as activity_thumbnail_event_publishers
 import modules.activities.activity_thumbnail.render as activity_thumbnail_render
 import modules.activities.activity_thumbnail.signing as activity_thumbnail_signing
@@ -216,33 +217,35 @@ def request_missing_thumbnail_backfill(now: datetime, db: Session) -> None:
 
 def generate_thumbnail_for_activity(
     activity_id: uuid.UUID,
-    user_id: uuid.UUID,
+    user_id: uuid.UUID | None,
     storage: platform_providers.StorageProvider,
     db: Session,
-) -> str | None:
+) -> activity_thumbnail_contracts.GenerateOutcome:
     """Read an activity's route and render and store its thumbnail.
 
     A no-op for an activity that already has a thumbnail key, so a thumbnail the backfill rendered first is
     not rendered again, and for an activity without at least two GPS waypoints, so non-GPS activities cost
-    nothing.
+    nothing. A caller that has retired the key of an activity whose route moved therefore gets the new route
+    rendered, and a caller that has not gets nothing for free.
 
     Args:
         activity_id: The activity to generate a thumbnail for.
-        user_id: The owning user, recorded when the generation is skipped.
+        user_id: The owning user, recorded when the generation is skipped; the render itself is not theirs.
         storage: The blob-storage provider.
         db: Database session.
 
     Returns:
-        The activity's storage key, or ``None`` when the activity has too few
-        waypoints or rendering was skipped/failed.
+        The outcome: the activity's storage key (freshly stored or already there,
+        ``None`` when nothing is stored) and whether this call stored a new render.
     """
     existing_key = activity_integration.get_thumbnail_key(activity_id, db)
     if existing_key is not None:
         logger.debug(
             "Skipping thumbnail generation: already stored", extra=core_logger.context(activity_id=activity_id)
         )
-        return existing_key
-    return render_thumbnail(activity_id, user_id, storage, db)
+        return activity_thumbnail_contracts.GenerateOutcome(key=existing_key, stored=False)
+    rendered_key = render_thumbnail(activity_id, user_id, storage, db)
+    return activity_thumbnail_contracts.GenerateOutcome(key=rendered_key, stored=rendered_key is not None)
 
 
 def render_thumbnail(

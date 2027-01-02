@@ -61,6 +61,8 @@
         "town": null,
         "tracker_manufacturer": "garmin",
         "tracker_model": "4565",
+        "trim_end_ms": null,
+        "trim_start_ms": null,
         "visibility": null,
         "workout_feeling": 50,
         "workout_rpe": 50

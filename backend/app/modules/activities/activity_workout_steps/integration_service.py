@@ -122,3 +122,18 @@ def list_for_activity(
     return activity_workout_steps_service.list_for_activity(
         activity, requester_user_id, db, detail_locked=detail_locked
     )
+
+
+def count_for_activity(activity_id: uuid.UUID, db: Session) -> int:
+    """Return how many workout steps an activity has, whatever a viewer may see.
+
+    For a caller deciding whether an activity holds steps at all, rather than showing them.
+
+    Args:
+        activity_id: The activity to read.
+        db: Database session.
+
+    Returns:
+        The number of steps.
+    """
+    return activity_workout_steps_crud.count_activity_workout_steps(activity_id, db)

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { ChevronLeft, ChevronRight, Trash2, X } from '@lucide/vue'
 
-import type { MapOverviewLine, MapPin, MapTrack } from '@/composables/useMapProvider'
+import type { GeoPoint, MapOverviewLine, MapPin, MapTrack } from '@/composables/useMapProvider'
 import type { ActivityMedia, ActivityRecord } from '@/features/activities/types'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -64,6 +64,8 @@ const props = withDefaults(
     heightClass?: string
     /** Whether the viewer owns the activity (gates the per-photo delete button). */
     isOwner?: boolean
+    /** The stretch a draft trim would keep, drawn bright over the faded whole route. */
+    trimPreview?: GeoPoint[] | null
   }>(),
   {
     track: null,
@@ -77,6 +79,7 @@ const props = withDefaults(
     thumbnailPending: false,
     heightClass: 'h-72 lg:h-150',
     isOwner: false,
+    trimPreview: null,
   },
 )
 
@@ -259,6 +262,7 @@ async function confirmDelete(): Promise<void> {
           :track="slide.track"
           :pins="mapPins"
           :highlight="highlight"
+          :preview="trimPreview"
           @pin-hover="onPinHover"
           @pin-select="onPinSelect"
         />
@@ -274,7 +278,7 @@ async function confirmDelete(): Promise<void> {
           :to="thumbnailTo"
           class="relative block [container-type:size] size-full overflow-hidden"
         >
-          <img :src="thumbnailUrl ?? ''" alt="" loading="lazy" class="size-full object-cover" />
+          <img :src="thumbnailUrl ?? ''" alt="" loading="lazy" class="size-full object-contain" />
           <RecordPin
             v-if="thumbnailRecord?.thumbnailPosition"
             :rank="thumbnailRecord.rankWhenSet"

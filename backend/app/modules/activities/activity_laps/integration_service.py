@@ -1,6 +1,7 @@
 """Contributor surface for activity laps."""
 
 import uuid
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from pydantic import TypeAdapter
@@ -77,6 +78,22 @@ def ingestion_contributor() -> activities_contributors.ActivityIngestionContribu
         store=_store_laps,
         clear=activity_laps_crud.delete_activity_laps,
     )
+
+
+def stage_replace_laps(activity_id: uuid.UUID, laps: Sequence[Mapping[str, object]], db: Session) -> None:
+    """Stage a new set of laps in place of an activity's own; the caller commits.
+
+    A caller that recomputed what an activity did has the laps that go with it: the ones the recording wrote describe
+    stretches the caller no longer counts, and no lap of them can be edited into a different activity. They are dropped
+    and the new rows written in one go, so an activity is never without the laps that match its totals.
+
+    Args:
+        activity_id: The activity whose laps are being replaced.
+        laps: The rows to store, in the order they are to be read back.
+        db: Database session.
+    """
+    activity_laps_crud.delete_activity_laps(activity_id, db)
+    activity_laps_crud.create_activity_laps(laps, activity_id, db)
 
 
 def profile_contributor() -> activities_contributors.ProfileActivityContributor:

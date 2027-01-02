@@ -18,6 +18,7 @@ import core.config as core_config
 import core.dependencies as core_dependencies
 import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.schema as server_settings_schema
+from tests._factories.activities import make_samples
 from tests._factories.contract import make_activity
 from tests._factories.health import make_client_source
 from tests._factories.users import PASSWORD, make_admin, make_user
@@ -87,9 +88,11 @@ def _component(client: TestClient) -> str:
     )
 
 
-def _activity(ctx: SimpleNamespace) -> str:
+def _activity(ctx: SimpleNamespace, *, with_samples: bool = False) -> str:
     with ctx.sessions() as db:
         activity = make_activity(db, ctx.user.id)
+        if with_samples:
+            make_samples(db, activity, [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000])
         db.commit()
     return f"/activities/{activity.id}"
 
@@ -434,6 +437,12 @@ def _resource_of(path: str) -> str:
     return "/" + "/".join(s for s in segments if s not in {"delete", "complete"})
 
 
+#: Versioned resources whose route is exercised by a dedicated test below instead of the table.
+_ELSEWHERE = {
+    "/activities/trim": "it writes the activity item and reads that item's version; see the trim test below",
+}
+
+
 class TestEveryVersionedRouteIsCovered:
     def test_every_route_that_requires_if_match_belongs_to_a_resource_this_file_exercises(self, app):
         required = {
@@ -445,7 +454,7 @@ class TestEveryVersionedRouteIsCovered:
 
         resources = {_resource_of(path) for _, path in required}
 
-        assert resources - {case.resource for case in _VERSIONED} == set()
+        assert resources - {case.resource for case in _VERSIONED} == set(_ELSEWHERE)
 
 
 _ACTIONS = {
@@ -477,6 +486,70 @@ class TestVersionedActions:
 
         assert response.status_code == status, response.text
         assert item.read().json() == before.json()
+
+
+class TestTrimmingAVersionedActivity:
+    """``POST /activities/{id}/trim`` cuts the activity item, so it takes the item's version as an edit does."""
+
+    def _staged(self, ctx) -> tuple[str, str]:
+        """An activity of the signed-in user with samples to cut, as ``(trim url, activity url)``."""
+        path = _activity(ctx, with_samples=True)
+        return f"{path}/trim", path
+
+    @pytest.mark.parametrize(
+        ("header", "status", "problem"),
+        [
+            (None, 428, "precondition-required"),
+            ('"999"', 412, "precondition-failed"),
+            ("*", 400, "invalid-input"),
+            ("1", 400, "invalid-input"),
+        ],
+        ids=["missing", "stale", "wildcard", "unquoted"],
+    )
+    def test_a_refused_trim_answers_its_problem_and_leaves_the_activity_as_it_was(self, ctx, header, status, problem):
+        trim_url, activity_url = self._staged(ctx)
+
+        response = ctx.client.post(
+            f"{_API}{trim_url}",
+            json={"trim_start_ms": 1000, "trim_end_ms": 6000},
+            headers={} if header is None else {"If-Match": header},
+        )
+
+        assert response.status_code == status, response.text
+        assert response.json()["type"] == f"urn:endurain:error:{problem}"
+        assert ctx.client.get(f"{_API}{activity_url}").json()["trim_start_ms"] is None
+
+    def test_an_accepted_trim_answers_the_activity_with_its_new_etag_and_the_cut_it_kept(self, ctx):
+        trim_url, activity_url = self._staged(ctx)
+        before = ctx.client.get(f"{_API}{activity_url}")
+
+        response = ctx.client.post(
+            f"{_API}{trim_url}",
+            json={"trim_start_ms": 1000, "trim_end_ms": 6000},
+            headers={"If-Match": before.headers["ETag"]},
+        )
+
+        assert response.status_code == 200, response.text
+        assert _version(response) == _version(before) + 1
+        assert (response.json()["trim_start_ms"], response.json()["trim_end_ms"]) == (1000, 6000)
+        after = ctx.client.get(f"{_API}{activity_url}")
+        assert (after.json()["trim_start_ms"], after.json()["trim_end_ms"]) == (1000, 6000)
+        assert after.headers["ETag"] == response.headers["ETag"]
+
+    def test_a_trim_of_an_activity_of_another_user_is_not_found(self, ctx):
+        with ctx.sessions() as db:
+            other = make_user(db, timezone="UTC")
+            activity = make_activity(db, other.id)
+            db.commit()
+        activity_id = str(activity.id)
+
+        response = ctx.client.post(
+            f"{_API}/activities/{activity_id}/trim",
+            json={"trim_start_ms": None, "trim_end_ms": None},
+            headers={"If-Match": '"1"'},
+        )
+
+        assert response.status_code == 404, response.text
 
 
 @dataclass(frozen=True)
