@@ -56,7 +56,10 @@ def _cadence(value: int | None, fraction: float | None, step_cadence: bool) -> t
 
 
 def _samples(
-    samples: activity_streams_contracts.ParsedSamples | None, start: datetime, step_cadence: bool
+    samples: activity_streams_contracts.ParsedSamples | None,
+    start: datetime,
+    step_cadence: bool,
+    keep_distance: bool,
 ) -> activity_file_import_recording.Samples:
     """Return a stored activity's samples as a recording's sample table.
 
@@ -64,6 +67,8 @@ def _samples(
         samples: The stored samples, ``None`` when there are none.
         start: The activity's start, UTC.
         step_cadence: Whether the activity is on foot, its cadence halved to one leg's rate.
+        keep_distance: Whether to carry the distance the samples counted, which no encoder writes and an analysis reads
+            before it measures the route.
 
     Returns:
         The table, one row per stored sample; a channel the activity does not have is ``None`` on every row.
@@ -83,7 +88,7 @@ def _samples(
         lat=column(samples.latitude),
         lon=column(samples.longitude),
         altitude=column(samples.elevation),
-        distance=empty,
+        distance=column(samples.distance) if keep_distance else empty,
         speed=column(samples.speed),
         heart_rate=whole(samples.heart_rate),
         cadence=tuple(
@@ -182,11 +187,14 @@ def _summary(
     )
 
 
-def _session(stored: activity_file_import_contracts.StoredSession) -> activity_file_import_recording.Session:
+def _session(
+    stored: activity_file_import_contracts.StoredSession, keep_distance: bool
+) -> activity_file_import_recording.Session:
     """Return one stored session as a recording's session.
 
     Args:
         stored: The stored activity, its samples and its laps.
+        keep_distance: Whether the session carries the distance the samples counted.
 
     Returns:
         The session, named by the activity type's label, which ``define_activity_type`` reads back.
@@ -197,7 +205,7 @@ def _session(stored: activity_file_import_contracts.StoredSession) -> activity_f
     return activity_file_import_recording.Session(
         sport=activity.activity_type.label,
         start_time=start,
-        samples=_samples(stored.samples, start, step_cadence),
+        samples=_samples(stored.samples, start, step_cadence, keep_distance),
         laps=tuple(_lap(lap, step_cadence) for lap in stored.laps),
         summary=_summary(activity, step_cadence),
     )
@@ -207,6 +215,8 @@ def recording_from_stored(
     activity: activity_schema.ActivityRead,
     sessions: Sequence[activity_file_import_contracts.StoredSession],
     file_format: activity_file_import_recording.FileFormat,
+    *,
+    keep_distance: bool = False,
 ) -> activity_file_import_recording.Recording:
     """Build the recording of a stored activity.
 
@@ -214,6 +224,8 @@ def recording_from_stored(
         activity: The activity, which names the file and describes it.
         sessions: Its sessions in time order: the activity itself, or each leg of a multisport one.
         file_format: The format the recording is written as.
+        keep_distance: Whether each session carries the distance its samples counted, which an analysis reads and an
+            encoder has no use for.
 
     Returns:
         The recording.
@@ -223,7 +235,7 @@ def recording_from_stored(
     """
     return activity_file_import_recording.Recording(
         format=file_format,
-        sessions=tuple(_session(stored) for stored in sessions),
+        sessions=tuple(_session(stored, keep_distance) for stored in sessions),
         name=activity.name,
         description=activity.description,
     )

@@ -178,6 +178,102 @@ class TestArchivedSamples:
         assert archive.to_samples().offsets_ms == [-(2**31), 0, 0, 2**31 - 1]
 
 
+class TestTrimSamples:
+    def test_only_the_samples_within_the_window_are_kept(self):
+        series = stream_contracts.ParsedSamples(
+            offsets_ms=[0, 1000, 2000, 3000, 4000],
+            heart_rate=[100.0, 110.0, 120.0, 130.0, 140.0],
+            latitude=[1.0, 2.0, 3.0, 4.0, 5.0],
+            longitude=[10.0, 20.0, 30.0, 40.0, 50.0],
+        )
+
+        trimmed = samples.trim_samples(series, keep_from_ms=1000, keep_to_ms=3000)
+
+        assert trimmed is not None
+        assert trimmed.offsets_ms == [0, 1000, 2000]
+        assert trimmed.heart_rate == [110.0, 120.0, 130.0]
+        assert trimmed.latitude == [2.0, 3.0, 4.0]
+        assert trimmed.longitude == [20.0, 30.0, 40.0]
+
+    def test_offsets_are_counted_from_the_first_kept_sample_so_a_trimmed_activity_starts_at_zero(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[0, 1000, 2000, 5000], speed=[1.0, 2.0, 3.0, 4.0])
+
+        trimmed = samples.trim_samples(series, keep_from_ms=2000, keep_to_ms=5000)
+
+        assert trimmed is not None
+        assert trimmed.offsets_ms == [0, 3000]
+
+    def test_a_channel_the_activity_does_not_have_stays_absent(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[0, 1000], heart_rate=[100.0, 110.0])
+
+        trimmed = samples.trim_samples(series, keep_from_ms=0, keep_to_ms=1000)
+
+        assert trimmed is not None
+        assert trimmed.power is None
+        assert trimmed.latitude is None
+
+    def test_a_bound_inside_a_sample_run_keeps_the_whole_run_at_the_same_offset(self):
+        series = stream_contracts.ParsedSamples(
+            offsets_ms=[0, 1000, 1000, 1000, 2000], heart_rate=[100.0, 110.0, 120.0, 130.0, 140.0]
+        )
+
+        trimmed = samples.trim_samples(series, keep_from_ms=1000, keep_to_ms=1000)
+
+        assert trimmed is not None
+        assert trimmed.offsets_ms == [0, 0, 0]
+        assert trimmed.heart_rate == [110.0, 120.0, 130.0]
+
+    def test_the_window_edges_need_not_line_up_with_a_sample(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[0, 1000, 2000, 3000], speed=[1.0, 2.0, 3.0, 4.0])
+
+        trimmed = samples.trim_samples(series, keep_from_ms=500, keep_to_ms=2500)
+
+        assert trimmed is not None
+        assert trimmed.offsets_ms == [0, 1000]
+
+    def test_a_window_outside_the_recording_keeps_nothing(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[0, 1000], speed=[1.0, 2.0])
+
+        assert samples.trim_samples(series, keep_from_ms=5000, keep_to_ms=6000) is None
+
+    def test_a_trim_of_the_whole_recording_is_the_recording(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[0, 1000], speed=[1.0, 2.0])
+
+        assert samples.trim_samples(series, keep_from_ms=0, keep_to_ms=1000) is series
+
+    def test_a_recording_that_does_not_start_at_zero_is_not_taken_as_untrimmed(self):
+        """Only a series already counted from zero is its own trim, as rebasing would move it otherwise."""
+        series = stream_contracts.ParsedSamples(offsets_ms=[1000, 2000], speed=[1.0, 2.0])
+
+        trimmed = samples.trim_samples(series, keep_from_ms=0, keep_to_ms=2000)
+
+        assert trimmed is not None
+        assert trimmed.offsets_ms == [0, 1000]
+
+    def test_the_distance_counter_is_counted_from_the_first_kept_sample(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[0, 1000, 2000, 3000], distance=[0.0, 250.0, 500.0, None])
+
+        trimmed = samples.trim_samples(series, keep_from_ms=1000, keep_to_ms=3000)
+
+        assert trimmed is not None
+        assert trimmed.distance == [0.0, 250.0, None]
+
+    def test_a_window_beginning_on_a_sample_without_distance_counts_from_the_first_one_that_has_it(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[0, 1000, 2000, 3000], distance=[0.0, None, 500.0, 800.0])
+
+        trimmed = samples.trim_samples(series, keep_from_ms=1000, keep_to_ms=3000)
+
+        # The counter is read from the first kept sample that holds one, which is how the analysis arrives at the
+        # stretch's distance: served channel and stored distance stay the one figure rather than two.
+        assert trimmed is not None
+        assert trimmed.distance == [None, 0.0, 300.0]
+
+    def test_an_empty_series_stays_empty(self):
+        series = stream_contracts.ParsedSamples(offsets_ms=[])
+
+        assert samples.trim_samples(series, keep_from_ms=0, keep_to_ms=1000) is None
+
+
 class TestParsedSamples:
     @pytest.mark.parametrize(
         "fields",

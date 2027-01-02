@@ -302,6 +302,8 @@ class TrainingEffort:
             such an effort has no ``hr_seconds``, and its heart rate counts as absent.
         samples_stored_at: When the samples it was computed from were stored; ``None`` for samples converted from
             old streams, which have no stored row.
+        trim_window: The first and last requested sample offsets the effort read, in milliseconds from the recording's
+            start; ``None`` when it read the whole recording.
     """
 
     hr_min_bpm: int | None
@@ -313,3 +315,4 @@ class TrainingEffort:
     recorded_seconds: float | None = None
     hr_rejected: bool = False
     samples_stored_at: datetime | None = None
+    trim_window: tuple[int, int] | None = None
