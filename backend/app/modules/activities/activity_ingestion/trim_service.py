@@ -137,6 +137,72 @@ def _recompute(
     )
 
 
+def trim_activity(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    trim: activity_ingestion_schema.TrimActivity,
+    db: Session,
+    *,
+    if_match: str,
+) -> activity_schema.ActivityRead:
+    """Cut an activity to a stretch of its recording, or hand back the recording a trim cut short.
+
+    Args:
+        user_id: The owner, who is also the caller.
+        activity_id: The activity to trim.
+        trim: The first and last sample offset to keep; nothing at all to keep every sample.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+
+    Returns:
+        The committed activity, with its settled values, thumbnail URL and likes and comment summary.
+
+    Raises:
+        NotFoundError: When the activity is missing or belongs to another user.
+        PreconditionFailedError: When ``if_match`` does not name the row's version.
+        ConflictError: When the activity is multisport or a leg, holds no samples, or holds workout sets or steps.
+        InvalidInputError: When the window keeps no sample of the activity.
+    """
+    session, samples, _ = _analysable(user_id, activity_id, db)
+    # The route a card's static map was rendered from, read the way a render reads it, before the window moves.
+    route_before = activity_streams_integration.get_routes_for_activities([activity_id], db).get(activity_id)
+    # The analysis refuses a window that keeps no sample of the session, which is what lets the writes below be staged
+    # on its word: the activity is left keeping a stretch that has samples in it.
+    requested = trim.window_ms
+    window = (
+        None
+        if requested is None
+        else activity_streams_integration.retained_trim_window(
+            samples, keep_from_ms=requested[0], keep_to_ms=requested[1]
+        )
+    )
+    if requested is not None and window is None:
+        raise core_exceptions.InvalidInputError("The trim window keeps no sample of the activity")
+    recomputed = _recompute(user_id, session, window, db)
+    activity_integration.trim_activity(user_id, activity_id, window, recomputed.activity, db, if_match=if_match)
+    # The laps the analysis drew over the kept stretch replace the ones the recording wrote.
+    activity_laps_integration.stage_replace_laps(activity_id, recomputed.laps, db)
+    # A cleared window brings the recording's whole route back, since every sample is the activity's again.
+    activity_streams_integration.rebuild_derived_samples(activity_id, samples, window, db)
+    # A card's static map says nothing about the window, so a render of a route the activity no longer keeps is cleared
+    # the way a reprocessed one is, rather than served for the new stretch until the backfill renders it again.
+    route_after = activity_streams_integration.get_routes_for_activities([activity_id], db).get(activity_id)
+    stored_key = activity_integration.get_thumbnail_key(activity_id, db)
+    if stored_key is not None and route_before != route_after:
+        activity_integration.set_thumbnail_key(activity_id, None, db, expected_key=stored_key)
+        logger.debug(
+            "Cleared the thumbnail of an activity whose route changed",
+            extra=core_logger.context(activity_id=activity_id),
+        )
+    activities_contributor_registry.stage_estimated_calories(activity_id, user_id, db)
+    db.commit()
+    logger.info(
+        "Trimmed an activity" if window is not None else "Cleared an activity's trim window",
+        extra=core_logger.context(activity_id=activity_id, user_id=user_id, window=list(window) if window else None),
+    )
+    return activity_integration.get_activity_with_social(activity_id, user_id, db)
+
+
 def preview_trim(
     user_id: uuid.UUID,
     activity_id: uuid.UUID,

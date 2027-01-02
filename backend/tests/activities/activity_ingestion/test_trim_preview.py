@@ -11,10 +11,12 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 import core.config as core_config
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_ingestion.schema as ingestion_schema
 import modules.activities.activity_ingestion.trim_service as trim_service
@@ -25,11 +27,13 @@ from tests._factories.users import make_user
 from tests.activities.activity_ingestion.test_trim import (
     _KEEP_FROM_MS,
     _KEEP_TO_MS,
+    _WHOLE_METRES,
     _cells,
     _import,
     _lap_rows,
     _legs,
     _offsets,
+    _trim,
 )
 
 #: What the preview answers, which the trim stores under the same name bar the cadences; compared field by field.
@@ -114,6 +118,70 @@ def _as_number(value: Any) -> Any:
     if isinstance(value, int):
         return Decimal(value).quantize(_SCALE)
     return value
+
+
+class TestWhatAPreviewAnswers:
+    def test_the_stretch_s_values_are_the_ones_the_trim_stores(self, db, owner, storage, tmp_path):
+        activity_id = _import(db, owner.id, storage, tmp_path)
+
+        previewed = _preview(db, owner.id, activity_id, (_KEEP_FROM_MS, _KEEP_TO_MS))
+        _trim(db, owner.id, activity_id, (_KEEP_FROM_MS, _KEEP_TO_MS))
+
+        assert _answered(previewed) == _stored(db, activity_id)
+
+    def test_the_whole_recording_is_answered_for_an_activity_that_is_whole(self, db, owner, storage, tmp_path):
+        activity_id = _import(db, owner.id, storage, tmp_path)
+        assert _row(db, activity_id).distance == _WHOLE_METRES
+
+        previewed = _preview(db, owner.id, activity_id, None)
+        _trim(db, owner.id, activity_id, None, if_match=f'"{_row(db, activity_id).version}"')
+
+        assert _answered(previewed) == _stored(db, activity_id)
+
+    def test_the_answer_after_a_trim_is_the_recording_a_clear_hands_back(self, db, owner, storage, tmp_path):
+        """A user dragging the handles back out sees the recording that pressing the trim would give back.
+
+        A trim recomputes from the row's laps as they then stand, and the preview reads the same row, which is what lets
+        it answer a clear the way the clear will write it.
+        """
+        activity_id = _import(db, owner.id, storage, tmp_path)
+        _trim(db, owner.id, activity_id, (_KEEP_FROM_MS, _KEEP_TO_MS))
+
+        previewed = _preview(db, owner.id, activity_id, None)
+        _trim(db, owner.id, activity_id, None, if_match=f'"{_row(db, activity_id).version}"')
+
+        assert _answered(previewed) == _stored(db, activity_id)
+
+    def test_the_calories_are_the_ones_the_trim_settles(self, db, owner, storage, tmp_path):
+        activity_id = _import(db, owner.id, storage, tmp_path)
+
+        previewed = _preview(db, owner.id, activity_id, (_KEEP_FROM_MS, _KEEP_TO_MS))
+        _trim(db, owner.id, activity_id, (_KEEP_FROM_MS, _KEEP_TO_MS))
+
+        assert previewed.calories == _row(db, activity_id).calories
+        assert previewed.calories_method is activity_constants.CaloriesMethod.from_stored(
+            _row(db, activity_id).calories_method
+        )
+
+    def test_the_calories_answer_the_stretch_and_not_the_recording(self, db, owner, storage, tmp_path):
+        activity_id = _import(db, owner.id, storage, tmp_path)
+        whole = _preview(db, owner.id, activity_id, None)
+
+        kept = _preview(db, owner.id, activity_id, (_KEEP_FROM_MS, _KEEP_TO_MS))
+
+        assert whole.calories is not None and kept.calories is not None
+        assert kept.calories < whole.calories
+
+    def test_an_activity_nobody_settled_calories_for_is_still_previewable(self, db, owner, storage, tmp_path):
+        activity_id = _import(db, owner.id, storage, tmp_path)
+        db.execute(
+            update(activity_models.Activity)
+            .where(activity_models.Activity.id == activity_id)
+            .values(calories=None, calories_method=None)
+        )
+        db.commit()
+
+        assert _preview(db, owner.id, activity_id, (_KEEP_FROM_MS, _KEEP_TO_MS)).calories is not None
 
 
 class TestAPreviewWritesNothing:

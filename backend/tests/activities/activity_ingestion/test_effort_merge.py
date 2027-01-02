@@ -357,6 +357,21 @@ class TestABetterSourceArrivingLater:
 
         assert (_row(db, tcx.id).name, _row(db, tcx.id).version) == ("Mine", version)
 
+    def test_a_better_source_is_attached_to_a_trimmed_activity_and_keeps_its_file(self, db, owner, tmp_path, storage):
+        [trimmed] = _import(db, owner.id, _RUN_TCX, tmp_path, storage)
+        file_id = _row(db, trimmed.id).file_id
+        _edit(db, trimmed.id, trim_start_ms=60_000, trim_end_ms=120_000, distance=42.0)
+        before = _values(db, trimmed.id)
+
+        [merged] = _import(db, owner.id, RUN, tmp_path, storage)
+
+        # The retained file is the recording the trimmed values were computed from, so a better source is recorded as a
+        # source only and the file stays: clearing the window re-derives the activity from it.
+        assert merged.id == trimmed.id
+        assert _values(db, trimmed.id) == before
+        assert _row(db, trimmed.id).file_id == file_id
+        assert _kinds(db, trimmed.id) == [("file", 1), ("file", 2)]
+
 
 class TestAMultisportFile:
     def test_the_same_file_from_garmin_is_attached_to_the_group_by_its_parent(self, db, owner, tmp_path, storage):

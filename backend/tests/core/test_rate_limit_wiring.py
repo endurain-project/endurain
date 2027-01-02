@@ -301,6 +301,7 @@ _TIERED_ENDPOINTS = [
     pytest.param(strava_router.strava_unlink, core_rate_limit.WRITE, id="strava-unlink"),
     pytest.param(ingestion_router.undo_bulk_import, core_rate_limit.WRITE, id="bulk-import-undo"),
     pytest.param(ingestion_router.refresh_activities, core_rate_limit.PROVIDER_SYNC, id="provider-refresh"),
+    pytest.param(ingestion_router.trim_activity, core_rate_limit.WRITE, id="activity-trim"),
     pytest.param(ingestion_router.preview_trim_activity, core_rate_limit.EXPENSIVE_READ, id="activity-trim-preview"),
     pytest.param(
         strava_router.strava_retrieve_activities_days, core_rate_limit.PROVIDER_SYNC, id="strava-retrieve-activities"

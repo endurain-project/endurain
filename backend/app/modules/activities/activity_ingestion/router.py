@@ -378,6 +378,37 @@ def refresh_activities(
     return job
 
 
+@router.post(
+    "/{activity_id}/trim",
+    response_model=activity_schema.ActivityRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+def trim_activity(
+    request: Request,
+    activity_id: core_dependencies.UuidId,
+    trim: activity_ingestion_schema.TrimActivity,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+    if_match: core_dependencies.IfMatch,
+) -> activity_schema.ActivityRead:
+    """Cut an activity to a stretch of its recording, or hand back the whole of it.
+
+    The body names the first and last sample to keep, in milliseconds from the recording's start; an empty pair of
+    bounds hands back everything the trim cut out. Everything the activity says about itself — its totals, its laps,
+    its route — is then computed from the kept samples, and its start moves to the first of them.
+
+    ``If-Match`` with the ETag from the read is required, as an edit needs it: the trim computes from the samples the
+    activity had when it was read. Answers 409 for an activity that cannot be cut: a multisport activity or a leg of
+    one, one with no samples, and a strength session whose sets and steps carry times a cut cannot move.
+    """
+    trimmed = activity_ingestion_trim_service.trim_activity(token_user_id, activity_id, trim, db, if_match=if_match)
+    if trimmed.version is not None:
+        core_etag.set_etag(response, trimmed.version)
+    return trimmed
+
+
 @router.get(
     "/{activity_id}/trim-preview",
     response_model=activity_ingestion_schema.TrimPreview,
