@@ -9,11 +9,13 @@ guard and the re-keying filter live here once.
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Protocol
 
 from pydantic import BaseModel, TypeAdapter
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 import modules.users.users_profile.contracts as users_profile_contracts
 
@@ -208,6 +210,61 @@ class AbsorbedStagers:
 
     interactions: AbsorbedStager
     interaction_notifications: AbsorbedStager
+
+
+@dataclass(frozen=True, slots=True)
+class CalorieEstimate:
+    """The calories an activity would receive and the method that gave them."""
+
+    calories: int
+    method: activity_constants.CaloriesMethod
+
+
+class CalorieEstimator(Protocol):
+    """Estimate calories for activity values without writing them."""
+
+    def __call__(
+        self,
+        user_id: uuid.UUID,
+        *,
+        activity_type: activity_constants.ActivityType,
+        active_seconds: float | None,
+        average_power: int | None,
+        average_hr: int | None,
+        local_date: date,
+        db: Session,
+    ) -> CalorieEstimate | None:
+        """Return the estimate, or None when no method applies or the owner is gone."""
+
+
+class CalorieStager(Protocol):
+    """Stage an activity's calorie settlement in the caller's transaction."""
+
+    def __call__(self, activity_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> None:
+        """Stage the activity's estimate."""
+
+
+@dataclass(frozen=True, slots=True)
+class CalorieOperations:
+    """The calorie operations installed by application composition."""
+
+    estimate: CalorieEstimator
+    stage: CalorieStager
+
+
+class RetainedStartOffsets(Protocol):
+    """Resolve the recording-relative offset of each trimmed activity's first retained sample."""
+
+    def __call__(self, activity_ids: list[uuid.UUID], db: Session) -> Mapping[uuid.UUID, int]:
+        """Return the first retained offset by activity ID; untrimmed or sample-free activities are absent.
+
+        Args:
+            activity_ids: IDs of the activities to resolve.
+            db: Database session.
+
+        Returns:
+            The first retained sample offsets in milliseconds.
+        """
 
 
 class ExerciseCatalogue(Protocol):
