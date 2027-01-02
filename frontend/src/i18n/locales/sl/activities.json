@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Izvirna datoteka manjka na strežniku. Znova jo pridobite iz Garmin Connect v tem meniju",
     "originalMissingUpload": "Izvirna datoteka manjka na strežniku. Za obnovitev znova naložite isto datoteko"
   },
+  "trim": {
+    "close": "Dokončaj obrezovanje",
+    "title": "Obreži",
+    "hint": "Povlecite ročice na odsek posnetka ali jih premikajte s puščičnimi tipkami.",
+    "start": "Začetek obdržanega odseka",
+    "end": "Konec obdržanega odseka",
+    "apply": "Obreži aktivnost",
+    "clear": "Ponastavi na prvotno dolžino",
+    "kept": "Obdržano {duration}{distance} od {total} posneto",
+    "success": "Aktivnost je obrezana",
+    "cleared": "Prvotna dolžina je obnovljena",
+    "error": "Aktivnosti ni bilo mogoče obrezati",
+    "refused": "Te aktivnosti ni mogoče obrezati"
+  },
   "media": {
     "alt": "Fotografija aktivnosti",
     "addMedia": "Dodaj fotografijo",

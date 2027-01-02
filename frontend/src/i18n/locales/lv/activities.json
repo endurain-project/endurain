@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Oriģinālā faila serverī nav. Iegūstiet to vēlreiz no Garmin Connect šajā izvēlnē",
     "originalMissingUpload": "Oriģinālā faila serverī nav. Lai to atjaunotu, augšupielādējiet to pašu failu vēlreiz"
   },
+  "trim": {
+    "close": "Pabeigt griešanu",
+    "title": "Apgriezt",
+    "hint": "Velciet rokturus ieraksta posma robežās vai pārvietojiet tos ar bultu taustiņiem.",
+    "start": "Saglabātā posma sākums",
+    "end": "Saglabātā posma beigas",
+    "apply": "Apgriezt aktivitāti",
+    "clear": "Atjaunot sākotnējo garumu",
+    "kept": "Saglabāts {duration}{distance} no {total} ierakstīts",
+    "success": "Aktivitāte apgriezta",
+    "cleared": "Sākotnējais garums ir atjaunots",
+    "error": "Aktivitāti nevarēja apgriezt",
+    "refused": "Šo aktivitāti nevar apgriezt"
+  },
   "media": {
     "alt": "Aktivitātes fotoattēls",
     "addMedia": "Pievienot fotoattēlu",

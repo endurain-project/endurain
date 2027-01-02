@@ -46,6 +46,11 @@ export interface MapTrack {
   start?: GeoPoint
   /** Optional finish point, emphasised with a distinct (red) marker. */
   finish?: GeoPoint
+  /**
+   * The part of `points` a draft trim would keep: drawn at full strength while the
+   * rest of the track fades behind it, so the cut shows before it is applied.
+   */
+  preview?: GeoPoint[]
 }
 
 /** A place marked on a single-activity map with content of the caller's. */
@@ -77,6 +82,11 @@ export interface MapRenderOptions {
   onPinSelect?: (id: string) => void
   /** Whether the map responds to pan/zoom. Defaults to provider preference. */
   interactive?: boolean
+  /**
+   * Whether a re-render refits the viewport to the track. Defaults to `true`; a
+   * live preview re-renders on every drag tick and must hold the view it was given.
+   */
+  fitOnUpdate?: boolean
 }
 
 /** Imperative handle to a mounted map, returned by {@link MapProvider.mount}. */

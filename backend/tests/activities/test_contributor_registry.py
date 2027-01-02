@@ -1,11 +1,13 @@
 """Tests for the process-local activity contributor registry."""
 
 import uuid
+from datetime import date
 from unittest.mock import MagicMock
 
 import pytest
 
 import module_registry
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 import modules.activities.contributor_registry as contributor_registry
 import modules.activities.contributors as contributors
@@ -78,6 +80,13 @@ def test_composition_installs_the_profile_contributors() -> None:
     module_registry.configure_activity_contributors()
 
     assert contributor_registry.profile_activity_contributors()
+
+
+def test_composition_installs_the_calorie_operations(db) -> None:
+    """Both API and worker composition install the operations trim uses."""
+    module_registry.configure_activity_contributors()
+
+    contributor_registry.stage_estimated_calories(uuid.uuid4(), uuid.uuid4(), db)
 
 
 def _summary(activity_id: uuid.UUID) -> activity_schema.ActivitySocialSummary:
@@ -161,3 +170,50 @@ def test_the_completed_goals_resolver_answers_for_the_activities_it_is_given_unt
     contributor_registry.clear()
 
     assert contributor_registry.resolve_completed_goals([activity], viewer, db) == {}
+
+
+def test_calorie_operations_are_delegated() -> None:
+    """Trim reads estimates and stages settlement through the installed operations."""
+    estimate = contributors.CalorieEstimate(calories=123, method=activity_constants.CaloriesMethod.MET)
+    estimator, stager = MagicMock(return_value=estimate), MagicMock()
+    contributor_registry.register_calorie_operations(contributors.CalorieOperations(estimator, stager))
+    owner_id, activity_id, db = uuid.uuid4(), uuid.uuid4(), MagicMock()
+
+    result = contributor_registry.estimate_calories(
+        owner_id,
+        activity_type=activity_constants.ActivityType.RUN,
+        active_seconds=30.0,
+        average_power=None,
+        average_hr=None,
+        local_date=date(2026, 12, 27),
+        db=db,
+    )
+    contributor_registry.stage_estimated_calories(activity_id, owner_id, db)
+
+    assert result == estimate
+    estimator.assert_called_once_with(
+        owner_id,
+        activity_type=activity_constants.ActivityType.RUN,
+        active_seconds=30.0,
+        average_power=None,
+        average_hr=None,
+        local_date=date(2026, 12, 27),
+        db=db,
+    )
+    stager.assert_called_once_with(activity_id, owner_id, db)
+
+
+def test_calorie_operations_fail_until_composition_installs_them() -> None:
+    """A missing calorie registration cannot silently leave trimmed activities unsettled."""
+    with pytest.raises(RuntimeError, match="configure_activity_contributors"):
+        contributor_registry.estimate_calories(
+            uuid.uuid4(),
+            activity_type=activity_constants.ActivityType.RUN,
+            active_seconds=30.0,
+            average_power=None,
+            average_hr=None,
+            local_date=date(2026, 12, 27),
+            db=MagicMock(),
+        )
+    with pytest.raises(RuntimeError, match="configure_activity_contributors"):
+        contributor_registry.stage_estimated_calories(uuid.uuid4(), uuid.uuid4(), MagicMock())

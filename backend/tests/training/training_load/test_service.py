@@ -17,7 +17,7 @@ import modules.training.training_load.schema as schema
 import modules.training.training_load.service as service
 import modules.training.training_thresholds.constants as thresholds_constants
 import modules.users.users.integration_service as users_integration
-from tests._factories.activities import make_activity, make_multisport, make_samples
+from tests._factories.activities import make_activity, make_multisport, make_samples, set_activity_trim_window
 from tests._factories.training import make_detected_threshold, make_effort, make_threshold, recompute_loads
 from tests._factories.users import make_user
 
@@ -115,6 +115,17 @@ class TestSettleEffort:
 
         stamp = dict(activity_streams_integration.list_samples_stamps(db))[activity.id]
         assert crud.get_efforts([activity.id], db)[activity.id].samples_stored_at == stamp
+
+    def test_it_records_the_requested_trim_window_it_read(self, db, user):
+        activity = make_activity(db, user.id)
+        make_samples(db, activity, [0, 30_000, 60_000, 90_000], heart_rate=[100.0, 150.0, 160.0, 200.0])
+        set_activity_trim_window(db, activity.id, 30_000, 60_000)
+
+        service.settle_effort(activity.id, db)
+
+        row = db.get(crud._Model, activity.id)
+        assert row is not None
+        assert (row.trim_start_ms, row.trim_end_ms) == (30_000, 60_000)
 
     def test_it_deletes_the_effort_when_the_samples_are_gone(self, db, user):
         activity = make_activity(db, user.id)

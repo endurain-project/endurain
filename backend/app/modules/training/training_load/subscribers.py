@@ -24,6 +24,7 @@ from jasil.subscribers import best_effort
 import core.database as core_database
 import core.job_queues as core_job_queues
 import core.logger as core_logger
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity_ingestion.events as activity_ingestion_events
 import modules.health.health_data_sources.constants as health_data_sources_constants
@@ -99,16 +100,21 @@ def settle_created_effort_for_event(event: Event) -> None:
 def settle_updated_effort_for_event(event: Event) -> None:
     """Settle the effort of an activity whose analysis was applied, and recompute the owner's loads; raises on failure.
 
-    An update that does not write ``analysis_version`` leaves the samples as they were, so it changes no effort; one
-    that writes a column a load reads (``ACTIVITY_LOAD_FIELDS``) recomputes the owner's daily loads all the same.
+    An update that writes neither ``analysis_version`` nor a trim bound leaves the samples as they were, so it changes
+    no effort; one that writes a column a load reads (``ACTIVITY_LOAD_FIELDS``) recomputes the owner's daily loads all
+    the same.
 
     Args:
         event: The ``activity.updated`` event.
     """
     payload = platform_event_versioning.parse_payload(activity_events.ActivityUpdatedPayload, event)
-    if payload.user_id is None or training_load_constants.ACTIVITY_LOAD_FIELDS.isdisjoint(payload.changed_fields):
+    if payload.user_id is None:
         return
-    if "analysis_version" not in payload.changed_fields:
+    changed = set(payload.changed_fields)
+    settles_effort = bool({"analysis_version", *activity_constants.ROUTE_BOUND_FIELDS} & changed)
+    if training_load_constants.ACTIVITY_LOAD_FIELDS.isdisjoint(changed) and not settles_effort:
+        return
+    if not settles_effort:
         _recompute(payload.user_id, request=True)
         logger.debug(
             "Recomputed the daily training loads for an updated activity",

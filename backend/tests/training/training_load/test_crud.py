@@ -52,6 +52,27 @@ class TestUpsertEffort:
         assert row.samples_stored_at == stamp
         assert crud.get_efforts([activity.id], db)[activity.id].samples_stored_at == stamp
 
+    def test_stores_and_reads_the_trim_window_it_was_computed_from(self, db, user):
+        activity = make_activity(db, user.id)
+
+        crud.upsert_effort(activity.id, user.id, dataclasses.replace(_EFFORT, trim_window=(30_000, 60_000)), db)
+
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        assert (row.trim_start_ms, row.trim_end_ms) == (30_000, 60_000)
+        assert crud.get_efforts([activity.id], db)[activity.id].trim_window == (30_000, 60_000)
+
+    def test_replacing_a_trimmed_effort_clears_its_trim_window(self, db, user):
+        activity = make_activity(db, user.id)
+        crud.upsert_effort(activity.id, user.id, dataclasses.replace(_EFFORT, trim_window=(30_000, 60_000)), db)
+
+        crud.upsert_effort(activity.id, user.id, _EFFORT, db)
+
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        assert (row.trim_start_ms, row.trim_end_ms) == (None, None)
+        assert crud.get_efforts([activity.id], db)[activity.id].trim_window is None
+
     def test_replaces_the_effort_it_already_has(self, db, user):
         activity = make_activity(db, user.id)
         make_effort(db, activity)

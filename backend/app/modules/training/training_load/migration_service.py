@@ -7,6 +7,7 @@ import uuid
 from datetime import datetime
 
 import core.database as core_database
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.crud as training_load_crud
 import modules.training.training_load.service as training_load_service
@@ -51,6 +52,9 @@ def settle_effort_if_missing(activity_id: uuid.UUID, samples_stored_at: datetime
         has no owner, is multisport or has no samples.
     """
     with core_database.SessionLocal() as db:
-        if activity_id in training_load_crud.list_current_effort_ids({activity_id: samples_stored_at}, db):
+        trim_windows = activity_integration.get_trim_windows([activity_id], db)
+        if activity_id in training_load_crud.list_current_effort_ids(
+            {activity_id: samples_stored_at}, db, trim_windows=trim_windows
+        ):
             return False
         return training_load_service.settle_effort(activity_id, db)

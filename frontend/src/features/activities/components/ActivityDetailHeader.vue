@@ -35,7 +35,12 @@ const props = defineProps<{
   owner?: ActivityOwner | null
   /** The files the owner can download from the actions menu. */
   downloads?: ActivityDownloads
+  /** Whether the actions menu may offer the trim strip. */
+  trimmable?: boolean
 }>()
+
+/** The trim strip the view shows, relayed so the actions menu can toggle it. */
+const trimming = defineModel<boolean>('trimming', { default: false })
 
 const { t } = useI18n()
 const { formatDate, formatDateTime } = useDateTimeFormat()
@@ -171,7 +176,13 @@ const showPrivateNotes = computed(
         >
           <img :src="INTEGRATION_LOGOS.garminApp" alt="" class="size-5 rounded object-contain" />
         </a>
-        <ActivityActionsMenu v-if="isOwner" :activity="activity" :downloads="downloads" />
+        <ActivityActionsMenu
+          v-if="isOwner"
+          :activity="activity"
+          :downloads="downloads"
+          :trimmable="trimmable"
+          v-model:trimming="trimming"
+        />
       </div>
     </div>
 

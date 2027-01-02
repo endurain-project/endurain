@@ -111,6 +111,11 @@ class TestUpdatedHandler:
 
         assert _stored(db, activity) is not None
 
+    def test_it_settles_when_the_trim_window_changed(self, db, activity):
+        subscribers.settle_updated_effort_for_event(_updated(activity, "trim_start_ms", "trim_end_ms"))
+
+        assert _stored(db, activity) is not None
+
     def test_it_is_idempotent(self, db, activity):
         subscribers.settle_updated_effort_for_event(_updated(activity, "analysis_version"))
         first = _stored(db, activity)

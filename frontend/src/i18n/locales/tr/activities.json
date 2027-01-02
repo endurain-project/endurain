@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Orijinal dosya sunucuda yok. Bu menüden Garmin Connect'ten yeniden alın",
     "originalMissingUpload": "Orijinal dosya sunucuda yok. Geri yüklemek için aynı dosyayı yeniden yükleyin"
   },
+  "trim": {
+    "close": "Kıpmayı bitir",
+    "title": "Kırp",
+    "hint": "Tutamaçları kaydın bir bölümüne sürükleyin veya ok tuşlarıyla hareket ettirin.",
+    "start": "Saklanan bölümün başlangıcı",
+    "end": "Saklanan bölümün sonu",
+    "apply": "Etkinliği kırp",
+    "clear": "Orijinal uzunluğa döndür",
+    "kept": "{total} kaydedilenin {duration}{distance} kısmı saklandı",
+    "success": "Etkinlik kırpıldı",
+    "cleared": "Orijinal uzunluğa dönüldü",
+    "error": "Etkinlik kırpılamadı",
+    "refused": "Bu etkinlik kırpılamaz"
+  },
   "media": {
     "alt": "Etkinlik fotoğrafı",
     "addMedia": "Fotoğraf ekle",

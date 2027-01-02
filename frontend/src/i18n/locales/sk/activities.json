@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Pôvodný súbor na serveri chýba. Načítajte ho znova z Garmin Connect v tejto ponuke",
     "originalMissingUpload": "Pôvodný súbor na serveri chýba. Obnovíte ho opätovným nahraním toho istého súboru"
   },
+  "trim": {
+    "close": "Dokončiť strih",
+    "title": "Strih",
+    "hint": "Ťahaním rúčok vyberte úsek záznamu alebo ich posúvajte klávesami so šípkami.",
+    "start": "Začiatok ponechaného úseku",
+    "end": "Koniec ponechaného úseku",
+    "apply": "Ostrihnúť aktivitu",
+    "clear": "Obnoviť pôvodnú dĺžku",
+    "kept": "Ponechané {duration}{distance} z {total} zaznamenané",
+    "success": "Aktivita ostrihnutá",
+    "cleared": "Pôvodná dĺžka bola obnovená",
+    "error": "Aktivitu sa nepodarilo ostrihnúť",
+    "refused": "Túto aktivitu nemožno ostrihnúť"
+  },
   "media": {
     "alt": "Fotka aktivity",
     "addMedia": "Pridať fotku",
