@@ -31,14 +31,23 @@ afterEach(() => {
 
 beforeEach(() => {
   isAuthenticated.value = true
-  vi.mocked(fetchTrainingLoad).mockReset().mockResolvedValue({
-    startDate: '2026-03-01',
-    endDate: '2026-03-10',
-    days: [],
-    updating: false,
-    lockedDays: 0,
-    detailDays: null,
-  })
+  vi.mocked(fetchTrainingLoad)
+    .mockReset()
+    .mockResolvedValue({
+      startDate: '2026-03-01',
+      endDate: '2026-03-10',
+      days: [],
+      updating: false,
+      lockedDays: 0,
+      detailDays: null,
+      week: {
+        detailLocked: false,
+        load: 0,
+        changePercent: null,
+        previousLoads: [],
+      },
+      trend: { detailLocked: false, changePercent: null, averageLoad: null },
+    })
   vi.mocked(fetchActivityTrainingLoad).mockReset().mockResolvedValue({
     activityId: 'a',
     detailLocked: false,

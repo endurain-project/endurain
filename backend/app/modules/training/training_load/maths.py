@@ -6,7 +6,7 @@ from collections.abc import Collection, Mapping, Sequence
 from datetime import date, timedelta
 
 from modules.training.training_load import constants
-from modules.training.training_load.contracts import DayValues
+from modules.training.training_load.contracts import DayValues, LoadTrend, WeekLoad
 
 _SECONDS_PER_HOUR = 3600.0
 _FITNESS_RATE = 1 - math.exp(-1 / constants.FITNESS_DAYS)
@@ -233,3 +233,79 @@ def daily_series(daily_loads: Mapping[date, float], first_day: date, start: date
             series.append(DayValues(date=day, load=load, fitness=fitness, fatigue=fatigue, form=form))
         day += timedelta(days=1)
     return series
+
+
+def _loads_through(daily_loads: Mapping[date, float], last: date, days: int) -> list[float]:
+    """Return the load of each of the ``days`` days up to ``last``, oldest first."""
+    return [daily_loads.get(last - timedelta(days=n), 0.0) for n in reversed(range(days))]
+
+
+def _recorded_average(day: DayValues, first_day: date) -> float:
+    """Return the fitness of a day as an average over the days since ``first_day`` only."""
+    return day.fitness / (1 - math.exp(-((day.date - first_day).days + 1) / constants.FITNESS_DAYS))
+
+
+def oldest_week_load_day(first_day: date | None, end: date) -> date:
+    """Return the oldest day ``week_load`` reads for the same ``first_day`` and ``end``."""
+    week_start = end - timedelta(days=constants.WEEK_DAYS)
+    if first_day is None:
+        return week_start
+    return min(week_start, max(first_day, week_start - timedelta(days=constants.PREVIOUS_WEEKS * constants.WEEK_DAYS)))
+
+
+def week_load(daily_loads: Mapping[date, float], first_day: date | None, end: date) -> WeekLoad:
+    """Compare the load of the 7 days before ``end`` with the weeks before them.
+
+    Args:
+        daily_loads: Total load by local date; a date without an entry has no load.
+        first_day: First day with any load, or None without one.
+        end: The day after the 7 days.
+
+    Returns:
+        The load, its change from the average week and the load of each whole week before.
+    """
+    before = end - timedelta(days=constants.WEEK_DAYS + 1)
+    load = sum(_loads_through(daily_loads, end - timedelta(days=1), constants.WEEK_DAYS))
+    days = (before - oldest_week_load_day(first_day, end)).days + 1
+    average = sum(_loads_through(daily_loads, before, days)) * constants.WEEK_DAYS / days if days else 0.0
+    previous_loads = tuple(
+        sum(_loads_through(daily_loads, before - timedelta(days=week * constants.WEEK_DAYS), constants.WEEK_DAYS))
+        for week in reversed(range(days // constants.WEEK_DAYS))
+    )
+    return WeekLoad(
+        load=load,
+        change_percent=(load / average - 1) * 100 if days >= constants.WEEK_DAYS and average > 0 else None,
+        previous_loads=previous_loads,
+    )
+
+
+def compared_trend_day(end: date) -> date:
+    """Return the day ``load_trend`` compares with for the same ``end``, the oldest one whose average it gives away."""
+    return end - timedelta(days=constants.TREND_DAYS + 1)
+
+
+def load_trend(daily_loads: Mapping[date, float], first_day: date | None, end: date) -> LoadTrend:
+    """Compute the trend of the long-term average, without the bias of its start at 0.
+
+    Args:
+        daily_loads: Total load by local date; a date without an entry has no load.
+        first_day: First day with any load, or None without one.
+        end: The day of the average; the change stops at the day before, as ``end`` may not be over.
+
+    Returns:
+        The change and the average, or None for both with too little history or too few days with a load.
+    """
+    yesterday = end - timedelta(days=1)
+    compared = compared_trend_day(end)
+    if first_day is None or first_day > end - timedelta(days=constants.FITNESS_DAYS):
+        return LoadTrend(change_percent=None, average_load=None)
+    # In the first weeks after a long break the compared average is close to 0, and the change from it huge.
+    loaded_days = [
+        sum(load > 0 for load in _loads_through(daily_loads, day, constants.FITNESS_DAYS))
+        for day in (compared, yesterday)
+    ]
+    if min(loaded_days) < constants.TREND_MIN_LOADED_DAYS:
+        return LoadTrend(change_percent=None, average_load=None)
+    series = daily_series(daily_loads, first_day, compared, end)
+    before, latest, last = (_recorded_average(day, first_day) for day in (series[0], series[-2], series[-1]))
+    return LoadTrend(change_percent=(latest / before - 1) * 100, average_load=last)

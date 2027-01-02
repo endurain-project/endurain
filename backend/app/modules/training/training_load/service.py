@@ -371,12 +371,13 @@ def restore_profile_records(
 def load_series(
     user_id: uuid.UUID, date_range: core_date_range.DateRange, db: Session
 ) -> training_load_contracts.LoadSeries:
-    """Return the load, fitness, fatigue and form of each day of a window.
+    """Return the load, fitness, fatigue and form of each day of a window, and its week and trend.
 
     Fitness and fatigue are averages over the user's whole history, so a window shows the values of the full series.
     They are read from the stored daily loads, or computed from the activities for a user whose days were never
     computed. The days older than the ones the account sees in detail are left out once the series is computed, so they
-    change no other day.
+    change no other day. The week is withheld whole when it reads such a day, and the numbers of the trend when the
+    day they compare with is one.
 
     Args:
         user_id: The athlete.
@@ -384,8 +385,9 @@ def load_series(
         db: Database session.
 
     Returns:
-        One entry per day of the window that is served, oldest first, the last day left out when there is one, and
-        whether a recompute of the stored days is pending.
+        One entry per day of the window that is served, oldest first, the last day left out when there is one, whether a
+        recompute of the stored days is pending, and the week and trend up to the last day, which do not depend on the
+        first one.
 
     Raises:
         InvalidInputError: If the window ends after the user's local today, starts after it ends, or spans more than
@@ -407,11 +409,20 @@ def load_series(
         daily, updating = _daily_loads_through(user_id, end, db), False
     else:
         daily, updating = training_load_crud.get_daily_loads(user_id, end, db), computation.pending
-    first_day = min((day for day, load in daily.items() if load > 0), default=start)
-    days = training_load_maths.daily_series(daily, first_day, start, end)
+    first_day = min((day for day, load in daily.items() if load > 0), default=None)
+    days = training_load_maths.daily_series(daily, start if first_day is None else first_day, start, end)
     detail_days = users_integration.get_account_limits(user_id, db).activity_detail_days
     first_served = start if detail_days is None else today - timedelta(days=detail_days)
     locked = start < first_served
+    week = training_load_maths.week_load(daily, first_day, end)
+    trend = training_load_maths.load_trend(daily, first_day, end)
+    # Without a limit first_served is the start of the window, which the week and the trend do not depend on.
+    if detail_days is not None:
+        if training_load_maths.oldest_week_load_day(first_day, end) < first_served:
+            week = training_load_contracts.WeekLoad(None, None, None, detail_locked=True)
+        # A trend that has no number for want of history withholds nothing, so it is not marked.
+        if trend.change_percent is not None and training_load_maths.compared_trend_day(end) < first_served:
+            trend = training_load_contracts.LoadTrend(None, None, detail_locked=True)
     return training_load_contracts.LoadSeries(
         start_date=start,
         end_date=end,
@@ -419,6 +430,8 @@ def load_series(
         updating=updating,
         locked_through=min(end, first_served - timedelta(days=1)) if locked else None,
         detail_days=detail_days if locked else None,
+        week=week,
+        trend=trend,
     )
 
 

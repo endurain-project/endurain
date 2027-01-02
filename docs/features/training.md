@@ -1,6 +1,6 @@
 # Training
 
-The **Training** section, in the main menu, has a sidebar with four pages. **Dashboard** shows today's fitness, fatigue and form, their curve over the last three months and the thresholds in use today. **Training load** shows your load, fitness, fatigue and form over a range you choose. **Thresholds** and **Zones** hold your training thresholds and zones.
+The **Training** section, in the main menu, has a sidebar with four pages. **Dashboard** shows today's fitness, fatigue and form, their curve over the last three months and the thresholds in use today. **Training load** shows your load, fitness, fatigue and form over a range you choose, with your last 7 days and your 4-week trend. **Thresholds** and **Zones** hold your training thresholds and zones.
 
 ## Training thresholds
 
@@ -195,6 +195,26 @@ From the daily loads, Endurain draws three lines. A day without activity has a l
 | Form | Fitness minus fatigue, both of the **previous day**. Positive means you are fresher than your recent training; negative means you are carrying fatigue |
 
 Fitness and fatigue are calculated from your first activity with a load, not from the start of the window you look at, so a window shows the same values as the full history would. A window can span up to 1096 days and defaults to the last 90.
+
+### Last 7 days and 4-week trend
+
+Under today's fitness, fatigue and form, the Training load page has two more tiles. They count the loads of all your sports and stay the same whatever range you choose.
+
+**Last 7 days** compares the load of the 7 days up to yesterday with your average week over the 28 days before them, or over the days since your first load when there are fewer. Under that number, bars on one scale that starts at 0 show the load of the weeks before, oldest first, then the load of the 7 days, each with its number above it. Only the weeks that are whole since your first load have a bar, up to 4 of them, so there are fewer while your history is short.
+
+- When your first load is less than 14 days ago, or the days compared with have no load, the tile shows the load of the 7 days instead of a percentage.
+- When your first load is less than 14 days ago, there are no bars either.
+- A week without any load after your first one is a thin line with 0 above it.
+
+**4-week trend** is the change of your average daily load over the 28 days up to yesterday. The average is the one behind fitness, taken over the days since your first load only, while fitness starts from 0. The two come together as your history grows, so during your first months the trend does not follow the fitness curve. The line under it gives the average today. The tile shows "–" in any of three cases:
+
+- your first load is less than 42 days ago;
+- fewer than 6 of the 42 days before today have a load;
+- fewer than 6 of the 42 days that end 29 days before today have a load, as in the first weeks after a long break.
+
+When an administrator [limits how far back](../getting-started/advanced-setup.md#account-limits) you see activity detail, a tile whose numbers need an older day shows "–" and how many days are available. The 7 days need up to 35 days of detail, fewer while your history is short. The trend needs 29, to reach the day it compares with. A tile that is shown has the same numbers as without a limit.
+
+After a long break, both percentages compare with days of little training, so they can be very high for a while.
 
 ## What you need to enter
 

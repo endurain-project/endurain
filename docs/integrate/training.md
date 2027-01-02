@@ -366,7 +366,7 @@ Training load measures how hard an activity was against the athlete's thresholds
 
 | Method and path | Purpose | Success |
 | --------------- | ------- | ------- |
-| `GET /training/load` | The daily load, fitness, fatigue and form of a window. | `200` |
+| `GET /training/load` | The daily load, fitness, fatigue and form of a window, the load of the last 7 full days and the 4-week trend. | `200` |
 | `GET /training/load/activities` | The loads of your activities, a page at a time. | `200` |
 | `GET /training/load/activities/{activity_id}` | The load of one activity and how it was computed. | `200` |
 | `GET /training/load/settings` | The sports measured by heart rate first. | `200` |
@@ -394,9 +394,18 @@ Training load measures how hard an activity was against the athlete's thresholds
   ],
   "updating": false,
   "locked_through": null,
-  "detail_days": null
+  "detail_days": null,
+  "week": {
+    "detail_locked": false,
+    "load": 312.4,
+    "change_percent": 8.3,
+    "previous_loads": [276.8, 330.5, 241.0, 305.5]
+  },
+  "trend": { "detail_locked": false, "change_percent": 5.1, "average_load": 42.4 }
 }
 ```
+
+Each entry of `days` has:
 
 | Field | Meaning |
 | ----- | ------- |
@@ -405,11 +414,36 @@ Training load measures how hard an activity was against the athlete's thresholds
 | `fatigue` | At the end of the day, the same with a 7-day time constant. |
 | `form` | The previous day's fitness minus its fatigue. |
 
-All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the day before the athlete's first activity with a load and run over the whole history, not from the start of the window, so a window carries the values of the full series.
+All four numbers of a day are rounded to one decimal. Fitness and fatigue start at 0 the day before the athlete's first activity with a load and run over the whole history, not from the start of the window, so a window carries the values of the full series.
 
-`updating` is `true` while the server recomputes the athlete's daily loads after a change of what they read: an activity created, edited in a field a load reads or deleted, a threshold entered or detected, a night's resting heart rate, the birthdate or gender, or the [load settings](#load-settings). The days are then the ones from before the change. The recompute runs in the background, usually within seconds; read the series again until `updating` is `false`. A change that publishes no event, such as a profile import, reaches the series within a day.
+`week` and `trend` are relative to the last day of the window, so to the athlete's today without an `end_date`, and do not depend on `start_date`. They count the loads of every sport. With `detail_locked` `false`, their numbers are:
+
+| Field | Meaning | `null` when |
+| ----- | ------- | ----------- |
+| `week.load` | The sum of the loads of the 7 days before the last day of the window. | Never; 0 when there are none. |
+| `week.change_percent` | The change of `week.load`, in percent, from the average week of the 28 days before those 7 days, or of the days since the first load when there are fewer. | There are fewer than 7 such days, or they have no load. |
+| `week.previous_loads` | The load of each of the 4 weeks before those 7 days, oldest first, counting only the weeks that are whole since the first load, so there can be fewer than 4. A week without any load after the first one counts, as 0. | Never; `[]` when no week counts. |
+| `trend.change_percent` | The change of the average daily load, in percent, over the 28 days up to the day before the last day of the window. | See below. |
+| `trend.average_load` | The average daily load on the last day of the window. | See below. |
+
+The average of `trend` is `fitness` taken over the days since the first load only, without the days before it that count as 0 in `fitness`. The two come together as the history grows: they are about 1 % apart after six months. Both numbers of `trend` are `null` in any of three cases, where E is the last day of the window:
+
+- the first load is less than 42 days before E;
+- fewer than 6 of the 42 days from E−42 to E−1 have a load;
+- fewer than 6 of the 42 days from E−70 to E−29 have a load, as in the first weeks after a long break.
+
+The numbers of `week` and `trend` are rounded to one decimal too.
+
+`updating` is `true` while the server recomputes the athlete's daily loads after a change of what they read: an activity created, edited in a field a load reads or deleted, a threshold entered or detected, a night's resting heart rate, the birthdate or gender, or the [load settings](#load-settings). The days, `week` and `trend` are then the ones from before the change. The recompute runs in the background, usually within seconds; read the series again until `updating` is `false`. A change that publishes no event, such as a profile import, reaches the series within a day.
 
 `locked_through` is set when the window reaches further back than the days an administrator lets the account see in detail (see [Account limits](api-reference.md#account-limits)). It is the last day left out: `days` starts the day after it, or is empty when the whole window is older. `start_date` and `end_date` stay the window asked for, `detail_days` is how many days back the account sees detail, and the days that are served have the values the whole history gives them. Both are `null` when the whole window is served.
+
+`week` and `trend` follow the same limit, each on its own and whatever the window's `start_date`. One that is withheld has `detail_locked` `true` and all its numbers `null`, `week.load` included:
+
+- `week` is withheld when it reads a day older than the days the account sees in detail. It reads the 7 days and those it compares them with, back to E−35, or to the first load when that is later, and always to E−7.
+- `trend` is withheld when the day its numbers compare with, E−29, is older than those days. A `trend` that is `null` for one of the three cases above keeps `detail_locked` `false`, whatever the limit.
+
+Numbers that are served are the same with and without a limit. A short window can have `week` or `trend` withheld while `detail_days` is `null`; `GET /profile/limits` then gives the number of days.
 
 ### One activity
 

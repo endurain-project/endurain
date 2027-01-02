@@ -10,7 +10,7 @@ import { LOAD_RANGES, type LoadRangeKey } from '@/features/training/utils/loadRa
 
 /**
  * Training load zone. Shows the fitness, fatigue and form of a chosen window ending today, the
- * daily load, and the setting that picks how each sport is measured.
+ * last 7 days and the 4-week trend, the daily load, and the setting that picks how each sport is measured.
  */
 const { t } = useI18n()
 
@@ -43,7 +43,7 @@ function selectRange(value: string | number): void {
       </TabsList>
     </Tabs>
 
-    <TrainingLoadPanel :range="rangeKey" daily />
+    <TrainingLoadPanel :range="rangeKey" daily recent />
 
     <TrainingLoadSettingsCard />
   </div>
