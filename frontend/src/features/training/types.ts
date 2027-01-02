@@ -99,15 +99,47 @@ export interface TrainingLoadDay {
 }
 
 /**
+ * The load of the 7 days before the last day of a window, against the weeks before them.
+ *
+ * @property detailLocked - Whether they read a day older than the detail the account sees; the rest is then `null`.
+ * @property load - Their load; 100 is one hour at threshold. `null` only with `detailLocked`.
+ * @property changePercent - Change from the average week before them, `null` with too little history.
+ * @property previousLoads - Load of each of the up to 4 whole weeks before them, oldest first; empty with too little
+ *   history, `null` only with `detailLocked`.
+ */
+export interface TrainingWeekLoad {
+  detailLocked: boolean
+  load: number | null
+  changePercent: number | null
+  previousLoads: number[] | null
+}
+
+/**
+ * The trend of the average daily load; both numbers are `null` with too little history or too few days with a load.
+ *
+ * @property detailLocked - Whether both numbers are withheld, and `null`, because the day they compare with is older
+ *   than the detail the account sees; `false` when they are `null` for another reason.
+ * @property changePercent - Change of the average over 28 days.
+ * @property averageLoad - The average on the last day of the window.
+ */
+export interface TrainingLoadTrend {
+  detailLocked: boolean
+  changePercent: number | null
+  averageLoad: number | null
+}
+
+/**
  * The daily training load of a window, oldest day first.
  *
  * @property startDate - ISO local date of the first day.
  * @property endDate - ISO local date of the last day.
  * @property days - One entry per day after the ones left out.
- * @property updating - Whether the days are being recomputed after a change, so they are the ones from before it.
+ * @property updating - Whether the loads are being recomputed after a change; `days`, `week` and `trend` are from before it.
  * @property lockedDays - How many days at the start of the window are left out as older than the detail the account
  *   sees; 0 when the whole window is served.
  * @property detailDays - How many days back the account sees detail; `null` when the whole window is served.
+ * @property week - The 7 days before the last day.
+ * @property trend - The trend on the last day.
  */
 export interface TrainingLoadSeries {
   startDate: string
@@ -116,6 +148,8 @@ export interface TrainingLoadSeries {
   updating: boolean
   lockedDays: number
   detailDays: number | null
+  week: TrainingWeekLoad
+  trend: TrainingLoadTrend
 }
 
 /**

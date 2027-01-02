@@ -102,6 +102,13 @@ function answer(path: string): Promise<unknown> {
       updating: false,
       locked_through: firstDay ? shiftDays(firstDay, -1) : null,
       detail_days: trainingLimit?.days ?? null,
+      week: {
+        detail_locked: false,
+        load: 0,
+        change_percent: null,
+        previous_loads: [],
+      },
+      trend: { detail_locked: false, change_percent: null, average_load: null },
     })
   }
   if (route_ === '/profile') {

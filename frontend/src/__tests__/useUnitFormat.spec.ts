@@ -50,4 +50,14 @@ describe('useUnitFormat', () => {
     i18n.global.locale.value = 'tr'
     expect(percent(42)).toBe('%42')
   })
+
+  it('signs a percentage on request, except one that rounds to zero', () => {
+    const { percent } = setup()
+
+    expect(percent(8.3, 0, true)).toBe('+8%')
+    expect(percent(-12.4, 0, true)).toBe('-12%')
+    for (const zero of [0, -0, -0.3, 0.4]) {
+      expect(percent(zero, 0, true)).toBe('0%')
+    }
+  })
 })

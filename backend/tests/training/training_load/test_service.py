@@ -12,6 +12,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as constants
+import modules.training.training_load.contracts as contracts
 import modules.training.training_load.crud as crud
 import modules.training.training_load.schema as schema
 import modules.training.training_load.service as service
@@ -973,6 +974,42 @@ class TestLoadSeries:
         start = end - timedelta(days=constants.MAX_WINDOW_DAYS - 1)
 
         assert len(_series(db, user.id, start, end)) == constants.MAX_WINDOW_DAYS
+
+    @pytest.mark.parametrize("stored", [True, False])
+    def test_without_any_load_only_the_load_of_the_week_is_known(self, db, user, stored):
+        if stored:
+            recompute_loads(db, user.id)
+        end = users_integration.local_today(user.id, db)
+        start = end - timedelta(days=constants.MAX_WINDOW_DAYS - 1)
+
+        series = service.load_series(user.id, core_date_range.DateRange(start, end), db)
+
+        assert series.week == contracts.WeekLoad(0, None, ())
+        assert series.trend == contracts.LoadTrend(None, None)
+
+    def test_the_week_adds_up_every_sport(self, db, user):
+        _ftp(db, user.id)
+        for days_ago in (0, 1, 8):
+            _ride(db, user.id, _DAY - timedelta(days=days_ago))
+        _activity(db, user.id, _TYPE.RUN, _DAY - timedelta(days=3))
+        _activity(db, user.id, _TYPE.YOGA, _DAY - timedelta(days=7))
+        recompute_loads(db, user.id)
+
+        week = service.load_series(user.id, core_date_range.DateRange(_DAY, _DAY), db).week
+
+        # A ride at FTP, and an hour of running and of yoga at their assumed loads.
+        assert week.load == pytest.approx(100 + 50 + 20)
+
+    # At any instant, one of these zones is on another date than UTC.
+    @pytest.mark.parametrize("zone", ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    def test_the_week_ends_before_the_users_local_today(self, db, zone):
+        athlete = make_user(db, timezone=zone)
+        today = users_integration.local_today(athlete.id, db)
+        recompute_loads(db, athlete.id)
+        crud.replace_days(athlete.id, {today: 30.0, today - timedelta(days=7): 70.0}, db)
+        db.commit()
+
+        assert service.load_series(athlete.id, core_date_range.DateRange(), db).week.load == 70.0
 
     def test_one_activity_gives_the_reference_fitness_and_fatigue(self, db, user):
         _ftp(db, user.id)

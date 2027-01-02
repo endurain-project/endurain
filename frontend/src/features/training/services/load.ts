@@ -36,6 +36,17 @@ export function mapTrainingLoadSeries(dto: TrainingLoadSeriesDto): TrainingLoadS
     updating: dto.updating,
     lockedDays: dto.locked_through ? daysBetween(dto.start_date, dto.locked_through) + 1 : 0,
     detailDays: dto.detail_days,
+    week: {
+      detailLocked: dto.week.detail_locked,
+      load: dto.week.load,
+      changePercent: dto.week.change_percent,
+      previousLoads: dto.week.previous_loads,
+    },
+    trend: {
+      detailLocked: dto.trend.detail_locked,
+      changePercent: dto.trend.change_percent,
+      averageLoad: dto.trend.average_load,
+    },
   }
 }
 
