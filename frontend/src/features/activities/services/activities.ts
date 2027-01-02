@@ -54,6 +54,8 @@ import type {
   ActivityWorkoutStep,
   ActivityWorkoutStepDto,
   ZoneBucket,
+  TrimPreview,
+  TrimWindow,
 } from '../types'
 
 /** Context controlling whether to hit the authenticated or public endpoints. */
@@ -172,6 +174,8 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
       activityType: goal.activity_type,
       metric: goal.goal_type,
     })),
+    trimStartMs: dto.trim_start_ms ?? null,
+    trimEndMs: dto.trim_end_ms ?? null,
 
     privacy: {
       hideStartTime: dto.hide_start_time ?? false,
@@ -1083,6 +1087,83 @@ export async function setActivityGear(activity: Activity, gearIds: string[]): Pr
  */
 export async function deleteActivity(id: string, version: number): Promise<void> {
   await apiFetch(`/activities/${id}`, { method: 'DELETE', headers: ifMatchHeaders(version) })
+}
+
+/**
+ * Cuts an activity to a stretch of its recording, or hands back the whole of it, through
+ * `POST /activities/{id}/trim`. The server recomputes what the activity says about itself from the
+ * samples it keeps, so the answer is the activity's new values rather than the bounds sent.
+ *
+ * @param activity - The activity, for its id and the version its read carried.
+ * @param window - The first and last sample offset to keep in milliseconds from the recording's
+ *   start, or `null` to keep every sample again.
+ * @returns The trimmed activity domain model.
+ * @throws {HttpError} When the trim fails: `412` when the version is stale, `409` when the activity
+ *   holds nothing a cut could apply to, `400` when the window keeps no sample.
+ */
+export async function trimActivity(
+  activity: Activity,
+  window: TrimWindow | null,
+): Promise<Activity> {
+  const body: Schemas['TrimActivity'] = {
+    trim_start_ms: window?.startMs ?? null,
+    trim_end_ms: window?.endMs ?? null,
+  }
+  const dto = await apiFetch<ActivityDto>(`/activities/${activity.id}/trim`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: ifMatchHeaders(activity.version),
+  })
+  return mapActivity(dto)
+}
+
+/**
+ * Asks the server what an activity would say about itself if it kept a stretch
+ * of its recording, through `GET /activities/{id}/trim-preview`. The answer is
+ * computed from the kept samples by the same analysis the trim runs, so the
+ * figures are the ones pressing Trim stores. Nothing is written and no version
+ * moves, so no `If-Match` is sent and the call may be repeated as a handle moves.
+ *
+ * @param id - Activity identifier.
+ * @param window - The first and last sample offset to keep in milliseconds from the recording's start.
+ * @param signal - Abort signal, so a superseded question stops costing anything.
+ * @returns The values the trim would store.
+ * @throws {HttpError} `409` when the activity holds nothing a cut could apply to, `400` when the
+ *   window keeps no sample.
+ */
+export async function fetchTrimPreview(
+  id: string,
+  window: TrimWindow,
+  signal?: AbortSignal,
+): Promise<TrimPreview> {
+  const params = new URLSearchParams({
+    trim_start_ms: String(window.startMs),
+    trim_end_ms: String(window.endMs),
+  })
+  const dto = await apiFetch<Schemas['TrimPreview']>(
+    `/activities/${id}/trim-preview?${params.toString()}`,
+    { signal },
+  )
+  return {
+    distance: dto.distance,
+    totalElapsedTime: dto.total_elapsed_time ?? null,
+    totalTimerTime: dto.total_timer_time ?? null,
+    pace: dto.pace ?? null,
+    averageSpeed: dto.average_speed ?? null,
+    maxSpeed: dto.max_speed ?? null,
+    elevationGain: dto.elevation_gain ?? null,
+    elevationLoss: dto.elevation_loss ?? null,
+    averageHr: dto.average_hr ?? null,
+    maxHr: dto.max_hr ?? null,
+    averagePower: dto.average_power ?? null,
+    maxPower: dto.max_power ?? null,
+    normalizedPower: dto.normalized_power ?? null,
+    averageCadence: dto.average_cadence ?? null,
+    maxCadence: dto.max_cadence ?? null,
+    totalCycles: dto.total_cycles ?? null,
+    calories: dto.calories ?? null,
+    caloriesMethod: dto.calories_method ?? null,
+  }
 }
 
 /** How often the bulk visibility edit is checked while it runs. */

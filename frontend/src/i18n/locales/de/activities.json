@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Die Originaldatei fehlt auf dem Server. Rufe sie in diesem Menü erneut von Garmin Connect ab",
     "originalMissingUpload": "Die Originaldatei fehlt auf dem Server. Lade dieselbe Datei erneut hoch, um sie wiederherzustellen"
   },
+  "trim": {
+    "close": "Zuschneiden beenden",
+    "title": "Zuschneiden",
+    "hint": "Ziehe die Griffe auf einen Abschnitt der Aufzeichnung oder bewege sie mit den Pfeiltasten.",
+    "start": "Beginn des behaltenen Abschnitts",
+    "end": "Ende des behaltenen Abschnitts",
+    "apply": "Aktivität zuschneiden",
+    "clear": "Auf ursprüngliche Länge zurücksetzen",
+    "kept": "{duration}{distance} behalten von {total} aufgezeichnet",
+    "success": "Aktivität zugeschnitten",
+    "cleared": "Die ursprüngliche Länge wurde wiederhergestellt",
+    "error": "Aktivität konnte nicht zugeschnitten werden",
+    "refused": "Diese Aktivität kann nicht zugeschnitten werden"
+  },
   "media": {
     "alt": "Aktivitätsfoto",
     "addMedia": "Foto hinzufügen",

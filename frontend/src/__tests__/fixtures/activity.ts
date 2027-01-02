@@ -1,4 +1,9 @@
-import type { Activity, ActivityPrivacy, ActivitySummary } from '@/features/activities/types'
+import type {
+  Activity,
+  ActivityPrivacy,
+  ActivitySummary,
+  TrimPreview,
+} from '@/features/activities/types'
 
 /** Builds a stable activity-scoped UUID from a small number so ids stay readable in assertions. */
 export function activityUuid(n: number): string {
@@ -86,8 +91,41 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     social: null,
     personalRecords: [],
     completedGoals: [],
+    trimStartMs: null,
+    trimEndMs: null,
     ...overrides,
     privacy: { ...NO_PRIVACY, ...overrides.privacy },
+  }
+}
+
+/**
+ * Builds what a trim preview would answer for a stretch, overridable for tests. Its defaults are half
+ * of {@link makeActivity}'s figures, so a test can tell a previewed tile from the activity's own.
+ *
+ * @param overrides - Fields to override on the default stretch.
+ * @returns A complete {@link TrimPreview}.
+ */
+export function makeTrimPreview(overrides: Partial<TrimPreview> = {}): TrimPreview {
+  return {
+    distance: 5000,
+    totalElapsedTime: 1800,
+    totalTimerTime: 1750,
+    pace: 0.35,
+    averageSpeed: null,
+    maxSpeed: null,
+    elevationGain: 60,
+    elevationLoss: 55,
+    averageHr: 152,
+    maxHr: 168,
+    averagePower: null,
+    maxPower: null,
+    normalizedPower: null,
+    averageCadence: 84,
+    maxCadence: 90,
+    totalCycles: null,
+    calories: 300,
+    caloriesMethod: 'heart_rate',
+    ...overrides,
   }
 }
 

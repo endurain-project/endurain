@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Originaalfail puudub serverist. Too see selles menüüs uuesti Garmin Connectist",
     "originalMissingUpload": "Originaalfail puudub serverist. Selle taastamiseks laadi sama fail uuesti üles"
   },
+  "trim": {
+    "close": "Lõikamine lõpetatud",
+    "title": "Lõika",
+    "hint": "Lohista käepidemed salvestise lõigule või liiguta neid nooleklahvidega.",
+    "start": "Säilitatava lõigu algus",
+    "end": "Säilitatava lõigu lõpp",
+    "apply": "Lõika tegevus",
+    "clear": "Taasta algne pikkus",
+    "kept": "Säilitatud {duration}{distance}, salvestatud {total}",
+    "success": "Tegevus lõigatud",
+    "cleared": "Algne pikkus on taastatud",
+    "error": "Tegevust ei saanud lõigata",
+    "refused": "Seda tegevust ei saa lõigata"
+  },
   "media": {
     "alt": "Tegevuse foto",
     "addMedia": "Lisa foto",
