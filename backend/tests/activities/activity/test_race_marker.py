@@ -1,4 +1,4 @@
-"""Whether an activity was a race: true, false or not said, set and cleared by the owner and seen by no one else."""
+"""Whether an activity was a race: true, false or not said, set by the owner, read by whoever can see the activity."""
 
 import uuid
 
@@ -13,6 +13,7 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
 from tests._factories.activities import make_activity, make_multisport, make_parsed_activity
+from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 
@@ -33,6 +34,13 @@ def _stored(committed_sessions, activity_id) -> tuple[bool | None, int]:
 def _patch(client, activity_id, body, *, if_match='"1"'):
     headers = {} if if_match is None else {"If-Match": if_match}
     return client.patch(f"{_URL}/{activity_id}", json=body, headers=headers)
+
+
+def _seen(client, url, activity_id) -> list[bool | None]:
+    """The marker as the single read and the detail read of an activity give it to a client."""
+    read, detail = client.get(f"{url}/{activity_id}"), client.get(f"{url}/{activity_id}/detail")
+    assert (read.status_code, detail.status_code) == (200, 200)
+    return [read.json()["is_race"], detail.json()["activity"]["is_race"]]
 
 
 class TestEdit:
@@ -231,19 +239,61 @@ class TestReads:
         assert [item["id"] for item in items] == [str(activity.id)] * 3
         assert not any("is_race" in item for item in items)
 
-    def test_only_the_owner_reads_it(self, sign_in, client, arrange, owner, make_committed_activity):
-        activity = make_committed_activity(owner, visibility=_Visibility.PUBLIC, is_race=True)
+    @pytest.mark.parametrize("answer", _ANSWERS)
+    def test_whoever_can_see_the_activity_reads_it_as_stored(
+        self, sign_in, client, arrange, owner, other, make_committed_activity, answer
+    ):
+        activity = make_committed_activity(owner, visibility=_Visibility.PUBLIC, is_race=answer)
         arrange(lambda db: edit_server_settings(db, public_shareable_links=True))
 
-        def seen(client, url) -> list:
-            return [
-                client.get(f"{url}/{activity.id}").json()["is_race"],
-                client.get(f"{url}/{activity.id}/detail").json()["activity"]["is_race"],
-            ]
+        seen = {
+            "owner": _seen(sign_in(owner).client, _URL, activity.id),
+            "signed in": _seen(sign_in(other).client, _URL, activity.id),
+            "shared link": _seen(client, _PUBLIC_URL, activity.id),
+        }
 
-        assert seen(client, _PUBLIC_URL) == [None, None]
-        assert seen(sign_in(owner).client, _URL) == [True, True]
-        assert seen(sign_in(arrange(lambda db: make_user(db, timezone="UTC"))).client, _URL) == [None, None]
+        assert seen == {reader: [answer, answer] for reader in ("owner", "signed in", "shared link")}
+
+    @pytest.mark.parametrize("answer", [True, False])
+    def test_an_accepted_follower_reads_it_on_an_activity_for_followers(
+        self, sign_in, arrange, owner, other, make_committed_activity, answer
+    ):
+        activity = make_committed_activity(owner, visibility=_Visibility.FOLLOWERS, is_race=answer)
+        arrange(lambda db: make_follow(db, other.id, owner.id, accepted=True))
+
+        assert _seen(sign_in(other).client, _URL, activity.id) == [answer, answer]
+
+    def test_whoever_cannot_see_the_activity_is_refused_it_and_its_answer(
+        self, sign_in, client, arrange, owner, other, make_committed_activity
+    ):
+        activity = make_committed_activity(owner, visibility=_Visibility.FOLLOWERS, is_race=True)
+        # The reader follows someone else, so the refusal comes from whom they follow and not from following no one.
+        followed = arrange(lambda db: make_user(db, timezone="UTC"))
+        arrange(lambda db: make_follow(db, other.id, followed.id, accepted=True))
+        arrange(lambda db: edit_server_settings(db, public_shareable_links=True))
+
+        refused = [
+            reader.get(f"{url}/{activity.id}{read}")
+            for reader, url in ((sign_in(other).client, _URL), (client, _PUBLIC_URL))
+            for read in ("", "/detail")
+        ]
+
+        assert [response.status_code for response in refused] == [404] * 4
+        assert not any("is_race" in response.text for response in refused)
+
+    def test_a_marked_multisport_activity_is_read_with_its_answer_and_its_legs_without_one(
+        self, me, sign_in, arrange, owner, other
+    ):
+        parent, legs = arrange(lambda db: make_multisport(db, owner.id, visibility=_Visibility.PUBLIC))
+        assert _patch(me.client, parent.id, {"is_race": True}).status_code == 200
+        reader = sign_in(other).client
+
+        items = reader.get(f"{_URL}/{parent.id}/legs").json()["items"]
+
+        assert legs
+        assert [item["id"] for item in items] == [str(leg.id) for leg in legs]
+        assert not any("is_race" in item for item in items)
+        assert _seen(reader, _URL, parent.id) == [True, True]
 
 
 class TestEvent:

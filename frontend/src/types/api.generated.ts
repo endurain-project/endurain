@@ -7596,7 +7596,7 @@ export interface components {
             is_hidden: boolean;
             /**
              * Is Race
-             * @description Whether the activity was a race; null when the owner has not said, and for anyone but the owner
+             * @description Whether the activity was a race; null when the owner has not said
              */
             is_race?: boolean | null;
             /**
@@ -15026,7 +15026,7 @@ export interface components {
             is_hidden: boolean;
             /**
              * Is Race
-             * @description Whether the activity was a race; null when the owner has not said, and for anyone but the owner
+             * @description Whether the activity was a race; null when the owner has not said
              */
             is_race?: boolean | null;
             /**

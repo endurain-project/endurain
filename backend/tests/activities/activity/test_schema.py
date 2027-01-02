@@ -31,7 +31,7 @@ class TestTimezoneCanonicalization:
 class TestActivitySummaryRead:
     """The list item is the full read less the fields only the single read carries."""
 
-    def test_has_every_field_of_the_full_read_except_the_owners_and_the_sources(self):
+    def test_has_every_field_of_the_full_read_except_those_only_the_single_read_carries(self):
         full = set(activity_schema.ActivityRead.model_fields)
         assert set(activity_schema.ActivitySummaryRead.model_fields) == full - {
             "private_notes",

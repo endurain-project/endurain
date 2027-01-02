@@ -312,7 +312,7 @@ class ActivitySummaryBase(ActivityFields):
     """The fields that describe an activity, less the heavy one the lists leave out.
 
     The list responses (:class:`ActivitySummaryRead`) carry exactly these. :class:`ActivityBase`
-    adds the owner's fields of the full read and the write shapes.
+    adds the fields only the full read and the write shapes carry.
 
     Attributes:
         user_id: ID of the owning user.
@@ -339,13 +339,13 @@ class ActivitySummaryBase(ActivityFields):
 
 
 class ActivityHeavyFields(BaseModel):
-    """The owner's fields no list screen shows.
+    """The fields no activity list carries.
 
     Attributes:
         private_notes: Private notes visible only to owner.
         excluded_from_thresholds: Whether no training threshold is detected from the activity; ``None`` for anyone but
             the owner.
-        is_race: Whether the activity was a race; ``None`` when the owner has not said, and for anyone but the owner.
+        is_race: Whether the activity was a race; ``None`` when the owner has not said.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -358,7 +358,7 @@ class ActivityHeavyFields(BaseModel):
     )
     is_race: bool | None = Field(
         default=None,
-        description="Whether the activity was a race; null when the owner has not said, and for anyone but the owner",
+        description="Whether the activity was a race; null when the owner has not said",
     )
 
 

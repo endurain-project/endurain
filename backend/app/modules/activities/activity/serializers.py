@@ -99,7 +99,6 @@ def apply_visibility_mask(
     if mask_private_notes:
         schema.private_notes = None
     schema.excluded_from_thresholds = None
-    schema.is_race = None
     # The athlete's own ratings of the session are for the athlete alone.
     schema.workout_rpe = None
     schema.workout_feeling = None
