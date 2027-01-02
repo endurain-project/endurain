@@ -20,9 +20,16 @@ interface Series {
 }
 
 /** Draws the days left out of a chart 200 wide with 4 slots, and returns what reached the canvas. */
-function draw(type: 'line' | 'bar', slots: number, series: Series[], message = 'None') {
+function draw(
+  type: 'line' | 'bar',
+  slots: number,
+  series: Series[],
+  message = 'None',
+  stacked = false,
+) {
   calls = []
   const colors: string[] = []
+  const barColors: string[] = []
   const ctx = {
     save: vi.fn<() => void>(),
     restore: vi.fn<() => void>(),
@@ -32,7 +39,10 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[], message = '
     moveTo: record('moveTo'),
     lineTo: record('lineTo'),
     quadraticCurveTo: record('quadraticCurveTo'),
-    fillRect: record('fillRect'),
+    fillRect: (...args: unknown[]) => {
+      calls.push(['fillRect', ...args])
+      barColors.push(ctx.shadowColor)
+    },
     stroke: () => colors.push(ctx.shadowColor),
     fill: record('fill'),
     roundRect: record('roundRect'),
@@ -46,7 +56,10 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[], message = '
     currentDevicePixelRatio: 1,
     chartArea: { left: 0, right: 200, top: 0, bottom: 100, width: 200, height: 100 },
     config: { type },
-    options: { font: { size: 12, family: 'sans-serif' } },
+    options: {
+      font: { size: 12, family: 'sans-serif' },
+      scales: { x: { stacked }, y: { stacked } },
+    },
     data: {
       datasets: series.map(({ color, data, dashed }) => ({
         borderColor: color,
@@ -62,7 +75,7 @@ function draw(type: 'line' | 'bar', slots: number, series: Series[], message = '
   }
   const options = { slots, message }
   lockedDaysPlugin.beforeDatasetsDraw!(chart as unknown as Chart, { cancelable: true }, options)
-  const shape = { calls, colors: [...colors] }
+  const shape = { calls, colors: [...colors], barColors: [...barColors] }
   calls = []
   lockedDaysPlugin.afterDatasetsDraw!(chart as unknown as Chart, {}, options, false)
   return { ...shape, lines: calls.filter(([name]) => name === 'fillText') }
@@ -110,6 +123,29 @@ describe('lockedDaysPlugin', () => {
 
     expect(bars(sent).filter(([name]) => name === 'fillRect')).toHaveLength(2)
     expect(bars(sent)).toEqual(bars([Number.NaN, Number.NaN, 1, 2]))
+  })
+
+  it('draws the bars of each series the chart shows when they are not stacked', () => {
+    const { barColors } = draw('bar', 2, [
+      { color: 'red', data: sent },
+      { color: 'green', data: sent },
+    ])
+
+    expect(barColors).toEqual(['red', 'red', 'green', 'green'])
+  })
+
+  it.each([
+    ['the first series', [false, false, false], 'red'],
+    ['the first one still shown', [true, false, false], 'green'],
+  ])('draws one bar for each slot of a stacked chart, in the colour of %s', (_, hidden, color) => {
+    const series = ['red', 'green', 'blue'].map((name, index) => ({
+      color: name,
+      data: sent,
+      hidden: hidden[index],
+    }))
+    const { barColors } = draw('bar', 2, series, 'None', true)
+
+    expect(barColors).toEqual([color, color])
   })
 
   it.each([

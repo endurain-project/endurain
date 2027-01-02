@@ -368,6 +368,21 @@ always follow the accent's domain above:
   Any other zone count is interpolated with `color-mix(in oklch, …)` between
   the two neighbouring ramp tokens, so the first zone is always `info` and the
   last `hr`.
+- The daily load bars are stacked by sport in series colors of their own,
+  `--chart-sport-*`, not in the badge colors. The badge text colors share one
+  lightness, and their red reads almost black in some red-green color-blind
+  vision. No series color is red. Running, cycling, swimming and hiking have
+  one value for both themes; multisport and other have a dark value:
+
+    | Sport | Token | Light | Dark |
+    |---|---|---|---|
+    | Running | `--chart-sport-running` | `#1D9E75` | `#1D9E75` |
+    | Cycling | `--chart-sport-cycling` | `#EF9F27` | `#EF9F27` |
+    | Swimming | `--chart-sport-swimming` | `#378ADD` | `#378ADD` |
+    | Hiking | `--chart-sport-hiking` | `#A855F7` | `#A855F7` |
+    | Multisport | `--chart-sport-multisport` | `#0F6E56` | `#7FD9BB` |
+    | Other | `--chart-sport-other` | `#8A8A86` | `#8F8F8A` |
+
 - Charts keep the Chart.js legend, shown only when a chart has more than one
   series, and the Chart.js grid lines.
 

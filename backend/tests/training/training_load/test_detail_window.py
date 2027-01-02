@@ -13,6 +13,8 @@ from tests._factories.users import limit_account, make_user
 
 _URL = f"{core_config.ROOT_PATH}/training/load"
 _RIDE = activity_constants.ActivityType.RIDE.stored
+_YOGA = activity_constants.ActivityType.YOGA.stored
+_HIKE = activity_constants.ActivityType.HIKE.stored
 _DAYS = 30
 
 _LOCKED_WEEK = {
@@ -97,6 +99,28 @@ class TestSeries:
         assert body["detail_days"] == _DAYS
         assert (body["start_date"], body["end_date"]) == (whole["start_date"], whole["end_date"])
 
+    def test_the_types_of_a_day_left_out_are_nowhere_and_those_of_the_others_do_not_change(
+        self, me, user, committed_sessions
+    ):
+        with committed_sessions() as db:
+            for days_ago, activity_type in ((_DAYS + 1, _YOGA), (_DAYS, _HIKE)):
+                start = datetime.combine(_today() - timedelta(days=days_ago), time(0), tzinfo=UTC)
+                make_activity(
+                    db, user.id, activity_type=activity_type, start_time=start, end_time=start + timedelta(hours=1)
+                )
+            db.commit()
+            recompute_loads(db, user.id)
+        whole = _series(me, 89)
+        limit_account(committed_sessions, user.id, activity_detail_days=_DAYS)
+
+        response = me.client.get(_URL, params=_window(89))
+
+        assert "yoga" in str(whole)
+        assert "yoga" not in response.text
+        days = response.json()["days"]
+        assert days == whole["days"][-(_DAYS + 1) :]
+        assert [part["activity_type"] for part in days[0]["by_type"]] == ["ride", "hike"]
+
     def test_a_window_inside_the_limit_is_served_whole(self, me, user, committed_sessions):
         limit_account(committed_sessions, user.id, activity_detail_days=_DAYS)
 
@@ -125,7 +149,7 @@ class TestWeekAndTrend:
 
         def run(loads):
             with committed_sessions() as db:
-                crud.replace_days(user.id, {_today() - timedelta(days=n): load for n, load in loads.items()}, db)
+                crud.replace_days(user.id, {_today() - timedelta(days=n): load for n, load in loads.items()}, {}, db)
                 db.commit()
 
         return run

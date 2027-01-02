@@ -7,11 +7,30 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, StrictInt, field_serializer, field_validator
 
 import core.pagination as core_pagination
+import modules.activities.activity.constants as activity_constants
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_thresholds.constants as training_thresholds_constants
 
 #: A number rounded to one decimal on output.
 _Tenth = Annotated[float, PlainSerializer(lambda value: round(value, 1), return_type=float)]
+
+
+class TrainingLoadTypeRead(BaseModel):
+    """The training load of one activity type on one local day.
+
+    Attributes:
+        activity_type: The activity type.
+        load: Training load of the day's activities of the type.
+    """
+
+    activity_type: activity_constants.ActivityType = Field(
+        ..., description="Activity type; a leg of a multisport activity counts under its own type"
+    )
+    load: _Tenth = Field(
+        ..., description="Training load of the day's activities of this type, 100 = one hour at threshold"
+    )
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TrainingLoadDayRead(BaseModel):
@@ -20,6 +39,7 @@ class TrainingLoadDayRead(BaseModel):
     Attributes:
         date: The local date.
         load: Training load of the day's activities.
+        by_type: Training load of each activity type of the day.
         fitness: Fitness at the end of the day.
         fatigue: Fatigue at the end of the day.
         form: Form of the day.
@@ -27,6 +47,11 @@ class TrainingLoadDayRead(BaseModel):
 
     date: datetime.date = Field(..., description="Local date")
     load: float = Field(..., description="Training load of the day's activities, 100 = one hour at threshold")
+    by_type: list[TrainingLoadTypeRead] = Field(
+        ...,
+        description="Training load of each activity type of the day, one entry per type; empty when no activity of the "
+        "day has a load. Each is rounded on its own, so their sum can differ from `load` by up to 0.1 per entry",
+    )
     fitness: float = Field(
         ..., description="Fitness (chronic training load): 42-day exponentially weighted average of the daily load"
     )

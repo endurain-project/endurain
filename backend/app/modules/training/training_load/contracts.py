@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from modules.activities.activity.constants import ActivityType
 from modules.training.training_load.constants import TrainingLoadMethod
 from modules.training.training_thresholds.constants import ThresholdMetric, ThresholdSource
 
@@ -54,6 +55,19 @@ class LoadComputation:
 
 
 @dataclass(frozen=True)
+class TypeLoad:
+    """The training load of one activity type on one day.
+
+    Attributes:
+        activity_type: The type; a leg of a multisport activity counts under its own.
+        load: Sum of the loads of the day's activities of the type, measured and estimated together.
+    """
+
+    activity_type: ActivityType
+    load: float
+
+
+@dataclass(frozen=True)
 class DayValues:
     """The training load numbers of one day.
 
@@ -63,6 +77,7 @@ class DayValues:
         fitness: Long-term load average at the end of the day.
         fatigue: Short-term load average at the end of the day.
         form: Fitness minus fatigue at the end of the previous day.
+        by_type: The load of each activity type of the day, in the order of the stored types; empty without any.
     """
 
     date: date
@@ -70,6 +85,7 @@ class DayValues:
     fitness: float
     fatigue: float
     form: float
+    by_type: tuple[TypeLoad, ...] = ()
 
 
 @dataclass(frozen=True)

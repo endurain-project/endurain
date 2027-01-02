@@ -26,7 +26,7 @@ vi.mock('@/composables/useMetricChart', () => ({
 
 /** One local day of the load series. */
 function loadDay(date: string, load: number, fitness: number, fatigue: number, form: number) {
-  return { date, load, fitness, fatigue, form }
+  return { date, load, by_type: [], fitness, fatigue, form }
 }
 
 /** The members that say how much of the window is left out; none of it unless a test says so. */

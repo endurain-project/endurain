@@ -71,6 +71,11 @@ def _ftp(db, user_id, value: int = 250, effective_from: date = date(2024, 1, 1))
     return make_threshold(db, user_id, metric="ftp", sport="bike", value=value, effective_from=effective_from)
 
 
+def _by_type(day):
+    """The load of each activity type of a served day, in the order served."""
+    return [(part.activity_type, part.load) for part in day.by_type]
+
+
 def _series(db, user_id, start: date, end: date):
     """Recompute the stored daily loads of what the test staged, then read the window's days from them."""
     recompute_loads(db, user_id)
@@ -1006,7 +1011,7 @@ class TestLoadSeries:
         athlete = make_user(db, timezone=zone)
         today = users_integration.local_today(athlete.id, db)
         recompute_loads(db, athlete.id)
-        crud.replace_days(athlete.id, {today: 30.0, today - timedelta(days=7): 70.0}, db)
+        crud.replace_days(athlete.id, {today: 30.0, today - timedelta(days=7): 70.0}, {}, db)
         db.commit()
 
         assert service.load_series(athlete.id, core_date_range.DateRange(), db).week.load == 70.0
@@ -1101,6 +1106,29 @@ class TestLoadSeries:
         (entry,) = _series(db, user.id, _DAY, _DAY)
 
         assert entry.load == pytest.approx(100.0)
+        assert _by_type(entry) == [(_TYPE.RIDE, pytest.approx(100.0))]
+
+    def test_each_leg_of_a_multisport_activity_is_under_its_own_type_and_day(self, db, user):
+        _ftp(db, user.id)
+        make_multisport(
+            db,
+            user.id,
+            start=datetime(2025, 3, 10, 21, 45, tzinfo=UTC),
+            legs=(
+                {"activity_type": _TYPE.RIDE.stored, "distance": 40000, "minutes": 90, "normalized_power": 250},
+                {"activity_type": _TYPE.TRANSITION.stored, "distance": 0, "minutes": 60},
+                {"activity_type": _TYPE.RUN.stored, "distance": 10000, "minutes": 60},
+            ),
+        )
+
+        first, second = _series(db, user.id, _DAY, _DAY + timedelta(days=1))
+
+        assert _by_type(first) == [
+            (_TYPE.RIDE, pytest.approx(150.0)),
+            (_TYPE.TRANSITION, pytest.approx(constants.ASSUMED_LOAD_PER_HOUR_OTHER)),
+        ]
+        # The run starts at 00:15, on the day after the multisport activity.
+        assert _by_type(second) == [(_TYPE.RUN, pytest.approx(constants.ASSUMED_LOAD_PER_HOUR_ENDURANCE))]
 
 
 class TestHiddenActivities:
@@ -1115,10 +1143,12 @@ class TestHiddenActivities:
         _ftp(db, user.id)
         _ride(db, user.id)
         _ride(db, user.id, hour=12, is_hidden=True)
+        _activity(db, user.id, _TYPE.RUN, is_hidden=True)
 
         [day] = _series(db, user.id, _DAY, _DAY)
 
         assert day.load == pytest.approx(100.0)
+        assert _by_type(day) == [(_TYPE.RIDE, pytest.approx(100.0))]
 
     def test_it_does_not_shape_the_estimate_of_another_activity(self, db, user):
         _ftp(db, user.id)

@@ -95,7 +95,7 @@ class TestSeries:
         assert len(body["days"]) == 90
         assert body["days"][0]["date"] == body["start_date"]
         assert body["days"][-1]["date"] == body["end_date"]
-        assert set(body["days"][0]) == {"date", "load", "fitness", "fatigue", "form"}
+        assert set(body["days"][0]) == {"date", "load", "by_type", "fitness", "fatigue", "form"}
 
     def test_a_window_returns_one_entry_per_day_oldest_first(self, me, user, make_ride):
         make_ride(user.id)
@@ -120,13 +120,29 @@ class TestSeries:
             for name in ("load", "fitness", "fatigue", "form"):
                 assert day[name] == round(day[name], 1)
 
+    def test_a_day_has_the_load_of_each_activity_type_rounded_to_one_decimal(self, me, user, committed_sessions):
+        by_type = {
+            _RIDE_DAY: {activity_constants.ActivityType.RIDE: 33.34, activity_constants.ActivityType.TRAIL_RUN: 10.04}
+        }
+        with committed_sessions() as db:
+            crud.replace_days(user.id, {_RIDE_DAY: 43.38}, by_type, db)
+            db.commit()
+
+        days = me.client.get(_URL, params={"start_date": "2025-03-10", "end_date": "2025-03-11"}).json()["days"]
+
+        # Each load is rounded on its own, so they need not add up to the rounded load of the day.
+        assert [(day["load"], day["by_type"]) for day in days] == [
+            (43.4, [{"activity_type": "trail_run", "load": 10.0}, {"activity_type": "ride", "load": 33.3}]),
+            (0.0, []),
+        ]
+
     def test_the_week_and_the_trend_are_rounded_to_one_decimal(self, me, user, committed_sessions):
         end = date(2025, 3, 10)
         # The four weeks before hold 70.07, 90.14, 65.13 and 80.12, oldest first.
         loads = dict.fromkeys(range(8, 43), 10.01) | {24: 30.08, 17: 5.07, 10: 20.06, 1: 33.33}
         with committed_sessions() as db:
             recompute_loads(db, user.id)
-            crud.replace_days(user.id, {end - timedelta(days=n): load for n, load in loads.items()}, db)
+            crud.replace_days(user.id, {end - timedelta(days=n): load for n, load in loads.items()}, {}, db)
             db.commit()
 
         body = me.client.get(_URL, params={"start_date": "2025-03-10", "end_date": "2025-03-10"}).json()

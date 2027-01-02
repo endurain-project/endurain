@@ -5040,6 +5040,7 @@ export interface paths {
          *
          *     The window is a range of local dates; the last 90 days when no window is given. The days older than the ones your
          *     account sees in activity detail are left out, up to `locked_through`; the others keep their values.
+         *     `by_type` splits the load of a day between the types of its activities.
          *     `week` compares the 7 days before the last day of the window with the weeks before them, and `trend` follows the
          *     long-term average of the daily load over 28 days. Neither depends on the first day of the window. `week` is
          *     withheld when it reads a day older than the ones your account sees in activity detail, and `trend` when the day its
@@ -18000,11 +18001,17 @@ export interface components {
          *     Attributes:
          *         date: The local date.
          *         load: Training load of the day's activities.
+         *         by_type: Training load of each activity type of the day.
          *         fitness: Fitness at the end of the day.
          *         fatigue: Fatigue at the end of the day.
          *         form: Form of the day.
          */
         TrainingLoadDayRead: {
+            /**
+             * By Type
+             * @description Training load of each activity type of the day, one entry per type; empty when no activity of the day has a load. Each is rounded on its own, so their sum can differ from `load` by up to 0.1 per entry
+             */
+            by_type: components["schemas"]["TrainingLoadTypeRead"][];
             /**
              * Date
              * Format: date
@@ -18160,6 +18167,23 @@ export interface components {
              * @description Whether both numbers are withheld because the day they compare with, 29 days before the last day of the window, is older than the days your account sees in activity detail; false when they are null for another reason
              */
             detail_locked: boolean;
+        };
+        /**
+         * TrainingLoadTypeRead
+         * @description The training load of one activity type on one local day.
+         *
+         *     Attributes:
+         *         activity_type: The activity type.
+         *         load: Training load of the day's activities of the type.
+         */
+        TrainingLoadTypeRead: {
+            /** @description Activity type; a leg of a multisport activity counts under its own type */
+            activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Load
+             * @description Training load of the day's activities of this type, 100 = one hour at threshold
+             */
+            load: number;
         };
         /**
          * TrainingSport

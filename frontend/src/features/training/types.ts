@@ -1,3 +1,4 @@
+import type { ActivityType } from '@/features/activities/types'
 import type { Schemas } from '@/types'
 
 /** Raw threshold value payload (snake_case wire shape). */
@@ -82,10 +83,22 @@ export interface EffectiveThreshold {
 export type EffectiveThresholds = Record<ThresholdMetric, EffectiveThreshold | null>
 
 /**
+ * The training load of one activity type on one local day.
+ *
+ * @property activityType - The type; a leg of a multisport activity counts under its own.
+ * @property load - The load of the day's activities of the type; 100 is one hour at threshold.
+ */
+export interface TrainingLoadType {
+  activityType: ActivityType
+  load: number
+}
+
+/**
  * The training load numbers of one local day.
  *
  * @property date - ISO local date (`YYYY-MM-DD`).
  * @property load - The day's activity load; 100 is one hour at threshold.
+ * @property byType - The load of each activity type of the day, each rounded on its own.
  * @property fitness - Chronic load at the end of the day.
  * @property fatigue - Acute load at the end of the day.
  * @property form - Fitness minus fatigue going into the day.
@@ -93,6 +106,7 @@ export type EffectiveThresholds = Record<ThresholdMetric, EffectiveThreshold | n
 export interface TrainingLoadDay {
   date: string
   load: number
+  byType: TrainingLoadType[]
   fitness: number
   fatigue: number
   form: number

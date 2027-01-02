@@ -366,7 +366,7 @@ Training load measures how hard an activity was against the athlete's thresholds
 
 | Method and path | Purpose | Success |
 | --------------- | ------- | ------- |
-| `GET /training/load` | The daily load, fitness, fatigue and form of a window, the load of the last 7 full days and the 4-week trend. | `200` |
+| `GET /training/load` | The daily load, in all and by activity type, fitness, fatigue and form of a window, the load of the last 7 full days and the 4-week trend. | `200` |
 | `GET /training/load/activities` | The loads of your activities, a page at a time. | `200` |
 | `GET /training/load/activities/{activity_id}` | The load of one activity and how it was computed. | `200` |
 | `GET /training/load/settings` | The sports measured by heart rate first. | `200` |
@@ -388,9 +388,26 @@ Training load measures how hard an activity was against the athlete's thresholds
   "start_date": "2026-03-01",
   "end_date": "2026-03-03",
   "days": [
-    { "date": "2026-03-01", "load": 0.0, "fitness": 41.2, "fatigue": 35.0, "form": 6.5 },
-    { "date": "2026-03-02", "load": 84.3, "fitness": 42.1, "fatigue": 41.9, "form": 6.2 },
-    { "date": "2026-03-03", "load": 55.0, "fitness": 42.4, "fatigue": 43.6, "form": 0.2 }
+    { "date": "2026-03-01", "load": 0.0, "by_type": [], "fitness": 41.2, "fatigue": 35.0, "form": 6.5 },
+    {
+      "date": "2026-03-02",
+      "load": 84.3,
+      "by_type": [
+        { "activity_type": "run", "load": 60.1 },
+        { "activity_type": "strength_training", "load": 24.2 }
+      ],
+      "fitness": 42.1,
+      "fatigue": 41.9,
+      "form": 6.2
+    },
+    {
+      "date": "2026-03-03",
+      "load": 55.0,
+      "by_type": [{ "activity_type": "ride", "load": 55.0 }],
+      "fitness": 42.4,
+      "fatigue": 43.6,
+      "form": 0.2
+    }
   ],
   "updating": false,
   "locked_through": null,
@@ -410,11 +427,12 @@ Each entry of `days` has:
 | Field | Meaning |
 | ----- | ------- |
 | `load` | The sum of the loads of the day's activities, by local date, those hidden from everyone (`is_hidden`) excepted. 0 when there are none. |
+| `by_type` | The same loads added up by activity type: one entry per type of the day, with its `activity_type` (see [Supported types](supported-types.md)) and its `load`. Each leg of a multisport activity counts under its own type, on its own local date. `[]` when no activity of the day has a load. |
 | `fitness` | At the end of the day, an exponentially weighted average of the daily load with a 42-day time constant. |
 | `fatigue` | At the end of the day, the same with a 7-day time constant. |
 | `form` | The previous day's fitness minus its fatigue. |
 
-All four numbers of a day are rounded to one decimal. Fitness and fatigue start at 0 the day before the athlete's first activity with a load and run over the whole history, not from the start of the window, so a window carries the values of the full series.
+All the numbers of a day are rounded to one decimal, each on its own, so the loads of `by_type` can add up to slightly more or less than the `load` of the day: by at most 0.1 per entry. Fitness and fatigue start at 0 the day before the athlete's first activity with a load and run over the whole history, not from the start of the window, so a window carries the values of the full series.
 
 `week` and `trend` are relative to the last day of the window, so to the athlete's today without an `end_date`, and do not depend on `start_date`. They count the loads of every sport. With `detail_locked` `false`, their numbers are:
 

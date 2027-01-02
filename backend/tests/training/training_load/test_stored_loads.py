@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import jasil.runtime as platform_runtime
 import pytest
+from sqlalchemy import update
 
 import core.database as core_database
 import core.date_range as core_date_range
@@ -48,12 +49,14 @@ def _activity(db, user_id, day: date, activity_type=_TYPE.RUN, *, hours=1.0, **o
 
 @pytest.fixture
 def history(db, user, today):
-    """Runs measured by heart rate over the last weeks, and a yoga session whose load is estimated from them."""
+    """Runs measured by heart rate over the last weeks, a yoga session whose load is estimated from them, and a hike on
+    the day of the last run."""
     for metric, value in (("resting_hr", 50), ("max_hr", 190), ("threshold_hr", 170)):
         make_threshold(db, user.id, metric=metric, value=value, effective_from=today - timedelta(days=400))
     for days_ago in (30, 20, 9, 3):
         make_effort(db, _activity(db, user.id, today - timedelta(days=days_ago)), hr_min_bpm=150 + days_ago)
     _activity(db, user.id, today - timedelta(days=2), _TYPE.YOGA, workout_rpe=60)
+    _activity(db, user.id, today - timedelta(days=3), _TYPE.HIKE)
     db.commit()
 
 
@@ -88,6 +91,34 @@ class TestRecompute:
         stored = service.load_series(user.id, _window(today), db)
         assert stored.days == live.days
         assert any(day.load > 0 for day in stored.days)
+        assert [[part.activity_type for part in day.by_type] for day in stored.days[-4:]] == [
+            [_TYPE.RUN, _TYPE.HIKE],
+            [_TYPE.YOGA],
+            [],
+            [],
+        ]
+
+    def test_a_run_that_becomes_a_trail_run_moves_its_load_and_leaves_that_of_the_day(
+        self, db, user, today, claims, history
+    ):
+        day = today - timedelta(days=12)
+        run = _activity(db, user.id, day)
+        make_effort(db, run, hr_min_bpm=160)
+        _request(db, user.id)
+        service.recompute(user.id, claims, db)
+        load = crud.get_daily_loads(user.id, None, db)[day]
+        assert crud.get_loads_by_type(user.id, day, day, db) == {day: {_TYPE.RUN: load}}
+
+        db.execute(
+            update(activity_models.Activity)
+            .where(activity_models.Activity.id == run.id)
+            .values(activity_type=_TYPE.TRAIL_RUN.stored)
+        )
+        _request(db, user.id)
+        service.recompute(user.id, claims, db)
+
+        assert crud.get_daily_loads(user.id, None, db)[day] == load
+        assert crud.get_loads_by_type(user.id, day, day, db) == {day: {_TYPE.TRAIL_RUN: load}}
 
     def test_it_stores_only_the_days_with_activities(self, db, user, today, claims, history):
         _request(db, user.id)
@@ -171,12 +202,13 @@ class TestRecompute:
         _request(db, user.id)
         crud.request_recompute(user.id, db)
         crud.mark_computed(user.id, 3, db)
-        crud.replace_days(user.id, {today: 42.0}, db)
+        crud.replace_days(user.id, {today: 42.0}, {today: {_TYPE.HIKE: 42.0}}, db)
         db.commit()
 
         service._compute(user.id, 2, db)
 
         assert crud.get_daily_loads(user.id, None, db) == {today: 42.0}
+        assert crud.get_loads_by_type(user.id, None, None, db) == {today: {_TYPE.HIKE: 42.0}}
 
     def test_the_days_of_a_deleted_activity_are_dropped(self, db, user, today, claims, history):
         _request(db, user.id)
@@ -197,7 +229,7 @@ class TestRecompute:
 
 class TestStoredSeries:
     def test_a_current_series_is_read_from_the_stored_days(self, db, user, today):
-        crud.replace_days(user.id, {today - timedelta(days=1): 70.0}, db)
+        crud.replace_days(user.id, {today - timedelta(days=1): 70.0}, {}, db)
         db.commit()
 
         series = service.load_series(user.id, _window(today), db)
@@ -205,8 +237,22 @@ class TestStoredSeries:
         assert series.updating is False
         assert [day.load for day in series.days][-2:] == [70.0, 0.0]
 
+    def test_the_types_of_a_day_are_in_the_order_of_their_stored_integer(self, db, user, today):
+        by_type = {_TYPE.YOGA: 10.0, _TYPE.RIDE: 30.0, _TYPE.RUN: 20.0}
+        crud.replace_days(user.id, {today: 60.0}, {today: by_type}, db)
+        db.commit()
+
+        yesterday, day = service.load_series(user.id, _window(today), db).days[-2:]
+
+        assert day.by_type == (
+            contracts.TypeLoad(_TYPE.RUN, 20.0),
+            contracts.TypeLoad(_TYPE.RIDE, 30.0),
+            contracts.TypeLoad(_TYPE.YOGA, 10.0),
+        )
+        assert yesterday.by_type == ()
+
     def test_a_pending_series_is_the_stored_one_while_it_updates(self, db, user, today, history):
-        crud.replace_days(user.id, {today - timedelta(days=1): 70.0}, db)
+        crud.replace_days(user.id, {today - timedelta(days=1): 70.0}, {}, db)
         _request(db, user.id)
 
         series = service.load_series(user.id, _window(today), db)
@@ -250,7 +296,7 @@ class TestStoredSeries:
 
     def test_a_stored_day_without_load_does_not_start_the_history(self, db, user, today):
         loads = {399: 0.0} | dict.fromkeys(range(43), 40.0)
-        crud.replace_days(user.id, {today - timedelta(days=n): load for n, load in loads.items()}, db)
+        crud.replace_days(user.id, {today - timedelta(days=n): load for n, load in loads.items()}, {}, db)
         db.commit()
 
         series = service.load_series(user.id, _window(today), db)
@@ -263,7 +309,7 @@ class TestStoredSeries:
         end = today - timedelta(days=10)
         loads = dict.fromkeys(range(8, 43), 20.0) | dict.fromkeys(range(1, 8), 30.0)
         crud.replace_days(
-            user.id, {end - timedelta(days=n): load for n, load in loads.items()} | {today: 900.0, end: 900.0}, db
+            user.id, {end - timedelta(days=n): load for n, load in loads.items()} | {today: 900.0, end: 900.0}, {}, db
         )
         db.commit()
 

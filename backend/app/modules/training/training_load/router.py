@@ -59,6 +59,7 @@ def get_training_load_series(
 
     The window is a range of local dates; the last 90 days when no window is given. The days older than the ones your
     account sees in activity detail are left out, up to `locked_through`; the others keep their values.
+    `by_type` splits the load of a day between the types of its activities.
     `week` compares the 7 days before the last day of the window with the weeks before them, and `trend` follows the
     long-term average of the daily load over 28 days. Neither depends on the first day of the window. `week` is
     withheld when it reads a day older than the ones your account sees in activity detail, and `trend` when the day its

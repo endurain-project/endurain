@@ -29,6 +29,7 @@ export function mapTrainingLoadSeries(dto: TrainingLoadSeriesDto): TrainingLoadS
     days: dto.days.map((day) => ({
       date: day.date,
       load: day.load,
+      byType: day.by_type.map((part) => ({ activityType: part.activity_type, load: part.load })),
       fitness: day.fitness,
       fatigue: day.fatigue,
       form: day.form,

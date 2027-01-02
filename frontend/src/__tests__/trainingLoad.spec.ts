@@ -35,8 +35,18 @@ describe('mapTrainingLoadSeries', () => {
       start_date: '2026-03-01',
       end_date: '2026-03-02',
       days: [
-        { date: '2026-03-01', load: 80, fitness: 2, fatigue: 11.4, form: 0 },
-        { date: '2026-03-02', load: 0, fitness: 1.9, fatigue: 9.8, form: -9.4 },
+        {
+          date: '2026-03-01',
+          load: 80,
+          by_type: [
+            { activity_type: 'run', load: 50 },
+            { activity_type: 'yoga', load: 30 },
+          ],
+          fitness: 2,
+          fatigue: 11.4,
+          form: 0,
+        },
+        { date: '2026-03-02', load: 0, by_type: [], fitness: 1.9, fatigue: 9.8, form: -9.4 },
       ],
       updating: false,
       locked_through: null,
@@ -50,9 +60,14 @@ describe('mapTrainingLoadSeries', () => {
     expect(series.updating).toBe(false)
     expect(series.lockedDays).toBe(0)
     expect(series.detailDays).toBeNull()
+    expect(series.days[0]!.byType).toEqual([
+      { activityType: 'run', load: 50 },
+      { activityType: 'yoga', load: 30 },
+    ])
     expect(series.days[1]).toEqual({
       date: '2026-03-02',
       load: 0,
+      byType: [],
       fitness: 1.9,
       fatigue: 9.8,
       form: -9.4,

@@ -68,7 +68,7 @@ const trend = { detail_locked: false, change_percent: null, average_load: null }
 
 /** One local day of the load series. */
 function loadDay(date: string, load: number, fitness: number, fatigue: number, form: number) {
-  return { date, load, fitness, fatigue, form }
+  return { date, load, by_type: [], fitness, fatigue, form }
 }
 
 /** Serves every route the page reads; `bySport` answers the effective route of a sport. */

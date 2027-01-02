@@ -41,7 +41,7 @@ export type DayMetricId =
 
 /** Where a metric's daily values come from. */
 export type DayMetricSource =
-  | { read: 'training'; field: Exclude<keyof TrainingLoadDay, 'date'> }
+  | { read: 'training'; field: Exclude<keyof TrainingLoadDay, 'date' | 'byType'> }
   | { read: 'health'; chart: HealthChartMetric }
   | { read: 'fasting' }
 

@@ -91,8 +91,8 @@ function answer(path: string): Promise<unknown> {
   }
   if (route_ === '/training/load') {
     const days = [
-      { date: '2026-12-22', load: 80, fitness: 57, fatigue: 65, form: -6.4 },
-      { date: '2026-12-24', load: 70, fitness: 58, fatigue: 66, form: -8 },
+      { date: '2026-12-22', load: 80, by_type: [], fitness: 57, fatigue: 65, form: -6.4 },
+      { date: '2026-12-24', load: 70, by_type: [], fitness: 58, fatigue: 66, form: -8 },
     ]
     const firstDay = trainingLimit?.firstDay
     return Promise.resolve({

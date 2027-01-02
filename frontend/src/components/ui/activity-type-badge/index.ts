@@ -54,6 +54,18 @@ export function activityTrackColors(): Record<ActivityBadgeType, string> {
 }
 
 /**
+ * Resolves the colour of each activity category as a series stacked on a card, from the live
+ * theme because multisport and other have a dark value. Not those of
+ * {@link activityTrackColors}, which share one lightness and whose red reads almost black in
+ * some red-green colour-blind vision; no series colour is red.
+ *
+ * @returns The series colour of each category.
+ */
+export function activitySeriesColors(): Record<ActivityBadgeType, string> {
+  return activityBadgeRecord((type) => themeColor(`--chart-sport-${type}`))
+}
+
+/**
  * Builds a record with one value per activity category.
  *
  * @param valueOf - The value of a category.

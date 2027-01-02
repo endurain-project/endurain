@@ -196,6 +196,8 @@ From the daily loads, Endurain draws three lines. A day without activity has a l
 
 Fitness and fatigue are calculated from your first activity with a load, not from the start of the window you look at, so a window shows the same values as the full history would. A window can span up to 1096 days and defaults to the last 90.
 
+On the Training load page, the **Daily load** chart under the curve shows the load of each day as a bar, colored by sport. When the range has more than one sport, a legend names them.
+
 ### Last 7 days and 4-week trend
 
 Under today's fitness, fatigue and form, the Training load page has two more tiles. They count the loads of all your sports and stay the same whatever range you choose.
