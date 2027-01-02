@@ -546,6 +546,10 @@ PRIVACY_FIELDS = frozenset(
     }
 )
 
+#: The activity columns that say which stretch of its recording the activity is made of. Writing one of them narrows
+#: every sample the activity reads, and so its route: derived state drawn from that route (a map thumbnail, a heatmap
+#: track) has to be re-derived, and a subscriber of ``activity.updated`` decides whether an update moved one.
+ROUTE_BOUND_FIELDS = frozenset({"trim_start_ms", "trim_end_ms"})
 #: The activity columns a file analysis computes, which a reprocess rewrites; the start point is derived from the
 #: samples. Everything else is the owner's (``ActivityEdit``), a provider's (ids), geocoding's (city, town, country) or
 #: fixed at import (start time, owner).

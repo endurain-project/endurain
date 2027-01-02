@@ -1965,6 +1965,53 @@ def get_file_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UU
     return activity_crud.get_file_ids(activity_ids, db)
 
 
+def trim_activity(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    window: tuple[int, int] | None,
+    parsed: activity_contracts.ActivityCore,
+    db: Session,
+    *,
+    if_match: str,
+) -> activity_schema.ActivityRead:
+    """Stage the stretch of its recording an activity keeps and the values of its kept samples; the caller commits.
+
+    Args:
+        user_id: The owner, who is also the caller.
+        activity_id: The activity to trim.
+        window: The first and last sample offset to keep, in milliseconds from the recording's start; ``None`` to keep
+            all of it.
+        parsed: The activity as the analysis computed it from the samples the window keeps.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+
+    Returns:
+        The updated activity, in the frame its row stores.
+
+    Raises:
+        NotFoundError: When the activity is missing or belongs to another user.
+        PreconditionFailedError: When ``if_match`` does not name the row's version.
+    """
+    return activity_service.trim_activity(user_id, activity_id, window, parsed, db, if_match=if_match)
+
+
+def get_trim_windows(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, tuple[int, int]]:
+    """Return the stretch of its recording each of the given activities keeps.
+
+    A caller deriving something from activities' samples needs it: the stored samples are offsets from the instant the
+    recording began, while a trimmed activity is only the stretch its window keeps.
+
+    Args:
+        activity_ids: The IDs to look up.
+        db: Database session.
+
+    Returns:
+        ``(first kept offset, last kept offset)`` in milliseconds by activity id; an untrimmed activity, or one that
+        does not exist, is absent.
+    """
+    return activity_crud.get_trim_windows(activity_ids, db)
+
+
 def filter_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
     """Return which of the given retained source file rows some activity still references.
 
@@ -2058,6 +2105,25 @@ def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
     return activity_service.get_public_activity(activity_id, db)
+
+
+def as_served(
+    activity: activity_schema.ActivityRead, *, first_retained_offset_ms: int | None = None
+) -> activity_schema.ActivityRead:
+    """Return an activity in the frame it is served in, with its trim window cut into the recording.
+
+    For a caller that pairs the activity with what its reads serve: the samples of a trimmed activity are its kept
+    stretch and their offsets count from its first sample, so the activity has to start there too.
+
+    Args:
+        activity: The activity, in the frame its row stores.
+        first_retained_offset_ms: The first sample offset the trim actually keeps. When omitted, the stored bound is
+            used, as it is normalized for every newly written trim.
+
+    Returns:
+        The activity itself when it is not trimmed, else a copy with its start moved.
+    """
+    return activity_serializers.as_served(activity, first_retained_offset_ms=first_retained_offset_ms)
 
 
 def for_anonymous_viewer(activity: activity_schema.ActivityRead) -> activity_schema.ActivityRead:
