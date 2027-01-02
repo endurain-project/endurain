@@ -17,7 +17,14 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
 import modules.users.users.models as users_models
-from tests._factories.activities import make_activity, make_activity_at, make_activity_media, make_multisport
+from tests._factories.activities import (
+    DEFAULT_START,
+    make_activity,
+    make_activity_at,
+    make_activity_media,
+    make_multisport,
+    set_activity_trim_window,
+)
 from tests._factories.followers import make_follow
 from tests._factories.gears import make_gear
 from tests._factories.server_settings import edit_server_settings
@@ -362,6 +369,22 @@ class TestSingleReads:
     def test_an_activity_that_does_not_exist_is_not_found(self, db, owner):
         with pytest.raises(core_exceptions.NotFoundError):
             activity_service.get_activity(uuid.uuid4(), owner.id, db)
+
+    def test_a_trimmed_activity_is_read_from_the_sample_its_window_keeps_first(self, db, owner):
+        trimmed = make_activity(db, owner.id)
+        set_activity_trim_window(db, trimmed.id, 90_000, 3_540_000)
+
+        read = activity_service.get_activity(trimmed.id, owner.id, db)
+
+        # The row holds the instant the recording began, which its stored offsets and its file are measured from; the
+        # streams served alongside count from the first kept sample, so the pair only means anything together.
+        assert read.start_time == DEFAULT_START + timedelta(seconds=90)
+        assert read.trim_start_ms == 90_000
+
+    def test_an_untrimmed_activity_is_read_from_when_it_started(self, db, owner):
+        mine = make_activity(db, owner.id)
+
+        assert activity_service.get_activity(mine.id, owner.id, db).start_time == mine.start_time
 
     def test_the_owner_still_reads_their_own_activity_when_inactive(self, db):
         inactive = make_user(db, active=False)

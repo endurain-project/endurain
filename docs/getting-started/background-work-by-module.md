@@ -440,6 +440,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | Subscriber id | Event | Runs without durable jobs | Repaired by | On dead-letter |
 | ------------- | ----- | ------------------------- | ----------- | -------------- |
 | `activity_thumbnail.generate` | `activity.created` | Bus | [Hourly thumbnail backfill request](#scheduled-jobs) | Net fills the gap |
+| `activity_thumbnail.rerender` | `activity.updated` | Bus | [Hourly thumbnail backfill request](#scheduled-jobs) | Net fills the gap |
 | `activity_thumbnail.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_thumbnail.settings_changed` | `server_settings.tile_settings_changed` | Bus | Nothing: repeat the settings save | Nothing |
 | `activity_thumbnail.backfill` | `activity_thumbnail.backfill_requested` | Bus | Nothing: the scheduler requests a new pass every hour | Nothing |

@@ -37,6 +37,7 @@ import modules.activities.activity_ingestion.import_undo_service as import_undo_
 import modules.activities.activity_ingestion.manual_entry_service as activity_ingestion_manual_entry_service
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
+import modules.activities.activity_ingestion.trim_service as activity_ingestion_trim_service
 import modules.auth.dependencies as auth_dependencies
 
 router = APIRouter()
@@ -375,3 +376,30 @@ def refresh_activities(
     job = activity_ingestion_service.accept_refresh(token_user_id, storage, db)
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
+
+
+@router.get(
+    "/{activity_id}/trim-preview",
+    response_model=activity_ingestion_schema.TrimPreview,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
+    responses={
+        400: {"description": "The bounds keep no sample of the activity (the `invalid-input` problem type)."},
+        409: {"description": "The activity cannot be trimmed (the `conflict` problem type)."},
+    },
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def preview_trim_activity(
+    request: Request,
+    activity_id: core_dependencies.UuidId,
+    trim: Annotated[activity_ingestion_schema.TrimPreviewQuery, Query()],
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+) -> activity_ingestion_schema.TrimPreview:
+    """Answer what an activity the caller owns would say about itself if it kept a stretch of its recording.
+
+    The same figures the trim stores, computed the same way from the samples the stretch holds, including the calories
+    the trim would settle. It reads only: nothing is stored, no version moves and no precondition is asked for, so a
+    client may ask again as often as its handles move. The refusals are the trim's, since a stretch of an activity that
+    cannot be trimmed has nothing to answer. One the caller does not own is `404`, like one that does not exist.
+    """
+    return activity_ingestion_trim_service.preview_trim(token_user_id, activity_id, trim.window_ms, db)

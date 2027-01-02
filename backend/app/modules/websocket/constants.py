@@ -14,3 +14,8 @@ GEARS_CHANGED_MESSAGE = "GEARS_CHANGED"
 
 #: A provider sync stored or changed the user's health data.
 HEALTH_CHANGED_MESSAGE = "HEALTH_CHANGED"
+
+#: An activity's map thumbnail was rendered or re-rendered, so its stored URL now points at a new image.
+#: The hint carries the ``activity_id`` so a client can refetch that activity and pick up the new URL; the
+#: browser may otherwise keep serving a cached image of the old render for the whole ``max-age`` window.
+ACTIVITY_THUMBNAIL_CHANGED_MESSAGE = "ACTIVITY_THUMBNAIL_CHANGED"

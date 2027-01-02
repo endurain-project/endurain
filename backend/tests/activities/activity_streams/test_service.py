@@ -12,7 +12,7 @@ import modules.activities.activity_streams.decoupling as decoupling
 import modules.activities.activity_streams.schema as streams_schema
 import modules.activities.activity_streams.service as streams_service
 import modules.training.training_thresholds.constants as training_thresholds_constants
-from tests._factories.activities import make_activity, make_samples
+from tests._factories.activities import make_activity, make_samples, set_activity_trim_window
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.training import make_detected_threshold, make_threshold, make_zone_set
@@ -69,6 +69,10 @@ def _channels(streams) -> dict[str, list[float | None] | None]:
 
 def _withheld(streams) -> set[str]:
     return {name for name, values in _channels(streams).items() if values is None}
+
+
+def _zone_seconds(breakdown: streams_schema.ZoneBreakdown) -> float:
+    return sum(zone.time_seconds for zone in breakdown.zones)
 
 
 class TestAuthenticated:
@@ -739,6 +743,75 @@ class TestDecoupling:
         streams = streams_service.get_activity_streams(locked.id, user.id, db)
 
         assert (streams.detail_locked, streams.decoupling_percent) == (True, None)
+
+
+class TestTrimmed:
+    """What a trim window does to every read of an activity's samples."""
+
+    @staticmethod
+    def _trimmed(db, owner, start_ms, end_ms, **flags):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE, **flags)
+        set_activity_trim_window(db, activity.id, start_ms, end_ms)
+        return activity
+
+    def test_only_the_window_is_served_and_its_offsets_count_from_the_first_kept_sample(self, db, owner):
+        activity = self._trimmed(db, owner, 1000, 3000)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.offsets_ms == [0, 1000, 2000]
+        assert streams.heart_rate == [130.0, 150.0, 170.0]
+        assert streams.latitude == [38.5, 39.0, 39.5]
+
+    def test_an_untrimmed_activity_serves_every_sample(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.offsets_ms == _OFFSETS
+
+    def test_the_heart_rate_zones_are_the_kept_samples_own(self, db, owner):
+        whole = streams_service.get_activity_streams(_shared(db, owner, _VISIBILITY.PRIVATE).id, owner.id, db)
+        activity = self._trimmed(db, owner, 3000, 5000)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.heart_rate_zones is not None and whole.heart_rate_zones is not None
+        assert _zone_seconds(streams.heart_rate_zones) < _zone_seconds(whole.heart_rate_zones)
+        assert sum(zone.percent for zone in streams.heart_rate_zones.zones) == pytest.approx(100.0)
+
+    def test_the_window_is_applied_before_downsampling(self, db, owner):
+        whole = streams_service.get_activity_streams(
+            _shared(db, owner, _VISIBILITY.PRIVATE).id, owner.id, db, max_points=2
+        )
+        activity = self._trimmed(db, owner, 1000, 3000)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db, max_points=2)
+
+        # Only the window's three samples are averaged into two buckets, so the served series stays inside it.
+        # Applied after downsampling, the buckets would still span every sample of the recording.
+        assert (streams.offsets_ms, streams.heart_rate) == ([0, 1500], [130.0, 160.0])
+        assert whole.offsets_ms == [1000, 4000]
+        assert whole.heart_rate == [pytest.approx(380 / 3), pytest.approx(550 / 3)]
+
+    def test_a_window_that_keeps_nothing_serves_an_empty_timeline(self, db, owner):
+        activity = self._trimmed(db, owner, 20_000, 30_000)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.offsets_ms == []
+        assert streams.heart_rate is None
+        assert streams.heart_rate_zones is None
+
+    def test_a_public_reader_of_a_hidden_channel_still_gets_the_trimmed_timeline(self, db, owner):
+        edit_server_settings(db, public_shareable_links=True)
+        activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_hr=True)
+        set_activity_trim_window(db, activity.id, 1000, 3000)
+
+        streams = streams_service.get_public_activity_streams(activity.id, db)
+
+        assert streams.offsets_ms == [0, 1000, 2000]
+        assert streams.heart_rate is None
 
 
 class TestPublic:
