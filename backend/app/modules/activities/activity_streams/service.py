@@ -230,6 +230,58 @@ def _decoupling_of(
     return None if percent is None else round(percent, 2)
 
 
+def all_samples_of(activity_id: uuid.UUID, db: Session) -> activity_streams_contracts.ParsedSamples | None:
+    """Return every sample of an activity, whatever a trim window keeps or drops.
+
+    Args:
+        activity_id: The activity to read.
+        db: Database session.
+
+    Returns:
+        The samples, or ``None`` when the activity has none.
+    """
+    return activity_streams_crud.get_activity_samples(activity_id, db)
+
+
+def stored_samples_of(
+    activity: activity_schema.ActivityRead, db: Session
+) -> activity_streams_contracts.ParsedSamples | None:
+    """Read an activity's samples, keeping only the stretch its trim window keeps.
+
+    Args:
+        activity: The parent activity, whose trim window narrows what is read.
+        db: Database session.
+
+    Returns:
+        The samples, or ``None`` when the activity has none or its window keeps nothing.
+    """
+    samples = all_samples_of(activity.id, db)
+    return None if samples is None else _trimmed_window_of(activity, samples)
+
+
+def _trimmed_window_of(
+    activity: activity_schema.ActivityRead, samples: activity_streams_contracts.ParsedSamples
+) -> activity_streams_contracts.ParsedSamples | None:
+    """Return the samples an activity's trim window keeps.
+
+    The window is stored on the activity rather than cut out of the samples, so clearing it brings every sample back
+    and the stored series stays what the activity's file holds.
+
+    Args:
+        activity: The activity, whose bounds are both set when it is trimmed.
+        samples: Every sample of the activity.
+
+    Returns:
+        The samples themselves when the activity is not trimmed, else the kept stretch, or ``None`` when the window
+        keeps nothing.
+    """
+    if activity.trim_start_ms is None or activity.trim_end_ms is None:
+        return samples
+    return activity_streams_samples.trim_samples(
+        samples, keep_from_ms=activity.trim_start_ms, keep_to_ms=activity.trim_end_ms
+    )
+
+
 def _serve(
     activity: activity_schema.ActivityRead,
     *,
@@ -251,8 +303,11 @@ def _serve(
     """
     detail_locked = activity_integration.get_locked_detail_days(activity.id, db) is not None
     hidden = set() if is_owner else {channel for channel in _SERVED_CHANNELS if _is_channel_hidden(activity, channel)}
-    stored = None if detail_locked else activity_streams_crud.get_activity_samples(activity.id, db)
-    samples = stored or activity_streams_contracts.ParsedSamples(offsets_ms=[])
+    samples = (
+        activity_streams_contracts.ParsedSamples(offsets_ms=[])
+        if detail_locked
+        else stored_samples_of(activity, db) or activity_streams_contracts.ParsedSamples(offsets_ms=[])
+    )
     zones = _zones_of(samples, activity, hidden, db, is_owner=is_owner)
     served = activity_streams_samples.downsample(samples, max_points) if max_points else samples
 

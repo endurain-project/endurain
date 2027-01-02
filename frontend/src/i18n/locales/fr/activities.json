@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Le fichier original est absent du serveur. Récupérez-le à nouveau depuis Garmin Connect dans ce menu",
     "originalMissingUpload": "Le fichier original est absent du serveur. Importez à nouveau le même fichier pour le restaurer"
   },
+  "trim": {
+    "close": "Terminer le découpage",
+    "title": "Découper",
+    "hint": "Faites glisser les poignées sur une partie de l'enregistrement ou déplacez-les avec les flèches.",
+    "start": "Début de la partie conservée",
+    "end": "Fin de la partie conservée",
+    "apply": "Découper l'activité",
+    "clear": "Rétablir la durée d'origine",
+    "kept": "{duration}{distance} conservés sur {total} enregistrés",
+    "success": "Activité découpée",
+    "cleared": "La durée d'origine a été rétablie",
+    "error": "Impossible de découper l'activité",
+    "refused": "Cette activité ne peut pas être découpée"
+  },
   "media": {
     "alt": "Photo de l'activité",
     "addMedia": "Ajouter une photo",

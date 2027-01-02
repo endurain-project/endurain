@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Az eredeti fájl hiányzik a szerverről. Kérd le újra a Garmin Connectből ebben a menüben",
     "originalMissingUpload": "Az eredeti fájl hiányzik a szerverről. A visszaállításhoz töltsd fel újra ugyanazt a fájlt"
   },
+  "trim": {
+    "close": "Vágás befejezése",
+    "title": "Vágás",
+    "hint": "Húzd a fogantyúkat a felvétel egy szakaszára, vagy nyilakkal mozgasd őket.",
+    "start": "A megtartott szakasz eleje",
+    "end": "A megtartott szakasz vége",
+    "apply": "Tevékenység vágása",
+    "clear": "Eredeti hossz visszaállítása",
+    "kept": "{duration}{distance} megtartva a {total} felvételből",
+    "success": "Tevékenység levágva",
+    "cleared": "Az eredeti hossz visszaállítva",
+    "error": "A tevékenység nem vágható",
+    "refused": "Ez a tevékenység nem vágható"
+  },
   "media": {
     "alt": "Tevékenység fényképe",
     "addMedia": "Fénykép hozzáadása",

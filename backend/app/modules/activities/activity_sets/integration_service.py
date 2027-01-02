@@ -115,3 +115,18 @@ def list_for_activity(
         The page envelope, empty when the sets are hidden from this viewer or locked.
     """
     return activity_sets_service.list_for_activity(activity, requester_user_id, db, detail_locked=detail_locked)
+
+
+def count_for_activity(activity_id: uuid.UUID, db: Session) -> int:
+    """Return how many sets an activity has, whatever a viewer may see.
+
+    For a caller deciding whether an activity holds sets at all, rather than showing them.
+
+    Args:
+        activity_id: The activity to read.
+        db: Database session.
+
+    Returns:
+        The number of sets.
+    """
+    return activity_sets_crud.count_activity_sets(activity_id, db)

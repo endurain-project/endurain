@@ -948,6 +948,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{activity_id}/trim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trim Activity
+         * @description Cut an activity to a stretch of its recording, or hand back the whole of it.
+         *
+         *     The body names the first and last sample to keep, in milliseconds from the recording's start; an empty pair of
+         *     bounds hands back everything the trim cut out. Everything the activity says about itself — its totals, its laps,
+         *     its route — is then computed from the kept samples, and its start moves to the first of them.
+         *
+         *     ``If-Match`` with the ETag from the read is required, as an edit needs it: the trim computes from the samples the
+         *     activity had when it was read. Answers 409 for an activity that cannot be cut: a multisport activity or a leg of
+         *     one, one with no samples, and a strength session whose sets and steps carry times a cut cannot move.
+         */
+        post: operations["trim_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/trim-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Trim Activity
+         * @description Answer what an activity the caller owns would say about itself if it kept a stretch of its recording.
+         *
+         *     The same figures the trim stores, computed the same way from the samples the stretch holds, including the calories
+         *     the trim would settle. It reads only: nothing is stored, no version moves and no precondition is asked for, so a
+         *     client may ask again as often as its handles move. The refusals are the trim's, since a stretch of an activity that
+         *     cannot be trimmed has nothing to answer. One the caller does not own is `404`, like one that does not exist.
+         */
+        get: operations["preview_trim_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{activity_id}/workout-steps": {
         parameters: {
             query?: never;
@@ -7686,6 +7739,16 @@ export interface components {
             tracker_manufacturer?: string | null;
             /** Tracker Model */
             tracker_model?: string | null;
+            /**
+             * Trim End Ms
+             * @description Last sample offset to keep, in milliseconds from the start
+             */
+            trim_end_ms?: number | null;
+            /**
+             * Trim Start Ms
+             * @description First sample offset to keep, in milliseconds from the start
+             */
+            trim_start_ms?: number | null;
             /** Updated At */
             readonly updated_at?: string | null;
             /** User Id */
@@ -8335,6 +8398,16 @@ export interface components {
             tracker_manufacturer?: string | null;
             /** Tracker Model */
             tracker_model?: string | null;
+            /**
+             * Trim End Ms
+             * @description Last sample offset to keep, in milliseconds from the start
+             */
+            trim_end_ms?: number | null;
+            /**
+             * Trim Start Ms
+             * @description First sample offset to keep, in milliseconds from the start
+             */
+            trim_start_ms?: number | null;
             /** Updated At */
             readonly updated_at?: string | null;
             /** User Id */
@@ -15111,6 +15184,16 @@ export interface components {
             tracker_manufacturer?: string | null;
             /** Tracker Model */
             tracker_model?: string | null;
+            /**
+             * Trim End Ms
+             * @description Last sample offset to keep, in milliseconds from the start
+             */
+            trim_end_ms?: number | null;
+            /**
+             * Trim Start Ms
+             * @description First sample offset to keep, in milliseconds from the start
+             */
+            trim_start_ms?: number | null;
             /** Updated At */
             readonly updated_at?: string | null;
             /** User Id */
@@ -18372,6 +18455,148 @@ export interface components {
             power?: components["schemas"]["EffectiveZonesRead"] | null;
             /** @description Sport asked for; null for all sports */
             sport?: components["schemas"]["TrainingSport"] | null;
+        };
+        /**
+         * TrimActivity
+         * @description Which stretch of a recording an activity keeps.
+         *
+         *     Nothing is cut out of the activity: every sample stays stored and the window says which ones the activity is made
+         *     of from then on.
+         *
+         *     Attributes:
+         *         trim_start_ms: Offset of the first sample to keep, in milliseconds from the recording's start; null together
+         *             with ``trim_end_ms`` to hand back the whole recording.
+         *         trim_end_ms: Offset of the last sample to keep, in milliseconds from the recording's start; null together with
+         *             ``trim_start_ms`` to hand back the whole recording.
+         */
+        TrimActivity: {
+            /**
+             * Trim End Ms
+             * @description Last sample to keep, in milliseconds from the recording's start
+             */
+            trim_end_ms?: number | null;
+            /**
+             * Trim Start Ms
+             * @description First sample to keep, in milliseconds from the recording's start
+             */
+            trim_start_ms?: number | null;
+        };
+        /**
+         * TrimPreview
+         * @description What an activity would say about itself if it kept a stretch of its recording.
+         *
+         *     Every value is the one the trim would store, computed the way an imported activity's are: from the samples the
+         *     stretch holds. Calories are the estimate the trim would settle, since no sum of samples says what a device claimed
+         *     it burned. Nothing is stored and no version moves, so a client may ask as often as it likes.
+         *
+         *     Attributes:
+         *         distance: Total distance in metres.
+         *         total_elapsed_time: Wall-clock seconds from the first kept sample to the last.
+         *         total_timer_time: Timed seconds of the kept stretch.
+         *         pace: Average pace in seconds per metre.
+         *         average_speed: Average speed in metres per second.
+         *         max_speed: Highest speed in metres per second.
+         *         elevation_gain: Metres climbed.
+         *         elevation_loss: Metres descended.
+         *         average_hr: Average heart rate in bpm.
+         *         max_hr: Highest heart rate in bpm.
+         *         average_power: Average power in watts.
+         *         max_power: Highest power in watts.
+         *         normalized_power: Normalised power in watts.
+         *         average_cadence: Average cadence in the device's unit.
+         *         max_cadence: Highest cadence in the device's unit.
+         *         total_cycles: Cycles the kept samples counted.
+         *         calories: Kilocalories the stretch would be given.
+         *         calories_method: How those calories were arrived at.
+         */
+        TrimPreview: {
+            /**
+             * Average Cadence
+             * @description Average cadence in the device's unit
+             */
+            average_cadence?: number | null;
+            /**
+             * Average Hr
+             * @description Average heart rate in beats per minute
+             */
+            average_hr?: number | null;
+            /**
+             * Average Power
+             * @description Average power in watts
+             */
+            average_power?: number | null;
+            /**
+             * Average Speed
+             * @description Average speed in meters per second
+             */
+            average_speed?: number | null;
+            /**
+             * Calories
+             * @description Kilocalories the kept stretch would be given
+             */
+            calories?: number | null;
+            /** @description How the previewed calories were arrived at */
+            calories_method?: components["schemas"]["CaloriesMethod"] | null;
+            /**
+             * Distance
+             * @description Total distance in meters
+             */
+            distance: number;
+            /**
+             * Elevation Gain
+             * @description Meters climbed
+             */
+            elevation_gain?: number | null;
+            /**
+             * Elevation Loss
+             * @description Meters descended
+             */
+            elevation_loss?: number | null;
+            /**
+             * Max Cadence
+             * @description Highest cadence in the device's unit
+             */
+            max_cadence?: number | null;
+            /**
+             * Max Hr
+             * @description Highest heart rate in beats per minute
+             */
+            max_hr?: number | null;
+            /**
+             * Max Power
+             * @description Highest power in watts
+             */
+            max_power?: number | null;
+            /**
+             * Max Speed
+             * @description Highest speed in meters per second
+             */
+            max_speed?: number | null;
+            /**
+             * Normalized Power
+             * @description Normalized power in watts
+             */
+            normalized_power?: number | null;
+            /**
+             * Pace
+             * @description Average pace in seconds per meter
+             */
+            pace?: number | null;
+            /**
+             * Total Cycles
+             * @description Cycles the kept samples counted
+             */
+            total_cycles?: number | null;
+            /**
+             * Total Elapsed Time
+             * @description Wall-clock seconds of the kept stretch
+             */
+            total_elapsed_time?: number | null;
+            /**
+             * Total Timer Time
+             * @description Timed seconds of the kept stretch
+             */
+            total_timer_time?: number | null;
         };
         /**
          * TypeBreakdownItem
@@ -25102,6 +25327,272 @@ export interface operations {
             };
             /** @description The resource does not exist, or is concealed from the caller. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    trim_activity: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrimActivity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityRead"];
+                };
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    preview_trim_activity: {
+        parameters: {
+            query?: {
+                /** @description First sample to keep, in milliseconds from the recording's start */
+                trim_start_ms?: number | null;
+                /** @description Last sample to keep, in milliseconds from the recording's start */
+                trim_end_ms?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrimPreview"];
+                };
+            };
+            /** @description The bounds keep no sample of the activity (the `invalid-input` problem type). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The activity cannot be trimmed (the `conflict` problem type). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

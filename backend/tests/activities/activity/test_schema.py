@@ -1,13 +1,16 @@
 """Tests for activity schema validators."""
 
 import uuid
+from datetime import timedelta
 
 import pytest
 from pydantic import ValidationError
 
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
 from modules.activities.activity.constants import ActivityType
+from tests._factories.activities import DEFAULT_START
 
 _ROW = {"distance": 0, "name": "Run", "activity_type": 1}
 
@@ -44,6 +47,43 @@ class TestActivitySummaryRead:
         assert "sources" not in activity_schema.ActivityBase.model_fields
         assert "sources" not in activity_schema.ActivityEdit.model_fields
         assert "import_info" not in activity_schema.ActivityRead.model_fields
+
+    def test_an_edit_refuses_the_trim_window(self):
+        """Only the trim route moves a window, so no edit can store one the totals do not match."""
+        assert "trim_start_ms" not in activity_schema.ActivityEdit.model_fields
+        assert "trim_end_ms" not in activity_schema.ActivityEdit.model_fields
+        with pytest.raises(ValidationError):
+            activity_schema.ActivityEdit(trim_start_ms=1000, trim_end_ms=60_000)
+
+
+class TestTrimWindow:
+    """A trim window is readable, survives a profile round trip, and is not something a parser hands over."""
+
+    def test_both_read_shapes_carry_the_window(self):
+        for shape in (activity_schema.ActivityRead, activity_schema.ActivitySummaryRead):
+            assert {"trim_start_ms", "trim_end_ms"} <= set(shape.model_fields)
+
+    def test_an_activity_read_carries_its_window_from_the_row(self):
+        read = activity_schema.ActivityRead.model_validate(
+            {**_ROW, "id": uuid.uuid4(), "trim_start_ms": 1000, "trim_end_ms": 60_000}, from_attributes=True
+        )
+        assert (read.trim_start_ms, read.trim_end_ms) == (1000, 60_000)
+
+    def test_an_untrimmed_activity_reads_both_bounds_as_null(self):
+        read = activity_schema.ActivityRead.model_validate({**_ROW, "id": uuid.uuid4()}, from_attributes=True)
+        assert (read.trim_start_ms, read.trim_end_ms) == (None, None)
+
+    def test_a_restore_carries_the_window_as_it_stores_one(self):
+        """A restored profile keeps its trims, since the bounds travel on the ingestion contract."""
+        core = activity_contracts.ActivityCore(
+            user_id=uuid.uuid4(),
+            start_time=DEFAULT_START,
+            end_time=DEFAULT_START + timedelta(hours=1),
+            trim_start_ms=1000,
+            trim_end_ms=60_000,
+            **_ROW,
+        )
+        assert (core.trim_start_ms, core.trim_end_ms) == (1000, 60_000)
 
 
 class TestActivityEditNotNullColumns:

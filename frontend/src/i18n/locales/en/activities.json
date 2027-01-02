@@ -372,6 +372,20 @@
     "originalMissingRefetch": "The original file is missing from the server. Fetch it again from Garmin Connect in this menu",
     "originalMissingUpload": "The original file is missing from the server. Upload the same file again to restore it"
   },
+  "trim": {
+    "close": "Done trimming",
+    "title": "Trim",
+    "hint": "Drag the handles to a stretch of the recording, or move them with the arrow keys.",
+    "start": "Start of the kept stretch",
+    "end": "End of the kept stretch",
+    "apply": "Trim activity",
+    "clear": "Revert to original length",
+    "kept": "{duration}{distance} kept, of {total} recorded",
+    "success": "Activity trimmed",
+    "cleared": "Reverted to the original length",
+    "error": "Couldn’t trim the activity",
+    "refused": "This activity can’t be trimmed"
+  },
   "media": {
     "alt": "Activity photo",
     "addMedia": "Add photo",

@@ -11,7 +11,13 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_storage.constants as file_storage_constants
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
-from tests._factories.activities import DEFAULT_START, make_activity, make_laps, make_multisport, make_samples
+from tests._factories.activities import (
+    DEFAULT_START,
+    make_activity,
+    make_laps,
+    make_multisport,
+    make_samples,
+)
 from tests._factories.ingestion import make_file_row, retain_file
 from tests._factories.users import make_user
 

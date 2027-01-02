@@ -54,6 +54,7 @@ _BACKGROUND_SUBSCRIBERS = {
 #: Work derived from stored activities, which nobody waits on.
 _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.generate",
+    "activity_thumbnail.rerender",
     "activity_thumbnail.settings_changed",
     "activity_thumbnail.backfill",
     "activity_thumbnail.sport_changed",
