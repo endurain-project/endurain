@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type Stubs } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 
 import type { ActivityClimb, ActivityDetail, ActivityWorkoutSet } from '@/features/activities/types'
 import { fetchActivityDetail, fetchActivityLegs } from '@/features/activities/services/activities'
@@ -15,7 +15,7 @@ import {
 } from './fixtures/activity'
 
 import { fetchComments } from '@/features/activitySocial/services/activitySocial'
-import { apiFetch } from '@/services/http'
+import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import {
   mapActivityBestEffort,
@@ -28,10 +28,26 @@ import { Card } from '@/components/ui/card'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 
-const { route, session } = vi.hoisted(() => ({
-  route: { params: {} as Record<string, unknown>, hash: '' },
+const { session, currentUser } = vi.hoisted(() => ({
   session: { isAuthenticated: true },
+  currentUser: { value: null as { id: string; name: string; avatarUrl: string | null } | null },
 }))
+
+/** Reactive so a test can turn the page, which is how the leg switcher renders another activity. */
+const route = reactive({ params: {} as Record<string, unknown>, hash: '' })
+
+/**
+ * Stands in for the actions menu, whose real content is a popover only mounted once
+ * opened. It carries whether the view let it offer the trim, and makes the click the
+ * real item makes. How the item reads is the menu's own test.
+ */
+const MenuStub = {
+  props: ['trimmable', 'trimming'],
+  emits: ['update:trimming'],
+  template:
+    '<button data-testid="trim-toggle" :data-trimmable="String(trimmable)"' +
+    ' @click="$emit(\'update:trimming\', !trimming)" />',
+}
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
@@ -56,16 +72,24 @@ vi.mock('pinia', async (importOriginal) => ({
   storeToRefs: () => ({ isAuthenticated: ref(session.isAuthenticated) }),
 }))
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => session }))
-const { currentUser } = vi.hoisted(() => ({
-  currentUser: { value: null as { id: string } | null },
-}))
 vi.mock('@/features/auth/composables/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: ref(currentUser.value) }),
 }))
 
-async function mountView() {
+async function mountView(stubs: Stubs = {}) {
   const wrapper = mount(ActivityDetailView, {
-    global: { plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]] },
+    global: {
+      plugins: [
+        i18n,
+        // Retry off, like the shared client's rule for the 4xx answers an API returns on purpose;
+        // its default of retrying everything would leave a failed query pending past any wait.
+        [
+          VueQueryPlugin,
+          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+        ],
+      ],
+      stubs,
+    },
   })
   await flushPromises()
   return wrapper
@@ -81,11 +105,37 @@ const unlocked: ActivityDetail['detailLock'] = {
   bestEfforts: false,
 }
 
+/** A single-sample recording with no channels, which the trim card does not offer a stretch for. */
+function emptyStreams() {
+  return {
+    offsets_ms: [0],
+    latitude: null,
+    longitude: null,
+    elevation: null,
+    heart_rate: null,
+    power: null,
+    cadence: null,
+    speed: null,
+    pace: null,
+    temperature: null,
+    distance: null,
+    heart_rate_zones: null,
+    power_zones: null,
+    pace_zones: null,
+  }
+}
+
+/** The owner's training load with no value and no missing thresholds. */
+function emptyTrainingLoad(id: string) {
+  return { activity_id: id, load: null, missing_thresholds: [] }
+}
+
 describe('ActivityDetailView', () => {
   beforeEach(() => {
     vi.mocked(apiFetch).mockReset()
     vi.mocked(fetchActivityDetail).mockReset()
     vi.mocked(fetchActivityLegs).mockReset()
+    currentUser.value = null
   })
 
   it.each(['1', 'abc'])(
@@ -153,13 +203,13 @@ describe('ActivityDetailView', () => {
     expect(fetchActivityLegs).not.toHaveBeenCalled()
   })
   describe('how it felt card', () => {
-    const owner = { id: userUuid(7) }
+    const owner = { id: userUuid(7), name: 'Rider', avatarUrl: null }
     // The owner's view also queries the training load; one left mounted would answer the next test's mocks.
     let mounted: Awaited<ReturnType<typeof mountView>> | null = null
 
     async function mountRated(
       activity: Parameters<typeof makeActivity>[0],
-      viewer: { id: string } | null = owner,
+      viewer: { id: string; name: string; avatarUrl: string | null } | null = owner,
     ) {
       const id = activityUuid(1)
       currentUser.value = viewer
@@ -184,9 +234,13 @@ describe('ActivityDetailView', () => {
           bestEfforts: false,
         },
       })
-      // The owner also asks for the training load, which this card has nothing to do with: it has none.
-      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
-        path.includes('training') ? null : []) as never)
+      // The owner also asks for streams and training load; this recording has neither to trim or load.
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        const url = path.split('?')[0] ?? ''
+        if (url.endsWith('/streams')) return emptyStreams()
+        if (url.startsWith('/training/load/activities/')) return emptyTrainingLoad(id)
+        return []
+      }) as never)
       route.params = { id }
       mounted = await mountView()
       return mounted
@@ -315,7 +369,12 @@ describe('ActivityDetailView', () => {
         },
         ...tables,
       })
-      vi.mocked(apiFetch).mockResolvedValue([])
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        const url = path.split('?')[0] ?? ''
+        if (url.endsWith('/streams')) return emptyStreams()
+        if (url.startsWith('/training/load/activities/')) return emptyTrainingLoad(id)
+        return []
+      }) as never)
       route.params = { id }
       return mountView()
     }
@@ -502,8 +561,8 @@ describe('ActivityDetailView', () => {
   })
 
   describe('locked detail', () => {
-    const owner = { id: userUuid(7) }
-    const follower = { id: userUuid(8) }
+    const owner = { id: userUuid(7), name: 'Rider', avatarUrl: null }
+    const follower = { id: userUuid(8), name: 'Follower', avatarUrl: null }
     const thumbnail = '/media/thumbnail.webp'
     const forOwner = {
       locked: true,
@@ -519,7 +578,7 @@ describe('ActivityDetailView', () => {
 
     async function mountLocked(
       detailLock: ActivityDetail['detailLock'],
-      viewer: { id: string } | null,
+      viewer: { id: string; name: string; avatarUrl: string | null } | null,
       activity: Parameters<typeof makeActivity>[0] = {},
     ) {
       const id = activityUuid(1)
@@ -539,9 +598,10 @@ describe('ActivityDetailView', () => {
       })
       vi.mocked(apiFetch).mockImplementation((async (path: string) => {
         if (path.startsWith(loadPath)) {
-          return { activity_id: id, detail_locked: detailLock.locked, missing_thresholds: [] }
+          return emptyTrainingLoad(id)
         }
-        return path.includes('training') ? null : []
+        if (path.split('?')[0]?.endsWith('/streams')) return emptyStreams()
+        return []
       }) as never)
       route.params = { id }
       return mountView()
@@ -797,8 +857,12 @@ describe('ActivityDetailView', () => {
           bestEfforts: false,
         },
       })
-      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
-        path.split('?')[0]?.endsWith('/streams') ? streams(distance, decoupling) : []) as never)
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        const url = path.split('?')[0] ?? ''
+        if (url.endsWith('/streams')) return streams(distance, decoupling)
+        if (url.startsWith('/training/load/activities/')) return emptyTrainingLoad(id)
+        return []
+      }) as never)
       route.params = { id }
       return mountView()
     }
@@ -896,8 +960,12 @@ describe('ActivityDetailView', () => {
           bestEfforts: false,
         },
       })
-      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
-        path.split('?')[0]?.endsWith('/streams') ? streams : []) as never)
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        const url = path.split('?')[0] ?? ''
+        if (url.endsWith('/streams')) return streams
+        if (url.startsWith('/training/load/activities/')) return emptyTrainingLoad(id)
+        return []
+      }) as never)
       route.params = { id }
       localStorage.clear()
       return mountView()
@@ -1009,6 +1077,400 @@ describe('ActivityDetailView', () => {
         expect(headings(wrapper)).not.toContain(t(key))
       },
     )
+  })
+
+  describe('trim', () => {
+    const id = activityUuid(1)
+    const ownerId = userUuid(7)
+
+    /** The map stub records the preview it is given, which is what a drag draws over the route. */
+    const MapStub = {
+      props: ['track', 'preview'],
+      template:
+        '<div data-testid="map" :data-preview="JSON.stringify(preview ?? track.preview ?? null)" />',
+    }
+
+    /** Mounts the detail page of an activity, answering its streams with three positioned samples. */
+    async function mountWithStreams(
+      overrides: Parameters<typeof makeActivity>[0] = {},
+      streamOverrides: Record<string, unknown> = {},
+    ) {
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id, userId: ownerId, ...overrides }),
+        laps: [],
+        sets: [],
+        lengths: [],
+        climbs: [],
+        bestEfforts: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          lengths: false,
+          climbs: false,
+          bestEfforts: false,
+        },
+      })
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        const url = path.split('?')[0] ?? ''
+        if (url.endsWith('/streams')) {
+          return {
+            offsets_ms: [0, 1000, 2000],
+            latitude: [51.9, 51.91, 51.92],
+            longitude: [4.2, 4.21, 4.22],
+            elevation: null,
+            heart_rate: [120, 130, 140],
+            power: null,
+            cadence: null,
+            speed: null,
+            pace: null,
+            temperature: null,
+            distance: [0, 5, 10],
+            heart_rate_zones: null,
+            power_zones: null,
+            pace_zones: null,
+            ...streamOverrides,
+          }
+        }
+        if (url.startsWith('/training/load/activities/')) return emptyTrainingLoad(id)
+        return []
+      }) as never)
+      route.params = { id }
+      return mountView({ ActivityMap: MapStub, ActivityActionsMenu: MenuStub })
+    }
+
+    /** Whether the view let the actions menu offer the trim item. */
+    function trimOffered(wrapper: Awaited<ReturnType<typeof mountWithStreams>>) {
+      return wrapper.get('[data-testid="trim-toggle"]').attributes('data-trimmable') === 'true'
+    }
+
+    /** The preview the map was last handed, as positions. */
+    function previewOf(wrapper: Awaited<ReturnType<typeof mountWithStreams>>) {
+      return JSON.parse(wrapper.get('[data-testid="map"]').attributes('data-preview') ?? 'null')
+    }
+
+    it('waits behind the actions menu and then draws the stretch the activity keeps', async () => {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+
+      const wrapper = await mountWithStreams({ trimStartMs: 1000, trimEndMs: 2000 })
+
+      expect(trimOffered(wrapper)).toBe(true)
+      expect(wrapper.findAll('[role="slider"]')).toHaveLength(0)
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+
+      const handles = wrapper.findAll('[role="slider"]')
+      expect(handles).toHaveLength(2)
+      expect(handles[1]?.attributes('aria-valuenow')).toBe('1000')
+      expect(wrapper.find('[data-testid="trim-clear"]').exists()).toBe(true)
+    })
+
+    it('previews the drafted stretch on the map and drops it when the strip closes', async () => {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+
+      const wrapper = await mountWithStreams()
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+
+      // Nothing is drafted yet, so the map shows the route as it is.
+      expect(previewOf(wrapper)).toBeNull()
+
+      // One step off the end of a 2 s recording is its 1 s mark, which keeps the first two samples.
+      const end = wrapper.findAll('[role="slider"]')[1]
+      await end?.trigger('keydown', { key: 'ArrowLeft' })
+      await flushPromises()
+      expect(previewOf(wrapper)).toEqual([
+        { lat: 51.9, lng: 4.2 },
+        { lat: 51.91, lng: 4.21 },
+      ])
+
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+      expect(previewOf(wrapper)).toBeNull()
+    })
+
+    it('offers the strip to an activity with no track, which the menu opens anywhere', async () => {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+
+      // HR only, no latitude: the map is gone but a recording is there to trim.
+      const wrapper = await mountWithStreams({}, { latitude: null, longitude: null })
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.findAll('[role="slider"]')).toHaveLength(2)
+    })
+
+    it('closes the strip when the page turns to another activity, as a leg tab does', async () => {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+
+      const wrapper = await mountWithStreams()
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+      const end = wrapper.findAll('[role="slider"]')[1]
+      await end?.trigger('keydown', { key: 'ArrowLeft' })
+      await flushPromises()
+      expect(previewOf(wrapper)).not.toBeNull()
+
+      // The leg switcher renders a leg in this same view, and a leg cannot be trimmed.
+      route.params = { id: activityUuid(2) }
+      await flushPromises()
+
+      expect(wrapper.findAll('[role="slider"]')).toHaveLength(0)
+      expect(previewOf(wrapper)).toBeNull()
+    })
+
+    it('offers nothing to a viewer who does not own the activity', async () => {
+      currentUser.value = { id: userUuid(9), name: 'Follower', avatarUrl: null }
+
+      const wrapper = await mountWithStreams()
+
+      expect(wrapper.find('[data-testid="trim-toggle"]').exists()).toBe(false)
+      expect(wrapper.findAll('[role="slider"]')).toHaveLength(0)
+    })
+
+    it('offers nothing for a leg or a multisport activity, which the route refuses', async () => {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+      const leg = await mountWithStreams({ parentActivityId: activityUuid(2) })
+      const multisport = await mountWithStreams({ activityType: 'multisport' })
+
+      expect(trimOffered(leg)).toBe(false)
+      expect(trimOffered(multisport)).toBe(false)
+      expect(leg.findAll('[role="slider"]')).toHaveLength(0)
+      expect(multisport.findAll('[role="slider"]')).toHaveLength(0)
+    })
+
+    it('closes the strip from its own close button, not only from the menu', async () => {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+      const wrapper = await mountWithStreams()
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.findAll('[role="slider"]')).toHaveLength(2)
+
+      await wrapper.get('[data-testid="trim-close"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.findAll('[role="slider"]')).toHaveLength(0)
+    })
+
+    it('keeps the strip pending until the new streams arrive before offering another trim', async () => {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+      const wrapper = await mountWithStreams()
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+      let finishStreamRefetch: (() => void) | undefined
+      vi.mocked(apiFetch).mockImplementation((async (
+        path: string,
+        options?: { method?: string },
+      ) => {
+        if (options?.method === 'POST' && path.endsWith('/trim')) {
+          return {
+            id,
+            user_id: ownerId,
+            name: 'Run',
+            activity_type: 'run',
+            visibility: 'public',
+            is_hidden: false,
+            version: 2,
+            trim_start_ms: 0,
+            trim_end_ms: 1000,
+          }
+        }
+        if (path.includes('/streams')) {
+          return new Promise((resolve) => {
+            finishStreamRefetch = () => resolve(emptyStreams())
+          })
+        }
+        if (path.startsWith('/training/load/activities/')) return emptyTrainingLoad(id)
+        return []
+      }) as never)
+
+      await wrapper.findAll('[role="slider"]')[1]?.trigger('keydown', { key: 'ArrowLeft' })
+      await wrapper.get('[data-testid="trim-apply"]').trigger('click')
+      await vi.waitFor(() => expect(finishStreamRefetch).toBeDefined())
+      await wrapper.findAll('[role="slider"]')[1]?.trigger('keydown', { key: 'ArrowLeft' })
+
+      expect(wrapper.get('[data-testid="trim-apply"]').attributes('disabled')).toBeDefined()
+      finishStreamRefetch?.()
+      await flushPromises()
+      wrapper.unmount()
+    })
+  })
+
+  describe('trim figures', () => {
+    const id = activityUuid(1)
+    const ownerId = userUuid(7)
+
+    /** The debounce the view waits out, so a drag asks once rather than once per pixel. */
+    const DEBOUNCE_MS = 150
+
+    /** What the preview route answers: a stretch half the activity's distance. */
+    const PREVIEW = { distance: 5000, total_timer_time: 1750, average_hr: 152, calories: 300 }
+
+    /** Stands in for the tiles so a test reads the figures it was handed. */
+    const GridStub = {
+      props: ['activity', 'units', 'visibility', 'trimPreview'],
+      template: '<div data-testid="metrics" :data-preview="JSON.stringify(trimPreview ?? null)" />',
+    }
+
+    let asked: string[] = []
+
+    /** Mounts the page of an owned activity, whose detail says it ran 10 km in one hour. */
+    async function mountTrimStrip() {
+      currentUser.value = { id: ownerId, name: 'Rider', avatarUrl: null }
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id, userId: ownerId, distance: 10_000, totalTimerTime: 3600 }),
+        laps: [],
+        sets: [],
+        lengths: [],
+        climbs: [],
+        bestEfforts: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+        detailLock: {
+          locked: false,
+          days: null,
+          laps: false,
+          workout: false,
+          lengths: false,
+          climbs: false,
+          bestEfforts: false,
+        },
+      })
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        const [route, query] = path.split('?')
+        if ((route ?? '').startsWith('/training/load/activities/')) {
+          return emptyTrainingLoad(id)
+        }
+        if ((route ?? '').endsWith('/streams')) {
+          return {
+            offsets_ms: [0, 1000, 2000],
+            latitude: null,
+            longitude: null,
+            elevation: null,
+            heart_rate: [120, 130, 140],
+            power: null,
+            cadence: null,
+            speed: null,
+            pace: null,
+            temperature: null,
+            distance: [0, 5, 10],
+            heart_rate_zones: null,
+          }
+        }
+        if ((route ?? '').endsWith('/trim-preview')) {
+          asked.push(query ?? '')
+          return PREVIEW
+        }
+        return []
+      }) as never)
+      route.params = { id }
+      const wrapper = await mountView({
+        ActivityActionsMenu: MenuStub,
+        ActivityMetricsGrid: GridStub,
+      })
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    /** The figures the tiles were last handed, as the route answered them or `null`. */
+    function figuresOf(wrapper: Awaited<ReturnType<typeof mountTrimStrip>>) {
+      return JSON.parse(wrapper.get('[data-testid="metrics"]').attributes('data-preview') ?? 'null')
+    }
+
+    /** Moves the end handle one step, which on a 2 s recording cuts its last second. */
+    async function dragOneStepOffTheEnd(wrapper: Awaited<ReturnType<typeof mountTrimStrip>>) {
+      await wrapper.findAll('[role="slider"]')[1]?.trigger('keydown', { key: 'ArrowLeft' })
+      await flushPromises()
+    }
+
+    beforeEach(() => {
+      asked = []
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('asks once the handle settles, in the frame the trim writes in', async () => {
+      const wrapper = await mountTrimStrip()
+
+      await dragOneStepOffTheEnd(wrapper)
+      expect(asked).toEqual([])
+
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await flushPromises()
+
+      // A draft of 0..1000 on the served series of an untrimmed recording is the same from the start.
+      expect(asked).toEqual(['trim_start_ms=0&trim_end_ms=1000'])
+      expect(figuresOf(wrapper)).toMatchObject({ distance: 5000 })
+    })
+
+    it('hands the tiles nothing again when the strip closes', async () => {
+      const wrapper = await mountTrimStrip()
+      await dragOneStepOffTheEnd(wrapper)
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await flushPromises()
+      expect(figuresOf(wrapper)).toMatchObject({ distance: 5000 })
+
+      await wrapper.get('[data-testid="trim-toggle"]').trigger('click')
+      await flushPromises()
+
+      expect(figuresOf(wrapper)).toBeNull()
+    })
+
+    it('makes one request for a drag of several steps', async () => {
+      const wrapper = await mountTrimStrip()
+
+      await dragOneStepOffTheEnd(wrapper)
+      await vi.advanceTimersByTimeAsync(40)
+      await dragOneStepOffTheEnd(wrapper)
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await flushPromises()
+
+      expect(asked).toHaveLength(1)
+    })
+
+    it('asks nothing while the strip only shows what the activity already keeps', async () => {
+      await mountTrimStrip()
+
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS * 4)
+      await flushPromises()
+
+      expect(asked).toEqual([])
+    })
+
+    it('leaves the tiles on the activity when the figures cannot be had', async () => {
+      const wrapper = await mountTrimStrip()
+      await dragOneStepOffTheEnd(wrapper)
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await flushPromises()
+      expect(figuresOf(wrapper)).toMatchObject({ distance: 5000 })
+
+      // A move whose question is refused: the answer on screen is of the stretch before it, which
+      // nobody drafted, so the tiles go back to figures the activity really has.
+      vi.mocked(apiFetch).mockImplementation((async (path: string) => {
+        if ((path.split('?')[0] ?? '').endsWith('/trim-preview')) {
+          asked.push('refused')
+          throw new HttpError(429, 'Too Many Requests')
+        }
+        return []
+      }) as never)
+      await wrapper.findAll('[role="slider"]')[0]?.trigger('keydown', { key: 'ArrowRight' })
+      await vi.advanceTimersByTimeAsync(DEBOUNCE_MS)
+      await flushPromises()
+
+      expect(asked).toContain('refused')
+      expect(figuresOf(wrapper)).toBeNull()
+    })
   })
 
   describe('social', () => {

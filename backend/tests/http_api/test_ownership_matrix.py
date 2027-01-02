@@ -295,6 +295,8 @@ CASES: list[Case] = [
     Case(f"GET {_ACTIVITY}/best-efforts"),
     Case(f"GET {_ACTIVITY}/workout-steps"),
     Case(f"GET {_ACTIVITY}/streams"),
+    Case(f"GET {_ACTIVITY}/trim-preview"),
+    Case(f"POST {_ACTIVITY}/trim", body={"trim_start_ms": 0, "trim_end_ms": 1000}),
     # A file carries every stored value, so even an activity B may see is refused.
     Case(f"GET {_ACTIVITY}/file"),
     Case(f"GET {_ACTIVITY}/export", query={"format": "tcx"}),

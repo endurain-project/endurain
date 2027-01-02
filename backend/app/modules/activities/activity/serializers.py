@@ -16,6 +16,7 @@ instant that then had to be masked in two places.
 """
 
 import uuid
+from datetime import timedelta
 
 import pydantic
 from sqlalchemy import func
@@ -155,6 +156,31 @@ def apply_visibility_mask(
         schema.elevation_gain = None
         schema.elevation_loss = None
     return schema
+
+
+def as_served(
+    schema: activity_schema.ActivityRead, *, first_retained_offset_ms: int | None = None
+) -> activity_schema.ActivityRead:
+    """Return a copy of a stored activity in the frame it is served in: its trim window cut into the recording.
+
+    A trim shortens the recording, so the activity it names starts at the first kept sample rather than where the file's
+    session started. Its row keeps that earlier instant: the stored samples are offsets from it, and a retained file or
+    provider record is matched on it. Only what the activity is served as moves. The offsets served alongside count from
+    the first kept sample too, so the pair stays honest: ``start_time`` plus a served offset is when the sample was
+    recorded. The row's ``end_time`` was computed from the kept samples, so it is already the activity's own.
+
+    Args:
+        schema: The activity, in the frame its row stores.
+        first_retained_offset_ms: The first sample offset the trim actually keeps. When omitted, the stored bound is
+            used, as it is normalized for every newly written trim.
+
+    Returns:
+        The activity itself when it is not trimmed, else a copy with its start moved.
+    """
+    if schema.trim_start_ms is None or schema.start_time is None:
+        return schema
+    offset = schema.trim_start_ms if first_retained_offset_ms is None else first_retained_offset_ms
+    return schema.model_copy(update={"start_time": schema.start_time + timedelta(milliseconds=offset)})
 
 
 def for_anonymous_viewer(schema: activity_schema.ActivityRead) -> activity_schema.ActivityRead:

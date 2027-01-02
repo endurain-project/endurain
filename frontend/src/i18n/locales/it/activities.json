@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Il file originale non è presente sul server. Recuperalo di nuovo da Garmin Connect da questo menu",
     "originalMissingUpload": "Il file originale non è presente sul server. Carica di nuovo lo stesso file per ripristinarlo"
   },
+  "trim": {
+    "close": "Termina ritaglio",
+    "title": "Ritaglia",
+    "hint": "Trascina le maniglie su una parte della registrazione o spostale con le frecce.",
+    "start": "Inizio della parte conservata",
+    "end": "Fine della parte conservata",
+    "apply": "Ritaglia attività",
+    "clear": "Ripristina durata originale",
+    "kept": "{duration}{distance} conservati su {total} registrati",
+    "success": "Attività ritagliata",
+    "cleared": "La durata originale è stata ripristinata",
+    "error": "Impossibile ritagliare l'attività",
+    "refused": "Questa attività non può essere ritagliata"
+  },
   "media": {
     "alt": "Foto dell'attività",
     "addMedia": "Aggiungi foto",

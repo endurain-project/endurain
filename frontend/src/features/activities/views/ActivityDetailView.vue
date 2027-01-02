@@ -11,8 +11,10 @@ import type {
   ActivityOwner,
   RecordType,
   StreamMetric,
+  TrimWindow,
   ZoneBucket,
 } from '@/features/activities/types'
+import type { TrimDraft } from '@/features/activities/utils/trim'
 import type { StreamChart } from '@/features/activities/utils/streams'
 
 import { activityTrackColors } from '@/components/ui/activity-type-badge'
@@ -23,11 +25,14 @@ import { ErrorState } from '@/components/ui/error-state'
 import { LockedPlaceholder } from '@/components/ui/locked-placeholder'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import BackLink from '@/components/BackLink.vue'
 import ActivityBestEfforts from '@/features/activities/components/ActivityBestEfforts.vue'
+import { useToasts } from '@/composables/useToasts'
+import { isProblem } from '@/services/problems'
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
@@ -42,6 +47,7 @@ import ActivityRatingsCard from '@/features/activities/components/ActivityRating
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityClimbs from '@/features/activities/components/ActivityClimbs.vue'
+import ActivityTrimCard from '@/features/activities/components/ActivityTrimCard.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
 import ActivityZones from '@/features/activities/components/ActivityZones.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
@@ -60,6 +66,8 @@ import {
   useActivityStreamsQuery,
   useActivityWorkoutStepsQuery,
   useDisplayUnits,
+  useTrimActivityMutation,
+  useTrimPreviewQuery,
 } from '@/features/activities/composables/useActivityDetail'
 import { useActivityBestEffortsQuery } from '@/features/activities/composables/useBestEfforts'
 import { useRecordSections } from '@/features/activities/composables/useRecordSections'
@@ -301,6 +309,92 @@ const photoRoutes = computed<TimedRoute[]>(() =>
     return samples ? [{ startTime, streams: samples }] : []
   }),
 )
+
+// The trim strip is the owner's own: it writes the activity, and a multisport activity and a leg are
+// refused by the route. Its series is what the strip draws and measures, and it is handed over only
+// once the streams have arrived, so the strip never offers a stretch of nothing.
+const trimStreams = computed(() =>
+  isOwner.value &&
+  !isMultisport.value &&
+  activity.value?.parentActivityId === null &&
+  !detailLockMessage.value
+    ? (streams.value ?? null)
+    : null,
+)
+/** Whether the map may offer the trim toggle. */
+const trimAvailable = computed(() => trimStreams.value !== null)
+/** How long a handle must hold still before its stretch is asked about, in milliseconds. */
+const TRIM_PREVIEW_DEBOUNCE_MS = 150
+
+/** Whether the owner opened the strip from the map; the strip only exists while it is on. */
+const trimming = ref(false)
+/** The stretch the open strip is drafting, for the map to draw and the figures to ask about. */
+const trimDraft = ref<TrimDraft | null>(null)
+
+// Closing the strip drops its draft with it, so neither the map nor the tiles keep a cut that was abandoned.
+watch(trimming, (open) => {
+  if (!open) {
+    trimDraft.value = null
+  }
+})
+
+// A leg tab or a multisport activity renders in this same view, and neither can be trimmed:
+// starting one with the previous activity's strip open would leave its draft on the map.
+watch(activityId, () => {
+  trimming.value = false
+  trimDraft.value = null
+})
+
+// The figures of the stretch being drafted, asked once the handle stops moving: a drag draws one
+// request rather than one per pixel, while the caption beside the handles keeps reacting instantly.
+const settledWindow = useDebouncedRef(
+  () => trimDraft.value?.window ?? null,
+  null,
+  TRIM_PREVIEW_DEBOUNCE_MS,
+)
+const trimPreviewQuery = useTrimPreviewQuery(activityId, settledWindow)
+
+/**
+ * The preview the tiles read, or `null` to read the activity's own values.
+ *
+ * Only a draft being asked about has figures: an answer outlives the handle position it was made for, and
+ * figures of a stretch nobody is drafting would read like the activity's own. Figures held while a new
+ * stretch's question is in flight are of the stretch before it, which is a step behind but still the cut
+ * being moved towards; once that question is refused, they are of a stretch nobody drafted, so the tiles
+ * fall back to what the activity really says until a question is answered.
+ */
+const trimFigures = computed(() => {
+  if (trimDraft.value === null || trimPreviewQuery.isError.value) {
+    return null
+  }
+  return trimPreviewQuery.data.value ?? null
+})
+
+const trimMutation = useTrimActivityMutation()
+const toasts = useToasts()
+
+/** Applies a stretch the strip picked, or the whole recording again, and says which happened. */
+function onTrim(window: TrimWindow | null): void {
+  if (!activity.value) {
+    return
+  }
+  // The cut is real now, so the draft overlay is not: the served route is about to
+  // shrink to it, and a preview left on the map would draw over the fresh route.
+  trimDraft.value = null
+  trimMutation.mutate(
+    { activity: activity.value, window },
+    {
+      onSuccess: () =>
+        toasts.success(t(window === null ? 'activities.trim.cleared' : 'activities.trim.success')),
+      // A refusal the route makes for this kind of activity is worth its own words: the generic one
+      // reads like a network failure, and nothing a user can do about it follows from that.
+      onError: (error) =>
+        toasts.error(
+          t(isProblem(error, 'conflict') ? 'activities.trim.refused' : 'activities.trim.error'),
+        ),
+    },
+  )
+}
 
 const showLaps = computed(
   () =>
@@ -594,9 +688,16 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           :current-user-id="currentUserId"
           :owner="owner"
           :downloads="downloads"
+          :trimmable="trimAvailable"
+          v-model:trimming="trimming"
         />
         <div class="border-t border-border pt-4">
-          <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
+          <ActivityMetricsGrid
+            :activity="activity"
+            :units="units"
+            :visibility="metricVisibility"
+            :trim-preview="trimFigures"
+          />
         </div>
         <ActivityRecordBanner :records="activity.personalRecords" :units="units" />
         <ActivityGoalBanner :goals="activity.completedGoals" />
@@ -646,6 +747,18 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         @toggle="recordSections.toggle"
       />
 
+      <ActivityTrimCard
+        v-if="trimming && trimStreams"
+        :activity="activity"
+        :streams="trimStreams"
+        :units="units"
+        :pending="trimMutation.isPending.value"
+        @trim="onTrim"
+        @clear="onTrim(null)"
+        @close="trimming = false"
+        @preview="trimDraft = $event"
+      />
+
       <ActivityGallery
         :track="mapTrack"
         :pins="recordPins"
@@ -654,6 +767,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         :locked-message="hasLockedMap ? detailLockMessage : undefined"
         :activity-id="activity.id"
         :is-owner="isOwner"
+        :trim-preview="trimDraft?.points ?? null"
         @pin-hover="recordSections.hover($event as RecordType | null)"
         @pin-select="recordSections.toggle($event as RecordType)"
       />

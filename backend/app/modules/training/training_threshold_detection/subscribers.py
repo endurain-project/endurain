@@ -20,6 +20,7 @@ import core.database as core_database
 import core.job_queues as core_job_queues
 import core.logger as core_logger
 import core.scheduler as core_scheduler
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.training.training_load.events as training_load_events
 import modules.training.training_threshold_detection.scheduled_jobs as detection_scheduled_jobs
@@ -31,6 +32,7 @@ logger = core_logger.get_logger(__name__)
 
 # Stable durable-subscriber id (independent of module path) so job history and dedup survive refactors.
 CREATED_SUBSCRIBER_ID = "training_threshold_detection.settle_created"
+UPDATED_SUBSCRIBER_ID = "training_threshold_detection.settle_updated"
 SPORT_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_sport_changed"
 HIDDEN_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_hidden_changed"
 THRESHOLD_USE_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_threshold_use_changed"
@@ -50,6 +52,23 @@ def settle_created_for_event(event: Event) -> None:
         changed = detection_service.settle_user(payload.user_id, db)
     logger.debug(
         "Handled thresholds for created activity",
+        extra=core_logger.context(activity_id=str(payload.activity_id), user_id=payload.user_id, changed=changed),
+    )
+
+
+def settle_updated_for_event(event: Event) -> None:
+    """Settle thresholds when an activity's trim window changes; raises on failure.
+
+    Args:
+        event: The ``activity.updated`` event.
+    """
+    payload = platform_event_versioning.parse_payload(activity_events.ActivityUpdatedPayload, event)
+    if payload.user_id is None or activity_constants.ROUTE_BOUND_FIELDS.isdisjoint(payload.changed_fields):
+        return
+    with core_database.SessionLocal() as db:
+        changed = detection_service.settle_user(payload.user_id, db)
+    logger.debug(
+        "Handled thresholds for an activity's changed trim",
         extra=core_logger.context(activity_id=str(payload.activity_id), user_id=payload.user_id, changed=changed),
     )
 
@@ -161,6 +180,7 @@ def _schedule_sweep_on_bus(event: Event) -> None:
 # Bus subscribers: swallow any error so a failed detection never breaks the write that published the event; the sweep
 # settles what they miss.
 on_activity_created_settle_thresholds = best_effort(settle_created_for_event)
+on_activity_updated_settle_thresholds = best_effort(settle_updated_for_event)
 on_activity_sport_changed_settle_thresholds = best_effort(settle_sport_changed_for_event)
 on_activity_hidden_changed_settle_thresholds = best_effort(settle_hidden_changed_for_event)
 on_activity_threshold_use_changed_settle_thresholds = best_effort(settle_threshold_use_changed_for_event)
@@ -176,6 +196,7 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
         events: The event-bus provider to subscribe on.
     """
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_settle_thresholds)
+    events.subscribe(activity_events.ACTIVITY_UPDATED, on_activity_updated_settle_thresholds)
     events.subscribe(activity_events.ACTIVITY_SPORT_CHANGED, on_activity_sport_changed_settle_thresholds)
     events.subscribe(activity_events.ACTIVITY_HIDDEN_CHANGED, on_activity_hidden_changed_settle_thresholds)
     events.subscribe(
@@ -195,6 +216,7 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         registry: The durable-subscriber registry to register on.
     """
     registry.register(activity_events.ACTIVITY_CREATED, CREATED_SUBSCRIBER_ID, settle_created_for_event)
+    registry.register(activity_events.ACTIVITY_UPDATED, UPDATED_SUBSCRIBER_ID, settle_updated_for_event)
     registry.register(
         activity_events.ACTIVITY_SPORT_CHANGED, SPORT_CHANGED_SUBSCRIBER_ID, settle_sport_changed_for_event
     )

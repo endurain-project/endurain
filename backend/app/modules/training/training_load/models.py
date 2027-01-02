@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     Double,
     ForeignKey,
+    Integer,
     SmallInteger,
     String,
     UniqueConstraint,
@@ -45,6 +46,10 @@ class TrainingActivityEffort(Base):
         hr_rejected: Whether the samples' heart-rate readings were refused as too little usable time.
         effort_version: The ``EFFORT_VERSION`` that computed the row.
         samples_stored_at: When the samples the row was computed from were stored; ``None`` when they had no stored row.
+        trim_start_ms: First requested sample offset the effort read, in milliseconds from the recording's start;
+            ``None`` when it read the whole recording.
+        trim_end_ms: Last requested sample offset the effort read, in milliseconds from the recording's start;
+            ``None`` when it read the whole recording.
     """
 
     __tablename__ = "training_activity_efforts"
@@ -73,6 +78,14 @@ class TrainingActivityEffort(Base):
         CheckConstraint(
             "recorded_seconds IS NULL OR hr_seconds IS NOT NULL",
             name="ck_training_activity_efforts_recorded_with_histogram",
+        ),
+        CheckConstraint(
+            "(trim_start_ms IS NULL) = (trim_end_ms IS NULL)",
+            name="ck_training_activity_efforts_trim_bounds_together",
+        ),
+        CheckConstraint(
+            "trim_end_ms IS NULL OR trim_end_ms >= trim_start_ms",
+            name="ck_training_activity_efforts_trim_bounds_ordered",
         ),
     )
 
@@ -136,6 +149,16 @@ class TrainingActivityEffort(Base):
         DateTime(timezone=True),
         nullable=True,
         comment="When the samples the effort was computed from were stored; NULL when they had no stored row",
+    )
+    trim_start_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="First requested sample offset the effort read; ms from recording start, NULL when untrimmed",
+    )
+    trim_end_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        comment="Last requested sample offset the effort read; ms from recording start, NULL when untrimmed",
     )
 
 

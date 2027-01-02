@@ -1,11 +1,13 @@
 """The scheduled training effort and load sweeps, run as the scheduler runs them: each entry point opens its session."""
 
+import dataclasses
 from datetime import UTC, datetime, timedelta
 
 import jasil.runtime as platform_runtime
 import pytest
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.integration_service as streams_integration
 import modules.training.training_load.constants as constants
 import modules.training.training_load.crud as crud
@@ -15,7 +17,7 @@ import modules.training.training_load.scheduled_jobs as jobs
 import modules.training.training_load.service as service
 import modules.training.training_load.subscriber_registry as registry
 import modules.training.training_load.subscribers as subscribers
-from tests._factories.activities import make_activity, make_samples
+from tests._factories.activities import make_activity, make_samples, set_activity_trim_window
 from tests._factories.training import make_effort
 
 
@@ -78,6 +80,48 @@ def test_the_sweep_settles_an_effort_without_a_stamp(db, user):
     jobs.run_effort_sweep()
 
     assert _effort(db, activity).hr_min_bpm == 150
+
+
+def test_the_sweep_settles_an_effort_computed_before_the_activity_was_trimmed(db, user):
+    activity = _with_samples(db, user)
+    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
+    set_activity_trim_window(db, activity.id, 1000, 3000)
+    db.commit()
+
+    jobs.run_effort_sweep()
+
+    assert _effort(db, activity).trim_window == (1000, 3000)
+
+
+def test_the_sweep_settles_an_effort_whose_recorded_trim_bounds_differ(db, user):
+    activity = _with_samples(db, user)
+    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), normalized_graded_speed=None)
+    set_activity_trim_window(db, activity.id, 1000, 3000)
+    db.commit()
+    effort = streams_integration.training_effort_of(activity, db)
+    assert effort is not None
+    crud.upsert_effort(activity.id, user.id, dataclasses.replace(effort, trim_window=(2000, 3000)), db)
+    set_activity_trim_window(db, activity.id, 1000, 3000)
+    db.commit()
+
+    jobs.run_effort_sweep()
+
+    assert _effort(db, activity).trim_window == (1000, 3000)
+
+
+def test_the_sweep_settles_an_effort_after_the_activitys_trim_is_cleared(db, user):
+    activity = make_activity(db, user.id, trim_start_ms=1000, trim_end_ms=3000)
+    make_samples(db, activity, [0, 1000, 3000, 5000], heart_rate=[100.0, 150.0, 160.0, 200.0])
+    set_activity_trim_window(db, activity.id, 1000, 3000)
+    jobs.run_effort_sweep()
+    set_activity_trim_window(db, activity.id, None, None)
+    db.commit()
+    activity = activity_integration.get_activity(activity.id, db)
+    assert activity is not None
+
+    jobs.run_effort_sweep()
+
+    assert _effort(db, activity).trim_window is None
 
 
 def test_a_failure_on_one_activity_does_not_stop_the_others(db, user, monkeypatch, caplog):

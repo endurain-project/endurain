@@ -31,6 +31,7 @@ import modules.activities.activity_streams.models as stream_models
 import modules.activities.activity_workout_steps.models as step_models
 import modules.activities.computation as activities_computation
 import modules.users.users.models as user_models
+from tests._factories.activities import set_activity_trim_window
 from tests._factories.ingestion import ConnectionProbe, fit_file, retained_file
 from tests._factories.reprocess import (
     BOGUS_DERIVED,
@@ -571,6 +572,22 @@ class TestWhenNothingCanBeReprocessed:
             migration_service.reprocess_activity(activity_id, storage, isolation)
             is migration_service.ReprocessOutcome.FAILED
         )
+
+    def test_a_trimmed_activity_keeps_the_values_its_window_computed(self, db, owner, storage, isolation, tmp_path):
+        [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
+        degrade(db, activity_id)
+        set_activity_trim_window(db, activity_id, 60_000, 120_000)
+        db.commit()
+        before = (_values(db, activity_id, _DERIVED), _children(db, activity_id), _row(db, activity_id).file_id)
+
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
+
+        # The file holds the whole recording; the activity is the stretch an athlete cut out of it, whose values come
+        # from its kept samples. Reading the file would write the recording's totals back over the stretch's.
+        assert outcome is migration_service.ReprocessOutcome.TRIMMED
+        after = _row(db, activity_id)
+        assert (_values(db, activity_id, _DERIVED), _children(db, activity_id), after.file_id) == before
+        assert (after.trim_start_ms, after.trim_end_ms) == (60_000, 120_000)
 
     def test_a_file_with_no_session_at_the_start_has_no_session(self, db, owner, storage, isolation, tmp_path, caplog):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)

@@ -372,6 +372,20 @@
     "originalMissingRefetch": "服务器上缺少原始文件。请在此菜单中从 Garmin Connect 重新获取",
     "originalMissingUpload": "服务器上缺少原始文件。重新上传同一文件即可恢复"
   },
+  "trim": {
+    "close": "完成修剪",
+    "title": "修剪",
+    "hint": "拖动把手选择记录中的一段，或用方向键移动它们。",
+    "start": "保留段的起点",
+    "end": "保留段的终点",
+    "apply": "修剪活动",
+    "clear": "恢复原始时长",
+    "kept": "保留 {duration}{distance}，共记录 {total}",
+    "success": "活动已修剪",
+    "cleared": "已恢复原始时长",
+    "error": "无法修剪该活动",
+    "refused": "该活动无法修剪"
+  },
   "media": {
     "alt": "活动照片",
     "addMedia": "添加照片",

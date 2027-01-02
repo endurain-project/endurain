@@ -767,9 +767,10 @@ describe('ActivityDetailView on a leg', () => {
 
   it('shows no legs table and no multisport link on an ordinary activity', async () => {
     vi.mocked(apiFetch).mockReset()
-    vi.mocked(apiFetch).mockImplementation((path: string) =>
-      Promise.resolve(
-        String(path).endsWith('/detail')
+    vi.mocked(apiFetch).mockImplementation((path: string) => {
+      const url = String(path).split('?')[0] ?? ''
+      return Promise.resolve(
+        url.endsWith('/detail')
           ? {
               activity: { ...parentDto, activity_type: 'run' },
               laps: page([]),
@@ -782,9 +783,11 @@ describe('ActivityDetailView on a leg', () => {
             }
           : String(path).startsWith('/training/load')
             ? { activity_id: PARENT_ID, load: null, missing_thresholds: [] }
-            : page([]),
-      ),
-    ) as never
+            : url.endsWith('/streams')
+              ? samples([])
+              : page([]),
+      )
+    }) as never
 
     const wrapper = await mountView(PARENT_ID)
 

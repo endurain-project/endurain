@@ -44,6 +44,8 @@ const TRACK_WEIGHT = 4
 const MUTED_TRACK_WEIGHT = 3
 /** Opacity of a muted line. */
 const MUTED_TRACK_OPACITY = 0.35
+/** Opacity of the route a draft trim would cut away, drawn behind the kept stretch. */
+const FADING_TRACK_OPACITY = 0.25
 /** Line weight of the highlighted part of a track, and of the outline that sets it off the map. */
 const HIGHLIGHT_WEIGHT = 6
 const HIGHLIGHT_OUTLINE_WEIGHT = 10
@@ -62,7 +64,8 @@ const HEAT = 'endurain-heat'
 
 /**
  * Converts a track to GeoJSON: a line per line of two points or more, the muted ones first so the subject lies on top of them,
- * and a point per start/finish marker. A highlighted part lies over the lines, which are all faded then.
+ * and a point per start/finish marker. A draft trim preview fades every unmuted line behind the stretch it keeps; a
+ * highlighted part lies over the lines, which are all faded then.
  *
  * @param track - The track to convert.
  * @param highlight - The part of it to stress, if any.
@@ -73,12 +76,19 @@ export function trackFeatures(track: MapTrack, highlight?: MapOverviewLine | nul
     ...track.lines.filter((line) => line.muted),
     ...track.lines.filter((line) => !line.muted),
   ].filter((line) => line.points.length > 1)
-  const drawn = lines.map(({ points, color, muted }) => ({
-    points,
-    color,
-    width: muted ? MUTED_TRACK_WEIGHT : TRACK_WEIGHT,
-    opacity: muted || highlight ? MUTED_TRACK_OPACITY : 1,
-  }))
+  const preview = track.preview && track.preview.length > 1 ? track.preview : null
+  const drawn = lines.flatMap(({ points, color, muted }) => {
+    const line = {
+      points,
+      color,
+      width: muted ? MUTED_TRACK_WEIGHT : TRACK_WEIGHT,
+      opacity:
+        muted || highlight ? MUTED_TRACK_OPACITY : preview && !muted ? FADING_TRACK_OPACITY : 1,
+    }
+    return preview && !muted
+      ? [line, { points: preview, color, width: TRACK_WEIGHT, opacity: 1 }]
+      : [line]
+  })
   if (highlight) {
     const { points, color } = highlight
     drawn.push(
@@ -250,7 +260,7 @@ export function createMapLibreMapProvider(config: MapBackgroundConfig): MapProvi
           if (trackChanged || next.highlight !== previous.highlight) {
             setSourceData(map, TRACK, trackFeatures(next.track, next.highlight))
           }
-          if (trackChanged) {
+          if (trackChanged && (next.fitOnUpdate ?? true)) {
             fit(false)
           }
           if (trackChanged || next.pins !== previous.pins) {

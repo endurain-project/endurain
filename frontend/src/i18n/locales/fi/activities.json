@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Alkuperäinen tiedosto puuttuu palvelimelta. Hae se uudelleen Garmin Connectista tästä valikosta",
     "originalMissingUpload": "Alkuperäinen tiedosto puuttuu palvelimelta. Palauta se lataamalla sama tiedosto uudelleen"
   },
+  "trim": {
+    "close": "Lopeta leikkaaminen",
+    "title": "Leikkaa",
+    "hint": "Vedä kahvat tallenteen osaan tai siirrä niitä nuolinäppäimillä.",
+    "start": "Säilytettävän osuuden alku",
+    "end": "Säilytettävän osuuden loppu",
+    "apply": "Leikkaa suoritus",
+    "clear": "Palauta alkuperäinen pituus",
+    "kept": "{duration}{distance} säilytetty {total} tallennetusta",
+    "success": "Suoritus leikattu",
+    "cleared": "Alkuperäinen pituus palautettu",
+    "error": "Suoritusta ei voitu leikata",
+    "refused": "Tätä suoritusta ei voi leikata"
+  },
   "media": {
     "alt": "Aktiviteetin valokuva",
     "addMedia": "Lisää valokuva",

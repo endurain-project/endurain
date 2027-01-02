@@ -124,6 +124,32 @@ def get_activities_samples(
     return {row.activity_id: activity_streams_serializers.to_parsed_samples(row) for row in db.scalars(stmt).all()}
 
 
+def get_retained_start_offsets(windows: dict[uuid.UUID, tuple[int, int]], db: Session) -> dict[uuid.UUID, int]:
+    """Return the first sample offset inside each trim window, without reading the sample channels.
+
+    Args:
+        windows: Inclusive recording-relative trim bounds by activity.
+        db: Database session.
+
+    Returns:
+        The first retained offset by activity; a window with no sample is absent.
+    """
+    if not windows:
+        return {}
+    samples = activity_streams_models.ActivitySamples
+    offsets = func.unnest(samples.offsets_ms).table_valued(column("offset_ms", Integer)).render_derived("offsets")
+    lower = case({activity_id: keep_from for activity_id, (keep_from, _) in windows.items()}, value=samples.activity_id)
+    upper = case({activity_id: keep_to for activity_id, (_, keep_to) in windows.items()}, value=samples.activity_id)
+    stmt = (
+        select(samples.activity_id, func.min(offsets.c.offset_ms).label("first_retained_offset_ms"))
+        .select_from(samples)
+        .join(offsets, true())
+        .where(samples.activity_id.in_(windows), offsets.c.offset_ms >= lower, offsets.c.offset_ms <= upper)
+        .group_by(samples.activity_id)
+    )
+    return {activity_id: offset for activity_id, offset in db.execute(stmt)}
+
+
 def delete_activity_samples(activity_id: uuid.UUID, db: Session) -> None:
     """Delete the columnar samples of an activity with their peaks and best efforts; the caller commits.
 
@@ -143,6 +169,21 @@ def delete_activity_samples(activity_id: uuid.UUID, db: Session) -> None:
     db.execute(
         delete(activity_streams_models.ActivitySamples).where(
             activity_streams_models.ActivitySamples.activity_id == activity_id
+        )
+    )
+    db.flush()
+
+
+def delete_peaks(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage removal of an activity's stored peaks; the caller commits.
+
+    Args:
+        activity_id: The activity whose peaks are replaced.
+        db: Database session.
+    """
+    db.execute(
+        delete(activity_streams_models.ActivityPeaks).where(
+            activity_streams_models.ActivityPeaks.activity_id == activity_id
         )
     )
     db.flush()
@@ -554,25 +595,27 @@ def lock_samples_missing_best_efforts(activity_id: uuid.UUID, db: Session) -> bo
 def get_activities_positions(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> dict[uuid.UUID, tuple[list[float | None], list[float | None]]]:
-    """Get the latitude and longitude columns of several activities' samples in one query, and nothing else.
+) -> dict[uuid.UUID, tuple[list[int], list[float | None], list[float | None]]]:
+    """Get the position columns of several activities' samples in one query, and nothing else.
 
-    Performs no access check: which activities the caller may read is decided before this is reached.
+    Performs no access check: which activities the caller may read is decided before this is reached. The offsets are
+    read along with the positions so a caller keeping a stretch of the samples can tell which ones fall in it.
 
     Args:
         activity_ids: The activities to read, already scoped to the caller.
         db: Database session.
 
     Returns:
-        ``(latitudes, longitudes)`` by activity identifier; an activity without positioned samples is absent.
+        ``(offsets, latitudes, longitudes)`` by activity identifier, the three aligned as stored; an activity without
+        positioned samples is absent.
     """
     if not activity_ids:
         return {}
     model = activity_streams_models.ActivitySamples
-    stmt = select(model.activity_id, model.latitude, model.longitude).where(
+    stmt = select(model.activity_id, model.offsets_ms, model.latitude, model.longitude).where(
         model.activity_id.in_(activity_ids), model.latitude.is_not(None)
     )
-    return {row.activity_id: (row.latitude, row.longitude) for row in db.execute(stmt)}
+    return {row.activity_id: (row.offsets_ms, row.latitude, row.longitude) for row in db.execute(stmt)}
 
 
 def get_route_reaches(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, tuple[tuple[float, float], ...]]:
@@ -692,6 +735,21 @@ def create_heatmap_track(
         db: Database session.
     """
     db.add_all(activity_streams_models.ActivityHeatmapTrack(activity_id=activity_id, **asdict(grid)) for grid in track)
+    db.flush()
+
+
+def delete_heatmap_track(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage the removal of an activity's heatmap track and flush; the caller commits.
+
+    Args:
+        activity_id: The activity whose track was derived from samples that no longer describe it.
+        db: Database session.
+    """
+    db.execute(
+        delete(activity_streams_models.ActivityHeatmapTrack).where(
+            activity_streams_models.ActivityHeatmapTrack.activity_id == activity_id
+        )
+    )
     db.flush()
 
 
@@ -932,6 +990,46 @@ def _without_overview_after(after: uuid.UUID | None) -> list[ColumnElement[bool]
     if after is not None:
         conditions.append(model.activity_id > after)
     return conditions
+
+
+def get_track_overview(activity_id: uuid.UUID, db: Session) -> str | None:
+    """Return the stored track overview of an activity's samples, or ``None`` when there are no samples.
+
+    Args:
+        activity_id: The activity whose samples hold the overview.
+        db: Database session.
+
+    Returns:
+        The stored overview, or ``None`` when the samples row is absent.
+    """
+    return db.scalar(
+        select(activity_streams_models.ActivitySamples.track_overview).where(
+            activity_streams_models.ActivitySamples.activity_id == activity_id
+        )
+    )
+
+
+def set_track_overview(activity_id: uuid.UUID, overview: str, expected: str | None, db: Session) -> bool:
+    """Stage an activity's track overview when its samples still hold the expected one; the caller commits.
+
+    Args:
+        activity_id: The activity whose overview changes.
+        overview: The overview computed from its kept samples.
+        expected: The overview read before the trim changed its samples.
+        db: Database session.
+
+    Returns:
+        Whether the samples still held the expected overview.
+    """
+    model = activity_streams_models.ActivitySamples
+    rowcount = core_database.rowcount(
+        db,
+        update(model)
+        .where(model.activity_id == activity_id, model.track_overview == expected)
+        .values(track_overview=overview),
+    )
+    db.flush()
+    return rowcount == 1
 
 
 def set_missing_track_overview(activity_id: uuid.UUID, db: Session) -> bool:

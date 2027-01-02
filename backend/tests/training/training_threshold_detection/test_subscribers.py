@@ -1,5 +1,5 @@
-"""Thresholds are detected when an activity is created, changes sport, is hidden or shown, or is left out of them or
-back, when the entered values change, and when the athlete's birthdate changes."""
+"""Thresholds are detected when an activity is created, its trim window changes, it changes sport, is hidden or shown,
+or is left out of them or back, when the entered values change, and when the athlete's birthdate changes."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -57,6 +57,13 @@ def _threshold_use_changed(activity):
     return new_event(activity_events.ACTIVITY_THRESHOLD_USE_CHANGED, payload.model_dump(mode="json"), source="test")
 
 
+def _updated(activity, *changed_fields: str):
+    payload = activity_events.ActivityUpdatedPayload(
+        activity_id=activity.id, user_id=activity.user_id, changed_fields=list(changed_fields)
+    )
+    return new_event(activity_events.ACTIVITY_UPDATED, payload.model_dump(mode="json"), source="test")
+
+
 def _entered_changed(activity):
     payload = training_thresholds_events.EnteredThresholdsChangedPayload(user_id=activity.user_id)
     return new_event(
@@ -106,6 +113,26 @@ class TestDurableHandlers:
         detection_subscribers.settle_threshold_use_changed_for_event(_threshold_use_changed(activity))
 
         assert _detected_metrics(db, activity) == _BOTH
+
+    def test_a_trim_change_settles_the_owner(self, db, activity):
+        detection_subscribers.settle_updated_for_event(_updated(activity, "trim_start_ms", "trim_end_ms"))
+
+        assert _detected_metrics(db, activity) == _BOTH
+
+    def test_an_update_that_does_not_change_a_trim_leaves_detection_alone(self, db, activity):
+        detection_subscribers.settle_updated_for_event(_updated(activity, "name", "private_notes"))
+
+        assert _detected_metrics(db, activity) == set()
+
+    def test_a_trim_change_without_an_owner_is_left_to_the_sweep(self, db, activity):
+        payload = activity_events.ActivityUpdatedPayload(
+            activity_id=activity.id, user_id=None, changed_fields=["trim_start_ms", "trim_end_ms"]
+        )
+        event = new_event(activity_events.ACTIVITY_UPDATED, payload.model_dump(mode="json"), source="test")
+
+        detection_subscribers.settle_updated_for_event(event)
+
+        assert _detected_metrics(db, activity) == set()
 
     def test_a_change_to_the_entered_values_settles_the_owner(self, db, activity):
         detection_subscribers.settle_entered_changed_for_event(_entered_changed(activity))
@@ -177,10 +204,18 @@ class TestBus:
 
         assert _detected_metrics(db, activity) == _BOTH
 
+    def test_a_trim_change_published_on_the_bus_settles_the_owner(self, db, events, activity):
+        detection_subscribers.register_bus_subscribers(events)
+
+        events.publish(_updated(activity, "trim_start_ms", "trim_end_ms"))
+
+        assert _detected_metrics(db, activity) == _BOTH
+
     @pytest.mark.parametrize(
         "handler",
         [
             detection_subscribers.on_activity_created_settle_thresholds,
+            detection_subscribers.on_activity_updated_settle_thresholds,
             detection_subscribers.on_activity_sport_changed_settle_thresholds,
             detection_subscribers.on_activity_hidden_changed_settle_thresholds,
             detection_subscribers.on_activity_threshold_use_changed_settle_thresholds,
@@ -197,6 +232,7 @@ class TestBus:
 def test_the_subscriber_ids_are_stable():
     assert (
         detection_subscribers.CREATED_SUBSCRIBER_ID,
+        detection_subscribers.UPDATED_SUBSCRIBER_ID,
         detection_subscribers.SPORT_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.HIDDEN_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.THRESHOLD_USE_CHANGED_SUBSCRIBER_ID,
@@ -204,6 +240,7 @@ def test_the_subscriber_ids_are_stable():
         detection_subscribers.BODY_PROFILE_SUBSCRIBER_ID,
     ) == (
         "training_threshold_detection.settle_created",
+        "training_threshold_detection.settle_updated",
         "training_threshold_detection.settle_sport_changed",
         "training_threshold_detection.settle_hidden_changed",
         "training_threshold_detection.settle_threshold_use_changed",

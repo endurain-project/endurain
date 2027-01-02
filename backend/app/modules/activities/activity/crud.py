@@ -1247,6 +1247,85 @@ def get_file_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UU
     return {row.id: row.file_id for row in rows if row.file_id is not None}
 
 
+def trim_activity(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    window: tuple[int, int] | None,
+    parsed: activity_contracts.ActivityCore,
+    db: Session,
+    *,
+    if_match: str,
+) -> activity_schema.ActivityRead:
+    """Stage the stretch an activity keeps and the values its kept samples compute; the caller commits.
+
+    The window and the derived values move together, in one write, so an activity's numbers never describe a different
+    stretch than its series does. ``start_time`` stays the instant the recording began: the stored samples are offsets
+    from it and the retained file is matched on it; a read serves the shifted start.
+
+    Args:
+        user_id: The owner, who is also the caller.
+        activity_id: The activity to trim.
+        window: The first and last sample offset to keep, in milliseconds from the recording's start; ``None`` to keep
+            all of it.
+        parsed: The activity as the analysis computed it from the kept samples.
+        db: Database session.
+        if_match: The ``If-Match`` precondition, checked against the row this writes.
+
+    Returns:
+        The updated activity, in the frame its row stores.
+
+    Raises:
+        NotFoundError: When the activity is missing or belongs to another user.
+        PreconditionFailedError: When ``if_match`` does not name the row's version.
+    """
+    row = db.execute(
+        select(activity_models.Activity).where(
+            activity_models.Activity.id == activity_id, activity_models.Activity.user_id == user_id
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise core_exceptions.NotFoundError("Activity not found")
+    core_etag.require_if_match(if_match, row.version, "activity")
+    values: dict[str, object] = activity_serializers.to_derived_values(parsed)
+    # A trim leaves the activity without calories, so the method that named them goes with them; the estimator settles
+    # the stretch's own calories in this transaction.
+    values["calories_method"] = None
+    for key, value in values.items():
+        setattr(row, key, value)
+    row.trim_start_ms, row.trim_end_ms = window if window is not None else (None, None)
+    db.flush()
+    db.refresh(row)
+    return activity_serializers.to_read_schema(row)
+
+
+def get_trim_windows(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, tuple[int, int]]:
+    """Return the stretch of its recording each trimmed activity keeps.
+
+    A caller deriving something from an activity's samples needs it: the stored samples are offsets from the instant
+    the recording began, while the activity is only the kept stretch of them.
+
+    Args:
+        activity_ids: The IDs to look up.
+        db: Database session.
+
+    Returns:
+        ``(first kept offset, last kept offset)`` in milliseconds by activity id; an untrimmed activity, or one that
+        does not exist, is absent.
+    """
+    if not activity_ids:
+        return {}
+    windows = db.execute(
+        select(
+            activity_models.Activity.id, activity_models.Activity.trim_start_ms, activity_models.Activity.trim_end_ms
+        ).where(activity_models.Activity.id.in_(activity_ids), activity_models.Activity.trim_start_ms.is_not(None))
+    ).all()
+    return {
+        row.id: (row.trim_start_ms, row.trim_end_ms)
+        for row in windows
+        if row.trim_start_ms is not None and row.trim_end_ms is not None
+    }
+
+
 def get_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
     """Return which of the given retained file rows some activity still references.
 

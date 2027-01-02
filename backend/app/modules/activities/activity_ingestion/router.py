@@ -37,6 +37,7 @@ import modules.activities.activity_ingestion.import_undo_service as import_undo_
 import modules.activities.activity_ingestion.manual_entry_service as activity_ingestion_manual_entry_service
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
+import modules.activities.activity_ingestion.trim_service as activity_ingestion_trim_service
 import modules.auth.dependencies as auth_dependencies
 
 router = APIRouter()
@@ -375,3 +376,61 @@ def refresh_activities(
     job = activity_ingestion_service.accept_refresh(token_user_id, storage, db)
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
+
+
+@router.post(
+    "/{activity_id}/trim",
+    response_model=activity_schema.ActivityRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+def trim_activity(
+    request: Request,
+    activity_id: core_dependencies.UuidId,
+    trim: activity_ingestion_schema.TrimActivity,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    response: Response,
+    if_match: core_dependencies.IfMatch,
+) -> activity_schema.ActivityRead:
+    """Cut an activity to a stretch of its recording, or hand back the whole of it.
+
+    The body names the first and last sample to keep, in milliseconds from the recording's start; an empty pair of
+    bounds hands back everything the trim cut out. Everything the activity says about itself — its totals, its laps,
+    its route — is then computed from the kept samples, and its start moves to the first of them.
+
+    ``If-Match`` with the ETag from the read is required, as an edit needs it: the trim computes from the samples the
+    activity had when it was read. Answers 409 for an activity that cannot be cut: a multisport activity or a leg of
+    one, one with no samples, and a strength session whose sets and steps carry times a cut cannot move.
+    """
+    trimmed = activity_ingestion_trim_service.trim_activity(token_user_id, activity_id, trim, db, if_match=if_match)
+    if trimmed.version is not None:
+        core_etag.set_etag(response, trimmed.version)
+    return trimmed
+
+
+@router.get(
+    "/{activity_id}/trim-preview",
+    response_model=activity_ingestion_schema.TrimPreview,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
+    responses={
+        400: {"description": "The bounds keep no sample of the activity (the `invalid-input` problem type)."},
+        409: {"description": "The activity cannot be trimmed (the `conflict` problem type)."},
+    },
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def preview_trim_activity(
+    request: Request,
+    activity_id: core_dependencies.UuidId,
+    trim: Annotated[activity_ingestion_schema.TrimPreviewQuery, Query()],
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+) -> activity_ingestion_schema.TrimPreview:
+    """Answer what an activity the caller owns would say about itself if it kept a stretch of its recording.
+
+    The same figures the trim stores, computed the same way from the samples the stretch holds, including the calories
+    the trim would settle. It reads only: nothing is stored, no version moves and no precondition is asked for, so a
+    client may ask again as often as its handles move. The refusals are the trim's, since a stretch of an activity that
+    cannot be trimmed has nothing to answer. One the caller does not own is `404`, like one that does not exist.
+    """
+    return activity_ingestion_trim_service.preview_trim(token_user_id, activity_id, trim.window_ms, db)

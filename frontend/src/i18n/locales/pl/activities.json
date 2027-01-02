@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Brak oryginalnego pliku na serwerze. Pobierz go ponownie z Garmin Connect w tym menu",
     "originalMissingUpload": "Brak oryginalnego pliku na serwerze. Prześlij ten sam plik ponownie, aby go przywrócić"
   },
+  "trim": {
+    "close": "Zakończ przycinanie",
+    "title": "Przytnij",
+    "hint": "Przeciągnij uchwyty na fragment nagrania lub przesuwaj je strzałkami.",
+    "start": "Początek zachowanego fragmentu",
+    "end": "Koniec zachowanego fragmentu",
+    "apply": "Przytnij aktywność",
+    "clear": "Przywróć oryginalny czas",
+    "kept": "Zachowano {duration}{distance} z {total} zapisano",
+    "success": "Aktywność przycięta",
+    "cleared": "Przywrócono oryginalny czas",
+    "error": "Nie udało się przyciąć aktywności",
+    "refused": "Tej aktywności nie można przyciąć"
+  },
   "media": {
     "alt": "Zdjęcie aktywności",
     "addMedia": "Dodaj zdjęcie",

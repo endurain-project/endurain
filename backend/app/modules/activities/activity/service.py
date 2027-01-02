@@ -441,27 +441,42 @@ def count_user_activities(
     )
 
 
-def _with_thumbnail_urls(
-    activities: list[activity_schema.ActivityRead],
-) -> list[activity_schema.ActivityRead]:
-    """Set each activity's client-facing thumbnail URL from its stored key.
+def _for_client(activities: list[activity_schema.ActivityRead], db: Session) -> list[activity_schema.ActivityRead]:
+    """Put each activity in the frame a client reads it in.
 
-    The URL is a signed capability, so it is minted only for activities a client
-    receives, after visibility masking has cleared the key of a hidden map.
-    Resolved through the registry because the thumbnail package derives its work
-    from the activity row and so may not be imported from here.
+    Two things a stored row holds differently from how it is served:
+
+    - The thumbnail URL is a signed capability, so it is minted only for activities a client receives, after
+      visibility masking has cleared the key of a hidden map. It is resolved through the registry because the
+      thumbnail package derives its work from the activity row and so may not be imported from here.
+    - A trimmed activity's start moves to the first sample its window keeps, since a trim shortens the recording and
+      the activity it names starts later than the file's session does. The row keeps the instant the recording began:
+      the stored samples are offsets from it, and a retained file or a provider's record is matched on it. The served
+      stream offsets count from the first kept sample too, so the pair a client reads stays honest: ``start_time``
+      plus a served offset is when the sample was recorded. The row's ``end_time`` was written from the kept samples,
+      so it needs no shift.
 
     Args:
-        activities: Masked activities about to be returned to a client.
+        activities: Masked activities about to be returned to a client, in the frame their rows store.
+        db: Database session.
 
     Returns:
-        The same activities, with ``map_thumbnail_url`` set where there is a key.
+        The activities, with ``map_thumbnail_url`` set where there is a key and their start moved.
     """
-    for activity in activities:
+    retained = activities_contributor_registry.retained_start_offsets([activity.id for activity in activities], db)
+    served = [
+        activity_serializers.as_served(activity, first_retained_offset_ms=retained.get(activity.id))
+        for activity in activities
+    ]
+    for activity in served:
+        # ``updated_at`` stamps the render the key names: the thumbnail write bumps it (an ``onupdate``) without
+        # touching ``version``, so it moves exactly when the route under the key is re-rendered. Carried as the URL's
+        # ``v`` cache-buster, a replaced render changes the URL and the browser fetches the new bytes instead of
+        # reusing a cached response of the old one.
         activity.map_thumbnail_url = activities_contributor_registry.resolve_thumbnail_url(
-            activity.map_thumbnail_path, activity.id
+            activity.map_thumbnail_path, activity.id, rendered_at=activity.updated_at
         )
-    return activities
+    return served
 
 
 def _to_summaries(activities: list[activity_schema.ActivityRead]) -> list[activity_schema.ActivitySummaryRead]:
@@ -551,7 +566,7 @@ def list_changed_activities(
         The activities in ``(updated_at, id)`` order, with their thumbnail URL and media set.
     """
     activities = activity_crud.get_changed_activities(user_id, after, until, limit, db)
-    return with_media(_with_thumbnail_urls(activities), user_id, db)
+    return with_media(_for_client(activities, db), user_id, db)
 
 
 def list_user_activities_paginated(
@@ -692,9 +707,7 @@ def page_user_activities(
         user_is_owner=(user_id == requester_user_id),
         followee_ids=_followees_of(requester_user_id, db),
     )
-    activities = _with_viewer_extras(
-        with_media(_with_thumbnail_urls(items), requester_user_id, db), requester_user_id, db
-    )
+    activities = _with_viewer_extras(with_media(_for_client(items, db), requester_user_id, db), requester_user_id, db)
     return activity_schema.ActivityPage.build(
         _to_summaries(activities),
         total,
@@ -734,7 +747,7 @@ def scroll_feed(
     page_entries = entries[:num_records]
     items = _to_summaries(
         _with_viewer_extras(
-            with_media(_with_thumbnail_urls([entry.activity for entry in page_entries]), requester_user_id, db),
+            with_media(_for_client([entry.activity for entry in page_entries], db), requester_user_id, db),
             requester_user_id,
             db,
         )
@@ -838,7 +851,7 @@ def get_activity(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Sessi
             extra=core_logger.context(activity_id=activity_id, requester_user_id=requester_user_id),
         )
         raise core_exceptions.NotFoundError(f"Activity {activity_id} not found")
-    return _with_thumbnail_urls([activity])[0]
+    return _for_client([activity], db)[0]
 
 
 def get_activity_with_social(
@@ -895,7 +908,7 @@ def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.
     Raises:
         NotFoundError: When the activity does not exist or is not public.
     """
-    return _with_thumbnail_urls([_require_public_activity(activity_id, db)])[0]
+    return _for_client([_require_public_activity(activity_id, db)], db)[0]
 
 
 def get_shared_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead:
@@ -937,7 +950,7 @@ def list_legs_for_activity(
         legs.
     """
     user_is_owner = requester_user_id is not None and requester_user_id == activity.user_id
-    legs = _with_thumbnail_urls(
+    legs = _for_client(
         activity_crud.get_legs_page(
             activity.id,
             db,
@@ -945,7 +958,8 @@ def list_legs_for_activity(
             user_is_owner=user_is_owner,
             page_number=page_number,
             num_records=num_records,
-        )
+        ),
+        db,
     )
     if requester_user_id is not None:
         legs = with_media(legs, requester_user_id, db)
@@ -1303,8 +1317,11 @@ def lock_for_recompute(
     """Lock an activity and check it is still what a better source was matched against.
 
     The row, and for a multisport activity its legs', is locked until the transaction ends. It must still reference
-    the file row the match saw, and neither it nor a leg may hold a source as good as the incoming one: otherwise the
-    caller attaches the source instead, so a group is recomputed whole or not at all and keeps adding up to its legs.
+    the file row the match saw, hold no trim window, and neither it nor a leg may hold a source as good as the incoming
+    one: otherwise the caller attaches the source instead, so a group is recomputed whole or not at all and keeps
+    adding up to its legs. A trimmed activity is refused because a trim is the athlete's cut of the recording: the file
+    describes more than the activity does, and the values its window computed are the activity's, not the file's. The
+    source is still attached, so a later trim clear re-derives everything from the better source's file.
 
     Args:
         activity_id: The activity to recompute.
@@ -1322,6 +1339,8 @@ def lock_for_recompute(
     # In id order, as every writer locks legs.
     for leg_id in sorted(leg_ids):
         activity_crud.lock_file_id(leg_id, db)
+    if activity_crud.get_trim_windows([activity_id, *leg_ids], db):
+        return False
     return all(
         incoming_precedence > activity_source_crud.best_precedence(held_id, db) for held_id in [activity_id, *leg_ids]
     )
@@ -1732,7 +1751,47 @@ def edit_activity(
         "Edited an activity",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id, changed_fields=sorted(changed_fields)),
     )
-    return _with_viewer_extras(_with_thumbnail_urls([updated]), user_id, db)[0]
+    return _with_viewer_extras(_for_client([updated], db), user_id, db)[0]
+
+
+def trim_activity(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    window: tuple[int, int] | None,
+    parsed: activity_contracts.ActivityCore,
+    db: Session,
+    *,
+    if_match: str,
+) -> activity_schema.ActivityRead:
+    """Stage the stretch of its recording an activity keeps and the values of its kept samples; the caller commits.
+
+    The window and the values it implies are one write, so an activity's numbers never describe a different stretch
+    than its series does, and one ``activity.updated`` event names both. Publishes no other event: the activity is not
+    new, and whatever hangs off it — its route on the heatmap, its calories — is written by the caller that
+    recomputed them.
+
+    Args:
+        user_id: The owner, who is also the caller.
+        activity_id: The activity to trim.
+        window: The first and last sample offset to keep, in milliseconds from the recording's start; ``None`` to keep
+            all of it.
+        parsed: The activity as the analysis computed it from the samples the window keeps.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+
+    Returns:
+        The updated activity, in the frame its row stores.
+
+    Raises:
+        NotFoundError: When the activity is missing or belongs to another user.
+        PreconditionFailedError: When ``if_match`` does not name the row's version.
+    """
+    updated = activity_crud.trim_activity(user_id, activity_id, window, parsed, db, if_match=if_match)
+    changed = [*activity_constants.DERIVED_FIELDS, "calories_method", "trim_start_ms", "trim_end_ms"]
+    activity_event_publishers.publish_activity_updated(
+        activity_id, user_id, db, changed_fields=changed, source="api:trim_activity"
+    )
+    return _with_viewer_extras(_for_client([updated], db), user_id, db)[0]
 
 
 def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
