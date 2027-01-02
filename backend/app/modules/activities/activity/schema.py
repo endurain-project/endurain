@@ -787,8 +787,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         is_hidden: Whether the activity is hidden.
         excluded_from_thresholds: Whether no training threshold is detected from the activity. A leg takes it, and its
             multisport activity does not.
-        is_race: Whether the activity was a race; ``null`` clears it. A multisport activity and its legs do not take
-            it.
+        is_race: Whether the activity was a race; ``null`` clears it. A leg does not take it.
         gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
@@ -858,7 +857,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     )
     is_race: StrictBool | None = Field(
         default=None,
-        description="Whether the activity was a race; null clears it. Refused for a multisport activity and its legs",
+        description="Whether the activity was a race; null clears it. Refused for a leg of a multisport activity",
     )
     gear_ids: list[uuid.UUID] | None = Field(
         default=None,

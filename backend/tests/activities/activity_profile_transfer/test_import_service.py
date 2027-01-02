@@ -196,14 +196,15 @@ class TestRestoreProfile:
 
         assert [activity.is_race for activity in _restored(db, target.id)] == [None]
 
-    def test_a_multisport_activity_and_its_leg_archived_as_races_are_restored_without_an_answer(
-        self, db: Session, storage
+    @pytest.mark.parametrize("answer", [True, False])
+    def test_a_multisport_activity_is_restored_with_its_archived_answer_and_its_leg_without_one(
+        self, db: Session, storage, answer: bool
     ) -> None:
         target = make_user(db)
         rows = [
-            _activity_row(name="Triathlon", activity_type=activity_constants.ActivityType.MULTISPORT, is_race=True),
+            _activity_row(name="Triathlon", activity_type=activity_constants.ActivityType.MULTISPORT, is_race=answer),
             _activity_row(
-                id=str(_UNKNOWN_ACTIVITY), name="Leg", parent_activity_id=str(_ARCHIVED_ACTIVITY), is_race=True
+                id=str(_UNKNOWN_ACTIVITY), name="Leg", parent_activity_id=str(_ARCHIVED_ACTIVITY), is_race=answer
             ),
         ]
 
@@ -216,7 +217,7 @@ class TestRestoreProfile:
             ).all()
         }
         assert restored["Leg"].parent_activity_id == restored["Triathlon"].id
-        assert {name: row.is_race for name, row in restored.items()} == {"Triathlon": None, "Leg": None}
+        assert {name: row.is_race for name, row in restored.items()} == {"Triathlon": answer, "Leg": None}
 
     def test_an_archive_without_a_heart_rate_source_is_restored_with_none(self, db: Session, storage) -> None:
         target = make_user(db)

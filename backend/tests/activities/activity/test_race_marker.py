@@ -95,12 +95,46 @@ class TestEdit:
         assert _stored(committed_sessions, activity.id) == (None, 1)
 
     @pytest.mark.parametrize("answer", _ANSWERS)
-    def test_a_multisport_activity_and_its_legs_refuse_it_409(self, me, owner, arrange, committed_sessions, answer):
+    def test_a_leg_refuses_it_409(self, me, owner, arrange, committed_sessions, answer):
+        _parent, legs = arrange(lambda db: make_multisport(db, owner.id))
+
+        for leg in legs:
+            assert _patch(me.client, leg.id, {"is_race": answer}).status_code == 409
+            assert _stored(committed_sessions, leg.id) == (None, 1)
+
+    @pytest.mark.parametrize("answer", [True, False])
+    def test_a_multisport_activity_takes_an_answer_and_its_legs_keep_none(
+        self, me, owner, arrange, committed_sessions, answer
+    ):
         parent, legs = arrange(lambda db: make_multisport(db, owner.id))
 
-        for activity in (parent, *legs):
-            assert _patch(me.client, activity.id, {"is_race": answer}).status_code == 409
-            assert _stored(committed_sessions, activity.id) == (None, 1)
+        answered = _patch(me.client, parent.id, {"is_race": answer})
+
+        assert (answered.status_code, answered.json().get("is_race")) == (200, answer)
+        assert me.client.get(f"{_URL}/{parent.id}").json()["is_race"] is answer
+        assert _stored(committed_sessions, parent.id) == (answer, 2)
+        assert [_stored(committed_sessions, leg.id) for leg in legs] == [(None, 1)] * len(legs)
+
+        cleared = _patch(me.client, parent.id, {"is_race": None}, if_match='"2"')
+
+        assert (cleared.status_code, cleared.json()["is_race"]) == (200, None)
+        assert _stored(committed_sessions, parent.id) == (None, 3)
+        assert [_stored(committed_sessions, leg.id) for leg in legs] == [(None, 1)] * len(legs)
+
+    @pytest.mark.parametrize("answer", [True, False])
+    def test_an_edit_of_a_multisport_activity_with_its_visibility_gives_the_legs_the_visibility_alone(
+        self, me, owner, arrange, committed_sessions, answer
+    ):
+        parent, legs = arrange(lambda db: make_multisport(db, owner.id, visibility=_Visibility.PUBLIC))
+
+        response = _patch(me.client, parent.id, {"is_race": answer, "visibility": "private"})
+
+        assert response.status_code == 200
+        with committed_sessions() as db:
+            rows = [db.get(activity_models.Activity, activity.id) for activity in (parent, *legs)]
+            stored = [(row.visibility, row.is_race) for row in rows]
+        private = _Visibility.PRIVATE.stored
+        assert stored == [(private, answer), *[(private, None)] * len(legs)]
 
 
 def _adopted_by_a_profile_import(db, user_id, leg_ids) -> uuid.UUID:
@@ -235,6 +269,18 @@ class TestEvent:
         assert (event.source, event.schema_version) == ("api:edit_activity", 1)
         assert event.payload["activity_id"] == str(activity.id)
         assert event.payload["user_id"] == str(user.id)
+
+    def test_a_change_on_a_multisport_activity_publishes_race_changed_once_and_none_for_its_legs(
+        self, db, user, published
+    ):
+        parent, _legs = make_multisport(db, user.id)
+
+        self._edit(db, user, parent, is_race=None)
+        assert published[activity_events.ACTIVITY_RACE_CHANGED] == []
+
+        self._edit(db, user, parent, is_race=True)
+        [event] = published[activity_events.ACTIVITY_RACE_CHANGED]
+        assert (event.payload["activity_id"], event.source) == (str(parent.id), "api:edit_activity")
 
     @pytest.mark.parametrize("answer", _ANSWERS)
     def test_sending_the_stored_value_or_leaving_it_out_publishes_none(self, db, user, published, answer):

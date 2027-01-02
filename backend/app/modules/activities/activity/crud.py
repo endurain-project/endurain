@@ -2978,8 +2978,7 @@ def edit_activity(
         NotFoundError: When the activity is missing.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
         ConflictError: When the edit sets the privacy of a leg, which follows its multisport parent, the type, gear
-            or threshold use of a multisport activity, which are the legs' to carry, or whether a multisport activity
-            or a leg was a race.
+            or threshold use of a multisport activity, which are the legs' to carry, or whether a leg was a race.
     """
     stmt = select(activity_models.Activity).where(
         activity_models.Activity.user_id == user_id,
@@ -3003,12 +3002,9 @@ def edit_activity(
         and "excluded_from_thresholds" in values
     ):
         raise core_exceptions.ConflictError("A multisport activity is left out of the thresholds on its legs")
-    # A run after a swim or a ride is slower than the same run on its own, so a leg is no race either.
-    if "is_race" in values and (
-        db_activity.parent_activity_id is not None
-        or db_activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored
-    ):
-        raise core_exceptions.ConflictError("A multisport activity and its legs are not marked as races")
+    # A run after a swim or a ride is slower than the same run on its own, so a leg is no race.
+    if "is_race" in values and db_activity.parent_activity_id is not None:
+        raise core_exceptions.ConflictError("A leg is not marked as a race")
 
     for key, value in values.items():
         setattr(db_activity, key, value)
