@@ -261,6 +261,26 @@ export const queryKeys = {
     originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
     /** Whether one activity's streams and files are served, which only its detail read carries. */
     detailLock: (id: string) => ['activities', 'detail', id, 'detail-lock'] as const,
+    /**
+     * Prefix of an activity's trim previews, so a write to the activity can drop them all: their figures
+     * were computed from the row as it stood.
+     *
+     * @param id - Activity identifier.
+     * @returns A key covering every stretch of one activity that was previewed.
+     */
+    trimPreviews: (id: string) => ['activities', 'detail', id, 'trim-preview'] as const,
+    /**
+     * What an activity would say about itself for a stretch it does not keep yet. Keyed on the stretch,
+     * since every stretch answers its own figures and a handle dragged back over one it passed reuses
+     * the answer already had.
+     *
+     * @param id - Activity identifier.
+     * @param startMs - Start of the stretch being previewed, in offsets from the recording's start.
+     * @param endMs - End of the stretch being previewed, in offsets from the recording's start.
+     * @returns A query key for one stretch's preview.
+     */
+    trimPreview: (id: string, startMs: number, endMs: number) =>
+      [...queryKeys.activities.trimPreviews(id), startMs, endMs] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */
     owners: () => ['activities', 'owner'] as const,
     /** The activity's owner user (public or authenticated), keyed by user id. */

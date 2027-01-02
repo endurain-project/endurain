@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Het originele bestand ontbreekt op de server. Haal het opnieuw op van Garmin Connect in dit menu",
     "originalMissingUpload": "Het originele bestand ontbreekt op de server. Upload hetzelfde bestand opnieuw om het te herstellen"
   },
+  "trim": {
+    "close": "Knippen voltooien",
+    "title": "Bijknippen",
+    "hint": "Sleep de handvatten naar een stuk van de opname, of verplaats ze met de pijltjestoetsen.",
+    "start": "Begin van het bewaarde stuk",
+    "end": "Einde van het bewaarde stuk",
+    "apply": "Activiteit bijknippen",
+    "clear": "Oorspronkelijke lengte herstellen",
+    "kept": "{duration}{distance} bewaard van {total} opgenomen",
+    "success": "Activiteit bijgeknipt",
+    "cleared": "De oorspronkelijke lengte is hersteld",
+    "error": "Kon de activiteit niet bijknippen",
+    "refused": "Deze activiteit kan niet worden bijgeknipt"
+  },
   "media": {
     "alt": "Activiteitsfoto",
     "addMedia": "Foto toevoegen",

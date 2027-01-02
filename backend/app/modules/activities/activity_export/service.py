@@ -162,6 +162,10 @@ def _stored_sessions(
 ) -> list[activity_file_import_contracts.StoredSession]:
     """Read the sessions an activity is written as: its legs when it is a multisport activity, else itself.
 
+    Each session is named by the activity as it is served, whose start is that of its first sample: the samples read
+    here are the kept stretch, and their offsets count from its first sample, so a trimmed activity written with the
+    instant its recording began would place every sample before the lap it belongs to.
+
     Args:
         activity: The activity, unmasked.
         db: Database session.
@@ -171,13 +175,15 @@ def _stored_sessions(
     """
     leg_ids = activity_integration.get_leg_ids_by_parent([activity.id], db).get(activity.id, [])
     legs = [leg for leg_id in leg_ids if (leg := activity_integration.get_activity(leg_id, db)) is not None]
+    sessions = legs or [activity]
+    retained = activity_streams_integration.retained_start_offsets([session.id for session in sessions], db)
     return [
         activity_file_import_contracts.StoredSession(
-            activity=session,
+            activity=activity_integration.as_served(session, first_retained_offset_ms=retained.get(session.id)),
             samples=activity_streams_integration.get_samples(session, db),
             laps=activity_laps_integration.list_laps(session.id, db),
         )
-        for session in legs or [activity]
+        for session in sessions
     ]
 
 

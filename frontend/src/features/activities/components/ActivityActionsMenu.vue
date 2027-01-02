@@ -2,7 +2,15 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { CloudDownload, Download, EllipsisVertical, ImagePlus, Pencil, Trash2 } from '@lucide/vue'
+import {
+  CloudDownload,
+  Download,
+  EllipsisVertical,
+  ImagePlus,
+  Pencil,
+  Scissors,
+  Trash2,
+} from '@lucide/vue'
 
 import type { Activity, ActivityDownloads, ActivitySummary } from '@/features/activities/types'
 
@@ -30,12 +38,20 @@ import {
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
 import ActivityEditDialog from '@/features/activities/components/ActivityEditDialog.vue'
 
-const props = defineProps<{
-  /** The activity (a list row or the full read) these owner-only actions apply to. */
-  activity: ActivitySummary | Activity
-  /** The files the owner can download; none are offered without it, as on a feed card. */
-  downloads?: ActivityDownloads
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** The activity (a list row or the full read) these owner-only actions apply to. */
+    activity: ActivitySummary | Activity
+    /** The files the owner can download; none are offered without it, as on a feed card. */
+    downloads?: ActivityDownloads
+    /** Whether this activity can be trimmed, which the detail view knows and a feed card does not. */
+    trimmable?: boolean
+  }>(),
+  { downloads: undefined, trimmable: false },
+)
+
+/** Whether the detail view is showing the trim strip; the item reads as the state it leads to. */
+const trimming = defineModel<boolean>('trimming', { default: false })
 
 const { t } = useI18n()
 const router = useRouter()
@@ -170,6 +186,12 @@ async function confirmDelete(): Promise<void> {
       <DropdownMenuItem @select="isEditOpen = true">
         <Pencil class="size-4" />
         <span>{{ t('activities.actions.edit') }}</span>
+      </DropdownMenuItem>
+      <!-- Trim needs the activity's samples, which only the detail view has loaded, so a feed
+           card never offers it. The item carries the toggle: it names where it takes you. -->
+      <DropdownMenuItem v-if="trimmable" data-testid="trim-item" @select="trimming = !trimming">
+        <Scissors class="size-4" />
+        <span>{{ t(trimming ? 'activities.trim.close' : 'activities.trim.title') }}</span>
       </DropdownMenuItem>
       <template v-if="downloads">
         <DropdownMenuSeparator />

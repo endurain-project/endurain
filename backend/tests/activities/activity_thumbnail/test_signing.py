@@ -2,6 +2,7 @@
 
 import time
 import uuid
+from datetime import UTC, datetime
 
 import itsdangerous
 
@@ -60,3 +61,38 @@ class TestUrl:
     def test_no_key_has_no_url(self):
         assert thumbnail_integration.thumbnail_url(None, _ID) is None
         assert thumbnail_integration.thumbnail_url("", _ID) is None
+
+    def test_the_url_carries_the_render_as_a_cache_buster_that_verifies_and_busts(self):
+        """The render moves the ``v`` param, not the token, so a re-render gets the browser an uncached URL."""
+        rendered = datetime(2026, 12, 21, 20, 30, 4, 992092, tzinfo=UTC)
+
+        url = thumbnail_integration.thumbnail_url(thumbnail_signing.thumbnail_key(_ID), _ID, rendered_at=rendered)
+
+        path, _, query = url.partition("?")
+        params = dict(part.split("=", 1) for part in query.split("&"))
+        assert path == f"{core_config.ROOT_PATH}/activities/{_ID}/thumbnail"
+        # The capability still verifies on its own: the route reads only ``t`` and ignores ``v``.
+        assert thumbnail_signing.verify_thumbnail_token(_ID, params["t"]) is True
+        assert params["v"] == str(int(rendered.timestamp() * 1_000_000))
+
+    def test_two_renders_within_the_same_second_have_different_cache_busters(self):
+        first = datetime(2026, 12, 21, 20, 30, 4, 1, tzinfo=UTC)
+        second = datetime(2026, 12, 21, 20, 30, 4, 2, tzinfo=UTC)
+
+        first_url = thumbnail_integration.thumbnail_url(thumbnail_signing.thumbnail_key(_ID), _ID, rendered_at=first)
+        second_url = thumbnail_integration.thumbnail_url(thumbnail_signing.thumbnail_key(_ID), _ID, rendered_at=second)
+
+        assert first_url != second_url
+
+    def test_the_cache_buster_moves_when_the_render_moves_and_holds_when_it_does_not(self):
+        rendered = datetime(2026, 12, 21, 20, 30, 4, 992092, tzinfo=UTC)
+        before = thumbnail_integration.thumbnail_url(thumbnail_signing.thumbnail_key(_ID), _ID, rendered_at=rendered)
+        again = thumbnail_integration.thumbnail_url(thumbnail_signing.thumbnail_key(_ID), _ID, rendered_at=rendered)
+        later = thumbnail_integration.thumbnail_url(
+            thumbnail_signing.thumbnail_key(_ID),
+            _ID,
+            rendered_at=datetime(2026, 12, 22, 9, 0, 0, tzinfo=UTC),
+        )
+
+        assert again == before
+        assert before != later

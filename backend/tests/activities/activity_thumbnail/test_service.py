@@ -143,11 +143,11 @@ class TestGenerateForActivity:
     ):
         activity = _routed(db, owner)
 
-        key = thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
+        outcome = thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
 
-        assert key == f"{activity.id}.webp"
-        assert _key_of(db, activity) == key
-        with Image.open(io.BytesIO(storage.get(_AREA, key))) as image:
+        assert (outcome.key, outcome.stored) == (f"{activity.id}.webp", True)
+        assert _key_of(db, activity) == outcome.key
+        with Image.open(io.BytesIO(storage.get(_AREA, outcome.key))) as image:
             assert (image.format, image.size) == ("WEBP", (1200, 400))
         assert tiles.requests
 
@@ -156,9 +156,9 @@ class TestGenerateForActivity:
         activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
         storage.save(_AREA, f"{activity.id}.webp", b"existing")
 
-        key = thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
+        outcome = thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
 
-        assert key == f"{activity.id}.webp"
+        assert (outcome.key, outcome.stored) == (f"{activity.id}.webp", False)
         assert (tiles.requests, storage.get(_AREA, f"{activity.id}.webp")) == ([], b"existing")
 
     def test_a_render_replaces_the_stored_thumbnail_in_place(self, db, owner, storage, tiles):
@@ -192,16 +192,18 @@ class TestGenerateForActivity:
         elif route is not None:
             _positions(db, activity, route)
 
-        assert thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db) is None
+        outcome = thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
 
+        assert (outcome.key, outcome.stored) == (None, False)
         assert (_key_of(db, activity), list(storage.list_keys(_AREA, "")), tiles.requests) == (None, [], [])
 
     def test_a_render_that_is_skipped_stores_nothing(self, db, owner, storage):
         edit_server_settings(db, tileserver_url="https://tiles.stadiamaps.com/{z}/{x}/{y}.png", tileserver_api_key=None)
         activity = _routed(db, owner)
 
-        assert thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db) is None
+        outcome = thumbnail_service.generate_thumbnail_for_activity(activity.id, owner.id, storage, db)
 
+        assert (outcome.key, outcome.stored) == (None, False)
         assert (_key_of(db, activity), list(storage.list_keys(_AREA, ""))) == (None, [])
 
     def test_a_tile_server_that_fails_is_unavailable_and_stores_nothing(self, db, owner, storage, tiles):
@@ -227,9 +229,9 @@ class TestGenerateForActivity:
 
         tile_server.on_request = delete_activity
         with committed_sessions() as db:
-            key = thumbnail_service.generate_thumbnail_for_activity(activity.id, user.id, storage, db)
+            outcome = thumbnail_service.generate_thumbnail_for_activity(activity.id, user.id, storage, db)
 
-        assert key is None
+        assert (outcome.key, outcome.stored) == (None, False)
         assert list(storage.list_keys(_AREA, "")) == []
 
 
@@ -276,8 +278,9 @@ class TestAMultisportActivity:
     def test_a_multisport_activity_whose_legs_have_no_map_stores_nothing(self, db, owner, storage, tiles):
         parent, _legs = make_multisport(db, owner.id)
 
-        assert thumbnail_service.generate_thumbnail_for_activity(parent.id, owner.id, storage, db) is None
+        outcome = thumbnail_service.generate_thumbnail_for_activity(parent.id, owner.id, storage, db)
 
+        assert (outcome.key, outcome.stored) == (None, False)
         assert (_key_of(db, parent), tiles.requests) == (None, [])
 
     def test_the_backfill_draws_it_from_its_legs_too_and_each_leg_from_its_own_route(

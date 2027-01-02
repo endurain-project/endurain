@@ -368,6 +368,42 @@ export interface ActivityPrivacy {
 }
 
 /**
+ * The stretch of a recording to keep, in milliseconds from the instant the recording began: what
+ * `POST /activities/{id}/trim` asks for, and `null` bounds on the body mean keep every sample.
+ */
+export interface TrimWindow {
+  startMs: number
+  endMs: number
+}
+
+/**
+ * What an activity would say about itself if it kept a stretch of its recording, as the server
+ * computes it from the samples the stretch holds. Each field means what the field of the same name
+ * on {@link ActivitySummary} means, so an open trim strip hands these to the tiles in place of the
+ * activity's own.
+ */
+export interface TrimPreview {
+  distance: number
+  totalElapsedTime: number | null
+  totalTimerTime: number | null
+  pace: number | null
+  averageSpeed: number | null
+  maxSpeed: number | null
+  elevationGain: number | null
+  elevationLoss: number | null
+  averageHr: number | null
+  maxHr: number | null
+  averagePower: number | null
+  maxPower: number | null
+  normalizedPower: number | null
+  averageCadence: number | null
+  maxCadence: number | null
+  totalCycles: number | null
+  calories: number | null
+  caloriesMethod: CaloriesMethod | null
+}
+
+/**
  * The social summary of an activity.
  *
  * @property likeCount - How many likes the activity received.
@@ -486,6 +522,15 @@ export interface ActivitySummary {
    * them from the viewer.
    */
   media: ActivityMedia[]
+
+  /**
+   * Offset of the first sample the activity keeps, in milliseconds from the instant its recording
+   * began, or `null` together with {@link trimEndMs} when it keeps every sample. Both arrive on the
+   * owner's reads, where the trim route is available.
+   */
+  trimStartMs: number | null
+  /** Offset of the last sample the activity keeps; see {@link trimStartMs}. */
+  trimEndMs: number | null
 
   /**
    * The likes and comment counts and the viewer's own like. Set on the feeds, another user's

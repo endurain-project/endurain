@@ -161,12 +161,14 @@ class ReprocessOutcome(StrEnum):
             of a multisport activity whose file is kept under its parent), or the activity was deleted, recomputed
             from a better source or reprocessed while its file was read.
         NO_SESSION: The file holds no session that starts where the activity does; nothing was written.
+        TRIMMED: The activity keeps a stretch of its recording; nothing was written and it takes the current version.
         FAILED: The file could not be parsed; nothing was written.
     """
 
     REPROCESSED = "reprocessed"
     NO_FILE = "no_file"
     NO_SESSION = "no_session"
+    TRIMMED = "trimmed"
     FAILED = "failed"
 
 
@@ -187,6 +189,7 @@ class _Target:
         units: The owner's measurement units.
         file: The retained file row the activity references, ``None`` for an activity with no retained file.
         garminconnect_activity_id: The Garmin Connect activity the activity was synced from, ``None`` for any other.
+        trimmed: Whether the activity keeps only a stretch of its recording.
     """
 
     user_id: uuid.UUID
@@ -198,6 +201,7 @@ class _Target:
     units: server_settings_schema.Units
     file: activity_file_storage_contracts.ActivityFileRef | None
     garminconnect_activity_id: int | None
+    trimmed: bool
 
 
 def _read_target(activity_id: uuid.UUID) -> _Target | None:
@@ -227,6 +231,7 @@ def _read_target(activity_id: uuid.UUID) -> _Target | None:
             units=server_settings_schema.Units(owner.units),
             file=activity_file_storage_integration.get_activity_file_ref(activity_id, db),
             garminconnect_activity_id=activity.garminconnect_activity_id,
+            trimmed=activity.trim_start_ms is not None,
         )
 
 
@@ -676,7 +681,10 @@ def reprocess_activity(
     of its legs without a file of their own. A leg with a file of its own is reprocessed from it as one session.
 
     The write holds only while the activity is below the current analysis version and references the file that was
-    read, so a better source that recomputed it meanwhile is not overwritten.
+    read, so a better source that recomputed it meanwhile is not overwritten. An activity trimmed to a stretch of its
+    recording is left alone entirely, file row and all: the file holds more than the activity keeps, and re-deriving it
+    would write the whole recording's values over the stretch's. The walk stamps the version of every activity it
+    visits, so a trimmed activity's file is no longer kept for a reprocess that will not come.
 
     Args:
         activity_id: The activity to reprocess.
@@ -691,6 +699,12 @@ def reprocess_activity(
             nothing of the file, so the walk retries the activity.
     """
     target = _read_target(activity_id)
+    if target is not None and target.trimmed:
+        logger.debug(
+            "Nothing to reprocess: the activity keeps a stretch of its recording",
+            extra=core_logger.context(activity_id=activity_id),
+        )
+        return ReprocessOutcome.TRIMMED
     file = target.file if target is not None else None
     stored_file = activity_file_storage_integration.read_file(file, storage) if file is not None else None
     if target is None or file is None or stored_file is None:

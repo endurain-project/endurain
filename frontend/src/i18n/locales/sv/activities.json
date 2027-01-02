@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Originalfilen saknas på servern. Hämta den igen från Garmin Connect i den här menyn",
     "originalMissingUpload": "Originalfilen saknas på servern. Ladda upp samma fil igen för att återställa den"
   },
+  "trim": {
+    "close": "Avsluta beskärning",
+    "title": "Beskär",
+    "hint": "Dra handtagen till ett stycke av inspelningen eller flytta dem med piltangenterna.",
+    "start": "Början på det behållna stycket",
+    "end": "Slutet på det behållna stycket",
+    "apply": "Beskär aktiviteten",
+    "clear": "Återställ ursprunglig längd",
+    "kept": "{duration}{distance} behållet av {total} inspelat",
+    "success": "Aktiviteten har beskärts",
+    "cleared": "Den ursprungliga längden har återställts",
+    "error": "Kunde inte beskriva aktiviteten",
+    "refused": "Denna aktivitet kan inte beskrivas"
+  },
   "media": {
     "alt": "Aktivitetsfoto",
     "addMedia": "Lägg till foto",

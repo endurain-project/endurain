@@ -372,6 +372,20 @@
     "originalMissingRefetch": "El fitxer original no és al servidor. Torna'l a obtenir de Garmin Connect des d'aquest menú",
     "originalMissingUpload": "El fitxer original no és al servidor. Torna a pujar el mateix fitxer per restaurar-lo"
   },
+  "trim": {
+    "close": "Acaba de retallar",
+    "title": "Retalla",
+    "hint": "Arrossega els tiradors fins a un tram de l'enregistrament, o mou-los amb les fletxes.",
+    "start": "Inici del tram conservat",
+    "end": "Final del tram conservat",
+    "apply": "Retalla l'activitat",
+    "clear": "Torna a la durada original",
+    "kept": "{duration}{distance} conservats, de {total} registrats",
+    "success": "Activitat retallada",
+    "cleared": "S'ha restaurat la durada original",
+    "error": "No s'ha pogut retallar l'activitat",
+    "refused": "Aquesta activitat no es pot retallar"
+  },
   "media": {
     "alt": "Foto de l'activitat",
     "addMedia": "Afegeix foto",

@@ -7,7 +7,7 @@ import type { MapViewport } from '@/composables/useMapProvider'
 import { isMapStyleUrl } from '@/lib/mapStyle'
 import { rasterTileUrls, requestPmtiles } from '@/providers/mapLibreMap'
 import { boundsOf, createMapLibreMapProvider } from '@/providers/mapLibreMapProvider'
-import { maps } from './fixtures/maplibre'
+import { FakeMap, maps } from './fixtures/maplibre'
 
 vi.mock('maplibre-gl', async (importOriginal) => {
   const { FakeMap, FakeMarker } = await import('./fixtures/maplibre')
@@ -224,6 +224,43 @@ describe('mount', () => {
     expect(map.center.lng).toBeCloseTo(6.05)
     instance.destroy()
     expect(map.removed).toBe(true)
+  })
+
+  it("fades the route and draws the stretch a draft trim keeps in the activity's colour", () => {
+    createMapLibreMapProvider(RASTER).mount(document.createElement('div'), {
+      track: { ...TRACK, preview: [START, START] },
+    })
+
+    const { features } = maps[0]!.options.style.sources['endurain-track']!.data!
+    expect(features.map(({ properties }) => properties)).toEqual([
+      { color: '#b42318', width: 4, opacity: 0.25 },
+      { color: '#b42318', width: 4, opacity: 1 },
+      { color: '#639922' },
+      { color: '#e24b4a' },
+    ])
+    expect((features[1]!.geometry as LineString).coordinates).toEqual([
+      [6, 45],
+      [6, 45],
+    ])
+  })
+
+  it('holds the viewport while a preview updates, so a drag does not zoom the map', () => {
+    const fit = vi.spyOn(FakeMap.prototype, 'fitBounds').mockImplementation(() => undefined)
+    const instance = createMapLibreMapProvider(RASTER).mount(document.createElement('div'), {
+      track: TRACK,
+    })
+    expect(fit).toHaveBeenCalledTimes(1)
+
+    instance.update({
+      track: { ...TRACK, preview: [START, START] },
+      fitOnUpdate: false,
+    })
+    expect(fit).toHaveBeenCalledTimes(1)
+
+    // Drafting stops, the preview goes away, and the route is framed again.
+    instance.update({ track: TRACK })
+    expect(fit).toHaveBeenCalledTimes(2)
+    fit.mockRestore()
   })
 })
 

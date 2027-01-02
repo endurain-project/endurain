@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Fișierul original lipsește de pe server. Obține-l din nou din Garmin Connect din acest meniu",
     "originalMissingUpload": "Fișierul original lipsește de pe server. Încarcă din nou același fișier pentru a-l restaura"
   },
+  "trim": {
+    "close": "Încheie decuparea",
+    "title": "Decupează",
+    "hint": "Trage mânerele pe o porțiune din înregistrare sau mută-le cu tastele-săgeți.",
+    "start": "Începutul porțiunii păstrate",
+    "end": "Sfârșitul porțiunii păstrate",
+    "apply": "Decupează activitatea",
+    "clear": "Revino la durata originală",
+    "kept": "{duration}{distance} păstrate din {total} înregistrate",
+    "success": "Activitate decupată",
+    "cleared": "Durata originală a fost restabilită",
+    "error": "Nu s-a putut decupa activitatea",
+    "refused": "Această activitate nu poate fi decupată"
+  },
   "media": {
     "alt": "Fotografie a activității",
     "addMedia": "Adaugă fotografie",

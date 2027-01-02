@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Izvorna datoteka nedostaje na poslužitelju. Ponovno je dohvatite s Garmin Connecta u ovom izborniku",
     "originalMissingUpload": "Izvorna datoteka nedostaje na poslužitelju. Ponovno prenesite istu datoteku da biste je vratili"
   },
+  "trim": {
+    "close": "Završi rezanje",
+    "title": "Izreži",
+    "hint": "Povucite ručke na dio snimke ili ih pomičite tipkama sa strelicama.",
+    "start": "Početak zadržanog dijela",
+    "end": "Kraj zadržanog dijela",
+    "apply": "Izreži aktivnost",
+    "clear": "Vrati izvornu duljinu",
+    "kept": "Zadržano {duration}{distance} od {total} snimljeno",
+    "success": "Aktivnost je izrezana",
+    "cleared": "Izvorna duljina je vraćena",
+    "error": "Aktivnost nije bilo moguće izrezati",
+    "refused": "Ova se aktivnost ne može izrezati"
+  },
   "media": {
     "alt": "Fotografija aktivnosti",
     "addMedia": "Dodaj fotografiju",

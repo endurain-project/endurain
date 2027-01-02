@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Den originale fil mangler på serveren. Hent den igen fra Garmin Connect i denne menu",
     "originalMissingUpload": "Den originale fil mangler på serveren. Upload den samme fil igen for at gendanne den"
   },
+  "trim": {
+    "close": "Færdig med beskæring",
+    "title": "Beskær",
+    "hint": "Træk håndtagene til et stykke af optagelsen, eller flyt dem med piletasterne.",
+    "start": "Start på det bevarede stykke",
+    "end": "Slutning på det bevarede stykke",
+    "apply": "Beskær aktiviteten",
+    "clear": "Gå tilbage til den oprindelige længde",
+    "kept": "{duration}{distance} bevaret af {total} optaget",
+    "success": "Aktiviteten er beskåret",
+    "cleared": "Den oprindelige længde er gendannet",
+    "error": "Aktiviteten kunne ikke beskæres",
+    "refused": "Denne aktivitet kan ikke beskæres"
+  },
   "media": {
     "alt": "Aktivitetsbillede",
     "addMedia": "Tilføj billede",

@@ -372,6 +372,20 @@
     "originalMissingRefetch": "O ficheiro original não está no servidor. Volte a obtê-lo do Garmin Connect neste menu",
     "originalMissingUpload": "O ficheiro original não está no servidor. Carregue o mesmo ficheiro novamente para o restaurar"
   },
+  "trim": {
+    "close": "Concluir o corte",
+    "title": "Cortar",
+    "hint": "Arraste as asas para um troço da gravação ou mova-as com as setas.",
+    "start": "Início do troço preservado",
+    "end": "Fim do troço preservado",
+    "apply": "Cortar atividade",
+    "clear": "Repor duração original",
+    "kept": "{duration}{distance} preservados de {total} gravados",
+    "success": "Atividade cortada",
+    "cleared": "A duração original foi reposta",
+    "error": "Não foi possível cortar a atividade",
+    "refused": "Esta atividade não pode ser cortada"
+  },
   "media": {
     "alt": "Foto da atividade",
     "addMedia": "Adicionar foto",

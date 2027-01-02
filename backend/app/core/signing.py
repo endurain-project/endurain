@@ -185,7 +185,7 @@ class CapabilitySigner:
         return verify_token(self.salt, value, token, max_age=self.max_age_seconds)
 
 
-def blob_url(area: str, key: str, *, local_path: str, token: str) -> str:
+def blob_url(area: str, key: str, *, local_path: str, token: str, cache_buster: str | None = None) -> str:
     """Return a servable URL for a stored blob, however it is stored.
 
     Object storage already issues presigned, expiring, ``<img>``-compatible URLs,
@@ -202,6 +202,10 @@ def blob_url(area: str, key: str, *, local_path: str, token: str) -> str:
         key: The stored storage key.
         local_path: Route path serving the blob, relative to the API root.
         token: The signed capability token for this blob.
+        cache_buster: A stamp of the blob's current content, carried as ``&v=`` on
+            the local route so a replaced blob changes the URL and the browser
+            fetches the new bytes instead of reusing a cached response. Ignored for
+            presigned object-storage URLs, which carry the blob's own identity.
 
     Returns:
         A servable URL.
@@ -211,20 +215,24 @@ def blob_url(area: str, key: str, *, local_path: str, token: str) -> str:
             return platform_runtime.get_active_platform().storage.url(area, key)
         except RuntimeError:
             pass
-    return served_url(local_path, token)
+    return served_url(local_path, token, cache_buster=cache_buster)
 
 
-def served_url(path: str, token: str) -> str:
+def served_url(path: str, token: str, *, cache_buster: str | None = None) -> str:
     """Return the URL of a token-gated route this server answers itself, whatever the storage.
 
     Args:
         path: Route path, relative to the API root.
         token: The signed capability token the route verifies.
+        cache_buster: A stamp of the blob's current content, carried as ``&v=`` to
+            bust a browser cache when the blob is replaced. ``None`` leaves the URL
+            stable across reads of an unchanged blob.
 
     Returns:
         The URL, relative to the server origin.
     """
-    return f"{core_config.ROOT_PATH}{path}?t={token}"
+    url = f"{core_config.ROOT_PATH}{path}?t={token}"
+    return url if cache_buster is None else f"{url}&v={cache_buster}"
 
 
 def blob_origin() -> str | None:

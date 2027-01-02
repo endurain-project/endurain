@@ -372,6 +372,20 @@
     "originalMissingRefetch": "Originalaus failo serveryje nėra. Gaukite jį iš Garmin Connect dar kartą šiame meniu",
     "originalMissingUpload": "Originalaus failo serveryje nėra. Norėdami jį atkurti, dar kartą įkelkite tą patį failą"
   },
+  "trim": {
+    "close": "Baigti kirpti",
+    "title": "Apkirpti",
+    "hint": "Vilkite rankenėles iki įrašo atkarpos arba judinkite jas rodyklių klavišais.",
+    "start": "Išsaugomos atkarpos pradžia",
+    "end": "Išsaugomos atkarpos pabaiga",
+    "apply": "Apkirpti veiklą",
+    "clear": "Grąžinti pradinį ilgį",
+    "kept": "Išsaugota {duration}{distance} iš {total} įrašyta",
+    "success": "Veikla apkirpta",
+    "cleared": "Pradinis ilgas grąžintas",
+    "error": "Veiklos apkirpti nepavyko",
+    "refused": "Šios veiklos negalima apkirpti"
+  },
   "media": {
     "alt": "Veiklos nuotrauka",
     "addMedia": "Pridėti nuotrauką",

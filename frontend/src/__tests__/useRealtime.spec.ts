@@ -399,6 +399,30 @@ describe('useRealtime', () => {
       expect(invalidationsOf('goals')).toEqual([{ queryKey: ['goals', 'results'] }])
     })
 
+    it('refetches activity data for a thumbnail, but not owners or global tracks', async () => {
+      vi.useFakeTimers()
+      const socket = await openSocket()
+
+      send(socket, 'ACTIVITY_THUMBNAIL_CHANGED')
+      await vi.advanceTimersByTimeAsync(1_000)
+
+      const activityCalls = invalidationsOf('activities')
+      expect(activityCalls).toHaveLength(1)
+      // The trim answer carried no thumbnail URL (the old map was retired before the new render landed), so
+      // the detail of the trimmed activity refetches too — it is where the viewer trimmed from.
+      expect(
+        keptAlone(activityCalls[0], [
+          ['activities', 'detail', 5],
+          ['activities', 'list', {}],
+          ['activities', 'owner', 7],
+          ['activities', 'tracks'],
+        ]),
+      ).toEqual([
+        ['activities', 'owner', 7],
+        ['activities', 'tracks'],
+      ])
+    })
+
     it('no longer refetches activities or goals for the retired duplicate-activity message', async () => {
       vi.useFakeTimers()
       const socket = await openSocket()
