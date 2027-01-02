@@ -32,6 +32,9 @@ def _to_effort(row: training_load_models.TrainingActivityEffort) -> activity_str
         recorded_seconds=row.recorded_seconds,
         hr_rejected=row.hr_rejected,
         samples_stored_at=row.samples_stored_at,
+        trim_window=(
+            None if row.trim_start_ms is None or row.trim_end_ms is None else (row.trim_start_ms, row.trim_end_ms)
+        ),
     )
 
 
@@ -54,7 +57,10 @@ def get_efforts(
 
 
 def get_current_efforts(
-    activity_ids: Collection[uuid.UUID], db: Session
+    activity_ids: Collection[uuid.UUID],
+    db: Session,
+    *,
+    trim_windows: Mapping[uuid.UUID, tuple[int, int]] | None = None,
 ) -> dict[uuid.UUID, activity_streams_contracts.TrainingEffort]:
     """Return the stored efforts of several activities that the current ``EFFORT_VERSION`` or later computed.
 
@@ -62,16 +68,25 @@ def get_current_efforts(
         activity_ids: The activities to read.
         db: Database session.
 
+        trim_windows: Current requested trim bounds by activity; ``None`` means they were not supplied. A trimmed
+            activity whose effort recorded different bounds, or an untrimmed activity whose effort recorded bounds, is
+            absent.
+
     Returns:
-        The effort of each activity that has one; an activity without a row, or with one of an older version, is
-        absent.
+        The effort of each activity that has one; an activity without a current row is absent.
     """
     if not activity_ids:
         return {}
+    activities = set(activity_ids)
     stmt = select(_Model).where(
-        _Model.activity_id.in_(activity_ids), _Model.effort_version >= training_load_constants.EFFORT_VERSION
+        _Model.activity_id.in_(activities), _Model.effort_version >= training_load_constants.EFFORT_VERSION
     )
-    return {row.activity_id: _to_effort(row) for row in db.execute(stmt).scalars()}
+    expected = {} if trim_windows is None else trim_windows
+    return {
+        row.activity_id: _to_effort(row)
+        for row in db.execute(stmt).scalars()
+        if trim_windows is None or _to_effort(row).trim_window == expected.get(row.activity_id)
+    }
 
 
 def upsert_effort(
@@ -82,7 +97,8 @@ def upsert_effort(
 ) -> None:
     """Store an activity's effort, replacing the one it has, stamped with the current ``EFFORT_VERSION``.
 
-    The effort's ``samples_stored_at`` is stored with it, so the row is known to be computed from those samples.
+    The effort's ``samples_stored_at`` and trim window are stored with it, so the row records the samples and requested
+    bounds it was computed from.
 
     Args:
         activity_id: The activity.
@@ -102,6 +118,8 @@ def upsert_effort(
         "hr_rejected": effort.hr_rejected,
         "effort_version": training_load_constants.EFFORT_VERSION,
         "samples_stored_at": effort.samples_stored_at,
+        "trim_start_ms": None if effort.trim_window is None else effort.trim_window[0],
+        "trim_end_ms": None if effort.trim_window is None else effort.trim_window[1],
     }
     stmt = postgresql.insert(_Model).values(activity_id=activity_id, **values)
     db.execute(stmt.on_conflict_do_update(index_elements=[_Model.activity_id], set_=values))
@@ -117,14 +135,21 @@ def delete_effort(activity_id: uuid.UUID, db: Session) -> None:
     db.execute(delete(_Model).where(_Model.activity_id == activity_id))
 
 
-def list_current_effort_ids(stamps: Mapping[uuid.UUID, datetime], db: Session) -> set[uuid.UUID]:
+def list_current_effort_ids(
+    stamps: Mapping[uuid.UUID, datetime],
+    db: Session,
+    *,
+    trim_windows: Mapping[uuid.UUID, tuple[int, int]] | None = None,
+) -> set[uuid.UUID]:
     """Return which activities have a current effort.
 
     An effort is current when the current ``EFFORT_VERSION`` or later computed it from the samples stored at the given
-    time. An effort computed from samples that were replaced since, or one with no stamp, is not current.
+    time and from the requested trim bounds recorded with it. An effort whose samples were replaced since, whose stamp
+    is missing, or whose recorded trim bounds differ from the activity's current bounds, is stale.
 
     Args:
         stamps: When each activity's samples were stored, by activity.
+        trim_windows: Current requested trim bounds by activity; ``None`` means they were not supplied.
         db: Database session.
 
     Returns:
@@ -132,10 +157,34 @@ def list_current_effort_ids(stamps: Mapping[uuid.UUID, datetime], db: Session) -
     """
     if not stamps:
         return set()
-    stmt = select(_Model.activity_id, _Model.samples_stored_at).where(
+    windows = {} if trim_windows is None else trim_windows
+    stmt = select(_Model.activity_id, _Model.samples_stored_at, _Model.trim_start_ms, _Model.trim_end_ms).where(
         _Model.activity_id.in_(stamps.keys()), _Model.effort_version >= training_load_constants.EFFORT_VERSION
     )
-    return {activity_id for activity_id, stored_at in db.execute(stmt) if stored_at == stamps[activity_id]}
+    return {
+        activity_id
+        for activity_id, stored_at, trim_start_ms, trim_end_ms in db.execute(stmt)
+        if stored_at == stamps[activity_id] and (trim_start_ms, trim_end_ms) == windows.get(activity_id, (None, None))
+    }
+
+
+def list_activity_ids_with_current_efforts(activity_ids: Collection[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which activities have a current-version effort.
+
+    Args:
+        activity_ids: The activities to check.
+        db: Database session.
+
+    Returns:
+        The subset with an effort of the current ``EFFORT_VERSION`` or later.
+    """
+    if not activity_ids:
+        return set()
+    stmt = select(_Model.activity_id).where(
+        _Model.activity_id.in_(activity_ids),
+        _Model.effort_version >= training_load_constants.EFFORT_VERSION,
+    )
+    return set(db.scalars(stmt))
 
 
 def _select_settings(user_id: uuid.UUID, db: Session) -> training_load_models.TrainingLoadSettings:

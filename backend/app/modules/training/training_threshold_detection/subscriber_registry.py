@@ -30,6 +30,7 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = tuple(
     DurableSubscriberNet(subscriber_id, detection_scheduled_jobs.run_detection_sweep)
     for subscriber_id in (
         detection_subscribers.CREATED_SUBSCRIBER_ID,
+        detection_subscribers.UPDATED_SUBSCRIBER_ID,
         detection_subscribers.SPORT_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.HIDDEN_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.THRESHOLD_USE_CHANGED_SUBSCRIBER_ID,

@@ -10,6 +10,7 @@ import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
 import core.scheduler as core_scheduler
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.crud as training_load_crud
@@ -47,7 +48,9 @@ def run_effort_sweep() -> None:
             lambda stamp: stamp[0],
             page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
         ):
-            current = training_load_crud.list_current_effort_ids(dict(page), db)
+            activity_ids = [activity_id for activity_id, _ in page]
+            trim_windows = activity_integration.get_trim_windows(activity_ids, db)
+            current = training_load_crud.list_current_effort_ids(dict(page), db, trim_windows=trim_windows)
             for activity_id, _ in page:
                 if activity_id in current:
                     continue

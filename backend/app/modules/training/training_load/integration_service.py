@@ -8,6 +8,7 @@ from collections.abc import Collection
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.training.training_load.constants as training_load_constants
 import modules.training.training_load.crud as training_load_crud
@@ -42,7 +43,7 @@ def create_computation(user_id: uuid.UUID, db: Session) -> None:
 def get_current_efforts(
     activity_ids: Collection[uuid.UUID], db: Session
 ) -> dict[uuid.UUID, activity_streams_contracts.TrainingEffort]:
-    """Return the efforts of several activities at the current version, for the training threshold detection.
+    """Return current-version efforts whose samples stamp and trim bounds still match their activities.
 
     Performs no access check: which activities the caller may read is decided before this is reached.
 
@@ -51,9 +52,11 @@ def get_current_efforts(
         db: Database session.
 
     Returns:
-        The efforts by activity; an activity whose effort is missing or of an older version is absent.
+        The efforts by activity; an activity whose effort is missing, old or computed from different inputs is absent.
     """
-    return training_load_crud.get_current_efforts(activity_ids, db)
+    ids = list(activity_ids)
+    trim_windows = activity_integration.get_trim_windows(ids, db)
+    return training_load_crud.get_current_efforts(ids, db, trim_windows=trim_windows)
 
 
 def _export_settings(user_id: uuid.UUID, db: Session) -> list[training_load_schema.TrainingLoadSettingsRead]:
