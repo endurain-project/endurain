@@ -416,7 +416,7 @@ def _timer_time(
         return session.summary.total_timer_time
     if session.summary.total_elapsed_time:
         return session.summary.total_elapsed_time
-    lap_timers = sum(lap.total_timer_time or 0.0 for lap in session.laps)
+    lap_timers = sum(lap.total_timer_time or 0.0 for lap in session.laps) if session.laps_add_up else 0.0
     if lap_timers > 0:
         return lap_timers
     moving = activities_computation.moving_time(
@@ -467,7 +467,7 @@ def _distance(
     """
     if session.summary.distance:
         return session.summary.distance
-    lap_distance = sum(lap.total_distance or 0.0 for lap in session.laps)
+    lap_distance = sum(lap.total_distance or 0.0 for lap in session.laps) if session.laps_add_up else 0.0
     if lap_distance and laps_first:
         return lap_distance
     recorded = [value for value in session.samples.distance if value is not None]

@@ -1,15 +1,19 @@
-"""Public operations for activity files: parse a file, and write a stored activity as one."""
+"""Public operations for activity files: parse a file, analyse a stored activity, and write one as a file."""
 
 import uuid
 import warnings
 import zlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import IO
+
+from pydantic import TypeAdapter
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_file_import.assembly as activity_file_import_assembly
 import modules.activities.activity_file_import.constants as activity_file_import_constants
 import modules.activities.activity_file_import.contracts as activity_file_import_contracts
 import modules.activities.activity_file_import.fit_decoder as activity_file_import_fit_decoder
@@ -18,6 +22,10 @@ import modules.activities.activity_file_import.parser_registry as activity_file_
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_file_import.stored_recording as activity_file_import_stored_recording
 import modules.activities.activity_file_import.tcx_encoder as activity_file_import_tcx_encoder
+import modules.activities.activity_file_import.trim as activity_file_import_trim
+
+#: The shape of the assembly's parsed laps component, which a caller of :func:`analyse_stored_activity` reads.
+_LAPS_COMPONENT: TypeAdapter[list[dict[str, object]]] = TypeAdapter(list[dict[str, object]])
 
 #: Kilometres in a mile, the length of an imperial athlete's automatic lap.
 _KM_PER_MILE = 1.609344
@@ -143,6 +151,95 @@ def exercise_catalogue() -> activity_file_import_fit_decoder.FitExerciseCatalogu
         The immutable catalogue.
     """
     return activity_file_import_fit_decoder.get_exercise_catalogue()
+
+
+def _analysable_session(
+    session: activity_file_import_contracts.StoredSession, window: tuple[int, int] | None
+) -> activity_file_import_recording.Session:
+    """Return a stored session as one the analysis can read, cut to a stretch of its recording.
+
+    The stored session is built as an encoder wants it, and an encoder has no use for the distance the samples counted,
+    which is what the analysis reads first, so it is put back. The window is then cut out of it: the stretch's totals
+    are left to the samples that are kept, and so is every lap's, since a lap the stretch cuts into no longer describes
+    what it did. Cutting nothing is what clearing a window analyses, and the same happens to it — the values stored on
+    the activity are those of the stretch being undone, so they cannot be taken as the whole recording's.
+
+    Args:
+        session: The stored activity, its samples and its laps, unmasked.
+        window: The first and last offset to keep, in milliseconds from the recording's start; ``None`` for a session
+            holding every sample.
+
+    Returns:
+        The session, holding the kept stretch of the recording.
+
+    Raises:
+        InvalidInputError: When the activity has no samples, or the window keeps none of them.
+        ProcessingError: When the activity has no start, which only a masked read lacks.
+    """
+    activity = session.activity
+    if activity.start_time is None:
+        raise core_exceptions.ProcessingError("The activity has no start to measure its samples from")
+    start = activity.start_time
+    stored = activity_file_import_stored_recording.recording_from_stored(
+        activity, [session], "fit", keep_distance=True
+    ).sessions[0]
+    if not stored.samples:
+        raise core_exceptions.InvalidInputError("The activity has no samples to analyse")
+    trimmed = activity_file_import_trim.trim_session(
+        stored,
+        None if window is None else start + timedelta(milliseconds=window[0]),
+        None if window is None else start + timedelta(milliseconds=window[1]),
+    )
+    if trimmed is None:
+        raise core_exceptions.InvalidInputError("The trim window keeps no sample of the activity")
+    return trimmed
+
+
+def analyse_stored_activity(
+    session: activity_file_import_contracts.StoredSession,
+    window: tuple[int, int] | None,
+    default_timezone: str,
+    lap_distance_km: float,
+) -> activity_file_import_contracts.RecomputedSession:
+    """Run today's analysis over a stored session, or over a stretch cut out of its recording.
+
+    The activity's values are those of the analysed stretch, and so are the lap rows: a lap the stretch cuts into keeps
+    its start and has every other value computed from the samples inside it. A session without a window is analysed the
+    same way, from every sample rather than from what its row holds, which is what putting a trim right does. The
+    samples the analysis read are not returned: the caller already has them, since it is the session's own.
+
+    Args:
+        session: The stored activity, every one of its samples and its laps in recorded order, unmasked.
+        window: The first and last sample offset to analyse, in milliseconds from the recording's start; ``None`` to
+            analyse every sample.
+        default_timezone: The owner's IANA timezone, used when the activity names none.
+        lap_distance_km: Distance after which a lap is generated, for an activity whose file recorded none.
+
+    Returns:
+        The activity as the analysis computed it, with the lap rows it produced.
+
+    Raises:
+        InvalidInputError: When the session has no samples to analyse, or the window keeps none.
+        ProcessingError: When the activity has no owner, which an analysis needs as the owner of what it computes.
+    """
+    user_id = session.activity.user_id
+    if user_id is None:
+        raise core_exceptions.ProcessingError("The activity has no owner to analyse it for")
+    parsed = activity_file_import_assembly.assemble(
+        activity_file_import_recording.Recording(
+            format="fit",
+            sessions=(_analysable_session(session, window),),
+            name=session.activity.name,
+            description=session.activity.description,
+        ),
+        user_id,
+        session.activity.name,
+        default_timezone,
+        lap_distance_km,
+    ).activities[0]
+    return activity_file_import_contracts.RecomputedSession(
+        activity=parsed.activity, laps=_LAPS_COMPONENT.validate_python(parsed.components["laps"])
+    )
 
 
 def encode_stored_activity(

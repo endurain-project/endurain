@@ -156,6 +156,10 @@ class ActivityFields(BaseModel):
         hide_workout_sets_steps: Hide workout sets and steps.
         hide_gear: Hide gear information from others.
         hide_photos: Hide photos from others.
+        trim_start_ms: First sample offset the activity keeps, in milliseconds from its start; null together with
+            ``trim_end_ms`` when the activity is not trimmed. A parser never sets it, a profile restore carries it.
+        trim_end_ms: Last sample offset the activity keeps, in milliseconds from its start; null together with
+            ``trim_start_ms`` when the activity is not trimmed.
         tracker_manufacturer: Device manufacturer name.
         tracker_model: Device model name.
         heart_rate_source: The heart-rate sensors the file says were in use; ``None`` without an average heart rate or
@@ -243,6 +247,12 @@ class ActivityFields(BaseModel):
     hide_workout_sets_steps: bool | None = None
     hide_gear: bool | None = None
     hide_photos: bool | None = None
+    trim_start_ms: int | None = Field(
+        default=None, description="First sample offset to keep, in milliseconds from the start"
+    )
+    trim_end_ms: int | None = Field(
+        default=None, description="Last sample offset to keep, in milliseconds from the start"
+    )
     tracker_manufacturer: str | None = Field(default=None, max_length=250)
     tracker_model: str | None = Field(default=None, max_length=250)
     heart_rate_source: StoredHeartRateSource | None = Field(

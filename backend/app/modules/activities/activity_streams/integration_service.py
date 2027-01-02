@@ -18,8 +18,11 @@ import modules.activities.activity_streams.contracts as activity_streams_contrac
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.effort as activity_streams_effort
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
+import modules.activities.activity_streams.peaks as activity_streams_peaks
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
+import modules.activities.activity_streams.service as activity_streams_service
+import modules.activities.activity_streams.track_overview as activity_streams_track_overview
 import modules.activities.contributors as activities_contributors
 import modules.users.users_profile.contracts as users_profile_contracts
 
@@ -92,12 +95,18 @@ def _set_start_point_from(
 ) -> None:
     """Stage the first positioned sample as the start point of an activity that has none; the caller commits.
 
+    The kept stretch's first position, which is where the activity's route begins when a trim cut into its recording.
+
     Args:
         activity_id: The activity.
         samples: Its samples.
         db: Database session.
     """
-    start = activity_streams_samples.route_of(samples.latitude, samples.longitude)[:1]
+    window = activity_integration.get_trim_windows([activity_id], db).get(activity_id)
+    latitudes, longitudes = activity_streams_samples.kept_positions(
+        samples.offsets_ms, samples.latitude, samples.longitude, window
+    )
+    start = activity_streams_samples.route_of(latitudes, longitudes)[:1]
     if start:
         activity_integration.set_start_point(activity_id, start[0][0], start[0][1], db)
 
@@ -188,7 +197,7 @@ def get_routes_for_activities(
     """
 
     def read_points(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
-        """Return the points of the routes of some activities.
+        """Return the points of the kept stretches of the routes of some activities.
 
         Args:
             ids: IDs of the activities.
@@ -196,9 +205,14 @@ def get_routes_for_activities(
         Returns:
             The points by activity ID.
         """
+        windows = activity_integration.get_trim_windows(ids, db)
         return {
-            activity_id: activity_streams_samples.route_of(latitudes, longitudes)
-            for activity_id, (latitudes, longitudes) in activity_streams_crud.get_activities_positions(ids, db).items()
+            activity_id: activity_streams_samples.route_of(
+                *activity_streams_samples.kept_positions(offsets, latitudes, longitudes, windows.get(activity_id))
+            )
+            for activity_id, (offsets, latitudes, longitudes) in activity_streams_crud.get_activities_positions(
+                ids, db
+            ).items()
         }
 
     routes = _route_lines(activity_ids, read_points, db)
@@ -276,7 +290,7 @@ def get_samples(activity: activity_schema.ActivityRead, db: Session) -> activity
     Returns:
         The samples, or ``None`` when the activity has none.
     """
-    return activity_streams_crud.get_activity_samples(activity.id, db)
+    return activity_streams_service.stored_samples_of(activity, db)
 
 
 def training_effort_of(
@@ -298,8 +312,24 @@ def training_effort_of(
     samples = activity_streams_crud.get_activity_samples(activity.id, db)
     if samples is None:
         return None
+    if activity.trim_start_ms is not None and activity.trim_end_ms is not None:
+        kept = activity_streams_samples.retained_samples(
+            samples, keep_from_ms=activity.trim_start_ms, keep_to_ms=activity.trim_end_ms
+        )
+        if kept is None:
+            return None
+        samples = kept
     on_foot = activity_constants.is_step_cadence_type(activity.activity_type.stored)
-    return replace(activity_streams_effort.effort_of(samples, on_foot=on_foot), samples_stored_at=stored_at)
+    window = (
+        None
+        if activity.trim_start_ms is None or activity.trim_end_ms is None
+        else (activity.trim_start_ms, activity.trim_end_ms)
+    )
+    return replace(
+        activity_streams_effort.effort_of(samples, on_foot=on_foot),
+        samples_stored_at=stored_at,
+        trim_window=window,
+    )
 
 
 def list_samples_stamps(
@@ -421,3 +451,91 @@ def get_peaks(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, act
         The peaks by activity ID; an activity without samples is absent.
     """
     return activity_streams_crud.get_activities_peaks(activity_ids, db)
+
+
+def retained_start_offsets(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, int]:
+    """Return the first sample offset each trimmed activity actually keeps, in one batch.
+
+    New trims store the normalized endpoints. An activity without samples or without a retained sample is absent, and
+    its activity read keeps the stored bound rather than appearing at an instant no sample has.
+
+    Args:
+        activity_ids: IDs of the activities to resolve.
+        db: Database session.
+
+    Returns:
+        The first retained offsets in milliseconds by activity ID.
+    """
+    windows = activity_integration.get_trim_windows(activity_ids, db)
+    return activity_streams_crud.get_retained_start_offsets(windows, db)
+
+
+def retained_trim_window(
+    samples: activity_streams_contracts.ParsedSamples, *, keep_from_ms: int, keep_to_ms: int
+) -> tuple[int, int] | None:
+    """Return the endpoints a requested trim actually retains, on the recording's timeline.
+
+    Args:
+        samples: Every sample of the activity.
+        keep_from_ms: The first requested offset to keep.
+        keep_to_ms: The last requested offset to keep.
+
+    Returns:
+        The first and last retained offsets, or ``None`` when the request retains no sample.
+    """
+    return activity_streams_samples.retained_window(samples, keep_from_ms=keep_from_ms, keep_to_ms=keep_to_ms)
+
+
+def rebuild_derived_samples(
+    activity_id: uuid.UUID,
+    samples: activity_streams_contracts.ParsedSamples,
+    window: tuple[int, int] | None,
+    db: Session,
+) -> None:
+    """Stage the route, heatmap and peaks of the stretch an activity keeps; the caller commits.
+
+    The raw sample row and its timestamp stay unchanged. Every derived value is computed from the same retained samples,
+    on their recording-relative timeline.
+
+    Args:
+        activity_id: The activity whose derived samples change.
+        samples: Every sample of the activity.
+        window: The first and last sample offset the activity keeps, in milliseconds from the recording's start;
+            ``None`` when it keeps every sample.
+        db: Database session.
+    """
+    kept = (
+        samples
+        if window is None
+        else activity_streams_samples.retained_samples(samples, keep_from_ms=window[0], keep_to_ms=window[1])
+    )
+    activity_streams_crud.set_track_overview(
+        activity_id,
+        activity_streams_track_overview.overview_of(kept.latitude, kept.longitude) if kept is not None else "",
+        activity_streams_crud.get_track_overview(activity_id, db),
+        db,
+    )
+    activity_streams_crud.delete_heatmap_track(activity_id, db)
+    if kept is not None:
+        track = activity_streams_heatmap.build_track(kept.latitude, kept.longitude)
+        if track is not None:
+            activity_streams_crud.create_heatmap_track(activity_id, track, db)
+    activity_streams_crud.delete_peaks(activity_id, db)
+    if kept is not None:
+        activity_streams_crud.create_peaks(activity_id, activity_streams_peaks.peaks_of(kept), db)
+
+
+def get_all_samples(activity_id: uuid.UUID, db: Session) -> activity_streams_contracts.ParsedSamples | None:
+    """Return every sample of an activity, whatever its trim window keeps.
+
+    For a caller writing the window rather than reading through it: setting one needs the span of the whole recording to
+    check the bounds against, and clearing one needs every sample back to re-derive the activity from them.
+
+    Args:
+        activity_id: The activity to read.
+        db: Database session.
+
+    Returns:
+        The samples, or ``None`` when the activity has none.
+    """
+    return activity_streams_service.all_samples_of(activity_id, db)
