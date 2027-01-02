@@ -61,6 +61,8 @@
         "town": null,
         "tracker_manufacturer": null,
         "tracker_model": null,
+        "trim_end_ms": null,
+        "trim_start_ms": null,
         "visibility": null,
         "workout_feeling": null,
         "workout_rpe": null
@@ -222,6 +224,8 @@
         "town": null,
         "tracker_manufacturer": null,
         "tracker_model": null,
+        "trim_end_ms": null,
+        "trim_start_ms": null,
         "visibility": null,
         "workout_feeling": null,
         "workout_rpe": null

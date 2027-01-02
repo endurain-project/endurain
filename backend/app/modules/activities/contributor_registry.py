@@ -2,9 +2,11 @@
 
 import uuid
 from collections.abc import Collection, Mapping, Sequence
+from datetime import date
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 import modules.activities.contributors as activities_contributors
 
@@ -18,6 +20,8 @@ _records_resolver: activities_contributors.ActivityRecordsResolver | None = None
 _completed_goals_resolver: activities_contributors.ActivityCompletedGoalsResolver | None = None
 _absorbed_stagers: activities_contributors.AbsorbedStagers | None = None
 _exercise_catalogue: activities_contributors.ExerciseCatalogue | None = None
+_calorie_operations: activities_contributors.CalorieOperations | None = None
+_retained_start_offsets: activities_contributors.RetainedStartOffsets | None = None
 
 
 def register_activity_ingestion(contributor: activities_contributors.ActivityIngestionContributor) -> None:
@@ -332,10 +336,92 @@ def resolve_exercise_key(category: int | None, exercise: int | None) -> str | No
     return _exercise_catalogue.exercise_key(category, exercise)
 
 
+def register_calorie_operations(operations: activities_contributors.CalorieOperations) -> None:
+    """Install the calorie estimation and settlement used by activity trimming.
+
+    Args:
+        operations: The calorie operations.
+    """
+    global _calorie_operations
+    _calorie_operations = operations
+
+
+def estimate_calories(
+    user_id: uuid.UUID,
+    *,
+    activity_type: activity_constants.ActivityType,
+    active_seconds: float | None,
+    average_power: int | None,
+    average_hr: int | None,
+    local_date: date,
+    db: Session,
+) -> activities_contributors.CalorieEstimate | None:
+    """Return the installed calorie estimate without writing it.
+
+    Raises:
+        RuntimeError: If composition has not installed the calorie operations.
+    """
+    if _calorie_operations is None:
+        raise RuntimeError(
+            "The activity calorie operations are not installed; call module_registry.configure_activity_contributors()"
+        )
+    return _calorie_operations.estimate(
+        user_id,
+        activity_type=activity_type,
+        active_seconds=active_seconds,
+        average_power=average_power,
+        average_hr=average_hr,
+        local_date=local_date,
+        db=db,
+    )
+
+
+def stage_estimated_calories(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> None:
+    """Stage calorie settlement in the caller's transaction.
+
+    Raises:
+        RuntimeError: If composition has not installed the calorie operations.
+    """
+    if _calorie_operations is None:
+        raise RuntimeError(
+            "The activity calorie operations are not installed; call module_registry.configure_activity_contributors()"
+        )
+    _calorie_operations.stage(activity_id, user_id, db)
+
+
+def register_retained_start_offsets(resolver: activities_contributors.RetainedStartOffsets) -> None:
+    """Install the activity-streams resolver for the first sample a trim keeps.
+
+    Args:
+        resolver: Callable resolving activity IDs to retained offsets.
+    """
+    global _retained_start_offsets
+    _retained_start_offsets = resolver
+
+
+def retained_start_offsets(activity_ids: list[uuid.UUID], db: Session) -> Mapping[uuid.UUID, int]:
+    """Return the first sample offset each trimmed activity keeps, in one batch.
+
+    The root activity cannot import activity_streams because that package reads the activity row. Composition installs
+    the resolver; an activity without samples or with no retained sample keeps its stored trim start.
+
+    Args:
+        activity_ids: IDs of the activities to resolve.
+        db: Database session.
+
+    Returns:
+        The first retained offsets by activity ID.
+    """
+    if _retained_start_offsets is None or not activity_ids:
+        return {}
+    return _retained_start_offsets(activity_ids, db)
+
+
 def clear() -> None:
     """Remove every installed contributor."""
     global _profile_installed, _thumbnail_url_resolver, _media_resolver, _social_resolver, _absorbed_stagers
-    global _exercise_catalogue, _records_resolver, _completed_goals_resolver
+    global _exercise_catalogue, _records_resolver, _completed_goals_resolver, _calorie_operations
+    global _retained_start_offsets
     _profile_installed = False
     _activity_ingestion.clear()
     _profile_activity.clear()
@@ -346,3 +432,5 @@ def clear() -> None:
     _completed_goals_resolver = None
     _absorbed_stagers = None
     _exercise_catalogue = None
+    _calorie_operations = None
+    _retained_start_offsets = None

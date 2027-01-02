@@ -391,6 +391,23 @@ def make_activity_at(
     return make_activity(db, user_id, start_time=start, end_time=start + duration, **overrides)
 
 
+def set_activity_trim_window(db: Session, activity_id: uuid.UUID, start_ms: int | None, end_ms: int | None) -> None:
+    """Set the stretch of its recording an activity keeps (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity_id: The activity to trim.
+        start_ms: First sample offset to keep, in milliseconds from the recording's start; ``None`` with ``end_ms`` for
+            an activity that keeps all of it.
+        end_ms: Last sample offset to keep.
+    """
+    row = db.get(activity_models.Activity, activity_id)
+    assert row is not None
+    row.trim_start_ms = start_ms
+    row.trim_end_ms = end_ms
+    db.flush()
+
+
 def set_activity_created_at(db: Session, activity_id: uuid.UUID, created_at: datetime) -> None:
     """Move an activity's creation time (flushed, not committed), which the database stamps with the transaction start.
 

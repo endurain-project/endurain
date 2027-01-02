@@ -101,6 +101,10 @@ class Activity(UpdatedAtMixin, Base):
         start_longitude: Longitude of the activity's start point, in degrees; null without a position.
         file_id: Opaque id of the retained source file row, null for a leg, a provider activity and an activity whose
             file was not retained.
+        trim_start_ms: First sample offset to keep, in milliseconds from the activity's start; null together with
+            ``trim_end_ms`` when the activity is not trimmed.
+        trim_end_ms: Last sample offset to keep, in milliseconds from the activity's start; null together with
+            ``trim_start_ms`` when the activity is not trimmed.
         updated_at: When the activity last changed, including a derived change such as its thumbnail or media.
     """
 
@@ -118,6 +122,11 @@ class Activity(UpdatedAtMixin, Base):
         # The reprocess migration walks the activities below the current analysis version in id order.
         Index("ix_activities_analysis_version_id", "analysis_version", "id"),
         CheckConstraint("parent_activity_id <> id", name="ck_activities_parent_not_self"),
+        # A trim is a window, so it is either both bounds or neither, and the bounds cannot cross.
+        CheckConstraint("(trim_start_ms IS NULL) = (trim_end_ms IS NULL)", name="ck_activities_trim_bounds_together"),
+        CheckConstraint(
+            "trim_end_ms IS NULL OR trim_end_ms >= trim_start_ms", name="ck_activities_trim_bounds_ordered"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -232,6 +241,14 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         index=True,
         comment="Retained source file the activity was imported from; NULL for a leg or an activity with no file row",
+    )
+    trim_start_ms: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="First sample offset to keep, in ms from the start; NULL with trim_end_ms when untrimmed",
+    )
+    trim_end_ms: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="Last sample offset to keep, in ms from the start; NULL with trim_start_ms when untrimmed",
     )
 
     # SQLAlchemy bumps ``version`` on each ORM flush and adds it to the UPDATE's

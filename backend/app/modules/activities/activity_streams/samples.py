@@ -3,6 +3,7 @@
 No session, no ORM and no other module: every function takes values and returns values.
 """
 
+import bisect
 from collections.abc import Sequence
 
 import modules.activities.activity_streams.contracts as activity_streams_contracts
@@ -66,6 +67,151 @@ def _mean_longitude(values: Sequence[float | None]) -> float | None:
         return sum(present) / len(present)
     mean = sum(value % 360.0 for value in present) / len(present)
     return mean if mean <= 180.0 else mean - 360.0
+
+
+def kept_positions(
+    offsets: Sequence[int],
+    latitudes: Sequence[float | None] | None,
+    longitudes: Sequence[float | None] | None,
+    window: tuple[int, int] | None,
+) -> tuple[list[float], list[float]]:
+    """Return the positions of the samples a trim window keeps, in order.
+
+    A caller deriving something from an activity's route reads only its position columns, so it is handed the same
+    stretch the activity's reads serve rather than the whole recording.
+
+    Args:
+        offsets: Each sample's time in milliseconds from the recording's start, ascending.
+        latitudes: Latitude per sample, aligned with ``offsets``, or ``None`` when the activity has no positions.
+        longitudes: Longitude per sample, aligned with ``offsets``, or ``None`` when the activity has no positions.
+        window: The first and last offset to keep, in milliseconds from the recording's start; ``None`` for an
+            activity that keeps the whole recording.
+
+    Returns:
+        The kept latitudes and the longitudes that go with them; a sample without a position is in neither.
+    """
+    if latitudes is None or longitudes is None:
+        return [], []
+    positioned = [
+        (offset, lat, lon)
+        for offset, lat, lon in zip(offsets, latitudes, longitudes, strict=True)
+        if lat is not None and lon is not None
+    ]
+    if window is not None:
+        keep_from, keep_to = window
+        positioned = [item for item in positioned if keep_from <= item[0] <= keep_to]
+    return [lat for _, lat, _ in positioned], [lon for _, _, lon in positioned]
+
+
+def retained_samples(
+    samples: activity_streams_contracts.ParsedSamples, *, keep_from_ms: int, keep_to_ms: int
+) -> activity_streams_contracts.ParsedSamples | None:
+    """Return the samples within a trim window, on the recording's original timeline.
+
+    The bounds need not line up with a sample: every sample at or after ``keep_from_ms`` and at or before ``keep_to_ms``
+    is kept, so a window that falls inside a run of samples sharing one offset keeps that run whole. Offsets and the
+    distance counter stay recording-relative, which is what analysis and effort measurement need.
+
+    Args:
+        samples: The samples, in time order.
+        keep_from_ms: The first offset to keep, in milliseconds from the activity's start.
+        keep_to_ms: The last offset to keep, in milliseconds from the activity's start.
+
+    Returns:
+        The kept samples, or ``None`` when nothing is left.
+    """
+    offsets = samples.offsets_ms
+    if not offsets:
+        return None
+    first = bisect.bisect_left(offsets, keep_from_ms)
+    last = bisect.bisect_right(offsets, keep_to_ms)
+    if first >= last:
+        return None
+    window = slice(first, last)
+
+    def kept(channel: Sequence[float | None] | None) -> list[float | None] | None:
+        return None if channel is None else list(channel[window])
+
+    return activity_streams_contracts.ParsedSamples(
+        offsets_ms=list(offsets[window]),
+        latitude=kept(samples.latitude),
+        longitude=kept(samples.longitude),
+        elevation=kept(samples.elevation),
+        heart_rate=kept(samples.heart_rate),
+        power=kept(samples.power),
+        cadence=kept(samples.cadence),
+        speed=kept(samples.speed),
+        temperature=kept(samples.temperature),
+        distance=kept(samples.distance),
+    )
+
+
+def retained_window(
+    samples: activity_streams_contracts.ParsedSamples, *, keep_from_ms: int, keep_to_ms: int
+) -> tuple[int, int] | None:
+    """Return the first and last offsets a trim window actually keeps, on the recording's timeline.
+
+    Args:
+        samples: The samples, in time order.
+        keep_from_ms: The first offset to keep, in milliseconds from the activity's start.
+        keep_to_ms: The last offset to keep, in milliseconds from the activity's start.
+
+    Returns:
+        The retained endpoints, or ``None`` when the window keeps no sample.
+    """
+    kept = retained_samples(samples, keep_from_ms=keep_from_ms, keep_to_ms=keep_to_ms)
+    if kept is None:
+        return None
+    return kept.offsets_ms[0], kept.offsets_ms[-1]
+
+
+def rebase_samples(samples: activity_streams_contracts.ParsedSamples) -> activity_streams_contracts.ParsedSamples:
+    """Count a retained stretch's offsets and distance from its first sample, for serving it as one activity.
+
+    Args:
+        samples: The retained samples, on the recording's original timeline.
+
+    Returns:
+        The same samples with both counters moved to their first sample.
+    """
+    origin = samples.offsets_ms[0]
+    distance = samples.distance
+    origin_distance = next((value for value in distance or () if value is not None), 0.0)
+    if distance is not None and origin_distance:
+        distance = [None if value is None else value - origin_distance for value in distance]
+    return activity_streams_contracts.ParsedSamples(
+        offsets_ms=[offset - origin for offset in samples.offsets_ms],
+        latitude=samples.latitude,
+        longitude=samples.longitude,
+        elevation=samples.elevation,
+        heart_rate=samples.heart_rate,
+        power=samples.power,
+        cadence=samples.cadence,
+        speed=samples.speed,
+        temperature=samples.temperature,
+        distance=distance,
+    )
+
+
+def trim_samples(
+    samples: activity_streams_contracts.ParsedSamples, *, keep_from_ms: int, keep_to_ms: int
+) -> activity_streams_contracts.ParsedSamples | None:
+    """Return the samples a trim keeps, rebased to start at offset zero for an activity read or export.
+
+    Args:
+        samples: The recording's samples, in time order.
+        keep_from_ms: The first offset to keep, in milliseconds from the activity's start.
+        keep_to_ms: The last offset to keep, in milliseconds from the activity's start.
+
+    Returns:
+        The kept and rebased samples, or ``None`` when nothing is left.
+    """
+    kept = retained_samples(samples, keep_from_ms=keep_from_ms, keep_to_ms=keep_to_ms)
+    if kept is None:
+        return None
+    if kept.offsets_ms[0] == 0 and len(kept.offsets_ms) == len(samples.offsets_ms):
+        return samples
+    return rebase_samples(kept)
 
 
 def downsample(

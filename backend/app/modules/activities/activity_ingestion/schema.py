@@ -3,9 +3,9 @@
 import uuid
 from datetime import date as datetime_date
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 
 import core.job_status as core_job_status
 import core.types as core_types
@@ -52,6 +52,129 @@ class ImportedHealthRead(BaseModel):
     unchanged: int = Field(..., description="Count of days whose record had nothing to add")
     skipped: int = Field(..., description="Count of entries of the export whose values cannot be stored")
     files_failed: int = Field(..., description="Count of files of the export that could not be read")
+
+
+class _TrimBounds:
+    """A pair of bounds naming a stretch of a recording, which is what a trim keeps and a preview asks about.
+
+    Bounds are measured from the instant the recording began, the same clock the chart's own axis runs on before any
+    trim, and a chart drawn from a trimmed activity runs from the first sample it kept. Mixed into the models that
+    carry the pair, which state how strictly their transport delivers a bound.
+    """
+
+    trim_start_ms: int | None
+    trim_end_ms: int | None
+
+    @property
+    def window_ms(self) -> tuple[int, int] | None:
+        """Return the pair of bounds as one window, or ``None`` when the recording is to be kept whole."""
+        if self.trim_start_ms is None or self.trim_end_ms is None:
+            return None
+        return self.trim_start_ms, self.trim_end_ms
+
+    @model_validator(mode="after")
+    def _both_bounds_or_neither(self) -> Self:
+        """Require a pair of bounds, since one of them alone names no stretch.
+
+        Raises:
+            ValueError: When only one bound is set, or the pair is given backwards.
+        """
+        if (self.trim_start_ms is None) != (self.trim_end_ms is None):
+            raise ValueError("trim_start_ms and trim_end_ms are set together or not at all")
+        if self.trim_start_ms is not None and self.trim_end_ms is not None and self.trim_end_ms < self.trim_start_ms:
+            raise ValueError("trim_end_ms must not come before trim_start_ms")
+        return self
+
+
+class TrimActivity(_TrimBounds, BaseModel):
+    """Which stretch of a recording an activity keeps.
+
+    Nothing is cut out of the activity: every sample stays stored and the window says which ones the activity is made
+    of from then on.
+
+    Attributes:
+        trim_start_ms: Offset of the first sample to keep, in milliseconds from the recording's start; null together
+            with ``trim_end_ms`` to hand back the whole recording.
+        trim_end_ms: Offset of the last sample to keep, in milliseconds from the recording's start; null together with
+            ``trim_start_ms`` to hand back the whole recording.
+    """
+
+    trim_start_ms: StrictInt | None = Field(
+        default=None, ge=0, description="First sample to keep, in milliseconds from the recording's start"
+    )
+    trim_end_ms: StrictInt | None = Field(
+        default=None, ge=0, description="Last sample to keep, in milliseconds from the recording's start"
+    )
+
+
+class TrimPreviewQuery(_TrimBounds, BaseModel):
+    """The bounds a client asks a preview of, sent as query parameters rather than as the body of a trim.
+
+    A query parameter arrives as text whatever number it names, so a bound is read as a number here where a trim's
+    body demands one; the both-or-neither and ordering checks are the trim's, and anything else a bound is answered
+    the same `422` a malformed request is answered anywhere else.
+
+    Attributes:
+        trim_start_ms: Offset of the first sample to keep, in milliseconds from the recording's start.
+        trim_end_ms: Offset of the last sample to keep, in milliseconds from the recording's start.
+    """
+
+    trim_start_ms: int | None = Field(
+        default=None, ge=0, description="First sample to keep, in milliseconds from the recording's start"
+    )
+    trim_end_ms: int | None = Field(
+        default=None, ge=0, description="Last sample to keep, in milliseconds from the recording's start"
+    )
+
+
+class TrimPreview(BaseModel):
+    """What an activity would say about itself if it kept a stretch of its recording.
+
+    Every value is the one the trim would store, computed the way an imported activity's are: from the samples the
+    stretch holds. Calories are the estimate the trim would settle, since no sum of samples says what a device claimed
+    it burned. Nothing is stored and no version moves, so a client may ask as often as it likes.
+
+    Attributes:
+        distance: Total distance in metres.
+        total_elapsed_time: Wall-clock seconds from the first kept sample to the last.
+        total_timer_time: Timed seconds of the kept stretch.
+        pace: Average pace in seconds per metre.
+        average_speed: Average speed in metres per second.
+        max_speed: Highest speed in metres per second.
+        elevation_gain: Metres climbed.
+        elevation_loss: Metres descended.
+        average_hr: Average heart rate in bpm.
+        max_hr: Highest heart rate in bpm.
+        average_power: Average power in watts.
+        max_power: Highest power in watts.
+        normalized_power: Normalised power in watts.
+        average_cadence: Average cadence in the device's unit.
+        max_cadence: Highest cadence in the device's unit.
+        total_cycles: Cycles the kept samples counted.
+        calories: Kilocalories the stretch would be given.
+        calories_method: How those calories were arrived at.
+    """
+
+    distance: int = Field(description="Total distance in meters")
+    total_elapsed_time: float | None = Field(default=None, description="Wall-clock seconds of the kept stretch")
+    total_timer_time: float | None = Field(default=None, description="Timed seconds of the kept stretch")
+    pace: float | None = Field(default=None, description="Average pace in seconds per meter")
+    average_speed: float | None = Field(default=None, description="Average speed in meters per second")
+    max_speed: float | None = Field(default=None, description="Highest speed in meters per second")
+    elevation_gain: int | None = Field(default=None, description="Meters climbed")
+    elevation_loss: int | None = Field(default=None, description="Meters descended")
+    average_hr: int | None = Field(default=None, description="Average heart rate in beats per minute")
+    max_hr: int | None = Field(default=None, description="Highest heart rate in beats per minute")
+    average_power: int | None = Field(default=None, description="Average power in watts")
+    max_power: int | None = Field(default=None, description="Highest power in watts")
+    normalized_power: int | None = Field(default=None, description="Normalized power in watts")
+    average_cadence: int | None = Field(default=None, description="Average cadence in the device's unit")
+    max_cadence: int | None = Field(default=None, description="Highest cadence in the device's unit")
+    total_cycles: int | None = Field(default=None, description="Cycles the kept samples counted")
+    calories: int | None = Field(default=None, description="Kilocalories the kept stretch would be given")
+    calories_method: activity_schema.StoredCaloriesMethod | None = Field(
+        default=None, description="How the previewed calories were arrived at"
+    )
 
 
 class ActivityIngestionJobRead(core_job_status.JobStatus):

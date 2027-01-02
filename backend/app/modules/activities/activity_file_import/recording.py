@@ -714,6 +714,9 @@ class Session:
         climbs: The climbs of the session.
         workout_steps: The planned workout steps the session followed.
         summary: The totals the device reported for the session.
+        laps_add_up: Whether the laps describe the session wholly, so that a total the session does not report may be
+            read as theirs. A file's laps do; the laps inside a stretch cut out of a recording do not, as the stretch
+            begins and ends inside a lap the file still holds whole.
     """
 
     sport: str | None
@@ -727,6 +730,7 @@ class Session:
     climbs: tuple[activity_climbs_contracts.ActivityClimbsCreate, ...] = ()
     workout_steps: tuple[activity_workout_steps_contracts.ActivityWorkoutStepsCreate, ...] = ()
     summary: DeviceSummary = field(default_factory=DeviceSummary)
+    laps_add_up: bool = True
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
